@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import copy
 import json
-import subprocess
+import os
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +30,7 @@ from tools.parity.feasibility import png
 from tools.parity.schemas import REPO_ROOT
 from tools.parity.tier0_semantics import normal_empty_height as request
 from tools.parity.tier0_semantics import normal_empty_height_mask as mask
+from tools.parity.tier0_semantics import normal_empty_height_native as native
 from tools.parity.tier0_semantics import normal_empty_height_prediction as p
 from tools.parity.tier0_semantics import recording_requests as rr
 
@@ -326,50 +327,44 @@ def test_partial_pins_name_themselves_partial(tmp_path: Path) -> None:
 # -- Native (export_tests: one zig build, owned by the coordinator) --------------------------
 
 
-def diagnostic(exe: Path, spec_path: Path, config_path: Path) -> Any:
-    proc = subprocess.run(
-        [str(exe), "export-diagnostic", str(TEMPLATES), str(spec_path), str(config_path)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=1800,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    lines = [line for line in proc.stdout.splitlines() if line.strip()]
-    assert len(lines) == 1, proc.stdout
-    return json.loads(lines[0])
+# Qualification may keep the outputs in the existing flat tmp/scratch (write-once, refused when
+# any of its files is already there); by default every run gets a fresh pytest directory.
+QUALIFY_ENV = "UZP_D245_PREDICTION_OUT"
+
+
+def output_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    chosen = os.environ.get(QUALIFY_ENV)
+    if chosen is None:
+        return tmp_path_factory.mktemp("normal-empty-height")
+    out = Path(chosen).resolve()
+    assert out == (REPO_ROOT / "tmp" / "scratch").resolve(), f"{QUALIFY_ENV} must be tmp/scratch"
+    return out
 
 
 @pytest.fixture(scope="module")
 def predicted(export_tests: Path, tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
-    root = tmp_path_factory.mktemp("normal-empty-height")
-    spec_path = root / "spec.json"
-    spec_path.write_text(json.dumps(p.spec()), encoding="utf-8")
-    reports: dict[str, Any] = {}
-    for run in p.RUNS:
-        out = root / run
-        config_path = root / f"{run}.json"
-        config_path.write_text(json.dumps(p.config(run, out)), encoding="utf-8")
-        reports[run] = p.validate_result(run, diagnostic(export_tests, spec_path, config_path), out)
-        reports[run]["out"] = out
-    return reports
+    out = output_dir(tmp_path_factory)
+    partial = native.produce(export_tests, TEMPLATES, out)
+    receipt: dict[str, Any] = json.loads(partial.read_text(encoding="utf-8"))
+    return {"out": out, "receipt": receipt}
 
 
 def test_native_runs_bypass_and_refuse_their_causes(predicted: dict[str, Any]) -> None:
-    assert set(predicted["exr32-infinite"]["files"]) == set(p.planned("exr32-infinite"))
-    assert set(predicted["png16-infinite"]["files"]) == set(p.planned("png16-infinite"))
-    assert "decision 245" in predicted[p.REFUSED_RUN]["refused"]
+    runs = predicted["receipt"]["runs"]
+    assert list(runs) == list(native.ORDER)
+    assert set(runs["exr32-infinite"]["report"]["files"]) == set(p.planned("exr32-infinite"))
+    assert set(runs["png16-infinite"]["report"]["files"]) == set(p.planned("png16-infinite"))
+    assert "decision 245" in runs[p.REFUSED_RUN]["report"]["refused"]
 
 
 def test_native_controls(predicted: dict[str, Any]) -> None:
-    exr = predicted["exr32-infinite"]["out"]
+    exr = predicted["out"]
     covered = mask.frozen_classes().covered
     height = p.exr_words(exr / "uzp_sphere_h.exr", ("Y",))["Y"]
     assert not np.any(height), "Height is +0.0 in every word"
     normal = p.exr_words(exr / "uzp_sphere_n.exr", ("R", "G", "B"))
     floats = np.stack([normal[c].view(np.float32) for c in "RGB"], axis=-1)
-    codes = p.png16_rgb(predicted["png16-infinite"]["out"] / "uzp_sphere_n.png")
+    codes = p.png16_rgb(exr / "uzp_sphere_n.png")
     assert np.array_equal(codes[covered], write16(floats[covered]))
     mesh_map = p.png16_rgb(p.input_path(request.MESH_MAP_INPUT))
     unorm = (mesh_map.astype(np.float64) / 65535.0).astype(np.float32).view(np.uint32)

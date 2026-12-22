@@ -187,3 +187,37 @@ interior. Digests are SHA-256 of `np.packbits` of the C-order flattened mask, bi
 | interior | 59,264 | `0134bab17af35667eb58d0c2a30fd14b11eae22bcef7d3ff7b79653a1c611dae` |
 | edge | 2,176 | `78d4e25a991de7152cf253383e7294634d3c43f43396b24deda66ed98513eb6e` |
 | uncovered | 4,096 | `fb9daeb128aa7ed99ab85b58da6a871f2b1a7f77b3247d0b9864e48a4ef41ad1` |
+
+## Native prediction receipt (frozen before the native window)
+
+`tools/parity/tier0_semantics/normal_empty_height_native.py`, schema
+`uzpainter/parity/d245-native-prediction/1`, always nonconformant.
+
+- `produce(exe, templates, out_dir)` writes flat into one existing directory that holds none of
+  its files yet: `d245-native-spec.json`, one `d245-native-<run>.json` per run, the five
+  outputs and `d245-native-prediction-partial.json`, each written exclusively. It pins the
+  executable, every template, the request, the source of the request, prediction, mask, native
+  and coverage helpers, and the three inputs before and after the runs, and refuses a change.
+  The refused `passthrough` run comes first and must leave no output file; then
+  `exr32-infinite` and `png16-infinite` write `uzp_sphere_n.exr`, `uzp_sphere_h.exr`,
+  `uzp_sphere_normal.exr`, `uzp_sphere_normal_base.exr` and `uzp_sphere_n.png`. Each printed
+  result is kept raw beside its validated report. Each output is pinned by SHA-256, size and the
+  SHA-256 of its decoded C-order little-endian float32 words or uint16 codes. A partial receipt
+  is not admissible.
+- `complete` writes `d245-native-prediction.json` beside the partial one, which stays: the
+  executable must be the one that ran; both `tools.native_input_coverage freeze` records (before
+  the build, after the runs) must name the actual inventory by SHA-256, with aggregate and count
+  recomputed from their files and equal full maps; exactly one `uzp-export-tests` artifact
+  digest comes from the inventory. That digest identifies the native inputs, not the executable;
+  the build command, its return code and the executable's SHA-256 are kept beside it.
+- `verify_receipt` repeats every join from the files (request, inputs, mask, sources, spec and
+  configurations regenerated, raw results revalidated, closure recomputed, five outputs and their
+  decoded digests) and returns the words the gate reads. The gate's real entry takes the
+  receipt's path and its coordinator-frozen SHA-256 and calls `verify_receipt` itself.
+- The native test writes into a fresh pytest directory, or, for the qualification run only, into
+  the existing `tmp/scratch` when `UZP_D245_PREDICTION_OUT` names it.
+- Native window (the coordinator's, one window, no native edits during it):
+  `zig build --help -Dnative-input-inventory=tmp/scratch/d245-native-inputs.txt`;
+  `python -m tools.native_input_coverage freeze` of that inventory before; the two native nodes
+  of `tests/export/test_normal_empty_height_prediction.py` (the `export_tests` fixture does the
+  one build); `verify` and `freeze` again after; then `complete` and `verify` of the receipt.
