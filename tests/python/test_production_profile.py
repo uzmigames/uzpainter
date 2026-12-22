@@ -72,7 +72,7 @@ def receipt_of(path: str) -> dict[str, Any]:
 
 
 def pixels(path: Path) -> np.ndarray[Any, Any]:
-    image = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+    image: np.ndarray[Any, Any] | None = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
     assert image is not None, path
     return image
 
