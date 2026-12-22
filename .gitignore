@@ -31,6 +31,7 @@ __pycache__/
 # Zig build cache and output (build.zig)
 .zig-cache/
 zig-out/
+/capabilities.json
 
 # Rulebook - ignore runtime data, keep specs, tasks and project memory
 /.rulebook/*
