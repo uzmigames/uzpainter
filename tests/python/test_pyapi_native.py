@@ -548,8 +548,9 @@ def test_later_phase_calls_raise_not_yet_supported_before_mutation(run: Run) -> 
         procedural = [
             raises(ls.insert_generator_effect, top(stack), None),
             raises(ls.insert_filter_effect, top(stack)),
-            raises(fill.set_material_source, None),
         ]
+        # The project holds no capture of this resource (decision 416).
+        material = raises(fill.set_material_source, "resource://uzp/none?version=1")
         gaps = [
             raises(fill.set_projection_mode, ls.ProjectionMode.Triplanar),
             # An empty paint layer is evaluated (decision 348); a paint effect is not.
@@ -566,6 +567,7 @@ def test_later_phase_calls_raise_not_yet_supported_before_mutation(run: Run) -> 
         result = {
             "out": out,
             "procedural": procedural,
+            "material": material,
             "gaps": gaps,
             "iray": [iray, iray_written],
             "before": list(before),
@@ -581,6 +583,7 @@ def test_later_phase_calls_raise_not_yet_supported_before_mutation(run: Run) -> 
             error,
         )
     assert all(e.startswith("UnsupportedProcedural") for e in result["procedural"])
+    assert result["material"].startswith("NotYetSupported: set_material_source"), result["material"]
     assert result["gaps"][0].startswith("NotYetSupported") and "Triplanar" in result["gaps"][0]
     assert result["gaps"][1].startswith("NotYetSupported") and "a paint effect" in result["gaps"][1]
     assert result["gaps"][2].startswith("ValueError")  # compare masks are mask-stack only
