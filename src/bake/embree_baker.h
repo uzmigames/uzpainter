@@ -4,7 +4,8 @@
 // §1-§4, decisions 302 and 306): a deterministic ray-cast core on the vendored Embree 4.4.1 and
 // AO, tangent-space Normal, WorldSpaceNormal (`world_normal_baker.h`), Position
 // (`position_baker.h`), ID (`id_baker.h`), Thickness (`thickness_baker.h`), Height
-// (`height_baker.h`) and Opacity (`opacity_baker.h`) usages on it, behind `IBaker`.
+// (`height_baker.h`) and Opacity (`opacity_baker.h`) usages on it, behind `IBaker`. A production
+// request bakes its maps, Curvature included, by the rules of `production_maps.h`.
 //
 // Determinism: the BVH is built by one Embree thread; texels are cast in fixed 16 x 16 tiles that
 // any number of workers take in any order, each texel's sub-samples and rays are addressed by

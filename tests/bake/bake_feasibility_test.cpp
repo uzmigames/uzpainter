@@ -1740,6 +1740,7 @@ void CaseCageFileThreadsInProcess() {
 #include "thickness_bake_cases.h"
 #include "receipt_bake_cases.h"
 #include "job_bake_cases.h"
+#include "production_bake_cases.h"
 
 const std::vector<std::pair<std::string, std::function<void()>>>& Cases() {
     static const std::vector<std::pair<std::string, std::function<void()>>> cases = {
@@ -1840,6 +1841,14 @@ const std::vector<std::pair<std::string, std::function<void()>>>& Cases() {
         {"bake_job_cancel_before_publication", CaseBakeJobCancelBeforePublication},
         {"bake_job_cancel_after_publication", CaseBakeJobCancelAfterPublication},
         {"bake_job_failures", CaseBakeJobFailures},
+        {"production_plane", CaseProductionPlane},
+        {"production_sphere", CaseProductionSphere},
+        {"production_bevel", CaseProductionBevel},
+        {"production_subsampling", CaseProductionSubsampling},
+        {"production_threads_in_process", CaseProductionThreadsInProcess},
+        {"production_refusals", CaseProductionRefusals},
+        {"production_parameters", CaseProductionParameters},
+        {"production_receipt", CaseProductionReceipt},
     };
     return cases;
 }

@@ -83,8 +83,9 @@ struct PropertySpec {
 };
 
 /// True for the bakers whose values `set()` stores: AO, Position and ID (decision 337), Thickness
-/// and Height (decision 341). Only AO's form link groups; another baker's value is always the texture set's own.
-bool StoresBakerValues(MeshMapUsage usage);
+/// and Height (decision 341), and in a `production` project Curvature (decision 434). Only AO's form
+/// link groups; another baker's value is always the texture set's own.
+bool StoresBakerValues(MeshMapUsage usage, bool production = false);
 
 /// Every key: `common()`'s in Painter's order, then each baker's, in `MeshMapUsage` order.
 const std::vector<PropertySpec>& PropertySpecs();
@@ -170,8 +171,13 @@ private:
 class BakingSession {
 public:
     /// The project's texture sets, in order. With two or more, all start in the common group
-    /// (the documented example: common parameters are shared "at project creation").
-    explicit BakingSession(std::vector<std::string> texture_sets);
+    /// (the documented example: common parameters are shared "at project creation"). The sets of a
+    /// `production` project (decision 434) also store Curvature's values, and take a distance
+    /// (MaxHeight, MaxDepth, MinDistance, MaxDistance, SamplingRadius) above Painter's range: with its
+    /// relative switch off it is in centimetres, and a creature's distances do not fit that range.
+    explicit BakingSession(std::vector<std::string> texture_sets, bool production = false);
+
+    bool production() const { return production_; }
 
     const std::vector<std::string>& texture_sets() const { return names_; }
     /// `ValueError` for a texture set the session does not have.
@@ -207,6 +213,7 @@ private:
     std::vector<std::string> Linked(const std::string& texture_set, Slot slot) const;
     std::size_t IndexOf(const std::string& texture_set) const;
 
+    bool production_ = false;
     std::vector<std::string> names_;
     std::vector<std::shared_ptr<ParameterStore>> stores_;
     std::vector<std::string> common_group_;
@@ -241,7 +248,9 @@ void LoadBakeSettings(const BakingParameters& parameters, const core::BakeSettin
 /// `DetailSettings::average_normals` (phase3.2_baker-normal). `SkewFaceBehavior` is not read: the
 /// baker's own ray-direction reading applies (decision 302), and it is listed in
 /// `keys_not_read`. The mesh inputs (`HipolyMesh`, `CageMesh`) are the mesh-input step's: `base`
-/// carries the meshes.
+/// carries the meshes. A production `base` (decision 434) also maps Curvature's keys to
+/// `BakeRequest::curvature` and Thickness's `Spread`, and refuses (`ValueError`) a distance above
+/// Painter's range whose relative switch is on: such a number is centimetres, not a fraction.
 struct MappedRequest {
     BakeRequest request;
     std::vector<std::string> keys_not_read;

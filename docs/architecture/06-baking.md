@@ -196,7 +196,61 @@ and the ray totals (apart from AO's); `ThicknessRecordJson` gives it for the bin
 `THK1`. Thickness's values are stored per texture set in `bake_settings.per_baker.Thickness`, with
 no link group.
 
-Parity is `pending-evidence` for every map. Python and MCP expose no bake.
+Parity is `pending-evidence` for every map. Outside a production project (§3.4) none of these maps is
+published.
+
+### 3.4 Production mesh maps (decision 434)
+
+A project of the production profile (`uzp-production-1`, decision 433; `src/evaluator/PRODUCTION.md`)
+bakes the seven maps a creature needs with rules of UzPainter's own (`src/bake/production_maps.*`),
+because no recording says what Painter's bakers do there. The rays, the samples and the matching are
+those of §3.3; an exact project never reaches the rules and keeps every refusal. The conventions are
+the ones UzPainter's masks and generators read (`src/procedural/generators.h`), and the ones of
+`bake.maps`, UzmiGames' own Toolbox operation, which the pipeline's accepted creatures were painted with.
+
+| Usage | File | Value (code = round(max x value)) |
+|---|---|---|
+| Normal | RGB16 | §3.2's tangent normal in the project's convention; flat where the rays missed |
+| AO | L16 | §3.3's; 1 where the rays missed |
+| ID | RGB8 | the diffuse colour of the high material (decision 433); black where the rays missed |
+| WorldSpaceNormal | RGB16 | 0.5 n + 0.5 of the high normal, scene axes |
+| Position | RGB16 | each axis of the high point over the box of `NormalizationScale`, 0 at the lower face, 1 at the upper; BSphere: over the sphere around that box |
+| Curvature | L16 | 0.5 flat, above convex, below concave. `NbSecondary` probes on the circle of `SamplingRadius` r around the hit give the mean height s over the tangent plane; k r = -2 s / r; the value is 0.5 + 0.5 clamp(k r / b, -1, 1) |
+| Thickness | L16 | `NbSecondary` rays in the cone of full angle `Spread` around the inward normal; the mean of their distances over `MaxDistance`, a ray that meets nothing counting as the maximum: thick is bright |
+
+- **Bounds.** `AutoMinMax` takes b from the 99th percentile of |k r| over the hits (at least 0.05);
+  otherwise b is `TonemappingBounds`, which must be symmetric. `MaximizeRange` "Relative to ray
+  distances" keeps the ratio; "Relative to min/max" stretches it over the set's hits. The bounds, the
+  box and the distances applied are in the binding's `effective_normalization`.
+- **Refused still**: Position `Normalization` None and Thickness `MaximizeRange` None (a distance in
+  centimetres has no 16-bit code), asymmetric Curvature bounds, `ApplyDiffusion`, the Automatic cage,
+  Height, BentNormals and Opacity.
+- **`SubSampling` and `DilationWidth`** apply to every map: means over the hit sub-samples and over the
+  valued neighbours, the normals as unit vectors (`dilation.*`).
+- **Centimetres.** With `RelativeScale` or `MaxDistanceRelativeScale` False a distance is in
+  centimetres, whatever the unit of the mesh file: the import records how many centimetres one mesh
+  unit is. Painter's ranges are fractions of the box, so a production project accepts a distance
+  above them (MaxHeight, MaxDepth, MinDistance, MaxDistance, SamplingRadius); the bake then refuses
+  such a number (`ValueError`) while its switch is still True.
+  AO's `MinDistance` keeps its stored default, 1e-5, which then means 0.1 micrometre: some rays meet the
+  facet beside their origin and the map darkens slightly. A creature script gives 1e-4 (1 micrometre).
+- **A rear distance that is too short looks like a hole.** Where the high lies further behind the low than
+  `MaxDepth`, as under thin plates, the ray ends before the surface. The miss picture shows it. A ray passes
+  through back faces while `IgnoreBackface` is True, the default; with it False they count as misses.
+- **Turned objects.** The low's tangent frames are carried into the scene with their object, so a file
+  whose objects are rotated (every Blender export) bakes. The exact profiles refuse it (§3.2).
+- **Memory and time.** Curvature and Thickness reduce their rays to one float per texel as each tile
+  is cast, so nothing grows with `NbSecondary`.
+- **Misses.** A texel none of whose rays hit holds the value of the table, or the low surface's own
+  (WorldSpaceNormal, Position), 0.5 (Curvature) or 0 (Thickness); it is never filled from its
+  neighbours. It counts in `fallback_texels`, so the evidence says `contains_fallback`. The receipt's
+  `misses {texels, image}` holds their number and the hash of their picture (8-bit grey, 255 on a
+  miss), stored in the project beside the maps. Scripts read them with
+  `uzpainter.baking.misses(texture_set)` and `save_miss_image(texture_set, usage, path)`.
+- **Never certified.** The receipt lists every usage under `uncertified` with the rule used, and the
+  export receipts list the maps as decision 433 does. Nothing becomes `supported`.
+- **Tests.** The native cases `production_*` (`tests/bake/production_bake_cases.h`) and
+  `tests/python/test_production_bake.py`.
 
 ## 4. Outputs and evidence
 
@@ -251,7 +305,7 @@ Three files implement this section on the CPU baker (phase3.3_baker-evidence-pub
 - the set's resolution is the output size: resampling is not established;
 - Normal's format and tangent space are the project's;
 - the result is not diagnostic;
-- every usage has a bindable map. Only AO (L16 PNG) and Normal (RGB16 PNG) do. The float maps have no established channel format (decisions 337 and 341), ID has no colour map and Thickness no per-texel value, so each is refused (`NotYetSupported`, naming its owner task).
+- every usage has a bindable map. In an exact project only AO (L16 PNG) and Normal (RGB16 PNG) do. The float maps have no established channel format (decisions 337 and 341), ID has no colour map and Thickness no per-texel value, so each is refused (`NotYetSupported`, naming its owner task). A production project binds the seven maps of §3.4.
 
 Then the transaction stages the maps and the receipt and adds their resource entries. It binds each usage with `baked {...}` provenance, whose `extra` holds `receipt`, `job_id`, `fidelity_evidence` and `parity_status`. A refusal, a failure or a commit-sink error commits nothing.
 
@@ -269,7 +323,7 @@ Then the transaction stages the maps and the receipt and adds their resource ent
 
 - **The job** (`src/bake/job.h`). `BakeJob::Start` starts every set's baker job at once, so every refusal comes before any work. Progress is the mean of the sets' tile fractions. `cancel()` is acknowledged at once and checked at tile boundaries. The publisher runs once, after every set baked, and binds them all in one transaction (`PublishInto`) or nothing. The report holds the terminal status, `stopped` (`before_publication` or `after_publication`) and one detail per (set, usage): `published`, `failed`, `refused`, `not_published` or `cancelled`, with the error.
 - **Inputs** (`job_inputs.h`). The stored mesh, re-derived and split by the set's material; the `HipolyMesh` and `CageMesh` files; `RequestFromParameters`; the project's Normal convention. The usages are the caller's or the set's enabled bakers. A usage no binding can hold, and CageMode Automatic, are refused before any work.
-- **Parity at the publication** (`job_session.h`). Each set's receipt is built, and a usage whose `parity_status` is not `supported` is refused before any change (decision 001). Every usage is `pending-evidence` today, so a session bake bakes, ends `Fail` with each baker `refused`, and binds nothing.
+- **Parity at the publication** (`job_session.h`). Each set's receipt is built, and a usage whose `parity_status` is not `supported` is refused before any change (decision 001). Every usage is `pending-evidence` today, so a session bake bakes, ends `Fail` with each baker `refused`, and binds nothing, except in a production project (decision 433), whose bindings keep the status in their provenance.
 - **Python.** `uzpainter.baking.bake_async(name, usages=None)` and `bake_selected_textures_async(usages=None)` return the `jobs.Job` (kind `bake`). The facade's `bake_async` and `bake_selected_textures_async` raise every refusal before any event. Then they deliver `BakingProcessAboutToStart(stop_source)` and `BusyStatusChanged(True)` during the call. A follower delivers `BakingProcessProgress`, `BakingProcessEnded(status)` and `BusyStatusChanged(False)` on the dispatcher thread. The busy order follows the recorded export and awaits the bake probe.
 - **MCP.** `bake_start {sets?, usages?, wait?}` is a long job tool whose commit point is the publication. `job_cancel` stops it at once (`stopped: before_commit`); a killed worker leaves it `interrupted`, resolved from the operation rows.
 - **Tests.** The native cases `bake_job_*` cover success, cancellation before and after publication, a baker failing on one usage, a cast failure and a refused publication. `tests/python/test_pyapi_baking.py` covers the event order, `is_busy` and the stop source. `tests/supervisor/test_supervisor_bake.py` covers MCP cancellation, the worker kill and the unavailable GPU backend, all with Python disabled.

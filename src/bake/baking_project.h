@@ -7,6 +7,10 @@
 
 namespace uzp::bake {
 
+/// Whether `project` names the production profile (`evaluator::kProfileProduction`, decision 433),
+/// whose bakes also follow `production_maps.h`.
+[[nodiscard]] bool IsProductionProject(const core::Project& project);
+
 // Called once after creating texture sets. Persist observed initial values so later texture
 // resolution edits cannot silently change the bake resolution. Unobserved sizes remain unset.
 void InitializeBakingSettings(core::Project& project);

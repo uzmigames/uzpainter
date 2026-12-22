@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <string_view>
 #include <utility>
 
 #include "uzp_core/types/errors.h"
@@ -16,6 +17,9 @@ using core::json::Value;
 using core::ValueError;
 constexpr const char* kGroups = "linked_groups";
 constexpr const char* kState = "state";
+/// `evaluator::kProfileProduction` (evaluator/profile.h), spelled out: the baker does not depend on the
+/// evaluator. A registered id never changes meaning.
+constexpr std::string_view kProductionProfile = "uzp-production-1";
 
 const Object& ObjectOf(const Value& value) {
     if (!value.IsObject()) throw ValueError("bake linked_groups: expected an object");
@@ -113,6 +117,10 @@ void LinkChecked(BakingSession& session, const std::vector<std::string>& group, 
 
 }  // namespace
 
+bool IsProductionProject(const core::Project& project) {
+    return project.versions.evaluator_profile == kProductionProfile;
+}
+
 void InitializeBakingSettings(core::Project& project) {
     for (const PropertySpec& spec : PropertySpecs()) {
         if (spec.short_name != "OutputSize") continue;
@@ -129,7 +137,7 @@ void InitializeBakingSettings(core::Project& project) {
 
 BakingSession LoadBakingSession(const core::Project& project) {
     const Sets sets(project);
-    BakingSession session(sets.names);
+    BakingSession session(sets.names, IsProductionProject(project));
     session.unlink_all_common_parameters();
     std::optional<Groups> groups;
     std::size_t records = 0;
@@ -165,7 +173,7 @@ void StoreBakingSession(const BakingSession& session, core::Project& project) {
         set.bake_settings.detail = values.detail;
         for (int u = 0; u <= static_cast<int>(MeshMapUsage::Opacity); ++u) {
             const auto usage = static_cast<MeshMapUsage>(u);
-            if (!StoresBakerValues(usage)) continue;
+            if (!StoresBakerValues(usage, session.production())) continue;
             const auto stored = values.per_baker.find(UsageName(usage));
             if (stored != values.per_baker.end()) set.bake_settings.per_baker[UsageName(usage)] = stored->second;
             else set.bake_settings.per_baker.erase(UsageName(usage));

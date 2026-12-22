@@ -94,6 +94,24 @@ struct ObjectFrame {
     }
 };
 
+/// `v` at unit length; a zero vector stays as it is (the request's checks refuse it).
+Float3 Unit(double x, double y, double z) {
+    const double length = std::sqrt(x * x + y * y + z * z);
+    if (!(length > 0.0)) return {0.0f, 0.0f, 0.0f};
+    return {static_cast<float>(x / length), static_cast<float>(y / length), static_cast<float>(z / length)};
+}
+
+/// Carries the frames of `part`, a transformed object's, into scene space.
+void CarryFrames(const mesh::Matrix4& t, BakeMesh& part) {
+    for (Float3& n : part.normals) n = Unit(n.x, n.y, n.z);
+    for (std::array<float, 4>& tangent : part.corner_tangents) {
+        const double x = tangent[0], y = tangent[1], z = tangent[2];
+        const Float3 v = Unit(t[0] * x + t[4] * y + t[8] * z, t[1] * x + t[5] * y + t[9] * z, t[2] * x + t[6] * y + t[10] * z);
+        tangent = {v.x, v.y, v.z, tangent[3]};
+    }
+    part.normal_frame_supported = true;
+}
+
 std::uint32_t MaterialOf(const mesh::TexturingMesh& source, const mesh::Triangle& triangle) {
     return source.corners[triangle.corners[0]].material;
 }
@@ -135,14 +153,16 @@ BakeMesh PartOf(const mesh::TexturingMesh& source, const mesh::Object& object, K
 
 }  // namespace
 
-std::vector<BakeMesh> LowParts(const mesh::TexturingMesh& low, std::uint32_t material) {
+std::vector<BakeMesh> LowParts(const mesh::TexturingMesh& low, std::uint32_t material, bool scene_frames) {
     mesh::TexturingMesh framed = low;
     ComputeBakeTangents(framed);
     std::vector<BakeMesh> parts;
     for (const mesh::Object& object : framed.objects) {
         BakeMesh part = PartOf(framed, object,
                               [&](const mesh::Triangle& t) { return MaterialOf(framed, t) == material; }, true);
-        if (!part.indices.empty()) parts.push_back(std::move(part));
+        if (part.indices.empty()) continue;
+        if (scene_frames && !IsIdentity(object.transform)) CarryFrames(object.transform, part);
+        parts.push_back(std::move(part));
     }
     if (parts.empty()) throw ValueError("no triangle of the mesh uses material " + std::to_string(material));
     return parts;

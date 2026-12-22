@@ -1,0 +1,16 @@
+{
+  "id": 434,
+  "slug": "a-production-project-bakes-the-seven-mesh-maps-of-a-creature-by-uzpainter-s-own-rules-in-centimetres-and-shows-what-its-rays-missed",
+  "title": "A production project bakes the seven mesh maps of a creature by UzPainter's own rules, in centimetres, and shows what its rays missed",
+  "status": "accepted",
+  "date": "2026-12-22",
+  "relatedTasks": [
+    "phase3.2_baker-normal",
+    "phase3.4_baker-position",
+    "phase3.4_baker-world-space-normal",
+    "phase3.4_baker-thickness",
+    "phase3.4_baker-curvature",
+    "phase3.5_embree-bakers"
+  ],
+  "supersededBy": null
+}

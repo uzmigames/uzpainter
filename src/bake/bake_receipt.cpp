@@ -1,10 +1,12 @@
 #include "bake/bake_receipt.h"
 
 #include <bit>
+#include <future>
 
 #include "bake/embree_baker.h"
 #include "bake/height_baker.h"
 #include "bake/position_baker.h"
+#include "bake/production_maps.h"
 #include "bake/thickness_baker.h"
 #include "uzp_core/manifest/sha256.h"
 #include "uzp_core/types/errors.h"
@@ -30,6 +32,8 @@ Value Number(float value) { return Value(static_cast<double>(value)); }
 
 std::string MeshContentHash(const BakeMesh& mesh) {
     std::string bytes;
+    bytes.reserve(40 + 12 * (mesh.positions.size() + mesh.normals.size()) + 8 * mesh.uvs.size() +
+                  4 * mesh.indices.size() + 16 * mesh.corner_tangents.size());
     Put(bytes, mesh.positions.size(), 8);
     Put(bytes, mesh.normals.size(), 8);
     Put(bytes, mesh.uvs.size(), 8);
@@ -101,7 +105,7 @@ Object SettingsJson(const BakeRequest& request) {
     const DetailSettings& d = request.detail;
     const AoSettings& ao = request.ao;
     const ThicknessSettings& th = request.thickness;
-    return Object{
+    Object settings{
         {"usages", usages},
         {"output_size_log2", Array{e(request.output_size_log2[0]), e(request.output_size_log2[1])}},
         {"scale_to_internal", Value(request.scale_to_internal)},
@@ -142,6 +146,19 @@ Object SettingsJson(const BakeRequest& request) {
                              {"normalization", th.normalization ? e(*th.normalization) : Value(nullptr)}}},
         {"neutral_fallback", request.neutral_fallback},
     };
+    // What only a production bake reads; an exact bake's settings hash is not touched by it.
+    if (request.production) {
+        const CurvatureSettings& c = request.curvature;
+        settings["production"] = Object{
+            {"average_normals", d.average_normals},
+            {"thickness_spread", Number(th.spread_degrees)},
+            {"curvature", Object{{"secondary_rays", e(c.secondary_rays)},
+                                 {"sampling_radius", Number(c.sampling_radius)},
+                                 {"relative_to_bounding_box", c.relative_to_bounding_box},
+                                 {"auto_min_max", c.auto_min_max},
+                                 {"bounds", Array{Number(c.lower_bound), Number(c.upper_bound)}}}}};
+    }
+    return settings;
 }
 
 std::string SettingsHash(const BakeRequest& request) {
@@ -149,7 +166,7 @@ std::string SettingsHash(const BakeRequest& request) {
 }
 
 BakeReceipt BuildReceipt(const BakeRequest& request, const BakeResult& result, const Capabilities& caps,
-                         const ReceiptContext& context) {
+                         const ReceiptContext& context, ReceiptFiles* files) {
     if (context.build_hash.empty()) throw core::ValueError("a bake receipt needs the build's hash");
     BakeReceipt receipt;
     receipt.job_id = context.job_id;
@@ -165,11 +182,12 @@ BakeReceipt BuildReceipt(const BakeRequest& request, const BakeResult& result, c
 
     for (const BakeMesh* low : request.low) receipt.inputs.low_mesh_hashes.push_back(MeshContentHash(*low));
     const std::vector<const BakeMesh*>& high = request.detail.low_as_high ? request.low : request.high;
+    for (const BakeMesh* mesh : high) receipt.high_mesh_hashes.push_back(MeshContentHash(*mesh));
     const std::vector<std::vector<std::size_t>> matched = MatchedHighMeshes(request);
     for (std::size_t p = 0; p < request.low.size(); ++p) {
         ReceiptPart part;
         part.name = request.low[p]->name;
-        for (std::size_t h : matched[p]) part.high_meshes.push_back(MeshContentHash(*high[h]));
+        for (std::size_t h : matched[p]) part.high_meshes.push_back(receipt.high_mesh_hashes[h]);
         if (request.detail.cage_mode == CageMode::CustomFile) {
             part.cage.sha256 = MeshContentHash(*request.cage.at(p));
         } else {
@@ -184,17 +202,51 @@ BakeReceipt BuildReceipt(const BakeRequest& request, const BakeResult& result, c
             reinterpret_cast<const char*>(request.hidden_mask.data()), request.hidden_mask.size()));
     }
 
+    // A 4096 map takes seconds to encode, so each file is made once and on its own thread; the bytes
+    // depend on nothing but the map.
+    struct Encoded {
+        std::optional<std::string> file;
+        std::optional<std::string> sha256;
+    };
+    const auto encode = [&result](MeshMapUsage usage, bool raw) {
+        return std::async(std::launch::async, [&result, usage, raw] {
+            const std::optional<MapImage> map = raw ? RawMap(result, usage) : CompatibleMap(result, usage);
+            Encoded out;
+            if (!map) return out;
+            std::string file = EncodeMapFile(*map);
+            out.sha256 = core::Sha256Hex(file);
+            if (!raw) out.file = std::move(file);
+            return out;
+        });
+    };
+    std::vector<std::future<Encoded>> maps, raws;
     for (MeshMapUsage usage : request.usages) {
+        maps.push_back(encode(usage, false));
+        raws.push_back(encode(usage, true));
+    }
+    for (std::size_t u = 0; u < request.usages.size(); ++u) {
+        const MeshMapUsage usage = request.usages[u];
         ReceiptUsage entry;
         entry.account = AccountUsage(request, result, usage);
-        if (const std::optional<MapImage> map = CompatibleMap(result, usage)) {
-            entry.map_sha256 = core::Sha256Hex(EncodeMapFile(*map));
-            entry.raw_sha256 = core::Sha256Hex(EncodeMapFile(*RawMap(result, usage)));
+        Encoded map = maps[u].get();
+        entry.map_sha256 = std::move(map.sha256);
+        entry.raw_sha256 = raws[u].get().sha256;
+        if (files) files->maps.push_back(std::move(map.file).value_or(std::string()));
+        if (result.production) {
+            entry.effective_normalization = ProductionNormalizationJson(result, usage);
+            receipt.uncertified.emplace_back(usage, ProductionRule(usage));
+            receipt.usages.push_back(std::move(entry));
+            continue;
         }
         if (usage == MeshMapUsage::Position) entry.effective_normalization = PositionNormalizationJson(result.position_normalization);
         if (usage == MeshMapUsage::Height) entry.effective_normalization = HeightNormalizationJson(result.height_normalization);
         if (usage == MeshMapUsage::Thickness) entry.effective_normalization = ThicknessRecordJson(result.thickness);
         receipt.usages.push_back(std::move(entry));
+    }
+    if (result.production) {
+        std::string file = EncodeMapFile(MissImage(result));
+        receipt.misses = ReceiptMisses{receipt.usages.at(0).account.used_surface.miss, core::Sha256Hex(file)};
+        if (files) files->misses = std::move(file);
     }
     return receipt;
 }
@@ -260,6 +312,14 @@ Object ReceiptJson(const BakeReceipt& receipt) {
         });
     }
     out["usages"] = usages;
+    if (receipt.misses) {
+        out["misses"] = Object{{"texels", Value(receipt.misses->texels)}, {"image", receipt.misses->image_sha256}};
+        Array uncertified;
+        for (const auto& [usage, what] : receipt.uncertified) {
+            uncertified.emplace_back(Object{{"usage", UsageName(usage)}, {"what", what}});
+        }
+        out["uncertified"] = std::move(uncertified);
+    }
     return out;
 }
 

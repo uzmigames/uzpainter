@@ -151,6 +151,7 @@ void Job::Run() {
         if (status_ != JobStatus::queued) return;  // cancelled while queued
         status_ = JobStatus::running;
         body = std::move(body_);
+        body_ = nullptr;  // a moved-from function may keep its target, and what that holds
     }
     JobContext context(*this);
     JobStatus status = JobStatus::succeeded;
@@ -166,6 +167,7 @@ void Job::Run() {
         error = std::current_exception();
     }
     running_here = nullptr;
+    body = nullptr;  // before the job ends: whoever waits for it may close the project the body holds
     std::lock_guard lock(mutex_);
     status_ = status;
     if (status == JobStatus::succeeded) progress_ = 1.0;

@@ -38,4 +38,11 @@ Sample2 TexelSample(std::uint64_t texel_index, std::uint32_t sample_id, std::uin
 /// along `n` is >= 0.
 Vec3d HemisphereDirection(Distribution distribution, Sample2 sample, Vec3d n);
 
+/// `x` and `y` along the fixed tangent frame of the unit normal `n`, plus `up` along `n`.
+Vec3d AroundNormal(double x, double y, double up, Vec3d n);
+
+/// Unit direction for `sample` inside the cone around the unit normal `n` whose half-angle has the
+/// cosine `cos_half_angle` (0: the hemisphere), uniform over its solid angle or cosine-weighted.
+Vec3d ConeDirection(Distribution distribution, Sample2 sample, double cos_half_angle, Vec3d n);
+
 }  // namespace uzp::bake

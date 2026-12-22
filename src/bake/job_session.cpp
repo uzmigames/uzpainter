@@ -65,10 +65,11 @@ python::JobBody StartSessionBake(const std::vector<std::string>& texture_sets, c
         std::vector<BakerDetail> refused;
         std::string message;
         for (const BakedSet& set : sets) {
+            // A production project binds its bakes; their provenance keeps the status (decision 433).
+            if (set.request->production) continue;
             const BakeReceipt receipt =
                 BuildReceipt(*set.request, *set.result, caps, ReceiptContext{job_id, header, BuildHash()});
-            // A production project binds its bakes; their provenance keeps the status (decision 433).
-            if (receipt.parity_status == "supported" || set.request->production) continue;
+            if (receipt.parity_status == "supported") continue;
             const std::string sha = core::Sha256Hex(ReceiptBytes(receipt));
             for (MeshMapUsage usage : set.request->usages) {
                 const std::string why = std::string("publishing ") + UsageName(usage) + " of texture set '" +

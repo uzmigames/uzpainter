@@ -1,5 +1,6 @@
 #include "bake/sampling.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -51,16 +52,27 @@ Vec3d HemisphereDirection(Distribution distribution, Sample2 sample, Vec3d n) {
         radius = std::sqrt(1.0 - sample.u1 * sample.u1);
     }
     const double phi = 2.0 * std::numbers::pi * sample.u2;
-    const double lx = radius * std::cos(phi);
-    const double ly = radius * std::sin(phi);
+    return AroundNormal(radius * std::cos(phi), radius * std::sin(phi), up, n);
+}
+
+Vec3d ConeDirection(Distribution distribution, Sample2 sample, double cos_half_angle, Vec3d n) {
+    double up = 1.0 - sample.u1 * (1.0 - cos_half_angle);
+    if (distribution == Distribution::Cosine) {
+        up = std::sqrt(1.0 - sample.u1 * (1.0 - cos_half_angle * cos_half_angle));
+    }
+    const double radius = std::sqrt(std::max(0.0, 1.0 - up * up));
+    const double phi = 2.0 * std::numbers::pi * sample.u2;
+    return AroundNormal(radius * std::cos(phi), radius * std::sin(phi), up, n);
+}
+
+Vec3d AroundNormal(double x, double y, double up, Vec3d n) {
     // Duff et al. 2017, listing 3.
     const double sign = std::copysign(1.0, n.z);
     const double a = -1.0 / (sign + n.z);
     const double b = n.x * n.y * a;
     const Vec3d t{1.0 + sign * n.x * n.x * a, sign * b, -sign * n.x};
     const Vec3d bt{b, sign + n.y * n.y * a, -n.y};
-    return {lx * t.x + ly * bt.x + up * n.x, lx * t.y + ly * bt.y + up * n.y,
-            lx * t.z + ly * bt.z + up * n.z};
+    return {x * t.x + y * bt.x + up * n.x, x * t.y + y * bt.y + up * n.y, x * t.z + y * bt.z + up * n.z};
 }
 
 }  // namespace uzp::bake

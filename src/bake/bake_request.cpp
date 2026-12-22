@@ -217,6 +217,14 @@ std::string SerializeResult(const BakeResult& result) {
         for (std::uint8_t v : result.thickness_ray_class) PutLe(out, v, 1);
         for (float v : result.thickness_ray_distance) PutLe(out, std::bit_cast<std::uint32_t>(v), 4);
     }
+    for (const auto& [usage, map] : result.production_maps) {
+        out += "PRD1";
+        PutLe(out, static_cast<std::uint64_t>(usage), 1);
+        PutLe(out, map.channels, 4);
+        PutLe(out, map.raw.size(), 8);
+        for (std::uint16_t v : map.raw) PutLe(out, v, 2);
+        for (std::uint16_t v : map.map) PutLe(out, v, 2);
+    }
     return out;
 }
 

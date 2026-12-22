@@ -24,7 +24,7 @@ The project file stores the id (`versions.evaluator_profile`). OCIO projects kee
 ## 2. What it opens, and the rule for each
 
 The rules live beside their code (`production_sources.h`, `production_patterns.h`,
-`production_effects.h`, `src/bake/id_baker.h`, `src/export/virtual_maps.h`);
+`production_effects.h`, `src/bake/id_baker.h`, `src/bake/production_maps.h`, `src/export/virtual_maps.h`);
 this table is the summary.
 
 | Operation | Rule | Where the rule comes from |
@@ -39,6 +39,8 @@ this table is the summary.
 | Generator `Ambient Occlusion` in a mask, with its eight parameters | The AO map, white where the surface is open; `global_invert` 1 selects the crevices. With only the inverts set, the certified values of `generator/occlusion@2`: the map's 16-bit code or its complement. A map of another size is resampled; balance, contrast and blur are rules of ours. No AO map: the export fails and asks for one | certified arithmetic where its domain allows, assumption elsewhere |
 | Filter `Blur` in a mask, `intensity` 0 to 16 | A Gaussian of the mask below it, sigma `intensity` / 512 of the sheet (4 texels at 2048, 8 at 4096 for 1), wrapping at the borders. It runs over the sheet, not the surface: a wide one (4 on a 2048 test ball) shows the borders of the UV islands | assumption: the unit is ours |
 | `Mesh` geometry masks, a Levels effect in a mask, a fill effect in a layer's content, the `RepeatHorizontally` and `RepeatVertically` wraps | The compositor's arithmetic for the recorded neighbours, applied to these | assumption |
+| Bakes of `Position`, `WorldSpaceNormal`, `Curvature` and `Thickness`; `SubSampling` and `DilationWidth` on every map; the texels whose rays met nothing | The high point over the box, 0.5 n + 0.5 in scene axes, 0.5 flat with convex above, mean ray distance with thick bright, all in 16 bits; neutral values on the misses, counted and drawn in a picture (`src/bake/production_maps.h`, `docs/architecture/06-baking.md` §3.4, decision 434) | UzmiGames' own Toolbox operation `bake.maps`, compared in section 4 |
+| A bake distance in centimetres above Painter's range; a low mesh whose objects are turned or moved | Divided by the centimetres of one mesh unit; the tangent frame is carried into the scene with its object | the unit is the file's own; the frame is geometry |
 | ID bake, `ColorSource` Material color | A texel holds `round(255 c)` of the high-poly material's diffuse colour; sub-samples average the rays that hit; `dilation` is as many passes of an 8-neighbour mean | measured, section 4 |
 | A relative ray distance of a bake | A fraction of the box's longest side | measured, section 4 |
 | Export of a mesh map, `id`, `world_space_normals` and `thickness` included | The bound image, as it is, islands and gutters included: `infinite` padding does not touch it | measured, section 4 |
@@ -106,6 +108,44 @@ the texels within two codes, against a mean difference of 80 codes when the empt
 Two rules were found on the first asset. A Height bitmap tagged `Raw` read as signed gave slopes twice the
 reference's (fit 0.51 to 0.53, correlation 0.99); read as [0, 1] the fit is 0.99 to 1.05. A selection
 colour met the map only after the sRGB decode.
+
+### The seven baked maps against the Toolbox (decision 434)
+
+The same pair of the first asset, 57,680 low and 2,536,718 high triangles in metres, was baked at 4096
+by UzPainter and by UzmiGames' own `bake.maps` with the same settings: 0.3 cm in front, 0.8 cm behind,
+AO 64 rays of 8 cm, Curvature radius 0.5 cm with 8 probes, Thickness 16 rays of 5 cm. Values are 8-bit
+codes over the covered texels both hit. UzPainter counted 2,881 misses of 8,931,580 texels, the Toolbox
+2,878; 2,877 are the same ones.
+
+| Map | Mean | 99th percentile | Correlation | What is left |
+|---|---|---|---|---|
+| Position | 0.0001 | 0.004 | 1.000 | rounding |
+| WorldSpaceNormal | 0.003 | 0.02 | 1.000 | rounding |
+| Curvature | 0.008 | 0.04 | 1.000 | rounding |
+| ID | - | - | - | the regions agree on 99.999 % of the texels; the palettes differ, since UzPainter writes the material's own colour |
+| Normal, tangent space per fragment | 0.003 | 0.02 | 1.000 | 410 of 8.8 million texels differ by more than one code |
+| Normal, tangent space per vertex (the project's default) | 0.37 | 5.3 | 0.997 to 0.999 | the Toolbox computes the bitangent per fragment |
+| AO | 9.2 | 36 | 0.976 | the noise of 64 rays drawn from two sequences: over blocks of 16 x 16 texels the mean is 1.2 and the correlation 0.999 |
+| Thickness | 1.8 | 26 | 0.996 | the noise of 16 rays: over blocks of 16 x 16 texels 0.3 and 1.000 |
+
+Two differences are by design. The Toolbox spreads its padding over the misses; UzPainter leaves them neutral.
+The Toolbox's padding of the ID map takes the most common colour, UzPainter's the mean, so a colour
+selection near an island's border should read the island, not its gutter.
+
+The AO was also 0.3 codes darker with the stored default of `MinDistance`; with 1e-4 cm the bias is
+0.04 codes.
+
+A second pair, thin plates in a high of 5,236,429 triangles, shows what a short rear distance does: with
+0.4 cm in front and behind, 73,675 of 10,277,851 texels miss; with 0.4 and 1.4 cm, 12,871; with the
+0.6 and 1.4 cm the Toolbox was given, 7,300 against its 7,302 (7,299 the same).
+
+| Pair, 4096, 32 hardware threads, release build | Rays | Whole bake | Peak memory |
+|---|---|---|---|
+| 2.5 million high, 58 thousand low, seven maps | 19 s | 53 s | 3.9 GB |
+| 5.2 million high, 27 thousand low, seven maps | 27 s | 44 s | 4.2 GB |
+| 5.1 million high, 115 thousand low, six maps (no ID: its colours are read from FBX files only) | 13 s | 24 s | 3.8 GB |
+
+The rest of the bake is dilation, PNG encoding, hashing and publication.
 
 Cost at 4096 px, on 32 hardware threads with a release build: about one minute for the paint, one
 process a step through the adapter, and 3.4 minutes for the five maps, with 34 GB of memory at the

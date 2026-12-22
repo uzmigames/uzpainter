@@ -93,9 +93,14 @@ core::json::Object ReportJson(const BakeJobReport& report) {
     core::json::Array receipts;
     if (report.publication) {
         for (const PublishedSet& set : report.publication->sets) {
-            receipts.push_back(core::json::Object{{"texture_set", set.receipt.texture_set},
-                                                  {"input_revision", set.receipt.input_revision},
-                                                  {"receipt_sha256", set.receipt_sha256}});
+            core::json::Object entry{{"texture_set", set.receipt.texture_set},
+                                     {"input_revision", set.receipt.input_revision},
+                                     {"receipt_sha256", set.receipt_sha256}};
+            if (set.receipt.misses) {
+                entry["misses"] = core::json::Object{{"texels", Value(set.receipt.misses->texels)},
+                                                     {"image", set.receipt.misses->image_sha256}};
+            }
+            receipts.push_back(std::move(entry));
         }
     }
     core::json::Object out{{"job_id", Value(report.job_id)},

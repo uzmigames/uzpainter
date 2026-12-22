@@ -58,6 +58,9 @@ std::optional<MapImage> MapOf(const BakeResult& r, MeshMapUsage usage, bool raw)
             throw ValueError(std::string("the result holds no ") + UsageName(usage) + " map");
         }
     };
+    if (const auto it = r.production_maps.find(usage); it != r.production_maps.end()) {
+        return U16Image(r, it->second.channels, raw ? it->second.raw : it->second.map);
+    }
     switch (usage) {
         case MeshMapUsage::AO:
             need(r.ao_raw.size());
@@ -95,11 +98,18 @@ std::optional<MapImage> MapOf(const BakeResult& r, MeshMapUsage usage, bool raw)
 
 /// Whether `DilationWidth` extends the map of `usage`.
 bool Extends(const BakeResult& r, MeshMapUsage usage) {
-    return usage == MeshMapUsage::AO || (usage == MeshMapUsage::ID && !r.id_colours_raw.empty());
+    return r.production || usage == MeshMapUsage::AO || (usage == MeshMapUsage::ID && !r.id_colours_raw.empty());
 }
 
 /// The compatible map differs from RAW at texel `i`.
 bool Changed(const BakeResult& r, MeshMapUsage usage, std::size_t i) {
+    if (const auto it = r.production_maps.find(usage); it != r.production_maps.end()) {
+        const std::size_t channels = it->second.channels;
+        for (std::size_t c = channels * i; c < channels * (i + 1); ++c) {
+            if (it->second.map[c] != it->second.raw[c]) return true;
+        }
+        return false;
+    }
     if (usage == MeshMapUsage::AO) return r.ao[i] != r.ao_raw[i];
     if (usage == MeshMapUsage::Normal) {
         for (std::size_t c = 0; c < 3; ++c) {
@@ -222,6 +232,9 @@ UsageAccount AccountUsage(const BakeRequest& request, const BakeResult& result, 
         for (PartCounts& part : a.parts) part.z_negative_texels = 0;
     }
     const bool fallback = normal && request.neutral_fallback;
+    // A production bake gives its unbaked samples neutral values in every map but ID; the ring is
+    // the dilation's (production_maps.h).
+    const bool neutral = result.production && usage != MeshMapUsage::ID;
     for (std::size_t i = 0; i < texels; ++i) {
         const std::uint8_t cls = result.texel_class[i];
         const bool sampled = cls != static_cast<std::uint8_t>(TexelClass::Uncovered);
@@ -256,13 +269,13 @@ UsageAccount AccountUsage(const BakeRequest& request, const BakeResult& result, 
                 }
                 break;
         }
-        if (fallback && !IsHitClass(cls)) ++a.fallback_texels;
+        if ((fallback || (neutral && sampled)) && !IsHitClass(cls)) ++a.fallback_texels;
         if (Changed(result, usage, i)) ++a.changed_used_texels;
     }
     if (a.used_surface.Total() != a.coverage.conservative_texels) {
         throw std::logic_error("the used-surface classes do not sum to the conservative coverage");
     }
-    if (normal && a.fallback_texels != result.fallback_texels) {
+    if ((normal || neutral) && a.fallback_texels != result.fallback_texels) {
         throw std::logic_error("the fallback count disagrees with the texels the baker set");
     }
     a.surface_modified = a.fallback_texels > 0 || a.used_surface.repaired > 0;
@@ -304,6 +317,12 @@ std::string EncodeMapFile(const MapImage& image) {
         png.samples.assign(image.u8.begin(), image.u8.end());
     }
     return exporter::EncodePng(png);
+}
+
+MapImage MissImage(const BakeResult& result) {
+    std::vector<std::uint8_t> miss(result.texel_class.size(), 0);
+    for (std::size_t i = 0; i < miss.size(); ++i) miss[i] = IsMissClass(result.texel_class[i]) ? 255 : 0;
+    return Mask(result, std::move(miss));
 }
 
 const char* MapFileExtension(const MapImage& image) { return image.f32.empty() ? ".png" : ".f32"; }

@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "bake/bake_accounting.h"
@@ -82,6 +83,19 @@ struct ReceiptContext {
     std::string build_hash;
 };
 
+/// The misses of a bake (every usage shares the primary rays): how many sampled texels' rays met
+/// nothing and the SHA-256 of their picture's file (`MissImage`).
+struct ReceiptMisses {
+    std::uint64_t texels = 0;
+    std::string image_sha256;
+};
+
+/// The files a receipt hashed, in usage order, so publication does not encode them again.
+struct ReceiptFiles {
+    std::vector<std::string> maps;  ///< the compatible maps' (empty where a usage has none)
+    std::string misses;             ///< the miss picture's, for a production bake
+};
+
 struct BakeReceipt {
     std::uint64_t job_id = 0;
     std::string texture_set;
@@ -93,14 +107,20 @@ struct BakeReceipt {
     ReceiptInputs inputs;
     std::vector<ReceiptUsage> usages;
     core::ResultRecordHeader header;
+    /// A production bake's (decision 434): its misses, and per usage what is UzPainter's own rule.
+    std::optional<ReceiptMisses> misses;
+    std::vector<std::pair<MeshMapUsage, std::string>> uncertified;
+    /// The content hash of every high mesh, in request order (not a field of the JSON).
+    std::vector<std::string> high_mesh_hashes;
 };
 
 /// The receipt of a `Success` bake of `request`. Raises `uzp::core::ValueError` for an empty build
-/// hash and the errors of `AccountUsage`.
+/// hash and the errors of `AccountUsage`. `files`, when given, takes the files it hashed.
 BakeReceipt BuildReceipt(const BakeRequest& request, const BakeResult& result, const Capabilities& caps,
-                         const ReceiptContext& context);
+                         const ReceiptContext& context, ReceiptFiles* files = nullptr);
 
-/// The receipt as JSON: the §4 fields, `parity_status` and the header keys at the top level.
+/// The receipt as JSON: the §4 fields, `parity_status` and the header keys at the top level; a
+/// production bake adds `misses {texels, image}` and `uncertified [{usage, what}]`.
 core::json::Object ReceiptJson(const BakeReceipt& receipt);
 
 /// The canonical JSON bytes of `ReceiptJson`.

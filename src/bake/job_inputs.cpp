@@ -22,10 +22,6 @@ using core::ValueError;
 
 namespace {
 
-/// `evaluator::kProfileProduction` (evaluator/profile.h), spelled out: the baker does not depend on the
-/// evaluator. A registered id never changes meaning.
-constexpr std::string_view kProductionProfile = "uzp-production-1";
-
 /// The meshes a request points into.
 struct OwnedMeshes {
     std::vector<BakeMesh> low;
@@ -87,7 +83,7 @@ MeshMapUsage UsageNamed(const std::string& name) {
 
 PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, const mesh::ResourceReader& read,
                            const std::vector<std::string>& texture_sets, const std::vector<MeshMapUsage>& usages) {
-    const bool production = project.versions.evaluator_profile == kProductionProfile;
+    const bool production = IsProductionProject(project);
     std::vector<std::string> names = texture_sets;
     if (names.empty()) {
         for (const core::TextureSet& set : project.texture_sets) {
@@ -135,7 +131,7 @@ PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, 
         const BakingParameters parameters = session.parameters(set.name);
         const std::map<std::string, Property> common = parameters.common();
         auto owned = std::make_shared<OwnedMeshes>();
-        owned->low = LowParts(low.mesh, material->index);
+        owned->low = LowParts(low.mesh, material->index, production);
         BakeRequest base;
         base.input_revision = std::to_string(revision);
         base.usages = chosen[s];

@@ -9,15 +9,17 @@ the UV-tile members raise `NotYetSupported` naming phase3.5_embree-bakers.
 
 `bake_async(texture_set)` and `bake_selected_textures_async()` (decision 355) start the native bake
 job (`uzpainter.baking`) and return its `StopSource`. Every refusal raises before any event (an
-enabled baker UzPainter cannot publish, such as the default configuration's Curvature, a parameter
-without an established value). Then, during the call, `BakingProcessAboutToStart(stop_source)` is
+enabled baker UzPainter cannot publish, such as an exact project's Curvature, a parameter without an
+established value). Then, during the call, `BakingProcessAboutToStart(stop_source)` is
 delivered and the busy section entered (`BusyStatusChanged(True)`); a follower thread delivers
 `BakingProcessProgress(progress)` at each change of the job's progress,
 `BakingProcessEnded(status)` and the end of the busy section, all on the dispatcher thread.
 `stop_source.request_stop()` cancels the job at once and returns False once it ended. A bake whose
 usages are `pending-evidence` bakes and ends with `BakingStatus.Fail`, nothing bound (decision
 001), unless the project's evaluator profile is `uzp-production-1`, which binds it (decision 433);
-the cause goes to the log. Painter documents the events, the payloads and that the
+the cause goes to the log. Such a project bakes the seven maps of a creature, Curvature included,
+and takes distances in centimetres; `uzpainter.baking.misses` and `save_miss_image` give what its
+rays missed (decision 434). Painter documents the events, the payloads and that the
 application is busy while baking; the order of the busy section around `BakingProcessAboutToStart`
 follows the recorded export's and awaits the bake probe (decision 355).
 """

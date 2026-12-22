@@ -16,7 +16,9 @@
 // Bound today: AO (L16) and Normal (RGB16), the usages whose 16-bit codes the baker writes. The float
 // maps (WorldSpaceNormal, Position, Opacity, Height) have no established channel format (decisions
 // 337 and 341), ID has no colour map and Thickness no per-texel value: a bake with any of them is
-// refused before mutation, naming its owner task. A binding's `extra.parity_status` is the baker's
+// refused before mutation, naming its owner task. A production project also binds ID (RGB8),
+// WorldSpaceNormal and Position (RGB16), Curvature and Thickness (L16), and stages the picture of the
+// misses beside them (`production_maps.h`, decision 434). A binding's `extra.parity_status` is the baker's
 // (`pending-evidence`). Python and MCP reach publication only through a bake job's session publisher
 // (`job_session.h`, decision 355), which refuses every usage whose parity is not `supported`.
 
@@ -52,7 +54,7 @@ struct PublicationOutcome {
 
 /// The ChannelFormat a binding of `usage` declares; raises `uzp::core::NotYetSupported` (naming the
 /// owner task) for a usage whose map no binding can hold yet. A `production` project also binds the
-/// ID colours (id_baker.h), as RGB8.
+/// ID colours (id_baker.h) and the maps of production_maps.h.
 core::ChannelFormat PublishedFormat(MeshMapUsage usage, bool production = false);
 
 struct PublishedSet {

@@ -221,17 +221,18 @@ void RefuseOtherUsage(MeshMapUsage usage, const std::string& what) {
     }
 }
 
-void RefuseUnstored(MeshMapUsage usage, const std::string& what) {
-    if (!StoresBakerValues(usage)) {
+void RefuseUnstored(MeshMapUsage usage, const std::string& what, bool production) {
+    if (!StoresBakerValues(usage, production)) {
         throw NotYetSupported(what + " of " + UsageName(usage) + " (owned by " + Owner(usage) + ")");
     }
 }
 
 }  // namespace
 
-bool StoresBakerValues(MeshMapUsage usage) {
+bool StoresBakerValues(MeshMapUsage usage, bool production) {
     return usage == MeshMapUsage::AO || usage == MeshMapUsage::Position || usage == MeshMapUsage::ID ||
-           usage == MeshMapUsage::Thickness || usage == MeshMapUsage::Height;
+           usage == MeshMapUsage::Thickness || usage == MeshMapUsage::Height ||
+           (production && usage == MeshMapUsage::Curvature);
 }
 
 const std::vector<PropertySpec>& PropertySpecs() { return TheCatalog().specs; }
@@ -245,6 +246,7 @@ struct ParameterSlot {
 
 struct ParameterStore {
     std::string texture_set;
+    bool production = false;
     std::shared_ptr<const std::vector<PropertySpec>> catalog;
     const std::vector<PropertySpec>& Specs() const { return catalog ? *catalog : PropertySpecs(); }
     std::shared_ptr<ParameterSlot> common = std::make_shared<ParameterSlot>();  // common and detail keys
@@ -254,6 +256,7 @@ struct ParameterStore {
     std::shared_ptr<ParameterSlot> id = std::make_shared<ParameterSlot>();
     std::shared_ptr<ParameterSlot> thickness = std::make_shared<ParameterSlot>();  // decision 341
     std::shared_ptr<ParameterSlot> height = std::make_shared<ParameterSlot>();     // decision 341
+    std::shared_ptr<ParameterSlot> curvature = std::make_shared<ParameterSlot>();  // decision 434
     /// Shared by the texture sets of one session; null for a set outside a session.
     std::shared_ptr<std::uint64_t> revision;
 
@@ -266,6 +269,7 @@ struct ParameterStore {
             case MeshMapUsage::ID: return id.get();
             case MeshMapUsage::Thickness: return thickness.get();
             case MeshMapUsage::Height: return height.get();
+            case MeshMapUsage::Curvature: return production ? curvature.get() : nullptr;
             default: return nullptr;
         }
     }
@@ -348,8 +352,17 @@ std::string Text(const PropertyValue& value) {
     return "the value";
 }
 
-/// `value` inside `spec`'s range, component by component for a pair.
-void CheckRange(const PropertySpec& spec, const PropertyValue& value) {
+/// The keys that hold a distance: a fraction of the bounding box, or centimetres.
+bool IsDistance(const PropertySpec& spec) {
+    for (const char* key : {"MaxHeight", "MaxDepth", "MinDistance", "MaxDistance", "SamplingRadius"}) {
+        if (spec.short_name == key) return true;
+    }
+    return false;
+}
+
+/// `value` inside `spec`'s range, component by component for a pair. A production project has no
+/// upper bound on a distance (`BakingSession`).
+void CheckRange(const PropertySpec& spec, const PropertyValue& value, bool production) {
     const auto below = [](const PropertyValue& v, const PropertyValue& bound) {
         if (const auto* i = std::get_if<std::int64_t>(&v)) return *i < std::get<std::int64_t>(bound);
         if (const auto* d = std::get_if<double>(&v)) return *d < std::get<double>(bound);
@@ -358,7 +371,7 @@ void CheckRange(const PropertySpec& spec, const PropertyValue& value) {
         return p.first < b.first || p.second < b.second;
     };
     const bool low = spec.minimum && below(value, *spec.minimum);
-    const bool high = spec.maximum && below(*spec.maximum, value);
+    const bool high = spec.maximum && !(production && IsDistance(spec)) && below(*spec.maximum, value);
     if (low || high) {
         throw NotYetSupported(spec.short_name + " = " + Text(value) + " lies outside Painter's range [" +
                               (spec.minimum ? Text(*spec.minimum) : std::string("-inf")) + ", " +
@@ -368,7 +381,7 @@ void CheckRange(const PropertySpec& spec, const PropertyValue& value) {
 }
 
 /// The value `value` takes in the store for `spec`, or the refusal.
-PropertyValue Checked(const PropertySpec& spec, const PropertyValue& value) {
+PropertyValue Checked(const PropertySpec& spec, const PropertyValue& value, bool production) {
     const std::string& key = spec.short_name;
     const auto wrong = [&] { return ValueError(key + " takes a " + PropertyTypeName(spec.type) + " value"); };
     switch (spec.type) {
@@ -377,7 +390,7 @@ PropertyValue Checked(const PropertySpec& spec, const PropertyValue& value) {
             return value;
         case PropertyType::Int:
             if (!std::holds_alternative<std::int64_t>(value)) throw wrong();
-            CheckRange(spec, value);
+            CheckRange(spec, value, production);
             return value;
         case PropertyType::Float: {
             double number = 0.0;
@@ -389,12 +402,12 @@ PropertyValue Checked(const PropertySpec& spec, const PropertyValue& value) {
                 throw wrong();
             }
             if (!std::isfinite(number)) throw ValueError(key + " takes a finite number");
-            CheckRange(spec, number);
+            CheckRange(spec, number, production);
             return number;
         }
         case PropertyType::IntPair:
             if (!std::holds_alternative<std::pair<std::int64_t, std::int64_t>>(value)) throw wrong();
-            CheckRange(spec, value);
+            CheckRange(spec, value, production);
             return value;
         case PropertyType::FloatPair: {
             const auto* pair = std::get_if<std::pair<double, double>>(&value);
@@ -434,13 +447,15 @@ void BakingParameters::set(const std::vector<std::pair<Property, PropertyValue>>
     std::set<std::pair<const ParameterSlot*, std::string>> seen;
     for (const auto& [property, value] : values) {
         const PropertySpec& spec = *property.spec_;
-        if (spec.group == PropertyGroup::Baker) RefuseUnstored(spec.usage, "storing the bake parameters");
+        if (spec.group == PropertyGroup::Baker) {
+            RefuseUnstored(spec.usage, "storing the bake parameters", property.store_->production);
+        }
         const ParameterSlot* slot = property.store_->SlotOf(spec);
         if (!seen.emplace(slot, spec.short_name).second) {
             throw ValueError(spec.short_name + " of texture set '" + property.store_->texture_set +
                              "' appears twice in one set() (directly or through a link group)");
         }
-        checked.push_back(Checked(spec, value));
+        checked.push_back(Checked(spec, value, property.store_->production));
     }
     std::vector<const ParameterStore*> stores;
     for (std::size_t i = 0; i < values.size(); ++i) {
@@ -453,13 +468,14 @@ void BakingParameters::set(const std::vector<std::pair<Property, PropertyValue>>
 
 // ── BakingSession ────────────────────────────────────────────────────────────────────────────
 
-BakingSession::BakingSession(std::vector<std::string> texture_sets)
-    : names_(std::move(texture_sets)), revision_(std::make_shared<std::uint64_t>(0)) {
+BakingSession::BakingSession(std::vector<std::string> texture_sets, bool production)
+    : production_(production), names_(std::move(texture_sets)), revision_(std::make_shared<std::uint64_t>(0)) {
     std::set<std::string> unique(names_.begin(), names_.end());
     if (unique.size() != names_.size()) throw ValueError("a session's texture sets need distinct names");
     for (const std::string& name : names_) {
         auto store = std::make_shared<ParameterStore>();
         store->texture_set = name;
+        store->production = production;
         store->revision = revision_;
         stores_.push_back(std::move(store));
     }
@@ -666,7 +682,7 @@ core::BakeSettings ToBakeSettings(const BakingParameters& parameters) {
 
 void LoadBakeSettings(const BakingParameters& parameters, const core::BakeSettings& settings) {
     ParameterStore& store = *parameters.store_;
-    ParameterSlot common, ao, position, id, thickness, height;
+    ParameterSlot common, ao, position, id, thickness, height, curvature;
     const auto load = [&](const json::Object& object, PropertyGroup group, MeshMapUsage usage, const std::string& where,
                          ParameterSlot& into) {
         for (const auto& [key, value] : object) {
@@ -681,7 +697,7 @@ void LoadBakeSettings(const BakingParameters& parameters, const core::BakeSettin
                 continue;
             }
             if (!spec) throw ValueError(where + " has no key '" + key + "'");
-            into.values[key] = Checked(*spec, FromJson(*spec, value, where));
+            into.values[key] = Checked(*spec, FromJson(*spec, value, where), store.production);
         }
     };
     load(settings.common, PropertyGroup::Common, MeshMapUsage::AO, "bake_settings.common", common);
@@ -702,8 +718,10 @@ void LoadBakeSettings(const BakingParameters& parameters, const core::BakeSettin
                 load(object, PropertyGroup::Baker, usage, where, thickness);
             } else if (usage == MeshMapUsage::Height) {
                 load(object, PropertyGroup::Baker, usage, where, height);
+            } else if (usage == MeshMapUsage::Curvature && store.production) {
+                load(object, PropertyGroup::Baker, usage, where, curvature);
             } else if (!object.empty()) {
-                RefuseUnstored(usage, "the bake parameters");
+                RefuseUnstored(usage, "the bake parameters", store.production);
             }
         }
         if (!known) throw ValueError("bake_settings.per_baker has no baker '" + baker + "'");
@@ -714,6 +732,7 @@ void LoadBakeSettings(const BakingParameters& parameters, const core::BakeSettin
     store.id->values = std::move(id.values);
     store.thickness->values = std::move(thickness.values);
     store.height->values = std::move(height.values);
+    store.curvature->values = std::move(curvature.values);
     Advance({&store});
 }
 
@@ -746,6 +765,17 @@ MappedRequest RequestFromParameters(const BakingParameters& parameters, BakeRequ
     };
     MappedRequest out;
     BakeRequest& r = base;
+    // A distance; above Painter's range it is centimetres (only a production project stores one).
+    const auto distance = [&](const std::map<std::string, Property>& group, const char* key, const char* relative) {
+        const Property& property = group.at(key);
+        const double given = std::get<double>(property.value());
+        if (boolean(group, relative) && property.spec().maximum && given > std::get<double>(*property.spec().maximum)) {
+            throw ValueError(std::string(key) + " = " + json::FormatDouble(given) + " is a fraction of the bounding box while " +
+                             relative + " is on, and Painter's largest is " + Text(*property.spec().maximum) + ": set " +
+                             relative + " to False to give it in centimetres (decision 434)");
+        }
+        return static_cast<float>(given);
+    };
     r.texture_set = parameters.texture_set();
     const auto size = std::get<std::pair<std::int64_t, std::int64_t>>(value(common, "OutputSize"));
     r.output_size_log2[0] = static_cast<std::uint32_t>(size.first);
@@ -757,8 +787,8 @@ MappedRequest RequestFromParameters(const BakingParameters& parameters, BakeRequ
     r.detail.cage_mode = cage == "Distance-based"             ? CageMode::DistanceBased
                          : cage == "Automatic (experimental)" ? CageMode::Automatic
                                                               : CageMode::CustomFile;
-    r.detail.max_height = real(common, "MaxHeight");
-    r.detail.max_depth = real(common, "MaxDepth");
+    r.detail.max_height = distance(common, "MaxHeight", "RelativeScale");
+    r.detail.max_depth = distance(common, "MaxDepth", "RelativeScale");
     r.detail.relative_to_bounding_box = boolean(common, "RelativeScale");
     r.detail.ignore_backface = boolean(common, "IgnoreBackface");
     r.detail.average_normals = boolean(common, "SmoothNormals");
@@ -788,8 +818,8 @@ MappedRequest RequestFromParameters(const BakingParameters& parameters, BakeRequ
             throw NotYetSupported("Spread: the CPU baker casts over the whole hemisphere only, 180 degrees (" + owner + ")");
         }
         r.ao.secondary_rays = static_cast<std::uint32_t>(std::get<std::int64_t>(value(ao, "NbSecondary")));
-        r.ao.min_distance = real(ao, "MinDistance");
-        r.ao.max_distance = real(ao, "MaxDistance");
+        r.ao.min_distance = distance(ao, "MinDistance", "MaxDistanceRelativeScale");
+        r.ao.max_distance = distance(ao, "MaxDistance", "MaxDistanceRelativeScale");
         r.ao.relative_to_bounding_box = boolean(ao, "MaxDistanceRelativeScale");
         r.ao.distribution = label(ao, "Distribution") == "Cosine" ? Distribution::Cosine : Distribution::Uniform;
     }
@@ -827,18 +857,30 @@ MappedRequest RequestFromParameters(const BakingParameters& parameters, BakeRequ
         const std::map<std::string, Property> thickness = parameters.baker(MeshMapUsage::Thickness);
         const std::string owner = UsageOwnerTask(MeshMapUsage::Thickness);
         only(thickness, "FilterMethodSecondary", "Always", owner);
-        if (std::get<double>(value(thickness, "Spread")) != 180.0) {
+        r.thickness.spread_degrees = real(thickness, "Spread");
+        if (!r.production && std::get<double>(value(thickness, "Spread")) != 180.0) {
             throw NotYetSupported("Spread: the CPU baker casts over the whole hemisphere only, 180 degrees (" + owner + ")");
         }
         r.thickness.secondary_rays = static_cast<std::uint32_t>(std::get<std::int64_t>(value(thickness, "NbSecondary")));
-        r.thickness.min_distance = real(thickness, "MinDistance");
-        r.thickness.max_distance = real(thickness, "MaxDistance");
+        r.thickness.min_distance = distance(thickness, "MinDistance", "MaxDistanceRelativeScale");
+        r.thickness.max_distance = distance(thickness, "MaxDistance", "MaxDistanceRelativeScale");
         r.thickness.relative_to_bounding_box = boolean(thickness, "MaxDistanceRelativeScale");
         r.thickness.distribution = label(thickness, "Distribution") == "Cosine" ? Distribution::Cosine : Distribution::Uniform;
         const std::string range = label(thickness, "MaximizeRange");
         r.thickness.normalization = range == "Relative to ray distances"            ? ThicknessNormalization::RelativeToRayDistances
                                     : range == "Relative to min/max (per UV tile)" ? ThicknessNormalization::RelativeToMinMax
                                                                                    : ThicknessNormalization::None;
+    }
+    if (r.production && std::find(r.usages.begin(), r.usages.end(), MeshMapUsage::Curvature) != r.usages.end()) {
+        const std::map<std::string, Property> curvature = parameters.baker(MeshMapUsage::Curvature);
+        only(curvature, "FilterMethodSecondary", "Always", UsageOwnerTask(MeshMapUsage::Curvature));
+        r.curvature.secondary_rays = static_cast<std::uint32_t>(std::get<std::int64_t>(value(curvature, "NbSecondary")));
+        r.curvature.sampling_radius = distance(curvature, "SamplingRadius", "MaxDistanceRelativeScale");
+        r.curvature.relative_to_bounding_box = boolean(curvature, "MaxDistanceRelativeScale");
+        r.curvature.auto_min_max = boolean(curvature, "AutoMinMax");
+        const auto bounds = std::get<std::pair<double, double>>(value(curvature, "TonemappingBounds"));
+        r.curvature.lower_bound = static_cast<float>(bounds.first);
+        r.curvature.upper_bound = static_cast<float>(bounds.second);
     }
     if (std::find(r.usages.begin(), r.usages.end(), MeshMapUsage::Height) != r.usages.end()) {
         // Both keys map, the normalisation always; the baker refuses what it does not establish

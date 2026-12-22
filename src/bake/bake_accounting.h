@@ -128,6 +128,10 @@ std::optional<MapImage> RawMap(const BakeResult& result, MeshMapUsage usage);
 /// count (uint32 little-endian) and the samples' IEEE bits little-endian.
 std::string EncodeMapFile(const MapImage& image);
 
+/// The picture of the misses, 8-bit grey: 255 on the texels of the miss class
+/// (`UsedSurfaceCounts::miss` counts them), 0 elsewhere.
+MapImage MissImage(const BakeResult& result);
+
 /// The extension of `EncodeMapFile(image)`: `.png` or `.f32`.
 const char* MapFileExtension(const MapImage& image);
 

@@ -171,8 +171,24 @@ struct ThicknessSettings {
     float max_distance = 0.1f;
     bool relative_to_bounding_box = true;
     Distribution distribution = Distribution::Cosine;
+    /// `Spread`: the full angle of the cone the rays fill. Read by a production bake only.
+    float spread_degrees = 180.0f;
     /// Absent: the per-ray evidence only, no thickness value (an evidence request no parameter makes).
     std::optional<ThicknessNormalization> normalization = ThicknessNormalization::RelativeToMinMax;
+};
+
+/// Curvature settings, baked in a production project only (`production_maps.h`, decision 434):
+/// `secondary_rays` probes (`NbSecondary`) on the circle of `sampling_radius` around the hit,
+/// centimetres or, with `relative_to_bounding_box` (`MaxDistanceRelativeScale`), a fraction of the
+/// bounding-box size; `TonemappingBounds`, not read with `auto_min_max`. The defaults are Painter's
+/// (`assets/defaults/baking.json`).
+struct CurvatureSettings {
+    std::uint32_t secondary_rays = 32;
+    float sampling_radius = 0.001f;
+    bool relative_to_bounding_box = true;
+    bool auto_min_max = true;
+    float lower_bound = -1.0f;
+    float upper_bound = 1.0f;
 };
 
 /// Height `MaximizeRange` ("Normalization") and `Divisor` ("Scaling divisor") (decision 341), by
@@ -220,6 +236,7 @@ struct BakeRequest {
     IdSettings id;
     HeightSettings height;
     ThicknessSettings thickness;
+    CurvatureSettings curvature;
     /// The texture set's low mesh parts. Where UV islands overlap, the lowest part index, then
     /// the lowest triangle index, wins.
     std::vector<const BakeMesh*> low;
@@ -235,7 +252,8 @@ struct BakeRequest {
     /// UzPainter never repairs on its own. Normal only; with any other usage it is refused.
     bool neutral_fallback = false;
     /// The project is of the production profile (evaluator/profile.h, decision 433): the bakers also
-    /// serve what id_baker.h states for it. Never certified: the receipt keeps `parity_status`.
+    /// serve what id_baker.h and production_maps.h state for it. Never certified: the receipt keeps
+    /// `parity_status` and lists every usage under `uncertified`.
     bool production = false;
     /// Ray-casting workers; 0 = every hardware thread. Never changes the output bytes.
     std::uint32_t threads = 0;
@@ -370,6 +388,32 @@ struct HeightNormalizationRecord {
     bool divisor_applied = false;
 };
 
+/// One map of a production bake (`production_maps.h`), 16-bit codes, `channels` interleaved.
+struct ProductionMap {
+    std::uint32_t channels = 1;
+    std::vector<std::uint16_t> raw;  ///< zero on non-hit texels
+    std::vector<std::uint16_t> map;  ///< `raw`, the misses' neutral values and the dilation
+    std::vector<float> values;       ///< Curvature and Thickness while the texels are cast
+};
+
+/// What a production bake applied: its settings and, in mesh units, the box a Position is
+/// normalised by, the Curvature radius and the Thickness distances; the Curvature bound b and the
+/// mean distance over the maximum that Thickness maps to 0 and to 1.
+struct ProductionRecord {
+    double scale_to_internal = 0.0;
+    PositionSettings position;
+    std::array<double, 3> position_origin{};
+    std::array<double, 3> position_extent{};
+    CurvatureSettings curvature;
+    float curvature_radius = 0.0f;
+    double curvature_bound = 1.0;
+    ThicknessSettings thickness;
+    float thickness_min_distance = 0.0f;
+    float thickness_max_distance = 0.0f;
+    double thickness_low = 0.0;
+    double thickness_high = 1.0;
+};
+
 /// The baked AO map, its RAW map and its evidence maps (`06-baking.md` §4), row 0 at the top
 /// (v = 1). `ao_raw` is the escaped fraction of the rays of a texel's hit sub-samples,
 /// round(65535 * escaped / (hits * rays)) in integers; every other texel holds 0 and is told
@@ -422,6 +466,11 @@ struct BakeResult {
     std::vector<std::uint8_t> thickness_ray_class;
     std::vector<float> thickness_ray_distance;
     ThicknessRecord thickness;
+    /// A production bake (`production_maps.h`): its WorldSpaceNormal, Position, Curvature and
+    /// Thickness maps by usage; the four fields above stay empty.
+    bool production = false;
+    std::map<MeshMapUsage, ProductionMap> production_maps;
+    ProductionRecord production_record;
     core::TangentSpace tangent_space = core::TangentSpace::PerVertex;
     core::NormalMapFormat normal_format = core::NormalMapFormat::OpenGL;
     std::vector<std::uint8_t> texel_class;
@@ -439,9 +488,11 @@ struct BakeResult {
     std::vector<std::uint8_t> used_surface;
     /// The low part of the texel's first covered sub-sample (0 on `Uncovered` texels).
     std::vector<std::uint32_t> texel_part;
-    /// 1 where `DilationWidth` wrote the AO map or the ID colours (they differ from RAW only there).
+    /// 1 where `DilationWidth` wrote the AO map or the ID colours (they differ from RAW only there);
+    /// in a production bake, every map.
     std::vector<std::uint8_t> extension;
-    /// Texels of `normal` set to the neutral value by `BakeRequest::neutral_fallback`.
+    /// Texels of `normal` set to the neutral value by `BakeRequest::neutral_fallback`; in a
+    /// production bake, the sampled texels without a hit, neutral in every map but ID.
     std::uint64_t fallback_texels = 0;
     DistanceRecord distances;
     /// Baked on the explicit diagnostic path of an unqualified BVH build thread count: never
@@ -453,7 +504,7 @@ struct BakeResult {
 /// `UZPBAKE4` with usage flags, mode, format and RGB maps before the existing sizes/maps/counts,
 /// then the distance record; each geometry map present, and only then, follows as a tagged block:
 /// `WSN1` for WorldSpaceNormal, `POS1` for Position, `IDM1` for ID, `OPA1` for Opacity, `HGT1` for
-/// Height, `THK1` for Thickness): what the
+/// Height, `THK1` for Thickness, `PRD1` for each map of `production_maps`): what the
 /// determinism proof compares across thread counts.
 /// `threads_used` is not part of it.
 std::string SerializeResult(const BakeResult& result);

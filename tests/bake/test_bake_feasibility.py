@@ -120,6 +120,14 @@ NATIVE_CASES = (
     "bake_job_cancel_before_publication",  # 2.5, 3.3: acknowledged at once, at a tile boundary
     "bake_job_cancel_after_publication",  # 2.5, 3.3: committed bindings intact, after_publication
     "bake_job_failures",  # 2.5, 3.3: one usage's baker, a cast failure, a refusal: nothing bound
+    "production_plane",  # Decision 434: a slab in metres, centimetre distances, every map's codes
+    "production_sphere",  # Decision 434: curvature's sign and scale outside and inside a sphere
+    "production_bevel",  # Decision 434: analytic hits, neutral misses, the miss picture, dilation
+    "production_subsampling",  # Decision 434: sub-samples averaged, unit normals
+    "production_threads_in_process",  # Decision 434: identical bytes at 1, 4 and N threads
+    "production_refusals",  # Decision 434: what the rules do not cover; exact refusals unchanged
+    "production_parameters",  # Decision 434: centimetres past Painter's range, Curvature stored
+    "production_receipt",  # Decision 434: misses, uncertified rules, no change to exact receipts
 )
 
 

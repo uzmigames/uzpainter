@@ -62,6 +62,16 @@ std::optional<std::string> CageDigest(const BakeReceipt& receipt) {
 }  // namespace
 
 core::ChannelFormat PublishedFormat(MeshMapUsage usage, bool production) {
+    if (production) {
+        switch (usage) {
+            case MeshMapUsage::Curvature:
+            case MeshMapUsage::Thickness: return core::ChannelFormat::L16;
+            case MeshMapUsage::Position:
+            case MeshMapUsage::WorldSpaceNormal: return core::ChannelFormat::RGB16;
+            case MeshMapUsage::ID: return core::ChannelFormat::RGB8;
+            default: break;
+        }
+    }
     switch (usage) {
         case MeshMapUsage::AO: return core::ChannelFormat::L16;
         case MeshMapUsage::Normal: return core::ChannelFormat::RGB16;
@@ -74,7 +84,6 @@ core::ChannelFormat PublishedFormat(MeshMapUsage usage, bool production) {
                                   "a binding declares Painter's format, which the Tier 2b goldens settle (owner " +
                                   UsageOwnerTask(usage) + ", " + kOwner + ")");
         case MeshMapUsage::ID:
-            if (production) return core::ChannelFormat::RGB8;
             throw NotYetSupported(
                 "publishing ID: the bake makes the Mesh ID labels only, no colour map (decision 337; owner "
                 "phase3.4_baker-id, " + std::string(kOwner) + ")");
@@ -129,33 +138,37 @@ PublishedSet PublishInto(core::Edit& edit, std::int64_t revision, const BakeRequ
     header.compat_profile = project.versions.compat_profile;
     header.app_version = project.versions.app_version;
     header.resource_hashes = context.input_resources;
-    BakeReceipt receipt = BuildReceipt(request, result, caps, ReceiptContext{context.job_id, header, context.build_hash});
+    ReceiptFiles files;
+    BakeReceipt receipt =
+        BuildReceipt(request, result, caps, ReceiptContext{context.job_id, header, context.build_hash}, &files);
 
     // The maps, the receipt, then the bindings.
     const std::string origin = "bake job " + std::to_string(context.job_id);
     std::vector<std::string> maps;
-    for (MeshMapUsage usage : request.usages) {
-        std::string bytes = EncodeMapFile(*CompatibleMap(result, usage));
-        maps.push_back(AddResource(edit, stage, std::move(bytes), "image/png",
-                                   set->name + "." + UsageName(usage) + ".baked.png", "mesh_map", origin,
+    for (std::size_t u = 0; u < request.usages.size(); ++u) {
+        maps.push_back(AddResource(edit, stage, std::move(files.maps[u]), "image/png",
+                                   set->name + "." + UsageName(request.usages[u]) + ".baked.png", "mesh_map", origin,
                                    context.published_at));
-        if (maps.back() != receipt.usages[maps.size() - 1].map_sha256) {
+        if (maps.back() != receipt.usages[u].map_sha256) {
             throw std::logic_error("the published map is not the receipt's");
         }
+    }
+    if (receipt.misses) {
+        AddResource(edit, stage, std::move(files.misses), "image/png", set->name + ".Miss.baked.png", "bake_misses",
+                    origin, context.published_at);
     }
     std::string receipt_sha = AddResource(edit, stage, ReceiptBytes(receipt), "application/json",
                                           set->name + ".bake-receipt." + std::to_string(context.job_id) + ".json",
                                           "bake_receipt", origin, context.published_at);
     const std::optional<std::string> cage = CageDigest(receipt);
     const core::MeshHashes mesh_hashes = LowMeshHashes(request);
-    const std::vector<const BakeMesh*>& high = request.detail.low_as_high ? request.low : request.high;
     for (std::size_t u = 0; u < request.usages.size(); ++u) {
         const ReceiptUsage& entry = receipt.usages[u];
         core::BakedProvenance baked;
         baked.baker_version = receipt.tools.baker_version;
         baked.backend = receipt.tools.backend;
         baked.settings_hash = receipt.settings_hash;
-        for (const BakeMesh* mesh : high) baked.high_meshes.push_back(MeshContentHash(*mesh));
+        baked.high_meshes = receipt.high_mesh_hashes;
         baked.cage = cage;
         baked.mesh_hashes = mesh_hashes;
         baked.effective_normalization = entry.effective_normalization;

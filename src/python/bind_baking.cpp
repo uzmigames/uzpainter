@@ -17,17 +17,23 @@
 //
 // What raises `NotYetSupported`, never a guess (decision 323): `Property.properties()`, the value
 // of a key whose default is not established, a value outside a key's range, a value for a baker
-// other than AO, and the curvature method setter and UV-tile members (owner
-// phase3.5_embree-bakers).
+// outside `bake::StoresBakerValues`, and the curvature method setter and UV-tile members (owner
+// phase3.5_embree-bakers). A production project also stores Curvature's values and takes distances
+// in centimetres past Painter's range (decision 434).
 //
 // `bake_async(texture_set, usages=None)` and `bake_selected_textures_async(usages=None)` start a bake
 // job of the open project (`bake/job_session.h`, decision 355) on the native job pool and return its
 // `jobs.Job` (kind `bake`): the named texture set, or every texture set, with `usages` or each
 // set's enabled bakers. Every refusal raises before any work; `BusyError` while another job runs.
 // The facade's `substance_painter.baking` wraps them with Painter's `StopSource` and events.
+//
+// `misses(texture_set)` reads, for each map a production bake bound, how many texels' rays met no high
+// surface; `save_miss_image(texture_set, usage, path)` writes their picture (decision 434).
 
 #include <algorithm>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <map>
 #include <optional>
@@ -182,6 +188,48 @@ void SetState(const BakingParametersHandle& handle, const char* name, core::json
         }
         throw core::ValueError("no texture set " + std::to_string(handle.texture_set));
     });
+}
+
+/// The misses of one bound map, as its bake's receipt states them.
+struct MissRecord {
+    std::int64_t texels = 0;
+    std::int64_t used_texels = 0;  ///< every texel a primary ray was cast for
+    std::string image;             ///< the picture's resource
+    std::string receipt;
+};
+
+/// The misses of every map of the texture set named `name` whose receipt states them.
+std::map<core::MeshMapUsage, MissRecord> ReadMisses(OpenProject& open, const core::Project& project,
+                                                    const std::string& name) {
+    const auto set = std::find_if(project.texture_sets.begin(), project.texture_sets.end(),
+                                  [&](const core::TextureSet& s) { return s.name == name; });
+    if (set == project.texture_sets.end()) throw core::ValueError("no texture set named '" + name + "'");
+    const auto integer = [](const core::json::Value& value) { return std::get<std::int64_t>(value.data); };
+    std::map<core::MeshMapUsage, MissRecord> out;
+    std::map<std::string, core::json::Object> receipts;
+    for (const auto& [usage, binding] : set->mesh_maps) {
+        const auto* baked = std::get_if<core::BakedProvenance>(&binding.provenance);
+        if (!baked || !baked->extra.contains("receipt")) continue;
+        const std::string sha = std::get<std::string>(baked->extra.at("receipt").data);
+        if (!receipts.contains(sha)) {
+            receipts[sha] = std::get<core::json::Object>(core::json::Parse(open.store->ReadResource(sha)).data);
+        }
+        const core::json::Object& receipt = receipts.at(sha);
+        if (!receipt.contains("misses")) continue;
+        const auto& misses = std::get<core::json::Object>(receipt.at("misses").data);
+        MissRecord record;
+        record.texels = integer(misses.at("texels"));
+        record.image = std::get<std::string>(misses.at("image").data);
+        record.receipt = sha;
+        for (const core::json::Value& entry : std::get<core::json::Array>(receipt.at("usages").data)) {
+            const auto& account = std::get<core::json::Object>(entry.data);
+            if (std::get<std::string>(account.at("usage").data) != core::ToString(usage)) continue;
+            const auto& used = std::get<core::json::Object>(account.at("used_surface").data);
+            for (const char* key : {"hit_straight", "hit_cage", "miss", "hidden"}) record.used_texels += integer(used.at(key));
+        }
+        out[usage] = std::move(record);
+    }
+    return out;
 }
 
 /// Starts a bake job (see above) and returns its `uzpainter.jobs.Job`.
@@ -436,6 +484,54 @@ void BindBaking(py::module_& baking, py::module_& properties) {
         py::arg("usages") = py::none(),
         "Starts the bake of every texture set with `usages`, or each set's enabled bakers; returns the "
         "bake's jobs.Job (decision 355).");
+    baking.def(
+        "misses",
+        [](const std::string& texture_set) {
+            const auto open = Session::Get().Current();
+            const auto project = Read();
+            std::map<core::MeshMapUsage, MissRecord> records;
+            {
+                py::gil_scoped_release release;
+                records = ReadMisses(*open, *project, texture_set);
+            }
+            py::dict out;
+            for (const auto& [usage, record] : records) {
+                py::dict entry;
+                entry["texels"] = record.texels;
+                entry["used_texels"] = record.used_texels;
+                entry["image"] = record.image;
+                entry["receipt"] = record.receipt;
+                out[py::cast(usage)] = std::move(entry);
+            }
+            return out;
+        },
+        py::arg("texture_set"),
+        "For each map a production bake bound to texture set `texture_set` (its name): `texels`, how many of its "
+        "`used_texels` met no high surface, `image`, the resource of their picture, and `receipt`, the bake's "
+        "(decision 434).");
+    baking.def(
+        "save_miss_image",
+        [](const std::string& texture_set, core::MeshMapUsage usage, const py::object& path) {
+            const std::filesystem::path file =
+                PathFromUtf8(py::module_::import("os").attr("fspath")(path).cast<std::string>());
+            const auto open = Session::Get().Current();
+            const auto project = Read();
+            py::gil_scoped_release release;
+            const std::map<core::MeshMapUsage, MissRecord> records = ReadMisses(*open, *project, texture_set);
+            const auto record = records.find(usage);
+            if (record == records.end()) {
+                throw core::ValueError("texture set '" + texture_set + "' has no " + std::string(core::ToString(usage)) +
+                                       " map that a production bake bound: there is no miss picture to save");
+            }
+            const std::string bytes = open->store->ReadResource(record->second.image);
+            std::ofstream out(file, std::ios::binary | std::ios::trunc);
+            out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+            out.close();
+            if (!out) throw ApiError("RuntimeError", "save_miss_image: cannot write " + Utf8(file));
+        },
+        py::arg("texture_set"), py::arg("usage"), py::arg("path"),
+        "Writes to `path` the 8-bit grey PNG of the misses of the bake that made the texture set's `usage` map: 255 "
+        "on a texel whose rays met no high surface, 0 elsewhere (decision 434).");
 }
 
 }  // namespace uzp::python

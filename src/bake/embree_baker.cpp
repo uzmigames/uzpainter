@@ -18,11 +18,13 @@
 
 #include "bake/sampling.h"
 #include "bake/bake_accounting.h"
+#include "bake/dilation.h"
 #include "bake/mesh_inputs.h"
 #include "bake/height_baker.h"
 #include "bake/id_baker.h"
 #include "bake/opacity_baker.h"
 #include "bake/position_baker.h"
+#include "bake/production_maps.h"
 #include "bake/thickness_baker.h"
 #include "bake/world_normal_baker.h"
 #include "mesh/tangents.h"
@@ -250,15 +252,20 @@ DistanceRecord ValidateRequest(const Capabilities& caps, const BakeRequest& requ
     const bool has_normal = HasUsage(request, MeshMapUsage::Normal);
     if (request.usages.empty()) throw ValueError("the request enables no usage");
     for (MeshMapUsage usage : request.usages) {
+        if (usage == MeshMapUsage::Curvature && request.production) continue;  // production_maps.h only
         if (std::find(caps.usages.begin(), caps.usages.end(), usage) == caps.usages.end()) {
             throw CapabilityError(std::string("the CPU baker does not bake ") + UsageName(usage) +
                                   " (owned by " + UsageOwnerTask(usage) + ")");
         }
     }
-    if (HasUsage(request, MeshMapUsage::WorldSpaceNormal)) ValidateWorldSpaceNormal(request);
-    if (HasUsage(request, MeshMapUsage::Position)) ValidatePosition(request);
+    if (request.production) {
+        ValidateProduction(request);
+    } else {
+        if (HasUsage(request, MeshMapUsage::WorldSpaceNormal)) ValidateWorldSpaceNormal(request);
+        if (HasUsage(request, MeshMapUsage::Position)) ValidatePosition(request);
+        if (HasUsage(request, MeshMapUsage::Thickness)) ValidateThickness(request);
+    }
     if (HasUsage(request, MeshMapUsage::ID)) ValidateId(request);
-    if (HasUsage(request, MeshMapUsage::Thickness)) ValidateThickness(request);
     if (HasUsage(request, MeshMapUsage::Height)) ValidateHeight(request);
     if (HasUsage(request, MeshMapUsage::Opacity)) ValidateOpacity(request);
     ValidateFallback(request);
@@ -302,8 +309,10 @@ DistanceRecord ValidateRequest(const Capabilities& caps, const BakeRequest& requ
         throw ValueError("secondary_rays must be >= 1 and secondary_rays x subsampling^2 <= 65535");
     }
     if (has_normal) {
-        if (k != 1) throw NotYetSupported("Normal SubSampling > 1 has no established resolve rule (phase3.2_baker-normal)");
-        if (request.common.dilation_width != 0) {
+        if (k != 1 && !request.production) {
+            throw NotYetSupported("Normal SubSampling > 1 has no established resolve rule (phase3.2_baker-normal)");
+        }
+        if (request.common.dilation_width != 0 && !request.production) {
             throw NotYetSupported("Normal DilationWidth > 0 has no established padding rule (phase3.2_baker-normal)");
         }
         if (request.normal.tangent_space != core::TangentSpace::PerVertex &&
@@ -857,6 +866,56 @@ Float3 TangentNormal(const BakeMesh& low, std::uint32_t tri, const UvWeights& w,
     return {normal.x, normal.y, normal.z};
 }
 
+/// Writes the tangent normal of texel `index` in the codes of `format`.
+void WriteNormal(BakeResult& out, std::size_t index, Float3 normal, core::NormalMapFormat format) {
+    out.normal_raw[3 * index] = EncodeNormal(normal.x);
+    const std::uint16_t green = EncodeNormal(normal.y);
+    out.normal_raw[3 * index + 1] =
+        format == core::NormalMapFormat::DirectX ? static_cast<std::uint16_t>(65535u - green) : green;
+    out.normal_raw[3 * index + 2] = EncodeNormal(normal.z);
+}
+
+/// The ray query context of a production ray (`production_maps.h`).
+struct ProductionQuery {
+    RTCRayQueryContext context;  // first member: the filter casts back from it
+    const std::vector<const BakeMesh*>* high = nullptr;
+    bool front_only = false;
+    unsigned skip_geom = RTC_INVALID_GEOMETRY_ID;
+    unsigned skip_prim = RTC_INVALID_GEOMETRY_ID;
+};
+
+/// Rejects the skipped triangle and, for a ray that meets front faces only, back-face hits.
+void ProductionFilter(const RTCFilterFunctionNArguments* args) {
+    const auto* query = reinterpret_cast<const ProductionQuery*>(args->context);
+    for (unsigned i = 0; i < args->N; ++i) {
+        if (args->valid[i] != -1) continue;
+        const unsigned geom = RTCHitN_geomID(args->hit, args->N, i);
+        const unsigned prim = RTCHitN_primID(args->hit, args->N, i);
+        if (geom == query->skip_geom && prim == query->skip_prim) {
+            args->valid[i] = 0;
+        } else if (query->front_only) {
+            const Vec3d dir{RTCRayN_dir_x(args->ray, args->N, i), RTCRayN_dir_y(args->ray, args->N, i),
+                            RTCRayN_dir_z(args->ray, args->N, i)};
+            if (Dot(dir, FaceNormal(*(*query->high)[geom], prim)) >= 0.0) args->valid[i] = 0;
+        }
+    }
+}
+
+/// Casts one production ray: the distance of its first accepted hit.
+std::optional<float> CastProduction(const Context& ctx, ProductionQuery& query, const Vec3d& origin, const Vec3d& dir,
+                                    float tnear, float tfar) {
+    RTCRayHit ray = MakeRay(origin, dir, tnear, tfar);
+    rtcInitRayQueryContext(&query.context);
+    RTCIntersectArguments args;
+    rtcInitIntersectArguments(&args);
+    args.flags = static_cast<RTCRayQueryFlags>(args.flags | RTC_RAY_QUERY_FLAG_INVOKE_ARGUMENT_FILTER);
+    args.filter = ProductionFilter;
+    args.context = &query.context;
+    ctx.api.intersect1(ctx.scene, &ray, &args);
+    if (ray.hit.geomID == RTC_INVALID_GEOMETRY_ID) return std::nullopt;
+    return ray.ray.tfar;
+}
+
 /// The first hit of a secondary ray from `origin` along `dir` in [tnear, tfar], classed as AO's rays
 /// are (decision 302 §4) against the origin triangle (`origin_geom`, `origin_prim`): a Thickness ray.
 SecondaryHit CastSecondary(const Context& ctx, const Vec3d& origin, const Vec3d& dir, float tnear, float tfar,
@@ -891,6 +950,7 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
     std::uint64_t escaped = 0;
     std::uint32_t back_rays = 0, self_rays = 0;
     std::array<std::uint32_t, 3> id_sum{};
+    ProductionTexel production;
     for (std::uint32_t j = 0; j < k; ++j) {
         for (std::uint32_t i = 0; i < k; ++i) {
             const std::uint32_t sub = j * k + i;
@@ -912,6 +972,12 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
             if (!found) continue;
             if (covered == 0) out.texel_part[index] = part;
             ++covered;
+            if (out.production) {
+                Vec3d low_normal = BlendNormals(*request.low[part], tri, w);
+                Normalize(low_normal);  // a cancelled normal stays zero: the ray below refuses it
+                production.low_point = Add(production.low_point, BlendCorners(*request.low[part], tri, w));
+                production.low_normal = Add(production.low_normal, low_normal);
+            }
             if (hidden) continue;
 
             // The primary ray: distance-based from `max_height` above the low surface down to
@@ -989,11 +1055,26 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
 
             if (has_normal) {
                 const Float3 normal = TangentNormal(low, tri, w, request.normal.tangent_space, nh);
-                out.normal_raw[3 * index] = EncodeNormal(normal.x);
-                const std::uint16_t green = EncodeNormal(normal.y);
-                out.normal_raw[3 * index + 1] = request.normal.format == core::NormalMapFormat::DirectX
-                    ? static_cast<std::uint16_t>(65535u - green) : green;
-                out.normal_raw[3 * index + 2] = EncodeNormal(normal.z);
+                if (out.production) {
+                    production.tangent_normal = Add(production.tangent_normal, D(normal));
+                } else {
+                    WriteNormal(out, index, normal, request.normal.format);
+                }
+            }
+            if (out.production) {
+                ProductionQuery front, wall;
+                front.high = wall.high = &ctx.high;
+                front.front_only = true;
+                wall.skip_geom = origin_geom;
+                wall.skip_prim = origin_prim;
+                AddProductionHit(
+                    out, production, index, sub, ph, nh,
+                    [&](const Vec3d& o, const Vec3d& d, float tnear, float tfar_) {
+                        return CastProduction(ctx, front, o, d, tnear, tfar_);
+                    },
+                    [&](const Vec3d& o, const Vec3d& d, float tnear, float tfar_) {
+                        return CastProduction(ctx, wall, o, d, tnear, tfar_);
+                    });
             }
             if (!out.world_normal.empty()) WriteWorldSpaceNormal(out, index, nh);
             if (!out.position.empty()) WritePosition(out, index, ph);
@@ -1033,6 +1114,15 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
     }
     counts.subsamples.covered += covered;
     out.coverage[index] = static_cast<std::uint8_t>(covered);
+    if (out.production && covered > 0) {
+        WriteProductionTexel(out, index, production, covered, hits);
+        if (has_normal && hits > 0) {
+            Vec3d n = production.tangent_normal;
+            if (hits > 1 && !Normalize(n)) n = {0.0, 0.0, 1.0};
+            WriteNormal(out, index, {static_cast<float>(n.x), static_cast<float>(n.y), static_cast<float>(n.z)},
+                        request.normal.format);
+        }
+    }
     TexelClass cls;
     if (covered == 0) {
         cls = TexelClass::Uncovered;
@@ -1086,58 +1176,6 @@ void Add(RayClassCounts& a, const RayClassCounts& b) {
     a.self_hit += b.self_hit;
 }
 
-/// `DilationWidth`: `width` passes; each pass gives every `Uncovered` texel that has a valued
-/// 8-neighbour the rounded mean of its valued neighbours of the previous pass (all of a pass is
-/// read before any of it is written, so the order of the scan never matters). Valued texels are
-/// the hit texels and those already dilated; texels of the used surface without a hit (centre
-/// misses, back-face hits, hidden texels) are never written and never spread. `map` holds RAW, with
-/// `Channels` interleaved samples a texel.
-template <std::size_t Channels, typename Sample>
-std::uint64_t Dilate(BakeResult& r, std::vector<Sample>& map, std::uint32_t width, const JobControl& control) {
-    const std::size_t texels = static_cast<std::size_t>(r.width) * r.height;
-    std::vector<std::uint8_t> valued(texels, 0);
-    for (std::size_t i = 0; i < texels; ++i) {
-        const auto cls = static_cast<TexelClass>(r.texel_class[i]);
-        valued[i] = cls == TexelClass::StraightHit || cls == TexelClass::CageHit;
-    }
-    std::uint64_t dilated = 0;
-    std::vector<std::pair<std::size_t, std::array<Sample, Channels>>> fresh;
-    for (std::uint32_t pass = 0; pass < width && !control.stop_requested(); ++pass) {
-        fresh.clear();
-        for (std::uint32_t y = 0; y < r.height; ++y) {
-            for (std::uint32_t x = 0; x < r.width; ++x) {
-                const std::size_t i = static_cast<std::size_t>(y) * r.width + x;
-                if (valued[i] || static_cast<TexelClass>(r.texel_class[i]) != TexelClass::Uncovered) continue;
-                std::array<std::uint64_t, Channels> sum{};
-                std::uint32_t count = 0;
-                for (int dy = -1; dy <= 1; ++dy) {
-                    for (int dx = -1; dx <= 1; ++dx) {
-                        const std::int64_t nx = static_cast<std::int64_t>(x) + dx;
-                        const std::int64_t ny = static_cast<std::int64_t>(y) + dy;
-                        if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= r.width || ny >= r.height) continue;
-                        const std::size_t n = static_cast<std::size_t>(ny) * r.width + static_cast<std::size_t>(nx);
-                        if (!valued[n]) continue;
-                        for (std::size_t c = 0; c < Channels; ++c) sum[c] += map[Channels * n + c];
-                        ++count;
-                    }
-                }
-                if (count == 0) continue;
-                std::array<Sample, Channels> mean{};
-                for (std::size_t c = 0; c < Channels; ++c) mean[c] = static_cast<Sample>((sum[c] + count / 2) / count);
-                fresh.emplace_back(i, mean);
-            }
-        }
-        if (fresh.empty()) break;
-        for (const auto& [i, value] : fresh) {
-            for (std::size_t c = 0; c < Channels; ++c) map[Channels * i + c] = value[c];
-            valued[i] = 1;
-            r.extension[i] = 1;
-        }
-        dilated += fresh.size();
-    }
-    return dilated;
-}
-
 /// Threads that are joined however their owner is left, so a failed spawn never meets a
 /// joinable `std::thread` in a destructor (`std::terminate`).
 class JoiningThreads {
@@ -1188,9 +1226,13 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
         result.tangent_space = request.normal.tangent_space;
         result.normal_format = request.normal.format;
     }
-    if (HasUsage(request, MeshMapUsage::WorldSpaceNormal)) PrepareWorldSpaceNormal(result);
-    if (HasUsage(request, MeshMapUsage::Position)) PreparePosition(request, result);
-    if (HasUsage(request, MeshMapUsage::Thickness)) PrepareThickness(request, result);
+    if (request.production) {
+        PrepareProduction(request, result);
+    } else {
+        if (HasUsage(request, MeshMapUsage::WorldSpaceNormal)) PrepareWorldSpaceNormal(result);
+        if (HasUsage(request, MeshMapUsage::Position)) PreparePosition(request, result);
+        if (HasUsage(request, MeshMapUsage::Thickness)) PrepareThickness(request, result);
+    }
     if (HasUsage(request, MeshMapUsage::Height)) PrepareHeight(request, result);
     if (HasUsage(request, MeshMapUsage::Opacity)) PrepareOpacity(result);
     result.texel_class.assign(texels, 0);
@@ -1203,7 +1245,7 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
     const std::vector<const BakeMesh*> high = request.detail.low_as_high ? request.low : request.high;
     if (has_id) PrepareId(request, high, result);
     const Matching matching = MatchMeshes(request, high);
-    const Scene scene(core, high, matching.any_filter, config.faults);
+    const Scene scene(core, high, matching.any_filter || request.production, config.faults);
     if (api.getDeviceError(core.device) != RTC_ERROR_NONE) {
         throw CapabilityError(std::string("Embree failed to build the scene: ") +
                               api.getDeviceLastErrorMessage(core.device));
@@ -1286,16 +1328,20 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
         Add(result.subsamples, counts.subsamples);
         Add(result.rays, counts.rays);
     }
-    if (HasUsage(request, MeshMapUsage::Thickness)) CountThickness(result);
-    if (has_ao) {
-        result.ao = result.ao_raw;
-        result.dilated_texels = Dilate<1>(result, result.ao, request.common.dilation_width, control);
-    }
-    if (!result.id_colours_raw.empty()) {
-        result.id_colours = result.id_colours_raw;
-        result.dilated_texels = Dilate<3>(result, result.id_colours, request.common.dilation_width, control);
-    }
+    if (!result.thickness_ray_class.empty()) CountThickness(result);
     if (has_normal) result.normal = result.normal_raw;
+    if (has_ao || !result.id_colours_raw.empty() || request.production) {
+        const DilationPlan plan = PlanDilation(result, request.common.dilation_width, control);
+        for (const std::vector<std::uint32_t>& pass : plan.passes) {
+            for (const std::uint32_t texel : pass) result.extension[texel] = 1;
+        }
+        result.dilated_texels = plan.Texels();
+        result.ao = result.ao_raw;
+        if (has_ao) DilateMean(plan, result.ao, 1);
+        result.id_colours = result.id_colours_raw;
+        if (!result.id_colours.empty()) DilateMean(plan, result.id_colours, 3);
+        if (request.production) FinishProduction(request, plan, result);
+    }
     if (request.neutral_fallback) result.fallback_texels = ApplyNeutralFallback(result);
     return result;
 }
