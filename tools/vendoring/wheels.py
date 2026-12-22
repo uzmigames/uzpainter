@@ -236,11 +236,12 @@ WHEELS: tuple[Wheel, ...] = (
         licence_files=("LICENSE",),
     ),
     Wheel(
-        "opentelemetry_api-1.45.1-py3-none-any.whl",
-        "1e/41/f7dcf80b81ee8e71c1a2b59f14208bc723edbd89ed027a73b175abf6348e/",
-        "b31553efa588ae44bc306f863c785c5333a9ecc091248c6ee68b4b6c87fdedfb",
+        "opentelemetry_api-1.45.2-py3-none-any.whl",
+        "a9/2d/610db864d7513158cebb8f36cc88e67e73bd6c7aa1905ef18d89e1281c81/",
+        "2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34",
         licence="Apache-2.0",
         licence_files=("LICENSE",),
+        notes=("retrieved 2026-12-22, in place of 1.45.1 (CVE-2026-126360, fixed in 1.45.2)",),
     ),
     Wheel(
         "pycparser-3.11-py3-none-any.whl",
