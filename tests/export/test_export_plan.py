@@ -428,7 +428,9 @@ def test_ocio_colour_space_of_normal_opengl_png16(export_tests: Path, tmp_path: 
     assert paths(r[2]) == ["s0_Normal.png"]
     for refusal in (r[3], *r[5:8], r[10]):
         refused(refusal, "NotYetSupported", "$colorSpace under OCIO", "is not recorded")
-    refused(r[4], "NotYetSupported", "$colorSpace under OCIO is recorded for PNG and TGA files only")
+    refused(
+        r[4], "NotYetSupported", "$colorSpace under OCIO is recorded for PNG and TGA files only"
+    )
     assert paths(r[8]) == ["s0_Normal_Raw.png"]
     refused(r[9], "NotYetSupported", '"Diffuse"', "R-092")
 
