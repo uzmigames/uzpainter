@@ -228,6 +228,21 @@ float RidgeMottle(float x, float y) {
     return ridges + 1.5f * Fbm(x, y, 5, 5, 4, 0.5f, 103);
 }
 
+/// The crackle of a dry hide or crust: bright cracks between irregular cells about a tenth of the tile
+/// wide and, in patches, between cells of half that size. A crack thins out and starts again; a cell
+/// darkens from its border to its middle, so that inverted levels read as cells with a soft edge.
+float CrackleNet(float x, float y) {
+    const float wx = x + 0.014f * Fbm(x, y, 11, 11, 2, 0.5f, 131);
+    const float wy = y + 0.014f * Fbm(x, y, 11, 11, 2, 0.5f, 132);
+    const std::array<float, 2> large = Cells(wx, wy, 10, 133);
+    const std::array<float, 2> small = Cells(wx, wy, 22, 134);
+    const float runs = Smooth(-0.40f, 0.10f, Noise(x, y, 8, 8, 135) + 0.5f * Noise(x, y, 3, 3, 136));
+    const float patch = Smooth(-0.20f, 0.35f, Fbm(x, y, 3, 3, 3, 0.5f, 137));
+    const float crack = std::exp(-9.0f * (large[1] - large[0])) * (0.35f + 0.65f * runs);
+    const float fine = 0.70f * std::exp(-7.0f * (small[1] - small[0])) * patch * (0.25f + 0.75f * runs);
+    return std::max(crack, fine) + 0.22f * std::exp(-1.8f * (large[1] - large[0])) + 0.03f * Fbm(x, y, 40, 40, 3, 0.6f, 138);
+}
+
 /// One independent value a texel: the grain a mask's transition dissolves into.
 float TexelGrain(float x, float y) {
     constexpr auto kSize = static_cast<float>(kProductionPatternSize);
@@ -268,7 +283,11 @@ constexpr std::array kCurdleTone{Knot{0.0f, 0.0f},    Knot{0.002f, 0.068f}, Knot
 constexpr std::array kRidgeTone{Knot{0.0f, 0.0f},    Knot{0.02f, 0.0f},   Knot{0.10f, 0.180f}, Knot{0.25f, 0.331f}, Knot{0.50f, 0.500f},
                                 Knot{0.75f, 0.669f}, Knot{0.90f, 0.820f}, Knot{0.98f, 1.0f},   Knot{1.0f, 1.0f}};
 
-constexpr std::array<Entry, 12> kEntries{{{"fibre-damp", FibreDamp, kDampTone},
+/// Below 1/2 the cells, above it the cracks: a fifth of the tile.
+constexpr std::array kCrackleTone{Knot{0.0f, 0.120f},  Knot{0.10f, 0.220f}, Knot{0.35f, 0.320f}, Knot{0.60f, 0.410f}, Knot{0.80f, 0.500f},
+                                  Knot{0.88f, 0.610f}, Knot{0.95f, 0.780f}, Knot{0.99f, 0.930f}, Knot{1.0f, 1.0f}};
+
+constexpr std::array<Entry, 13> kEntries{{{"fibre-damp", FibreDamp, kDampTone},
                                          {"smear-dirt", SmearDirt, kDirtTone},
                                          {"run-leaks", RunLeaks, kLeaksTone},
                                          {"cell-veins", CellVeins, kVeinsTone},
@@ -279,7 +298,8 @@ constexpr std::array<Entry, 12> kEntries{{{"fibre-damp", FibreDamp, kDampTone},
                                          {"texel-grain", TexelGrain, kEvenTone},
                                          {"drift-mottle", DriftMottle, kDriftTone},
                                          {"curdle-mottle", CurdleMottle, kCurdleTone},
-                                         {"ridge-mottle", RidgeMottle, kRidgeTone}}};
+                                         {"ridge-mottle", RidgeMottle, kRidgeTone},
+                                         {"crackle-net", CrackleNet, kCrackleTone}}};
 
 const Entry* Find(std::string_view id) {
     const auto it = std::find_if(kEntries.begin(), kEntries.end(), [&](const Entry& e) { return e.id == id; });

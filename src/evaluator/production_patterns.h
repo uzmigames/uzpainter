@@ -26,7 +26,7 @@ inline constexpr uint32_t kProductionPatternVersion = 1;
 
 /// The ids `ProductionPatternOf` knows: "fibre-damp", "smear-dirt", "run-leaks", "cell-veins",
 /// "branch-veins", "fine-dust", "wear-breakup", "soil-breakup", "texel-grain", "drift-mottle",
-/// "curdle-mottle" and "ridge-mottle".
+/// "curdle-mottle", "ridge-mottle" and "crackle-net".
 [[nodiscard]] bool IsProductionPattern(std::string_view id);
 
 /// Pattern `id`, made once per process; null for an unknown id.

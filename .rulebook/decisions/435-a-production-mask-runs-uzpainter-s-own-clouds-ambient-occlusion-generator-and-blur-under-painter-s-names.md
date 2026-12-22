@@ -32,4 +32,5 @@ The clouds are Adobe Substance graphs, with no clean-room route (decision 432). 
 - A change to any of these rules that alters texels needs a new profile id, once a project was delivered with them (decision 433).
 - A Blur evaluates the mask below it over the whole sheet before its first tile. It holds two bytes a texel for each blurred mask of a channel until that channel is done: 32 MB at 4096.
 - When the grunge, generator or filter family becomes exact, its rule leaves the production list.
+- **Added the same day, by the rule of item 1:** `cracks_leather` is answered by `crackle-net`, bright cracks between irregular cells at two scales. A material made from the first creature painted in UzPainter had three layers black without it. A fifth of the tile lies above 1/2, a choice made for the levels of that material. No image of the reference's was looked at.
 - Evidence: `tests/python/test_production_paint.py` and `src/evaluator/PRODUCTION.md` §2.

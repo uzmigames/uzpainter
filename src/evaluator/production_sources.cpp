@@ -587,7 +587,8 @@ const std::vector<std::pair<std::string_view, std::string_view>>& ProductionGrun
     static const std::vector<std::pair<std::string_view, std::string_view>> grunges{
         {"grunge_dirt_large", "smear-dirt"}, {"grunge_dust_small", "fine-dust"}, {"grunge_humidity", "fibre-damp"},
         {"grunge_leaks", "run-leaks"},       {"veins", "cell-veins"},            {"veiny", "branch-veins"},
-        {"noise_clouds_1", "drift-mottle"},  {"noise_clouds_2", "curdle-mottle"}, {"noise_clouds_3", "ridge-mottle"}};
+        {"noise_clouds_1", "drift-mottle"},  {"noise_clouds_2", "curdle-mottle"}, {"noise_clouds_3", "ridge-mottle"},
+        {"cracks_leather", "crackle-net"}};
     return grunges;
 }
 

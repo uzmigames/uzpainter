@@ -1,7 +1,8 @@
 """The paint a material of the Assets3D library needs from the production profile (decision 435):
-the three cloud grunges, the Ambient Occlusion generator and the Blur filter of a mask. A script
-asks for them by Painter's names; UzPainter answers with patterns and rules of its own, lists every
-use as `uncertified` in the export receipt and refuses them in a project of an exact profile.
+the three cloud grunges, the crackle, the Ambient Occlusion generator and the Blur filter of a
+mask. A script asks for them by Painter's names; UzPainter answers with patterns and rules of its
+own, lists every use as `uncertified` in the export receipt and refuses them in a project of an
+exact profile.
 
 CPU only. Expected values are UzmiGames' own; nothing here states a Painter output."""
 
@@ -167,6 +168,45 @@ for name in ("noise_clouds_1", "noise_clouds_2", "noise_clouds_3"):
         np.testing.assert_array_equal(images[-1], codes(tmp_path / f"b-{name}"))
     correlation = np.corrcoef([image.ravel() for image in images])
     assert np.abs(correlation[np.triu_indices(3, 1)]).max() < 0.3
+
+
+def test_the_crackle_selects_thin_cracks_and_its_inverse_the_cells(
+    facade: Run, tmp_path: Path
+) -> None:
+    """`cracks_leather`: bright cracks. The levels a material sets over it select them; levels whose
+    output runs from 1 to 0 select the cells between them."""
+    result = ok(
+        facade(
+            PAINT
+            + """
+stack, fill, at = masked(1024)
+crackle = grunge(at, "cracks_leather")
+result = {"receipt": sheet("uv", 10)}
+crackle.set_projection_mode(ls.ProjectionMode.Triplanar)
+node = cut(at, 0.5, 0.68)
+sheet("cracks", 10)
+node.set_parameters(lv.LevelsParamsMono(input_min=0.3, input_max=0.7, output_min=1.0,
+                                        output_max=0.0, clamp=True))
+sheet("cells", 10)
+"""
+        )
+    )
+    plain = codes(tmp_path / "uv") / 65535
+    # No seam: the step over the border is the size of the steps beside it. The sheet's mean says
+    # nothing here, for a crack may run along the border.
+    for axis in (0, 1):
+        steps = np.abs(np.roll(plain, -1, axis) - plain).mean(1 - axis)
+        assert abs(steps[-1] / np.concatenate([steps[-4:-1], steps[:3]]).mean() - 1) < 0.15
+    cracks, cells = (codes(tmp_path / folder) / 65535 for folder in ("cracks", "cells"))
+    assert 0.08 < cracks.mean() < 0.22 and cells.mean() > 0.55
+    # A crack is a line: a texel 20 from one is hardly ever in another part of the same.
+    core = cracks > 0.5
+    assert cv2.erode(core.astype(np.uint8), np.ones((21, 21), np.uint8)).mean() < 0.002
+    # And the net parts the sheet into cells rather than into specks.
+    apart, _, stats, _ = cv2.connectedComponentsWithStats((cracks < 0.1).astype(np.uint8))
+    assert apart > 20 and np.sort(stats[1:, cv2.CC_STAT_AREA])[-20:].min() > 400
+    assert np.corrcoef(cracks.ravel(), cells.ravel())[0, 1] < -0.6
+    assert "UzPainter's own grunge 'crackle-net'" in uses(result["receipt"])
 
 
 def test_the_occlusion_generator_gives_the_map_and_its_inverse(facade: Run, tmp_path: Path) -> None:
@@ -398,7 +438,8 @@ native = at._native()
 result = {
     "refused": {
         **{name: raises(resource.search, name) for name in (
-            "noise_clouds_1", "noise_clouds_2", "noise_clouds_3", "Ambient Occlusion", "Blur")},
+            "noise_clouds_1", "noise_clouds_2", "noise_clouds_3", "cracks_leather",
+            "Ambient Occlusion", "Blur")},
         "generator": raises(ls.insert_generator_effect, at, STARTER["occlusion"]),
         "filter": raises(ls.insert_filter_effect, at, STARTER["blur"]),
         **{url: raises(uzpainter.layerstack.insert_production_effect, native, url) for url in (
