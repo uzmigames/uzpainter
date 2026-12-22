@@ -26,6 +26,7 @@ from tools.parity.recorder.probes import (
 )
 from tools.parity.recorder.provenance import documented_symbols
 from tools.parity.schemas import REPO_ROOT, load_json, record_problems
+from tools.planning.open_tasks import open_tasks
 
 REQUESTS = (
     REPO_ROOT
@@ -214,6 +215,47 @@ EFFECT_SOURCE_ROUTES = {
         / "manifests/tier0/api-probes/source-substance-booleans-filter.json"
     ),
 }
+# Decision 433 implemented these for the production profile. No request compares them yet: item 3.5
+# of the task their inventory notes name owns the evidence.
+PRODUCTION_ROUTES = {
+    **{
+        LS + name: "phase3.6_smart-presets-projections"
+        for name in (
+            "ColorSelectionBackgroundColor",
+            "ColorSelectionBackgroundColor.Black",
+            "ColorSelectionBackgroundColor.Gray",
+            "ColorSelectionBackgroundColor.Transparent",
+            "ColorSelectionBackgroundColor.White",
+            "ColorSelectionEffectNode",
+            "ColorSelectionEffectNode.get_parameters",
+            "ColorSelectionEffectNode.set_parameters",
+            "ColorSelectionEffectParams",
+            "ColorSelectionEffectParams.background_color",
+            "ColorSelectionEffectParams.colors",
+            "ColorSelectionEffectParams.hardness",
+            "ColorSelectionEffectParams.id_mask",
+            "ColorSelectionEffectParams.output_value",
+            "ColorSelectionEffectParams.tolerance",
+            "insert_color_selection_effect",
+            "insert_smart_mask",
+        )
+    },
+    **{
+        LS + name: "phase3.4_smart-projections"
+        for name in (
+            "Projection3DParams",
+            "Projection3DParams.offset",
+            "Projection3DParams.rotation",
+            "Projection3DParams.scale",
+            "TriplanarProjectionParams",
+            "TriplanarProjectionParams.filtering_mode",
+            "TriplanarProjectionParams.hardness",
+            "TriplanarProjectionParams.projection_3d",
+            "TriplanarProjectionParams.shape_crop_mode",
+            "TriplanarProjectionParams.uv_transformation",
+        )
+    },
+}
 
 
 def manifest(stem: str) -> dict[str, Any]:
@@ -250,20 +292,33 @@ def test_every_pending_symbol_of_the_group_is_requested_routed_or_already_reques
         if e["status"] == "pending-evidence"
         and e["symbol"].split(".")[:2] in [["substance_painter", m] for m in MODULES]
     }
-    assert pending <= set(REQUESTED) | ROUTED | DECISION_188 | set(EFFECT_SOURCE_ROUTES), sorted(
-        pending - set(REQUESTED) - ROUTED - DECISION_188 - set(EFFECT_SOURCE_ROUTES)
-    )
+    routes = [REQUESTED, ROUTED, DECISION_188, EFFECT_SOURCE_ROUTES, PRODUCTION_ROUTES]
+    assert sorted(pending.difference(*routes)) == []
     assert not set(REQUESTED) & ROUTED
 
 
 def owner_tasks(task_id: str) -> Path:
     """The `tasks.md` of rulebook task `task_id`: active under `.rulebook/tasks/`, or archived
     under `.rulebook/archive/<date>-<task_id>/` once it closes (exactly one of them)."""
-    rulebook = REPO_ROOT / ".rulebook"
-    found = [rulebook / "tasks" / task_id / "tasks.md"]
-    found += sorted((rulebook / "archive").glob(f"????-??-??-{task_id}/tasks.md"))
-    [path] = [p for p in found if p.is_file()]
+    found = [path for task, path in open_tasks(REPO_ROOT).items() if task == task_id]
+    found += (REPO_ROOT / ".rulebook" / "archive").glob(f"????-??-??-{task_id}/tasks.md")
+    [path] = found
     return path
+
+
+@pytest.mark.parametrize("symbol", PRODUCTION_ROUTES)
+def test_production_routes_are_owned_by_an_open_item(symbol: str) -> None:
+    entries = json.loads(INVENTORY.read_text(encoding="utf-8"))["entries"]
+    owner = PRODUCTION_ROUTES[symbol]
+    notes = [
+        e["notes"]
+        for e in entries
+        if e["symbol"] == symbol and e["status"] == "pending-evidence" and "notes" in e
+    ]
+    assert notes and all(owner in note for note in notes)
+    checklist = open_tasks(REPO_ROOT)[owner].read_text(encoding="utf-8").splitlines()
+    [item] = [line for line in checklist if line.startswith("- [ ] 3.5 ")]
+    assert f"`{symbol.removeprefix(LS).split('.')[0]}`" in item
 
 
 @pytest.mark.parametrize("symbol", EFFECT_SOURCE_ROUTES)

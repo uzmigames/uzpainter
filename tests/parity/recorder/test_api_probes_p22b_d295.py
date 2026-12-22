@@ -24,6 +24,7 @@ from tools.parity.recorder.probes import (
     record_probe_golden,
 )
 from tools.parity.schemas import REPO_ROOT, load_json, record_problems
+from tools.planning.open_tasks import open_tasks
 
 ENVELOPE = REPO_ROOT / "parity" / "envelopes" / "painter-12.1.5_js-api.1.1.20"
 REQUEST_DIR = ENVELOPE / "requests" / "tier0" / "api-probes"
@@ -70,7 +71,11 @@ ROUTED = {
         f"substance_painter.baking.{name}": "phase3.5_embree-bakers"
         for name in (
             "BakingParameters.from_texture_set_name",
+            "BakingParameters.is_baker_enabled",
             "BakingParameters.set",
+            "BakingParameters.set_baker_enabled",
+            "BakingParameters.set_enabled_bakers",
+            "BakingParameters.set_textureset_enabled",
             "BakingParameters.texture_set",
             "CurvatureMethod.FromNormalMap",
         )
@@ -206,7 +211,7 @@ def test_baking_job_routes_match_the_inventory_evidence_owner() -> None:
         assert entry["status"] == "pending-evidence"
         assert owner in entry["notes"]
         assert "decision 355" in entry["notes"] and "decision 297" in entry["notes"]
-        assert (REPO_ROOT / ".rulebook" / "tasks" / owner / "tasks.md").is_file()
+        assert owner in open_tasks(REPO_ROOT)
 
 
 def test_resolution_fields_have_compared_individual_trace_evidence() -> None:
