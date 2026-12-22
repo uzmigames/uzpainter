@@ -127,3 +127,7 @@ same numbers. It took 27 s on a desktop with 32 threads, 18 s of them for the sh
 | Abyssal Cinder Tick | 56,592, 49 | 1.04 / 1.25 / 1.37 | 0.6 % | 40.3, 20.0 | 49.2 % | 1.26, 0.6 %, 48.7 % |
 
 The Tick needs `limits.used` below 0.5: its large plates leave more of the sheet empty.
+
+Name the parts, also where the mesh is welded from one to the next: a border between two parts is a seam.
+The same Gnawer given as one part is one closed surface with a mouth and limbs. The search for its cuts took
+seven minutes, and the result, p90 2.27, was not saved.
