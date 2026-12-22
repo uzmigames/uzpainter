@@ -1047,7 +1047,7 @@ class _Fill(Node):
             value: Any = colour.stored_color(source, decodes_colour(native, channeltype))
         elif own := resource.production_url(
             source.identifier() if isinstance(source, resource.Resource) else source,
-            resource.Type.SUBSTANCE,
+            "procedural",
         ):
             value = own  # an own grunge of a production project (decision 433)
         elif isinstance(source, (resource.ResourceID, resource.Resource)):
@@ -1549,11 +1549,33 @@ def instantiate(position: Any, layer: Any) -> Any:
     return wrap(_ls.instantiate(position._native(), native_node(layer)))
 
 
+def own_effect(substance: Any, usage: str) -> str | None:
+    """UzPainter's own `usage` (generator or filter) a production project runs for `substance`."""
+    if isinstance(substance, resource.Resource):
+        substance = substance.identifier()
+    return resource.production_url(substance, usage)
+
+
+@edits
+@structural
+def insert_own_effect(position: Any, own: str) -> Any:
+    check_position(position, Kind.EFFECT)
+    return wrap(_ls.insert_production_effect(position._native(), own))
+
+
 def insert_generator_effect(position: Any, generator: Any) -> Any:
+    """Inserts a generator effect. A project of the production profile takes UzPainter's own Ambient
+    Occlusion in a mask stack (decision 435); every other generator is a release gap."""
+    if own := own_effect(generator, "generator"):
+        return insert_own_effect(position, own)
     return _ls.insert_generator_effect(position, generator)
 
 
 def insert_filter_effect(position: Any, filter: Any) -> Any:
+    """Inserts a filter effect. A project of the production profile takes UzPainter's own Blur in a
+    mask stack (decision 435); every other filter is a release gap."""
+    if own := own_effect(filter, "filter"):
+        return insert_own_effect(position, own)
     return _ls.insert_filter_effect(position, filter)
 
 
@@ -1568,7 +1590,7 @@ def insert_smart_mask(position: Any, smart_mask: Any) -> list[Any]:
     production profile takes the own masks `resource.search` offers it (decision 433)."""
     if isinstance(smart_mask, resource.Resource):
         smart_mask = smart_mask.identifier()
-    own = resource.production_url(smart_mask, resource.Type.SMART_MASK)
+    own = resource.production_url(smart_mask, "smartmask")
     if own is None:
         return list(_ls.insert_smart_mask(position, smart_mask))
     check_position(position, Kind.EFFECT, "smart")

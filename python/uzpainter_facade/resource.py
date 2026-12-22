@@ -23,10 +23,12 @@ is an `AssetResource`: its identifier is `resource://uzasset/<family>/<id>?versi
 `provenance()` its provenance record. Any other query form, and a shelf the script added, is a
 release gap.
 
-In a project of the production profile (decision 433) `search` first answers with the assets
-UzPainter made to stand in for the names production scripts ask for: a `ProductionResource`, whose
-identifier carries the name asked for in the context `uzproduction`, and whose `asset_url()` is the
-own asset it binds. They are not Painter's assets: every node that uses one is listed as
+In a project of the production profile (decisions 433, 435) `search` first answers with the assets
+UzPainter made to stand in for the names production scripts ask for (smart masks, grunges, the
+Ambient Occlusion generator and the Blur filter): a `ProductionResource`, whose identifier carries
+the name asked for in the context `uzproduction`, and whose `asset_url()` is the own asset it binds.
+The identifier a script writes itself for one of them, `ResourceID("starter_assets", "blur/blur")`,
+names the same asset. They are not Painter's assets: every node that uses one is listed as
 `uncertified` in the export receipt.
 
 Resource reload and shelves (phase1.21, decision 110):
@@ -523,11 +525,19 @@ class AssetResource(Resource):
         return f"AssetResource({self._record['url']!r})"
 
 
-# ── The production profile's own assets (decision 433) ──────────────────────────────────────────
+# ── The production profile's own assets (decisions 433, 435) ────────────────────────────────────
 
 PRODUCTION_CONTEXT = "uzproduction"
-# The `u:` value of a query (Painter's documented examples) each production asset answers to.
-_PRODUCTION_USAGES = {"SMART_MASK": {"smartmask"}, "SUBSTANCE": {"procedural", "substance"}}
+# The context of the resources Painter ships: a script may write such an identifier itself.
+STARTER_CONTEXT = "starter_assets"
+# The `u:` values of a query (Painter's documented examples) a production asset answers to, and the
+# `Usage` member it has, by its own usage.
+_PRODUCTION_USAGES = {
+    "smartmask": ({"smartmask"}, "SMART_MASK"),
+    "procedural": ({"procedural", "substance"}, "PROCEDURAL"),
+    "generator": ({"generator"}, "GENERATOR"),
+    "filter": ({"filter"}, "FILTER"),
+}
 
 
 class ProductionResource(Resource):
@@ -540,7 +550,7 @@ class ProductionResource(Resource):
         self._record = record
 
     def usages(self) -> list[Any]:
-        name = "SMART_MASK" if self._usage == "SMART_MASK" else "PROCEDURAL"
+        name = _PRODUCTION_USAGES[self._record["usage"]][1]
         member = getattr(Usage, name, None)
         if member is None:
             raise uzpainter.NotYetSupported(
@@ -559,17 +569,31 @@ class ProductionResource(Resource):
         return f"ProductionResource({self._id.name!r}, {self.asset_url()!r})"
 
 
-def production_url(identifier: Any, kind: Type) -> str | None:
-    """The own asset of `kind` a production identifier names; None for any other identifier, and
-    `ResourceNotFoundError` when the open project offers no such asset."""
-    if not isinstance(identifier, ResourceID) or identifier.context != PRODUCTION_CONTEXT:
+def production_url(identifier: Any, usage: str) -> str | None:
+    """The own asset of `usage` (`_PRODUCTION_USAGES`) that `identifier` names: a production
+    identifier, or a starter asset's whose name an own asset of that usage stands in for. None for
+    any other identifier, and `ResourceNotFoundError` when the open project offers no such asset."""
+    if not isinstance(identifier, ResourceID):
+        return None
+    if identifier.context == STARTER_CONTEXT and uzpainter.project.is_open():
+        name = _starter_name(identifier.name)
+        for record in uzpainter.resource._production_assets():
+            if record["usage"] == usage and _starter_name(record["name"]) == name:
+                return str(record["url"])
+    if identifier.context != PRODUCTION_CONTEXT:
         return None
     for record in uzpainter.resource._production_assets():
         if record["name"] == identifier.name:
-            if record["type"] != kind.name:
-                raise ValueError(f"{identifier.name} is a {record['type']}, not a {kind.name}")
+            if record["usage"] != usage:
+                raise ValueError(f"{identifier.name} is a {record['usage']}, not a {usage}")
             return str(record["url"])
     raise uzpainter.ResourceNotFoundError(identifier.url())
+
+
+def _starter_name(name: str) -> str:
+    """A starter asset's name as its label: `mg_ambient_occlusion/mg_ambient_occlusion` (the package
+    and the graph, `mg_` marking a mask generator) is "ambient occlusion"."""
+    return name.rsplit("/", 1)[-1].lower().removeprefix("mg_").replace("_", " ")
 
 
 def _production_search(query: str) -> list[Resource]:
@@ -596,7 +620,7 @@ def _production_search(query: str) -> list[Resource]:
         for record in uzpainter.resource._production_assets()
         if all(word in record["name"].lower() for word in words)
         and all(name == record["name"].lower() for name in exact)
-        and all(usage in _PRODUCTION_USAGES[record["type"]] for usage in usages)
+        and all(usage in _PRODUCTION_USAGES[record["usage"]][0] for usage in usages)
     ]
 
 

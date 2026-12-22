@@ -354,6 +354,48 @@ std::optional<ObservationLease> LeaseOf(const std::shared_ptr<OpenProject>& open
     return ObservationLease{open, open->store->project_uuid(), std::get<std::string>(bound->second.data), reference};
 }
 
+/// The parameters of an own effect (evaluator/production_effects.h) as a script reads them: every one, its
+/// stored value or its default, a switch as an int and any other as a float.
+core::json::Object OwnParameters(const evaluator::OwnEffect& own, const core::ProceduralRef& ref, Id node) {
+    const auto values = evaluator::ReadOwnParameters(own, ref.params, node);
+    if (!values) throw core::ValueError(values.error().reason);
+    core::json::Object out;
+    for (std::size_t i = 0; i < values->size(); ++i) {
+        const evaluator::OwnParameter& parameter = own.parameters[i];
+        const double value = (*values)[i];
+        out[std::string(parameter.name)] =
+            parameter.integer ? core::json::Value(static_cast<std::int64_t>(value)) : core::json::Value(value);
+    }
+    return out;
+}
+
+/// `values` as the stored parameters of an own effect: a switch takes an int and any other parameter an int
+/// or a float, inside its range.
+core::json::Object OwnParameterUpdates(const evaluator::OwnEffect& own, const py::dict& values) {
+    core::json::Object updates;
+    for (const auto& item : values) {
+        if (!py::isinstance<py::str>(item.first)) throw py::type_error("parameter names must be strings");
+        const std::string name = item.first.cast<std::string>();
+        const auto known = std::find_if(own.parameters.begin(), own.parameters.end(),
+                                        [&](const evaluator::OwnParameter& p) { return p.name == name; });
+        if (known == own.parameters.end()) throw core::ValueError("unknown procedural parameter: " + name);
+        const auto value = item.second;
+        const bool whole = py::isinstance<py::int_>(value) && !py::isinstance<py::bool_>(value);
+        if (!whole && (known->integer || !py::isinstance<py::float_>(value))) {
+            throw py::type_error("Bad value for property '" + name + "': expected value of type <" +
+                                 (known->integer ? "int32" : "float") + "> but got <" +
+                                 py::str(py::type::of(value).attr("__name__")).cast<std::string>() + ">.");
+        }
+        const double number = value.cast<double>();
+        if (!(number >= 0.0 && number <= known->most)) {
+            throw core::ValueError(name + " is " + (known->integer ? std::string("0 or 1") : "in [0, " +
+                                   std::to_string(static_cast<int>(known->most)) + "]"));
+        }
+        updates[name] = known->integer ? core::json::Value(static_cast<std::int64_t>(number)) : core::json::Value(number);
+    }
+    return updates;
+}
+
 core::ProceduralRef& EditProcedural(core::Edit& edit, const SourceSubstance& s) {
     if (s.material) {
         core::FillContent& fill = EditFill(edit, s.node);
@@ -1132,6 +1174,9 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
                 return FromJson(*observed.parameters);
             }
             const auto ref = read_procedural(s);
+            if (const evaluator::OwnEffect* own = evaluator::OwnEffectOf(ref.asset)) {
+                return FromJson(OwnParameters(*own, ref, s.node));
+            }
             CheckProceduralParameters(ref.params);
             return FromJson(ref.params);
         })
@@ -1156,7 +1201,9 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
                 ThrowNotYetSupported("set_parameters on a material source is unrecorded " + std::string(kPresetsOwner));
             }
             core::json::Object updates;
-            for (const auto& item : values) {
+            const evaluator::OwnEffect* own = evaluator::OwnEffectOf(ref.asset);
+            if (own != nullptr) updates = OwnParameterUpdates(*own, values);
+            for (const auto& item : own != nullptr ? py::dict() : values) {
                 if (!py::isinstance<py::str>(item.first)) throw py::type_error("parameter names must be strings");
                 const std::string name = item.first.cast<std::string>();
                 const auto existing = ref.params.find(name);
@@ -1927,6 +1974,26 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
         py::arg("position"), py::arg("asset"), py::arg("name") = py::none(),
         "Inserts one of UzPainter's own masks (`uzasset://production-mask/...`) in a mask stack as one generator "
         "effect, which only a production project evaluates (decision 433).");
+    m.def(
+        "insert_production_effect",
+        [](const core::InsertPosition& position, const std::string& asset, std::optional<std::string> name) {
+            const evaluator::OwnEffect* own = evaluator::OwnEffectOf(asset);
+            if (own == nullptr) throw core::ValueError("no own effect '" + asset + "' (resource._production_assets())");
+            const core::NodeType type = own->family == evaluator::kProductionFilterFamily ? core::NodeType::FilterEffect
+                                                                                          : core::NodeType::GeneratorEffect;
+            return Insert("layerstack.insert_production_effect", position, type, name, core::kNoId,
+                          [&](core::Edit& edit, Id uid) {
+                              core::Effect& effect = EditEffect(edit, uid);
+                              if (!name) effect.name = own->replaces;
+                              core::ProceduralRef ref;
+                              ref.asset = asset;
+                              effect.procedural = ref;
+                          });
+        },
+        py::arg("position"), py::arg("asset"), py::arg("name") = py::none(),
+        "Inserts UzPainter's own generator (`uzasset://production-generator/...`) or filter "
+        "(`uzasset://production-filter/...`) in a mask stack, which only a production project evaluates "
+        "(decision 435).");
     for (const char* name : {"insert_generator_effect", "insert_filter_effect", "insert_smart_material", "insert_smart_mask"}) {
         m.def(name, [name](const py::args&, const py::kwargs&) -> py::object {
             throw ApiError("UnsupportedProcedural", std::string(name) +

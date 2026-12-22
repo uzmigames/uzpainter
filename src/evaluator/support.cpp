@@ -202,6 +202,20 @@ bool OwnGrunge(const core::Source& source) {
            ProductionAssetId(ref.asset, kProductionGrungeFamily).has_value();
 }
 
+/// The gap of a production mask's generator or filter (`family`) that is not one of UzPainter's own
+/// (production_effects.h), binds more than its parameters or holds a value out of range.
+Gap OwnEffectGap(const core::Effect& effect, std::string_view family, Gap otherwise) {
+    if (!effect.procedural) return otherwise;
+    const core::ProceduralRef& ref = *effect.procedural;
+    const OwnEffect* own = OwnEffectOf(ref.asset);
+    if (own == nullptr || own->family != family || ref.preset || !ref.image_inputs.empty() || !ref.input_sources.empty() ||
+        !ref.output_mapping.empty() || ref.mask_output || ref.resolution_override) {
+        return otherwise;
+    }
+    const render::Result<std::vector<double>> read = ReadOwnParameters(*own, ref.params, effect.uid);
+    return read ? Gap{} : Make(effect.uid, read.error().reason, otherwise->owner);
+}
+
 /// What a production profile's `Triplanar` projection does not evaluate: the parts of the projection
 /// no measurement covers, a Normal-channel source, and any source but a uniform colour, a bitmap or
 /// one of UzPainter's own grunges.
@@ -471,14 +485,19 @@ Gap EffectGap(const core::Project& project, const core::Stack* layers, const cor
               core::NodeStack stack, const IProceduralSourceProvider* procedurals, bool deferProcedural, bool production) {
     const bool ownMask = production && stack == core::NodeStack::Mask;
     switch (effect.kind) {
-        case EffectKind::generator:
+        case EffectKind::generator: {
             // One of UzPainter's own masks, at its only parameters (production_sources.h).
             if (ownMask && effect.procedural && effect.procedural->params.empty() && effect.procedural->image_inputs.empty() &&
                 ProductionAssetId(effect.procedural->asset, kProductionMaskFamily)) {
                 return std::nullopt;
             }
-            return Make(effect.uid, "a generator effect", "phase3.2_proc-generator-families");
-        case EffectKind::filter: return Make(effect.uid, "a filter effect", "phase3.2_proc-filter-families");
+            Gap gap = Make(effect.uid, "a generator effect", "phase3.2_proc-generator-families");
+            return ownMask ? OwnEffectGap(effect, kProductionGeneratorFamily, std::move(gap)) : gap;
+        }
+        case EffectKind::filter: {
+            Gap gap = Make(effect.uid, "a filter effect", "phase3.2_proc-filter-families");
+            return ownMask ? OwnEffectGap(effect, kProductionFilterFamily, std::move(gap)) : gap;
+        }
         case EffectKind::paint: return Make(effect.uid, "a paint effect", "phase4.1_nodes-paint-layers");
         case EffectKind::compare_mask: return Make(effect.uid, "a compare-mask effect", "phase4.1_nodes-mask-effects");
         case EffectKind::color_selection:

@@ -46,7 +46,8 @@
 // bilinear minification outside the texture unit's domain (texture_unit.h), OCIO colour management
 // outside what Session O records (sources.h). A production profile opens some of these by UzPainter's
 // own rules, as raster sources (production_sources.h): the `Triplanar` projection, colour selections,
-// its own grunges and masks.
+// its own grunges, masks and Ambient Occlusion generator; and its own Blur in a mask stack
+// (production_effects.h).
 
 #include "evaluator/arith.h"
 #include "evaluator/formats.h"
@@ -144,13 +145,16 @@ inline constexpr uint32_t kRecordedBlurResolution = 256;
 
 /// One effect of a mask or of a fill layer's content stack, bottom-up.
 struct DagEffect {
-    /// RecordedBlur: the content filter `kRecordedBlurAsset` in its recorded configuration.
-    enum class Kind : uint8_t { Fill, Levels, RecordedBlur };
+    /// RecordedBlur: the content filter `kRecordedBlurAsset` in its recorded configuration. Blur: a
+    /// production mask's own Blur of the chain below it (production_effects.h).
+    enum class Kind : uint8_t { Fill, Levels, RecordedBlur, Blur };
     Kind kind = Kind::Fill;
     core::Id uid = core::kNoId;
-    /// Fill: the effect's mode and opacity (the channel's, or the mono blending of a mask effect).
+    /// Fill and Blur: the effect's mode and opacity (the channel's, or the mono blending of a mask effect).
     core::BlendingMode mode = core::BlendingMode::Normal;
     float opacity = 1.0f;
+    /// Blur: the filter's intensity.
+    double intensity = 0.0;
     /// Fill: the source (in a mask, sampled into the 16-bit mask format).
     std::optional<DagSource> source;
     /// Levels: one component per channel component (a mask or a grey channel uses the first).

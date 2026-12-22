@@ -215,8 +215,8 @@ EFFECT_SOURCE_ROUTES = {
         / "manifests/tier0/api-probes/source-substance-booleans-filter.json"
     ),
 }
-# Decision 433 implemented these for the production profile. No request compares them yet: item 3.5
-# of the task their inventory notes name owns the evidence.
+# Decisions 433 and 435 implemented these for the production profile. No request compares them yet:
+# item 3.5 of the task their inventory notes name owns the evidence.
 PRODUCTION_ROUTES = {
     **{
         LS + name: "phase3.6_smart-presets-projections"
@@ -237,6 +237,8 @@ PRODUCTION_ROUTES = {
             "ColorSelectionEffectParams.output_value",
             "ColorSelectionEffectParams.tolerance",
             "insert_color_selection_effect",
+            "insert_filter_effect",
+            "insert_generator_effect",
             "insert_smart_mask",
         )
     },

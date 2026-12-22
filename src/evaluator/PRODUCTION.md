@@ -1,6 +1,6 @@
 # The production profile (`uzp-production-1`)
 
-Decision 433. A project of this profile is painted, baked and exported from start to finish without
+Decisions 433 and 435. A project of this profile is painted, baked and exported from start to finish without
 Substance Painter. Where a recording certifies an operation, the project uses that arithmetic
 unchanged. Where none does, the exact profiles refuse; this one paints by a rule of UzPainter's own
 and says so in the export receipt.
@@ -24,7 +24,8 @@ The project file stores the id (`versions.evaluator_profile`). OCIO projects kee
 ## 2. What it opens, and the rule for each
 
 The rules live beside their code (`production_sources.h`, `production_patterns.h`,
-`src/bake/id_baker.h`, `src/export/virtual_maps.h`); this table is the summary.
+`production_effects.h`, `src/bake/id_baker.h`, `src/export/virtual_maps.h`);
+this table is the summary.
 
 | Operation | Rule | Where the rule comes from |
 |---|---|---|
@@ -34,6 +35,9 @@ The rules live beside their code (`production_sources.h`, `production_patterns.h
 | Colour selection | 1 where the ID map is within `tolerance` of a colour (largest component), then a ramp of `(1 - hardness) tolerance`. The colours are decoded from sRGB before they meet the map's codes | the decode is measured; the ramp is a hypothesis, unused at the default hardness 1 |
 | Smart masks `Dirt Cavities`, `Edges Uber`, `Occlusion Strong`, `Water Drips` | UzPainter's own recipes over the ambient occlusion and curvature maps, with a grain of one texel in the transitions | tuned until they select the same places on that asset; the breakup is another grunge |
 | Grunges `grunge_dirt_large`, `grunge_dust_small`, `grunge_humidity`, `grunge_leaks`, `veins`, `veiny` | UzPainter's own patterns `smear-dirt`, `fine-dust`, `fibre-damp`, `run-leaks`, `cell-veins`, `branch-veins` | written from scratch for the same purpose, with a similar value distribution; **another image** |
+| Grunges `noise_clouds_1`, `noise_clouds_2`, `noise_clouds_3` | UzPainter's own patterns `drift-mottle` (broad, soft), `curdle-mottle` (ragged, detailed), `ridge-mottle` (contrasted, bright ridges). Values normally distributed about 1/2, deviation 0.13, 0.15 and 0.25 | written from scratch, nothing compared with the reference's; the distribution is chosen so that levels just above 1/2 select 32 to 40 % of the tile (decision 435); **another image** |
+| Generator `Ambient Occlusion` in a mask, with its eight parameters | The AO map, white where the surface is open; `global_invert` 1 selects the crevices. With only the inverts set, the certified values of `generator/occlusion@2`: the map's 16-bit code or its complement. A map of another size is resampled; balance, contrast and blur are rules of ours. No AO map: the export fails and asks for one | certified arithmetic where its domain allows, assumption elsewhere |
+| Filter `Blur` in a mask, `intensity` 0 to 16 | A Gaussian of the mask below it, sigma `intensity` / 512 of the sheet (4 texels at 2048, 8 at 4096 for 1), wrapping at the borders. It runs over the sheet, not the surface: a wide one (4 on a 2048 test ball) shows the borders of the UV islands | assumption: the unit is ours |
 | `Mesh` geometry masks, a Levels effect in a mask, a fill effect in a layer's content, the `RepeatHorizontally` and `RepeatVertically` wraps | The compositor's arithmetic for the recorded neighbours, applied to these | assumption |
 | ID bake, `ColorSource` Material color | A texel holds `round(255 c)` of the high-poly material's diffuse colour; sub-samples average the rays that hit; `dilation` is as many passes of an 8-neighbour mean | measured, section 4 |
 | A relative ray distance of a bake | A fraction of the box's longest side | measured, section 4 |
@@ -45,8 +49,8 @@ The rules live beside their code (`production_sources.h`, `production_patterns.h
 
 A name `resource.search` does not know answers as it does in an exact project. What stays refused:
 paint strokes, anchors, compare masks, `Triplanar` with a moved, turned or scaled box or a shape crop,
-`Triplanar` images on the Normal channel (use Height), the other 3D projections, and any smart
-material, smart mask, generator, filter or grunge outside the table.
+`Triplanar` images on the Normal channel (use Height), the other 3D projections, a generator or a filter
+in a layer's content, and any smart material, smart mask, generator, filter or grunge outside the table.
 
 ## 3. The receipt
 

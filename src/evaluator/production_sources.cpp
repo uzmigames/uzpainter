@@ -443,6 +443,44 @@ render::Result<std::shared_ptr<const MaskInputs>> MaskInputsOf(const RasterSourc
     return made;
 }
 
+/// The sheet of the own Ambient Occlusion generator over the set. A map of the set's size is read
+/// texel for texel, so that its codes stay codes; any other is resampled.
+render::Result<std::shared_ptr<const std::vector<float>>> OcclusionSheet(const RasterSource& source, uint32_t width,
+                                                                         uint32_t height, const IResourceProvider* resources,
+                                                                         ProductionCache& cache, core::Id node) {
+    if (source.ambientOcclusion.empty()) {
+        return EvalFail(EvalErrorKind::MissingResource,
+                        "the Ambient Occlusion generator reads the AO mesh map, which its texture set does not have: "
+                        "bake it or bind one",
+                        node);
+    }
+    HashWriter key;
+    key.Str(source.ambientOcclusion).U32(width).U32(height);
+    for (const double value : source.parameters) key.F64(value);
+    std::shared_ptr<const std::vector<float>>& made = cache.occlusion[Hex(key.Finish())];
+    if (made) return made;
+    const std::shared_ptr<const DecodedImage> image =
+        resources == nullptr ? nullptr : resources->Fetch(source.ambientOcclusion);
+    std::vector<float> values;
+    if (image && image->width == width && image->height == height) {
+        values.resize(size_t{width} * height);
+        ForEachRange(values.size(), [&](size_t first, size_t last) {
+            for (size_t t = first; t < last; ++t) {
+                const uint32_t* texel = &image->values[t * image->channels];
+                const float v = ValueOf(*image, texel[0]);
+                const bool grey = image->channels < 3 || (texel[0] == texel[1] && texel[0] == texel[2]);
+                values[t] = grey ? v : (v + ValueOf(*image, texel[1]) + ValueOf(*image, texel[2])) / 3.0f;
+            }
+        });
+    } else {
+        render::Result<std::vector<float>> read = MapRaster(source.ambientOcclusion, 1.0f, width, height, resources, node);
+        if (!read) return render::Unexpected(read.error());
+        values = std::move(*read);
+    }
+    made = std::make_shared<const std::vector<float>>(OwnOcclusion(std::move(values), width, height, source.parameters));
+    return made;
+}
+
 float Smooth(float lo, float hi, float x) {
     const float t = std::clamp((x - lo) / (hi - lo), 0.0f, 1.0f);
     return t * t * (3.0f - 2.0f * t);
@@ -508,6 +546,10 @@ void RasterSource::Hash(HashWriter& writer) const {
     writer.F32(tolerance).F32(selectionHardness).F32(output);
     writer.Bool(background.has_value()).F32(background.value_or(0.0f));
     writer.Str(ambientOcclusion).Str(curvature);
+    if (kind == Kind::Occlusion) {
+        writer.U32(kOwnEffectsVersion);
+        for (const double value : parameters) writer.F64(value);
+    }
 }
 
 std::vector<std::string> RasterSource::Resources() const {
@@ -527,6 +569,7 @@ std::string RasterSource::Describe() const {
         case Kind::Pattern: return "UzPainter's own grunge '" + image + "'" + (triplanar ? ", Triplanar projection" : "");
         case Kind::ColourSelection: return "a colour selection of the ID mesh map";
         case Kind::Mask: return "UzPainter's own mask '" + image + "'";
+        case Kind::Occlusion: return "UzPainter's own generator '" + image + "'";
     }
     return {};
 }
@@ -543,7 +586,8 @@ const std::vector<ProductionMask>& ProductionMasks() {
 const std::vector<std::pair<std::string_view, std::string_view>>& ProductionGrunges() {
     static const std::vector<std::pair<std::string_view, std::string_view>> grunges{
         {"grunge_dirt_large", "smear-dirt"}, {"grunge_dust_small", "fine-dust"}, {"grunge_humidity", "fibre-damp"},
-        {"grunge_leaks", "run-leaks"},       {"veins", "cell-veins"},            {"veiny", "branch-veins"}};
+        {"grunge_leaks", "run-leaks"},       {"veins", "cell-veins"},            {"veiny", "branch-veins"},
+        {"noise_clouds_1", "drift-mottle"},  {"noise_clouds_2", "curdle-mottle"}, {"noise_clouds_3", "ridge-mottle"}};
     return grunges;
 }
 
@@ -709,6 +753,16 @@ RasterSource MaskSource(std::string id, const core::TextureSet& set) {
     return source;
 }
 
+RasterSource OcclusionSource(std::vector<double> parameters, const core::TextureSet& set) {
+    RasterSource source;
+    source.kind = RasterSource::Kind::Occlusion;
+    source.image = "ambient-occlusion";
+    const auto map = set.mesh_maps.find(core::MeshMapUsage::AO);
+    if (map != set.mesh_maps.end()) source.ambientOcclusion = map->second.resource;
+    source.parameters = std::move(parameters);
+    return source;
+}
+
 render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(
     const RasterSource& source, const TileFormat& format, uint32_t setWidth, uint32_t setHeight, uint32_t x0,
     uint32_t y0, uint32_t width, uint32_t height, const IResourceProvider* resources,
@@ -733,6 +787,7 @@ render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(
     std::shared_ptr<const Mips> texelGrain;
     const float unit = static_cast<float>(setWidth) / kMaskReferenceWidth;
     std::shared_ptr<const MaskInputs> inputs;
+    std::shared_ptr<const std::vector<float>> sheet;
     const Recipe* recipe = nullptr;
     switch (source.kind) {
         case RasterSource::Kind::Bitmap: {
@@ -754,6 +809,13 @@ render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(
             render::Result<std::shared_ptr<const MaskInputs>> read = MaskInputsOf(source, *surface, resources, cache, node);
             if (!read) return render::Unexpected(read.error());
             inputs = *read;
+            break;
+        }
+        case RasterSource::Kind::Occlusion: {
+            render::Result<std::shared_ptr<const std::vector<float>>> read =
+                OcclusionSheet(source, setWidth, setHeight, resources, cache, node);
+            if (!read) return render::Unexpected(read.error());
+            sheet = *read;
             break;
         }
         case RasterSource::Kind::ColourSelection: break;
@@ -800,6 +862,7 @@ render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(
                         }
                         break;
                     }
+                    case RasterSource::Kind::Occlusion: value.fill((*sheet)[size_t{y} * setWidth + x]); break;
                     case RasterSource::Kind::Mask: value.fill(MaskValue(*recipe, *inputs, *mips, *texelGrain, *surface, unit, x, y)); break;
                     case RasterSource::Kind::ColourSelection: {
                         const auto mapX = static_cast<uint32_t>((uint64_t{x} * 2 + 1) * image->width / (uint64_t{setWidth} * 2));

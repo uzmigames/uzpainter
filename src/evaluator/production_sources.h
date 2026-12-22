@@ -26,6 +26,7 @@
 // - Mask: one of the production masks below, UzPainter's own recipes over the ambient occlusion and
 //   curvature mesh maps, tuned until they select what the reference's smart masks of the same
 //   purpose select on the same asset. They are not those masks: the breakup is a different grunge.
+// - Occlusion: the own Ambient Occlusion generator (production_effects.h) over the AO mesh map.
 
 #include <array>
 #include <cstdint>
@@ -39,6 +40,7 @@
 #include "evaluator/formats.h"
 #include "evaluator/geometry_mask.h"
 #include "evaluator/hash.h"
+#include "evaluator/production_effects.h"
 #include "evaluator/projection_uv.h"
 #include "evaluator/resources.h"
 #include "render/backend.h"
@@ -54,9 +56,9 @@ inline constexpr std::string_view kProductionMaskFamily = "production-mask";
 inline constexpr double kTriplanarHardness = 0.8;
 
 struct RasterSource {
-    enum class Kind : uint8_t { Bitmap, Pattern, ColourSelection, Mask };
+    enum class Kind : uint8_t { Bitmap, Pattern, ColourSelection, Mask, Occlusion };
     Kind kind = Kind::Bitmap;
-    /// Bitmap: the content hash; ColourSelection: the ID mesh map's. Pattern and Mask: the id.
+    /// Bitmap: the content hash; ColourSelection: the ID mesh map's. Pattern, Mask and Occlusion: the id.
     std::string image;
     /// Bitmap and Pattern: the transform, wrap and filter, of the UVs or, `triplanar`, of each plane.
     UvProjection projection;
@@ -77,9 +79,11 @@ struct RasterSource {
     /// ColourSelection: the value outside the selection; none leaves the mask as it is there.
     std::optional<float> background;
     /// Mask: the content hashes of the mesh maps, empty when the set has none (an unoccluded, flat
-    /// surface).
+    /// surface). Occlusion: the AO map's.
     std::string ambientOcclusion;
     std::string curvature;
+    /// Occlusion: the generator's parameters (production_effects.h `ReadOwnParameters`).
+    std::vector<double> parameters;
 
     /// Whether the raster leaves texels uncovered (its tiles need a coverage plane).
     [[nodiscard]] bool MayUncover() const {
@@ -140,12 +144,20 @@ struct ColourSelection {
 /// The raster of the production mask `id` on `set`.
 [[nodiscard]] RasterSource MaskSource(std::string id, const core::TextureSet& set);
 
+/// The raster of the own Ambient Occlusion generator with `parameters` on `set`. Its tiles fail with
+/// `missing_resource` when the set has no AO mesh map.
+[[nodiscard]] RasterSource OcclusionSource(std::vector<double> parameters, const core::TextureSet& set);
+
 /// The decoded inputs the rasters share, kept for one evaluation (evaluate.h `EvalEnvironment`).
 struct ProductionCache {
     struct Mips;
     struct MaskInputs;
     std::unordered_map<std::string, std::shared_ptr<const Mips>> mips;
     std::unordered_map<std::string, std::shared_ptr<const MaskInputs>> maskInputs;
+    /// The generator's sheets (`RasterSource::Kind::Occlusion`), by map, size and parameters.
+    std::unordered_map<std::string, std::shared_ptr<const std::vector<float>>> occlusion;
+    /// The 16-bit codes of the blurred mask sheets (dag.h `DagEffect::Kind::Blur`), by the effect's hash.
+    std::unordered_map<std::string, std::shared_ptr<const std::vector<uint16_t>>> blurred;
 };
 
 /// The window of `source` at (`x0`, `y0`), `width` x `height` texels of a `setWidth` x `setHeight`

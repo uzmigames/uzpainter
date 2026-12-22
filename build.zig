@@ -429,6 +429,7 @@ const evaluator_sources = [_][]const u8{
     "evaluator/height_to_normal.cpp",
     "evaluator/hwmath.cpp",
     "evaluator/kernelgen.cpp",
+    "evaluator/production_effects.cpp",
     "evaluator/production_patterns.cpp",
     "evaluator/production_sources.cpp",
     "evaluator/profile.cpp",

@@ -1,0 +1,13 @@
+{
+  "id": 435,
+  "slug": "a-production-mask-runs-uzpainter-s-own-clouds-ambient-occlusion-generator-and-blur-under-painter-s-names",
+  "title": "A production mask runs UzPainter's own clouds, Ambient Occlusion generator and Blur under Painter's names",
+  "status": "accepted",
+  "date": "2026-12-22",
+  "relatedTasks": [
+    "phase3.2_proc-filter-families",
+    "phase3.2_proc-generator-families",
+    "phase3.3_procedural-families"
+  ],
+  "supersededBy": null
+}

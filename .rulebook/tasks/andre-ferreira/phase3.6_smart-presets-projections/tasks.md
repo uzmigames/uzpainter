@@ -11,7 +11,7 @@
 - [ ] 3.2 Verify every shipped recipe carries an independently authored provenance record covering each family and resource it uses, and that no observed Adobe structure is present in the repository or the distribution
 - [ ] 3.3 Publish the P3-SMART report under `parity/reports/phase3/` (numbers and hashes only; build hash; exceptions relied on listed)
 - [ ] 3.4 Regenerate the capability manifest: projections, symmetry and shipped recipes `supported`; `Warp`, `UVSetToUVSet` and Painter smart presets without a private structure listed as gaps
-- [ ] 3.5 API probes: the color selection effect (`insert_color_selection_effect`, `ColorSelectionEffectNode`, `ColorSelectionEffectParams`, `ColorSelectionBackgroundColor`) and `insert_smart_mask`, implemented for the production profile by decision 433, recorded in Painter and replayed exactly in an exact project
+- [ ] 3.5 API probes: the color selection effect (`insert_color_selection_effect`, `ColorSelectionEffectNode`, `ColorSelectionEffectParams`, `ColorSelectionBackgroundColor`) and `insert_smart_mask`, implemented for the production profile by decision 433, and `insert_generator_effect` and `insert_filter_effect`, by decision 435, recorded in Painter and replayed exactly in an exact project
 
 ## 4. Acceptance
 - [ ] 4.1 Acceptance: Tier 0 projection goldens exact; every shipped recipe passes Tier 2a; every non-zero difference an owner-approved exception; all children accepted

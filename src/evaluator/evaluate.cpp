@@ -573,6 +573,63 @@ private:
         return Operand::Of(*tile);
     }
 
+    /// What a production mask's own Blur `effect` reads (production_effects.h): the mask under it, the
+    /// chain `below` over the constant `start`, blurred over the whole sheet. The first tile that asks
+    /// evaluates `below` on every tile; each then takes its window.
+    render::Result<Operand> BlurredOperand(core::Id owner, const Operand& start, std::span<const DagEffect> below,
+                                           const DagEffect& effect, const TileFormat& format) {
+        const CacheKey key{effect.uid, CacheKind::Content, effect.hash, m_tx, m_ty};
+        render::Result<std::optional<TileHandle>> cached = Lookup(key);
+        if (!cached) return render::Unexpected(cached.error());
+        if (*cached) return Operand::Of(**cached);
+        const TileGrid& grid = m_dag.grid;
+        std::shared_ptr<const std::vector<uint16_t>>& sheet = m_env.production.blurred[Hex(effect.hash)];
+        if (!sheet) {
+            std::vector<float> codes(size_t{grid.width} * grid.height);
+            for (uint32_t ty = 0; ty < grid.TilesY(); ++ty) {
+                for (uint32_t tx = 0; tx < grid.TilesX(); ++tx) {
+                    TileEvaluation tile(m_dag, tx, ty, m_env, m_stats);
+                    render::Result<Operand> value = tile.RunEffects(owner, CacheKind::Mask, start, below, format);
+                    if (!value) return value;
+                    render::Result<TileImage> image = m_env.store.Read(value->tile);
+                    if (!image) return render::Unexpected(image.error());
+                    const std::byte* from = image->texels.data();
+                    for (uint32_t y = 0; y < image->height; ++y) {
+                        float* to = &codes[(size_t{ty} * kTileSize + y) * grid.width + size_t{tx} * kTileSize];
+                        for (uint32_t x = 0; x < image->width; ++x, from += sizeof(uint16_t)) {
+                            uint16_t code = 0;
+                            std::memcpy(&code, from, sizeof(code));
+                            to[x] = static_cast<float>(code);
+                        }
+                    }
+                }
+            }
+            codes = OwnBlur(std::move(codes), grid.width, grid.height, effect.intensity);
+            auto rounded = std::make_shared<std::vector<uint16_t>>(codes.size());
+            std::transform(codes.begin(), codes.end(), rounded->begin(), [](float code) {
+                return static_cast<uint16_t>(std::clamp(code + 0.5f, 0.0f, 65535.0f));
+            });
+            sheet = std::move(rounded);
+        }
+        DecodedImage window;
+        window.width = m_width;
+        window.height = m_height;
+        window.channels = 1;
+        window.encoding = render::TexelEncoding::Unorm16;
+        window.values.reserve(size_t{m_width} * m_height);
+        for (uint32_t y = 0; y < m_height; ++y) {
+            const auto row = sheet->begin() + static_cast<std::ptrdiff_t>(
+                (size_t{m_ty} * kTileSize + y) * grid.width + size_t{m_tx} * kTileSize);
+            window.values.insert(window.values.end(), row, row + m_width);
+        }
+        render::Result<TileHandle> tile = Allocate(key, format);
+        if (!tile) return render::Unexpected(tile.error());
+        render::Result<void> uploaded = m_env.store.Upload(*tile, window, 0, 0);
+        if (!uploaded) return render::Unexpected(uploaded.error());
+        ++m_stats.uploads;
+        return Operand::Of(*tile);
+    }
+
     render::Result<Operand> Projected(const CacheKey& key, const TileFormat& format,
                                       std::shared_ptr<const DecodedImage> image, const std::string& imageKey,
                                       const UvProjection& projection, bool signedRange) {
@@ -610,7 +667,7 @@ private:
     /// effect mix fma(r - a, alpha, a) (masks-levels.json `mask-stack-effect-mix`); a content fill
     /// effect through the layer mix a (1 - alpha) + r alpha (Tier 0 `effect-order`, decision 346).
     render::Result<Operand> RunEffects(core::Id owner, CacheKind kind, Operand start,
-                                       const std::vector<DagEffect>& effects, TileFormat format) {
+                                       std::span<const DagEffect> effects, TileFormat format) {
         const bool effectMix = kind == CacheKind::Mask;
         Operand acc = start;
         size_t first = 0;
@@ -682,7 +739,12 @@ private:
                 acc = Operand::Of(*dst);
                 continue;
             }
-            render::Result<Operand> source = SourceOperand(effect.uid, *effect.source, format);
+            // A constant mask is its own blur; it is constant on every tile alike.
+            render::Result<Operand> source =
+                effect.kind != DagEffect::Kind::Blur ? SourceOperand(effect.uid, *effect.source, format)
+                : acc.kind == Operand::Kind::Constant
+                    ? render::Result<Operand>(acc)
+                    : BlurredOperand(owner, start, effects.first(i), effect, format);
             if (!source) return source;
             if (acc.kind == Operand::Kind::Constant && source->kind == Operand::Kind::Constant) {
                 arith::CompositeInput in;

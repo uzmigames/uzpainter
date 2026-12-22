@@ -199,6 +199,35 @@ float SoilBreakup(float x, float y) {
     return Fbm(wx, wy, 14, 14, 5, 0.78f, 63) + 0.30f * std::fabs(Noise(wx, wy, 48, 48, 64));
 }
 
+/// Broad soft clouds, a little bent: fractal noise whose octaves fade faster than they double.
+float DriftMottle(float x, float y) {
+    const float wx = x + 0.018f * Fbm(x, y, 4, 4, 2, 0.5f, 91);
+    const float wy = y + 0.018f * Fbm(x, y, 4, 4, 2, 0.5f, 92);
+    return Fbm(wx, wy, 6, 6, 6, 0.48f, 93);
+}
+
+/// Clouds curdled down to a few texels, parted by thin dark creases.
+float CurdleMottle(float x, float y) {
+    const float ax = x + 0.016f * Fbm(x, y, 4, 4, 3, 0.5f, 94);
+    const float ay = y + 0.016f * Fbm(x, y, 4, 4, 3, 0.5f, 95);
+    const float bx = ax + 0.006f * Fbm(ax, ay, 13, 13, 3, 0.55f, 96);
+    const float by = ay + 0.006f * Fbm(ax, ay, 13, 13, 3, 0.55f, 97);
+    return Fbm(bx, by, 8, 8, 7, 0.62f, 98) - 0.55f * std::fabs(Noise(bx, by, 17, 17, 106));
+}
+
+/// Contrasted clouds: dark basins between bright ridges, the zero lines of noise at four scales.
+float RidgeMottle(float x, float y) {
+    const float wx = x + 0.020f * Fbm(x, y, 4, 4, 4, 0.5f, 99);
+    const float wy = y + 0.020f * Fbm(x, y, 4, 4, 4, 0.5f, 100);
+    float ridges = 0.0f;
+    float weight = 1.0f;
+    for (uint32_t o = 0; o < 4; ++o) {
+        ridges += weight * (1.0f - 2.4f * std::fabs(Noise(wx, wy, 6u << o, 6u << o, 102 + o * 101)));
+        weight *= 0.42f;
+    }
+    return ridges + 1.5f * Fbm(x, y, 5, 5, 4, 0.5f, 103);
+}
+
 /// One independent value a texel: the grain a mask's transition dissolves into.
 float TexelGrain(float x, float y) {
     constexpr auto kSize = static_cast<float>(kProductionPatternSize);
@@ -228,8 +257,18 @@ constexpr std::array kVeinsTone{Knot{0.0f, 0.0f},   Knot{0.25f, 0.015f}, Knot{0.
 constexpr std::array kDustTone{Knot{0.0f, 0.0f},   Knot{0.50f, 0.030f}, Knot{0.75f, 0.120f}, Knot{0.90f, 0.380f},
                                Knot{0.97f, 0.750f}, Knot{1.0f, 1.0f}};
 constexpr std::array kEvenTone{Knot{0.0f, 0.0f}, Knot{1.0f, 1.0f}};
+/// The three mottles hold a normal distribution about 1/2, of deviation 0.13, 0.15 and 0.25: levels whose
+/// middle lies just above 1/2 select a third to two fifths of the tile, with soft borders.
+constexpr std::array kDriftTone{Knot{0.0f, 0.032f},   Knot{0.002f, 0.126f}, Knot{0.02f, 0.233f}, Knot{0.10f, 0.333f},
+                                Knot{0.25f, 0.412f},  Knot{0.50f, 0.500f},  Knot{0.75f, 0.588f}, Knot{0.90f, 0.667f},
+                                Knot{0.98f, 0.767f},  Knot{0.998f, 0.874f}, Knot{1.0f, 0.968f}};
+constexpr std::array kCurdleTone{Knot{0.0f, 0.0f},    Knot{0.002f, 0.068f}, Knot{0.02f, 0.192f}, Knot{0.10f, 0.308f},
+                                 Knot{0.25f, 0.399f}, Knot{0.50f, 0.500f},  Knot{0.75f, 0.601f}, Knot{0.90f, 0.692f},
+                                 Knot{0.98f, 0.808f}, Knot{0.998f, 0.932f}, Knot{1.0f, 1.0f}};
+constexpr std::array kRidgeTone{Knot{0.0f, 0.0f},    Knot{0.02f, 0.0f},   Knot{0.10f, 0.180f}, Knot{0.25f, 0.331f}, Knot{0.50f, 0.500f},
+                                Knot{0.75f, 0.669f}, Knot{0.90f, 0.820f}, Knot{0.98f, 1.0f},   Knot{1.0f, 1.0f}};
 
-constexpr std::array<Entry, 9> kEntries{{{"fibre-damp", FibreDamp, kDampTone},
+constexpr std::array<Entry, 12> kEntries{{{"fibre-damp", FibreDamp, kDampTone},
                                          {"smear-dirt", SmearDirt, kDirtTone},
                                          {"run-leaks", RunLeaks, kLeaksTone},
                                          {"cell-veins", CellVeins, kVeinsTone},
@@ -237,7 +276,10 @@ constexpr std::array<Entry, 9> kEntries{{{"fibre-damp", FibreDamp, kDampTone},
                                          {"fine-dust", FineDust, kDustTone},
                                          {"wear-breakup", WearBreakup, kEvenTone},
                                          {"soil-breakup", SoilBreakup, kEvenTone},
-                                         {"texel-grain", TexelGrain, kEvenTone}}};
+                                         {"texel-grain", TexelGrain, kEvenTone},
+                                         {"drift-mottle", DriftMottle, kDriftTone},
+                                         {"curdle-mottle", CurdleMottle, kCurdleTone},
+                                         {"ridge-mottle", RidgeMottle, kRidgeTone}}};
 
 const Entry* Find(std::string_view id) {
     const auto it = std::find_if(kEntries.begin(), kEntries.end(), [&](const Entry& e) { return e.id == id; });

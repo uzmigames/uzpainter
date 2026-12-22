@@ -424,6 +424,9 @@ void Chain(DagEffect& effect, const Digest& previous, std::vector<DagEffect>& ch
         writer.Sub(effect.source->hash);
     } else if (effect.kind == DagEffect::Kind::RecordedBlur) {
         writer.Str("filter").Str(kRecordedBlurAsset);
+    } else if (effect.kind == DagEffect::Kind::Blur) {
+        writer.Str("own-blur").U32(kOwnEffectsVersion).F64(effect.intensity);
+        writer.U32(static_cast<uint32_t>(effect.mode)).F32(effect.opacity);
     } else {
         writer.Str("levels");
         for (const arith::LevelsComponent& c : effect.levels) {
@@ -502,23 +505,39 @@ render::Result<std::vector<DagEffect>> ContentEffectsOf(const Context& ctx, cons
     return chain;
 }
 
-using ProductionEffect = render::Result<RasterSource>;
+using ProductionEffect = render::Result<DagEffect>;
 
-/// The raster of a mask effect only a production profile evaluates (a colour selection, one of
-/// UzPainter's own masks), or none for any other effect or profile.
+/// The mask effect only a production profile evaluates (a colour selection, one of UzPainter's own masks,
+/// its generator or its Blur) without its uid and blending, or none for any other effect or profile.
 std::optional<ProductionEffect> ProductionEffectOf(const Context& ctx, const core::Effect& effect) {
     if (!ctx.production) return std::nullopt;
+    const auto fill = [&](render::Result<RasterSource> raster) -> ProductionEffect {
+        if (!raster) return render::Unexpected(raster.error());
+        DagEffect node;
+        node.source = RasterOf(ctx, std::move(*raster), true);
+        return node;
+    };
     if (effect.kind == core::EffectKind::color_selection) {
         render::Result<ColourSelection> selection = ColourSelection::Read(effect.color_selection, effect.uid);
         if (!selection) return ProductionEffect(render::Unexpected(selection.error()));
-        return ColourSelectionSource(*selection, ctx.set, effect.uid);
+        return fill(ColourSelectionSource(*selection, ctx.set, effect.uid));
     }
-    if (effect.kind == core::EffectKind::generator && effect.procedural) {
-        if (std::optional<std::string> id = ProductionAssetId(effect.procedural->asset, kProductionMaskFamily)) {
-            return ProductionEffect(MaskSource(std::move(*id), ctx.set));
-        }
+    const bool generator = effect.kind == core::EffectKind::generator;
+    if ((!generator && effect.kind != core::EffectKind::filter) || !effect.procedural) return std::nullopt;
+    if (std::optional<std::string> id = ProductionAssetId(effect.procedural->asset, kProductionMaskFamily); id && generator) {
+        return fill(MaskSource(std::move(*id), ctx.set));
     }
-    return std::nullopt;
+    const OwnEffect* own = OwnEffectOf(effect.procedural->asset);
+    if (own == nullptr || own->family != (generator ? kProductionGeneratorFamily : kProductionFilterFamily)) {
+        return std::nullopt;
+    }
+    render::Result<std::vector<double>> parameters = ReadOwnParameters(*own, effect.procedural->params, effect.uid);
+    if (!parameters) return ProductionEffect(render::Unexpected(parameters.error()));
+    if (generator) return fill(OcclusionSource(std::move(*parameters), ctx.set));
+    DagEffect blur;
+    blur.kind = DagEffect::Kind::Blur;
+    blur.intensity = parameters->front();
+    return ProductionEffect(std::move(blur));
 }
 
 /// The mask of `layer`: a constant (`constant`, with no `DagMask`) or a `DagMask`. A missing or
@@ -563,11 +582,16 @@ render::Result<std::optional<DagMask>> MaskOf(const Context& ctx, const Layer& l
                 node.opacity = static_cast<float>(blending.opacity);
                 node.source = std::move(*source);
             } else if (effect.kind == core::EffectKind::levels) {
-                if (!effect.levels || effect.levels->components.empty()) {
+                const bool set = effect.levels && !effect.levels->components.empty();
+                // A production mask runs one inserted and not set yet at the defaults a script reads back,
+                // which change nothing: the texture notifications build this between the two calls.
+                if (!set && !ctx.production) {
                     return EvalFail(EvalErrorKind::Internal, "a levels effect without parameters", effect.uid);
                 }
                 node.kind = DagEffect::Kind::Levels;
-                for (arith::LevelsComponent& c : node.levels) c = LevelsOf(effect.levels->components[0]);
+                for (arith::LevelsComponent& c : node.levels) {
+                    c = LevelsOf(set ? effect.levels->components[0] : core::LevelsComponent{});
+                }
             } else if (std::optional<ProductionEffect> own = ProductionEffectOf(ctx, effect)) {
                 const core::Blending blending = effect.mono_blending.value_or(core::Blending{});
                 if (blending.mode == BlendingMode::Disable) continue;
@@ -576,10 +600,10 @@ render::Result<std::optional<DagMask>> MaskOf(const Context& ctx, const Layer& l
                                     std::string(core::ToString(blending.mode)) + " has no blend kernel", effect.uid);
                 }
                 if (!*own) return render::Unexpected(own->error());
-                node.kind = DagEffect::Kind::Fill;
+                node = std::move(**own);
+                node.uid = effect.uid;
                 node.mode = blending.mode;
                 node.opacity = static_cast<float>(blending.opacity);
-                node.source = RasterOf(ctx, std::move(**own), true);
             } else {
                 return UnsupportedEffect(effect, true);
             }

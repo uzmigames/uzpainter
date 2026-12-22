@@ -266,23 +266,29 @@ void BindResource(py::module_& m) {
             // Only a production project may stand an own asset in for a reference name (decision 433).
             py::list out;
             if (!evaluator::IsProductionProfile(Read()->versions.evaluator_profile)) return out;
-            const auto add = [&out](std::string_view name, std::string_view family, std::string_view id, const char* type) {
+            const auto add = [&out](std::string_view name, std::string_view family, std::string_view id, const char* type,
+                                    const char* usage) {
                 py::dict entry;
                 entry["name"] = std::string(name);
                 entry["url"] = "uzasset://" + std::string(family) + "/" + std::string(id) + "@1";
                 entry["type"] = type;
+                entry["usage"] = usage;
                 out.append(std::move(entry));
             };
             for (const evaluator::ProductionMask& mask : evaluator::ProductionMasks()) {
-                add(mask.replaces, evaluator::kProductionMaskFamily, mask.id, "SMART_MASK");
+                add(mask.replaces, evaluator::kProductionMaskFamily, mask.id, "SMART_MASK", "smartmask");
             }
             for (const auto& [name, id] : evaluator::ProductionGrunges()) {
-                add(name, evaluator::kProductionGrungeFamily, id, "SUBSTANCE");
+                add(name, evaluator::kProductionGrungeFamily, id, "SUBSTANCE", "procedural");
+            }
+            for (const evaluator::OwnEffect& effect : evaluator::OwnEffects()) {
+                add(effect.replaces, effect.family, effect.id, "SUBSTANCE",
+                    effect.family == evaluator::kProductionFilterFamily ? "filter" : "generator");
             }
             return out;
         },
-        "The own assets a production project offers for the reference program's names: [{name, url, type}]; empty "
-        "for a project of an exact profile.");
+        "The own assets a production project offers for the reference program's names: [{name, url, type, usage}]; "
+        "empty for a project of an exact profile.");
 
     m.def(
         "update_layer_stack_resource",

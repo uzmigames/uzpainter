@@ -165,6 +165,8 @@ struct ResourceWalk {
         uint32_t channels;
     };
     std::vector<Use> uses;
+    /// The own Blur effects of the masks.
+    std::set<core::Id> blurs;
     uint32_t channels = 1;
 
     void Source(core::Id node, const std::optional<DagSource>& source, uint32_t tileChannels) {
@@ -183,7 +185,10 @@ struct ResourceWalk {
         }
     }
     void Effects(const std::vector<evaluator::DagEffect>& effects, uint32_t tileChannels) {
-        for (const evaluator::DagEffect& effect : effects) Source(effect.uid, effect.source, tileChannels);
+        for (const evaluator::DagEffect& effect : effects) {
+            Source(effect.uid, effect.source, tileChannels);
+            if (effect.kind == evaluator::DagEffect::Kind::Blur) blurs.insert(effect.uid);
+        }
     }
     void Layer(const DagLayer& layer) {
         if (layer.maskStack) {
@@ -366,6 +371,7 @@ render::Result<json::Array> UncertifiedUses(const core::Project& project, const 
     render::Result<ResourceWalk> walk = WalkPlan(project, plan, templates, inputs.templateId, inputs.procedurals.get());
     if (!walk) return render::Unexpected(walk.error());
     std::map<core::Id, std::set<std::string>> found;
+    for (const core::Id blur : walk->blurs) found[blur].insert("UzPainter's own filter 'blur'");
     evaluator::BitmapTextures textures;
     for (const ResourceWalk::Use& use : walk->uses) {
         if (use.source.kind == DagSource::Kind::Raster) {
