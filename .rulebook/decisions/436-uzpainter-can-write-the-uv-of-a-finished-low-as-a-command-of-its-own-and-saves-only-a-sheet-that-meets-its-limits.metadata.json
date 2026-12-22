@@ -1,0 +1,11 @@
+{
+  "id": 436,
+  "slug": "uzpainter-can-write-the-uv-of-a-finished-low-as-a-command-of-its-own-and-saves-only-a-sheet-that-meets-its-limits",
+  "title": "UzPainter can write the UV of a finished low, as a command of its own, and saves only a sheet that meets its limits",
+  "status": "accepted",
+  "date": "2026-12-22",
+  "relatedTasks": [
+    "phase3.1_assets3d-cutover"
+  ],
+  "supersededBy": null
+}

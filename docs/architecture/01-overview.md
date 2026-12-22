@@ -58,6 +58,8 @@ UzPainter.exe run <script.py> [args]
     single process: worker role hosting a Python script (substance_painter facade available)
 UzPainter.exe inspect <file.uzp> | export ... | bake ... | capture ... | selftest | export-bundle ... | assets list [--parity] | capabilities
     CLI verbs, single process; prefixed JSON lines on stdout (`UZP_JSON:{...}`), exit codes 0/1/2/3
+UzPainter.exe uv unwrap <low.fbx|glb> --parts <parts.json> --out <dir> | uv check <mesh.fbx|glb> [--parts <parts.json>]
+    writes or measures the UV of a finished low (decision 436); no project, no GPU; report JSON on stdout, exit codes 0/1/2
 UzPainter.exe --preview <file.uzp>
     read-only window following a project (optional; also attachable to a running worker)
 ```

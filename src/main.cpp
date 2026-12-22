@@ -5,7 +5,7 @@
 // its publication's recovery `export` and the PNG cook `cook-uzengine` (src/export/cli.h), the Python API the script host `run`
 // (src/python/run.h) and `capabilities` (src/python/capabilities.h), the supervisor and worker
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
-// the asset library's `assets list` (src/procedural/cli.h);
+// the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
 // from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
 // prints it on stderr (exit status 2). The persistent caches (src/render/disk_cache.h, decision 253)
@@ -26,6 +26,7 @@
 #include "store/cli.h"
 #include "supervisor/supervisor.h"
 #include "supervisor/worker.h"
+#include "uv/cli.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -79,6 +80,8 @@ constexpr const char* kUsage =
     "       UzPainter.exe assets snapshot <file.uzp> --request <request.json>\n"
     "       UzPainter.exe assets bind-snapshot <file.uzp> --request <bind.json>\n"
     "       UzPainter.exe assets import-filter-observation <h-store.uzp> --oracle-store <root> --manifest <public-manifest.json> --request <import.json>\n"
+    "       UzPainter.exe uv unwrap <low.fbx|low.glb> --parts <parts.json> --out <dir>\n"
+    "       UzPainter.exe uv check <mesh.fbx|mesh.glb> [--parts <parts.json>]\n"
     "       UzPainter.exe cache info | clear\n"
     "       UzPainter.exe --preview <file.uzp> [--gpu-backend dx12|vulkan] [--headless]\n"
     "       UzPainter.exe --mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]]\n"
@@ -205,6 +208,9 @@ int main() {
             return uzp::procedural::RunFilterImportCommand(args, stdout, stderr);
         }
         return uzp::procedural::RunAssetsCommand(args, stdout, stderr);
+    }
+    if (!args.empty() && uzp::uv::IsUvCommand(args.front())) {
+        return uzp::uv::RunUvCommand(args, stdout, stderr);
     }
     if (!args.empty() && uzp::render::IsCacheCommand(args.front())) {
         return uzp::render::RunCacheCommand(args, stdout, stderr);

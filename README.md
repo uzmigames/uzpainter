@@ -109,6 +109,7 @@ src/
 ├── export/        Plan compiler, PNG/OpenEXR writers, padding, presets, receipts
 ├── mesh/          Mesh importers, certificate, tangents
 ├── bake/          CPU baker (Embree)
+├── uv/            UV unwrap and check of a finished low
 ├── procedural/    Procedural sources and the asset library
 ├── preview/       Read-only viewport and offscreen captures
 ├── supervisor/    MCP supervisor, worker IPC, jobs, lease, ledger
@@ -157,6 +158,10 @@ The following commands use your own script, project and export configuration. Re
 paths and export identity values with yours.
 
 ```powershell
+# Write the UV of a finished low, or measure the UV of any mesh (src/uv/UV.md).
+.\zig-out\bin\UzPainter.exe uv unwrap .\low.fbx --parts .\parts.json --out .\unwrapped
+.\zig-out\bin\UzPainter.exe uv check .\unwrapped\low.fbx
+
 # Host a script with the embedded API and compatibility facade.
 .\zig-out\bin\UzPainter.exe run .\paint.py --gpu-backend dx12
 
@@ -199,6 +204,8 @@ GPU and oracle checks run locally on a qualified machine; see [Parity Testing](#
 | `run <script.py> [args...] [--gpu-backend dx12\|vulkan] [--gpu-deadline-ms <ms>] [-- args...]` | Run a Python script with the embedded API and facade |
 | `capabilities` | Print the capability manifest |
 | `assets list [--parity] [--library <dir>]` | List the procedural asset library |
+| `uv unwrap <low.fbx\|low.glb> --parts <parts.json> --out <dir>` | Write the UV of a finished low: one island per part, saved only if it meets the limits |
+| `uv check <mesh.fbx\|mesh.glb> [--parts <parts.json>]` | Measure the UV of a mesh with the same rules |
 | `cache info \| clear` | Inspect or clear the render caches |
 | `--preview <file.uzp> [--gpu-backend dx12\|vulkan] [--headless]` | Open the read-only preview window |
 | `--mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]] [--roots <kind>=<dir>;...] [--gpu-backend dx12\|vulkan] [--allow-python]` | Start the MCP server (stdio by default) |

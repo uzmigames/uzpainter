@@ -40,6 +40,7 @@ VERB_USAGES = [
         "preview/cli.cpp",
         "supervisor/worker.cpp",
         "render/disk_cache.cpp",
+        "uv/cli.cpp",
     )
 ]
 SUPERVISOR_MAIN = REPO_ROOT / "python" / "uzpainter_supervisor" / "main.py"
@@ -465,7 +466,16 @@ def test_help_prints_every_verb_and_option(painter: Path) -> None:
     )
     assert shown.returncode == 0, shown.stderr
     usage = shown.stdout
-    for verb in ("selftest", "inspect", "export-bundle", "store-census", "export", "run", "cache"):
+    for verb in (
+        "selftest",
+        "inspect",
+        "export-bundle",
+        "store-census",
+        "export",
+        "run",
+        "uv",
+        "cache",
+    ):
         assert f"UzPainter.exe {verb} " in usage, verb
     for verb in ("capabilities", "--preview", "--mcp", "--worker", "--help"):
         assert f"UzPainter.exe {verb}" in usage, verb

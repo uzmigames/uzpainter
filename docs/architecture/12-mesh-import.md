@@ -55,7 +55,7 @@ Computed at import and stored with the mesh hash; never auto-repairs:
  "mesh": {"objects": n, "triangles": n, "materials": [...], "units": {...}}, "hashes": {...}, "status": "pass|warn|fail"}
 ```
 
-Diagnostic imports proceed with `warn`; the Assets3D production adapter (a pipeline-side script) refuses a paint round unless the manifest gates passed and the certificate has no `fail` (QG-02). UzPainter never repacks UVs.
+Diagnostic imports proceed with `warn`; the Assets3D production adapter (a pipeline-side script) refuses a paint round unless the manifest gates passed and the certificate has no `fail` (QG-02). A project never repacks the UV of its mesh; writing a UV for a finished low is a command of its own, run before the import (§8).
 
 ## 5. UV-space rasterisation
 
@@ -82,6 +82,8 @@ Implementation (`src/mesh/reload.h`, `phase1.6_mesh-reload`; tests `tests/mesh/r
 ## 8. Auto-unwrap
 
 `AutoUnwrapSettings` is accepted, recorded and rejected with `NotYetSupported` at import (xatlas exists in UzEngine but is not Painter's unwrapper; equivalence is unproven). Release gap.
+
+`UzPainter.exe uv unwrap <low> --parts <parts.json> --out <dir>` is UzPainter's own way to a UV, not Painter's (decision 436): one island per connected part, measured against stated limits, saved as a new FBX and GLB to import. `uv check <mesh>` measures any UV with the same rules. Input, method, limits and measurements: `src/uv/UV.md`.
 
 ## 9. Settling evidence (Phase 1, node P1-MESH)
 

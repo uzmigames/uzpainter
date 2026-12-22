@@ -56,6 +56,8 @@
 //!   `uzp-normal-bake.exe`, the normal-convention bake over the production tangent frames
 //!   (`tests/mesh/normal_bake.cpp`) and `uzp-mesh-reload-tests.exe`, the mesh reload
 //!   (`tests/mesh/reload_test.cpp`)
+//! - `zig build uv-tests`     `uzp-uv-tests.exe`: the `uv` verb alone (`src/uv/`), for
+//!   `tests/uv/test_uv_cli.py`, with Embree beside it, CPU only
 //!
 //! - `zig build preview-tests` `uzp-preview-tests.exe`, the native tests of the preview viewport
 //!   (`src/preview/`, `tests/preview/preview_test.cpp`): display transform, environment
@@ -303,6 +305,20 @@ const preview_host_sources = [_][]const u8{
     "preview/evaluation.cpp",
     "preview/cli.cpp",
 };
+/// The unwrap and the `uv` verb (`src/uv/UV.md`), relative to `src/`, compiled with `uv_flags`.
+const uv_sources = [_][]const u8{
+    "uv/piece.cpp",
+    "uv/sparse_solver.cpp",
+    "uv/seams.cpp",
+    "uv/flatten.cpp",
+    "uv/island.cpp",
+    "uv/visibility.cpp",
+    "uv/pack.cpp",
+    "uv/check.cpp",
+    "uv/parts_file.cpp",
+    "uv/unwrap.cpp",
+    "uv/cli.cpp",
+};
 /// Warnings are errors in UzPainter's render layer and its tests (never in vendored code).
 const own_warning_flags = [_][]const u8{ "-Wall", "-Wextra", "-Werror" };
 
@@ -380,6 +396,9 @@ const bake_flags = uzp_core_flags ++ [_][]const u8{
     "-fno-fast-math",
     "-ffp-contract=off",
 } ++ bake_pins;
+/// The unwrap (`src/uv/`, decision 436): no fast-math and no contraction, so the same mesh gives the
+/// same UV on every machine; optimized in a Debug build too, where a creature would take minutes.
+const uv_flags = uzp_core_flags ++ [_][]const u8{ "-O2", "-fno-fast-math", "-ffp-contract=off" };
 /// The embedder of the authored baking table `assets/defaults/baking.json` (decision 323): every
 /// module that compiles `bake/baking_parameters.cpp` adds it through `EmbedInputs` (decision 147).
 const bake_catalog_sources = [_][]const u8{"bake/baking_catalog.cpp"};
@@ -567,6 +586,8 @@ const mesh_sources = [_][]const u8{
     "mesh/tangents.cpp",
     "mesh/certificate.cpp",
     "mesh/reload.cpp",
+    "mesh/fbx_write.cpp",
+    "mesh/glb_write.cpp",
 };
 /// Third-party include directories of the mesh importers (`tools/vendoring/thirdparty.py`): ufbx,
 /// fastgltf and the simdjson it parses with, and the PNG decoder of the orientation contract.
@@ -842,6 +863,7 @@ pub fn build(b: *std.Build) void {
     });
     const render_hook_flags: []const []const u8 = if (optimize == .Debug) &.{"-DUZP_WORKER_FAULT_HOOKS=1"} else &.{};
     const render_fault_flags = std.mem.concat(b.allocator, []const u8, &.{ &(cxx_flags ++ own_warning_flags), render_hook_flags }) catch @panic("OOM");
+    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &uv_sources, .flags = &uv_flags });
     embed_inputs.add(app_mod, "src", &render_sources, render_fault_flags);
     app_mod.addCSourceFiles(.{
         .root = b.path(core_root),
@@ -1308,6 +1330,44 @@ pub fn build(b: *std.Build) void {
     });
     const mesh_tests_step = b.step("mesh-tests", "Build the mesh importers and their native tests");
     mesh_tests_step.dependOn(&b.addInstallArtifact(mesh_tests_exe, .{}).step);
+
+    // The `uv` verb alone (`src/uv/UV.md`, decision 436): `uzp-uv-tests.exe` runs it for
+    // `tests/uv/test_uv_cli.py`, with Embree beside it. CPU only.
+    const uv_tests_mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .link_libcpp = true,
+    });
+    uv_tests_mod.addIncludePath(b.path("src"));
+    uv_tests_mod.addIncludePath(b.path("thirdparty/embree/include"));
+    uv_tests_mod.addIncludePath(b.path("thirdparty/zlib"));
+    uv_tests_mod.linkLibrary(mesh_lib);
+    uv_tests_mod.linkLibrary(uzp_core_lib);
+    uv_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &uv_sources, .flags = &uv_flags });
+    uv_tests_mod.addCSourceFiles(.{
+        .root = b.path("src"),
+        .files = &.{ "bake/embree_api.cpp", "export/png_writer.cpp" },
+        .flags = &uzp_core_flags,
+    });
+    uv_tests_mod.addCSourceFiles(.{
+        .root = b.path("tests/uv"),
+        .files = &.{"uv_cli.cpp"},
+        .flags = &uzp_core_flags,
+    });
+    const uv_tests_exe = b.addExecutable(.{
+        .name = "uzp-uv-tests",
+        .root_module = uv_tests_mod,
+    });
+    const uv_tests_step = b.step("uv-tests", "Build the `uv` verb alone, for its tests, with Embree beside it");
+    uv_tests_step.dependOn(&b.addInstallArtifact(uv_tests_exe, .{}).step);
+    for (embree_runtime_files) |file| {
+        uv_tests_step.dependOn(&b.addInstallBinFile(b.path(file[0]), file[1]).step);
+    }
+    for ([_][]const u8{ "vcruntime140.dll", "vcruntime140_1.dll" }) |name| {
+        uv_tests_step.dependOn(&b.addInstallBinFile(b.path(b.fmt("{s}/{s}", .{ cpython_package_dir, name })), name).step);
+    }
+    b.getInstallStep().dependOn(uv_tests_step);
 
     // The mesh reload (phase1.6_mesh-reload): `uzp-mesh-reload-tests.exe`
     // (`tests/mesh/reload_test.cpp`), CPU only.
