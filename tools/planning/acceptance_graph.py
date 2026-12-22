@@ -5,7 +5,7 @@ conditions its checklist names outside that graph: unchecked "Prerequisites acce
 "Child accepted" lines, and notes saying an open item waits on another task. Those waits form
 the acceptance graph; a cycle in it means none of its tasks can ever be accepted.
 
-Coverage is bounded: only each open task's `.rulebook/tasks/<id>/tasks.md` is read. Proposals,
+Coverage is bounded: only each open task's `tasks.md` is read (`open_tasks`). Proposals,
 specs, decisions and `docs/` are not scanned, so every acceptance wait must be canonical in
 tasks.md: an "accepted" prerequisite line or a structured `- Acceptance waits on:` line.
 
@@ -46,6 +46,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools.planning.open_tasks import open_tasks
+
 TASK_ID = re.compile(r"\bphase\d+(?:\.\d+)?_[a-z0-9]+(?:-[a-z0-9]+)*")
 SHORT_ID = re.compile(r"\bphase\d+\.\d+\b(?!_)")
 WAIT = re.compile(r"\b(?:waits?|waiting)\s+(?:on|for)\b", re.IGNORECASE)
@@ -69,7 +71,7 @@ class Edge:
 
 
 def known_tasks(root: Path) -> tuple[set[str], set[str]]:
-    open_ids = {p.parent.name for p in (root / ".rulebook" / "tasks").glob("*/tasks.md")}
+    open_ids = set(open_tasks(root))
     archived = {
         re.sub(r"^\d{4}-\d{2}-\d{2}-", "", p.name)
         for p in (root / ".rulebook" / "archive").iterdir()
@@ -117,7 +119,9 @@ def expand(items: str) -> list[str]:
     return out
 
 
-def task_edges(task: str, text: str, every_id: set[str]) -> tuple[list[Edge], list[str]]:
+def task_edges(
+    task: str, text: str, every_id: set[str], source: str
+) -> tuple[list[Edge], list[str]]:
     """The task's acceptance edges, and its prerequisite references that resolve to no task."""
     lines = text.splitlines()
     checked = item_states(lines)
@@ -131,7 +135,7 @@ def task_edges(task: str, text: str, every_id: set[str]) -> tuple[list[Edge], li
 
     in_open_context = False
     for number, line in enumerate(lines, 1):
-        where = f".rulebook/tasks/{task}/tasks.md:{number}"
+        where = f"{source}:{number}"
         box = CHECKBOX.match(line)
         if box:
             in_open_context = box.group(1) == " "
@@ -231,9 +235,10 @@ def check(root: Path) -> tuple[list[str], list[Edge]]:
     every_id = open_ids | archived
     problems: list[str] = []
     edges: list[Edge] = []
-    for task in sorted(open_ids):
-        text = (root / ".rulebook" / "tasks" / task / "tasks.md").read_text(encoding="utf-8")
-        edges_of_task, task_problems = task_edges(task, text, every_id)
+    for task, path in open_tasks(root).items():
+        text = path.read_text(encoding="utf-8")
+        source = path.relative_to(root).as_posix()
+        edges_of_task, task_problems = task_edges(task, text, every_id, source)
         problems.extend(task_problems)
         canonical = {e.target for e in edges_of_task if e.kind != "free-text"}
         for edge in edges_of_task:

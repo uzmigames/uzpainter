@@ -13,9 +13,9 @@ import re
 from pathlib import Path
 
 from tools.parity.schemas import REPO_ROOT
+from tools.planning.open_tasks import open_tasks
 
 RECORD = REPO_ROOT / "parity" / "reports" / "phase0" / "gate-g0.md"
-TASKS = REPO_ROOT / ".rulebook" / "tasks"
 ARCHIVE = REPO_ROOT / ".rulebook" / "archive"
 GATE = "phase0.10_gate-g0"
 JOINED = (
@@ -40,7 +40,7 @@ def archived() -> set[str]:
 
 
 def open_phase0() -> set[str]:
-    return {p.name for p in TASKS.iterdir() if p.is_dir() and p.name.startswith("phase0")}
+    return {task for task in open_tasks(REPO_ROOT) if task.startswith("phase0")}
 
 
 def record_section(title: str) -> str:

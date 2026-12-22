@@ -86,6 +86,7 @@ from tools.parity.recorder.script_run import pipeline_job_from_manifest
 from tools.parity.recorder.session import RecorderError
 from tools.parity.schemas import REPO_ROOT, Schema, validation_errors
 from tools.parity.store.store import OracleStore, StoreError, locate
+from tools.planning.open_tasks import open_tasks
 
 PLAN_SCHEMA = "uzpainter/parity/recording-batch/1"
 REQUESTS = "requests"
@@ -236,9 +237,9 @@ def versioned(golden_id: str) -> tuple[str, int]:
     return (match["base"], int(match["version"])) if match else (golden_id, 1)
 
 
-def open_items(root: Path, task: str) -> int:
-    path = root / ".rulebook" / "tasks" / task / "tasks.md"
-    return len(OPEN_ITEM.findall(path.read_text(encoding="utf-8"))) if path.is_file() else 0
+def open_items(files: dict[str, Path], task: str) -> int:
+    path = files.get(task)
+    return len(OPEN_ITEM.findall(path.read_text(encoding="utf-8"))) if path else 0
 
 
 def colour_session(manifest: dict[str, Any]) -> str | None:
@@ -696,10 +697,11 @@ def build_plan(
     places = {str(p): name for p, name in ((root, "<repository>"), (assets_root, ASSETS)) if p}
     if store is not None:
         places[str(store.root)] = "<store>"
+    task_files = open_tasks(root)
     for item in items:
         item.kind = kind_of(item.request)
         item.tasks = sorted(set(TASK_ID.findall(str(item.request.manifest.get("description")))))
-        item.open_items = sum(open_items(root, task) for task in item.tasks)
+        item.open_items = sum(open_items(task_files, task) for task in item.tasks)
         item.g1 = "wand" in item.request.name or any(t in item.tasks for t in G1_TASKS)
         if item.status == "pending":
             problems = validate(item, root, entry, assets_root, store, admit_root)

@@ -29,6 +29,7 @@ from tools.capabilities.generate_capabilities import (
     render,
 )
 from tools.parity.recorder.provenance import documented_symbols, inventory_symbols
+from tools.planning.open_tasks import open_tasks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GENERATOR = REPO_ROOT / "tools" / "capabilities" / "generate_capabilities.py"
@@ -426,7 +427,7 @@ def test_compositor_entries_state_evidence_or_owner(manifest: dict[str, Any]) ->
     """2.8: a supported compositor entry names current-envelope goldens and `since`; a release
     gap names an owner task that exists in the rulebook (open or archived)."""
     archived = {p.name.split("-", 3)[-1] for p in (RULEBOOK / "archive").iterdir()}
-    open_tasks = {p.name for p in (RULEBOOK / "tasks").iterdir() if p.is_dir()}
+    active = set(open_tasks(REPO_ROOT))
     owner = re.compile(r"\bphase[0-9]+\.[0-9]+_[a-z0-9-]+\b")
     for entry in compositor_entries(manifest):
         assert entry["notes"], entry["symbol"]
@@ -436,7 +437,7 @@ def test_compositor_entries_state_evidence_or_owner(manifest: dict[str, Any]) ->
         assert entry["status"] == "release-gap", entry["symbol"]
         tasks = owner.findall(entry["notes"])
         assert tasks, entry["symbol"]
-        assert all(t in open_tasks or t in archived for t in tasks), (entry["symbol"], tasks)
+        assert all(t in active or t in archived for t in tasks), (entry["symbol"], tasks)
 
 
 def test_tier_evidence_resolves_through_the_current_envelope(tmp_path: Path) -> None:

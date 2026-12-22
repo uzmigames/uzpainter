@@ -54,5 +54,11 @@
       "core/karpathy-guidelines",
       "core/rulebook"
     ]
+  },
+  "tasks": {
+    "team": {
+      "enabled": true,
+      "minVersion": "7.6.0"
+    }
   }
 }
