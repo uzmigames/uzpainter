@@ -1,7 +1,7 @@
 {
-  "version": "7.5.0",
+  "version": "7.7.0",
   "installedAt": "2026-10-10T02:27:47.559Z",
-  "updatedAt": "2026-10-18T14:50:44.149Z",
+  "updatedAt": "2026-12-22T11:01:55.196Z",
   "projectId": "UzPainter",
   "mode": "full",
   "features": {
@@ -44,6 +44,9 @@
       "askedAt": "2026-10-10T02:27:47.737Z"
     }
   },
+  "permissions": {
+    "autoApprove": true
+  },
   "skills": {
     "enabled": [
       "languages/python",
@@ -51,8 +54,5 @@
       "core/karpathy-guidelines",
       "core/rulebook"
     ]
-  },
-  "permissions": {
-    "autoApprove": true
   }
 }

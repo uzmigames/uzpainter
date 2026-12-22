@@ -194,7 +194,12 @@ archive.
 
 Close-out follows the release, not each task:
 
-- **CHANGELOG** — per PR or release, for user-visible changes. Not per task.
+- **Changelog** — per PR, for user-visible changes: one fragment file in
+  `.rulebook/changes/` (`rulebook changelog add --type <added|changed|
+  deprecated|removed|fixed|security> --message "..."`). Never edit
+  `CHANGELOG.md` directly: parallel branches conflict there. At release,
+  `rulebook changelog release <version>` collects the fragments into a new
+  section and deletes them. Not per task.
 - **Diff review** — once per PR, over the full diff (the `review-fanout`
   workflow when installed). Not per task; per task, the report is the record.
 - **Task archive** — only for tracked multi-session tasks (section 5). Small

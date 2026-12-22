@@ -40,5 +40,7 @@ zig-out/
 !/.rulebook/decisions/
 !/.rulebook/knowledge/
 !/.rulebook/learnings/
+!/.rulebook/changes/
 !/.rulebook/rulebook.json
+/.rulebook/tasks/README.md
 /.claude/worktrees/
