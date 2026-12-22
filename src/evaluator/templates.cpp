@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "evaluator/error.h"
+#include "evaluator/profile.h"
 #include "evaluator/sources.h"
 #include "render/kernel_cache.h"
 #include "uzp_core/types/errors.h"
@@ -297,6 +298,27 @@ render::Result<std::array<float, 3>> TemplateLibrary::BaseValue(std::string_view
     render::Result<const TemplateChannel*> channel = BaseChannel(templateId, type, format, colour);
     if (!channel) return render::Unexpected(channel.error());
     return (*channel)->base;
+}
+
+const TemplateChannel* TemplateLibrary::AnyChannel(core::ChannelType type) const {
+    if (const TemplateChannel* channel = defaults_.Find(type)) return channel;
+    for (const auto& [id, project] : templates_) {
+        if (const TemplateChannel* channel = project.Find(type)) return channel;
+    }
+    return nullptr;
+}
+
+render::Result<const TemplateChannel*> ProjectBaseChannel(const TemplateLibrary& templates, const core::Project& project,
+                                                          std::string_view templateId, core::ChannelType type,
+                                                          core::ChannelFormat format) {
+    const ColourDomain colour = ColourDomainOf(project.settings.color_management);
+    render::Result<const TemplateChannel*> channel = templates.BaseChannel(templateId, type, format, colour);
+    if (channel || EvalErrorKindOf(channel.error()) != EvalErrorKind::MissingBaseValue ||
+        colour != ColourDomain::Legacy || !IsProductionProfile(project.versions.evaluator_profile)) {
+        return channel;
+    }
+    if (const TemplateChannel* any = templates.AnyChannel(type)) return any;
+    return channel;
 }
 
 }  // namespace uzp::evaluator

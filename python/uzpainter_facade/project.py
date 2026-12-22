@@ -304,7 +304,7 @@ def discard_unsaved() -> None:
     """Returns a saved project to its last save (Painter's close loses unsaved data): one revert
     to the last named checkpoint, marked as the saved state, so the file reopens as it was saved
     with needs_saving() false. An untitled project's folder is removed by the native close."""
-    if _p.file_path() is None:
+    if _saved_path() is None:
         return
     checkpoints = _p.checkpoints()
     named = checkpoints["named"]
@@ -342,11 +342,11 @@ def _check_save() -> None:
 
 def save(mode: Any = ProjectSaveMode.Incremental) -> None:
     _check_save()
-    path = _p.file_path()
+    path = _saved_path()
     if path is None:
         event.emit_sync(event.ProjectAboutToSave(""))
         raise uzpainter.ProjectError("Failed to save project")
-    event.emit_sync(event.ProjectAboutToSave(str(path)))
+    event.emit_sync(event.ProjectAboutToSave(path))
     nodes.drop_group_content_effects()
     _p.save(mode)
     SESSION.saved()
@@ -359,6 +359,7 @@ def save_as(project_file_path: str, mode: Any = ProjectSaveMode.Incremental) -> 
     event.emit_sync(event.ProjectAboutToSave(project_file_path))
     nodes.drop_group_content_effects()
     _p._save_as_replace(project_file_path, mode)
+    SESSION.untitled = False
     SESSION.saved()
     event.emit_sync(event.ProjectSaved())
 
@@ -376,13 +377,17 @@ def needs_saving() -> bool:
     return bool(unsaved())
 
 
-def file_path() -> str | None:
+def _saved_path() -> str | None:
     path = _p.file_path()
-    return None if path is None else str(path)
+    return None if path is None or SESSION.untitled else str(path)
+
+
+def file_path() -> str | None:
+    return _saved_path()
 
 
 def name() -> str | None:
-    return str(_p.name())
+    return "Untitled" if SESSION.untitled and _p.is_open() else str(_p.name())
 
 
 def get_uuid() -> Any:

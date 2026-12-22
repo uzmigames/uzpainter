@@ -4,6 +4,8 @@
 #include <functional>
 #include <vector>
 
+#include "evaluator/production_sources.h"
+#include "evaluator/profile.h"
 #include "evaluator/sources.h"
 #include "uzp_core/document/nodes.h"
 #include "uzp_core/transaction/transaction.h"
@@ -23,6 +25,12 @@ using Gap = std::optional<SupportGap>;
 
 Gap Make(core::Id node, std::string feature, std::string owner) {
     return SupportGap{node, std::move(feature), std::move(owner)};
+}
+
+/// What the project's profile decides: whether a production profile (profile.h) evaluates by its own
+/// rules what the exact profiles refuse. OCIO projects keep the recorded uses only.
+bool Production(const core::Project& project) {
+    return IsProductionProfile(project.versions.evaluator_profile) && !PainterOcio(project);
 }
 
 /// Legacy colour management, or OCIO with Painter's substance config (sources.h, decision 190).
@@ -185,7 +193,38 @@ Gap SourceGap(const core::Project& project, const core::Stack* stack, const core
     return std::nullopt;
 }
 
-Gap FillGap(const core::Project& project, const core::Stack* stack, const core::FillContent& fill, core::Id node, const IProceduralSourceProvider* procedurals, bool deferProcedural) {
+/// UzPainter's own grunge of a production profile (production_sources.h), at its only parameters.
+bool OwnGrunge(const core::Source& source) {
+    if (source.kind() != SourceKind::procedural) return false;
+    const core::ProceduralRef& ref = std::get<core::ProceduralSource>(source.value).ref;
+    return ref.params.empty() && !ref.preset && ref.image_inputs.empty() && ref.input_sources.empty() &&
+           ref.output_mapping.empty() && !ref.mask_output && !ref.resolution_override &&
+           ProductionAssetId(ref.asset, kProductionGrungeFamily).has_value();
+}
+
+/// What a production profile's `Triplanar` projection does not evaluate: the parts of the projection
+/// no measurement covers, a Normal-channel source, and any source but a uniform colour, a bitmap or
+/// one of UzPainter's own grunges.
+Gap TriplanarGap(const core::FillContent& fill, core::Id node) {
+    const std::string owner = "phase3.4_smart-projections";
+    RasterSource probe;
+    if (const render::Result<void> set = SetTriplanar(probe, fill.projection, {}, node); !set) {
+        return Make(node, set.error().reason, owner);
+    }
+    const auto sampled = [](const core::Source& source) {
+        return source.kind() == SourceKind::uniform_color || source.kind() == SourceKind::bitmap || OwnGrunge(source);
+    };
+    for (const auto& [channel, source] : fill.sources) {
+        if (!sampled(source)) return Make(node, "a Triplanar projection of this source", owner);
+        if (channel == ChannelType::Normal && source.kind() != SourceKind::uniform_color) {
+            return Make(node, "a Triplanar projection on the Normal channel (use the Height channel)", owner);
+        }
+    }
+    if (fill.mono_source && !sampled(*fill.mono_source)) return Make(node, "a Triplanar projection of this source", owner);
+    return std::nullopt;
+}
+
+Gap FillGap(const core::Project& project, const core::Stack* stack, const core::FillContent& fill, core::Id node, const IProceduralSourceProvider* procedurals, bool deferProcedural, bool production) {
     if (fill.source_mode == core::SourceMode::Material) {
         // A material fill is admitted only as a procedural snapshot the provider serves through its
         // material rule on each active channel (decision 413, item 2.16): Height of the output mapped
@@ -239,6 +278,11 @@ Gap FillGap(const core::Project& project, const core::Stack* stack, const core::
         case ProjectionMode::Fill:
         case ProjectionMode::UV: break;
         case ProjectionMode::Triplanar:
+            if (production) {
+                if (Gap gap = TriplanarGap(fill, node)) return gap;
+                break;
+            }
+            [[fallthrough]];
         case ProjectionMode::Planar:
         case ProjectionMode::Spherical:
         case ProjectionMode::Cylindrical:
@@ -258,8 +302,8 @@ Gap FillGap(const core::Project& project, const core::Stack* stack, const core::
         if (uv.uv_transformation.scale_mode == core::ScaleMode::MaterialPhysicalSize) {
             return Make(node, "the MaterialPhysicalSize UV scale mode", "phase3.2_proc-material-families");
         }
-        if (uv.uv_wrapping_mode == core::UVWrapMode::RepeatHorizontally ||
-            uv.uv_wrapping_mode == core::UVWrapMode::RepeatVertically) {
+        if (!production && (uv.uv_wrapping_mode == core::UVWrapMode::RepeatHorizontally ||
+                            uv.uv_wrapping_mode == core::UVWrapMode::RepeatVertically)) {
             return Make(node, "the " + std::string(core::ToString(uv.uv_wrapping_mode)) + " wrap mode",
                         "phase4.2_remaining-nodes");
         }
@@ -270,6 +314,7 @@ Gap FillGap(const core::Project& project, const core::Stack* stack, const core::
                     "phase1.15_compositor-colour-fits");
     }
     for (const auto& [channel, source] : fill.sources) {
+        if (production && OwnGrunge(source)) continue;
         if (source.kind() == SourceKind::procedural && deferProcedural) continue;
         if (source.kind() == SourceKind::procedural && procedurals && stack) {
             const core::TextureSet* set = nullptr;
@@ -285,6 +330,7 @@ Gap FillGap(const core::Project& project, const core::Stack* stack, const core::
         }
         if (Gap gap = SourceGap(project, stack, source, channel, node)) return gap;
     }
+    if (production && fill.mono_source && OwnGrunge(*fill.mono_source)) return std::nullopt;
     if (fill.mono_source && fill.mono_source->kind() == SourceKind::procedural) {
         // A mask fill effect's procedural source: only a snapshot the provider admits in a mask
         // (snapshot_source.h `SnapshotFillRequest`, decision 431), as the 16-bit mask source. A mask
@@ -398,7 +444,7 @@ Gap MaterialLayoutGap(const core::Stack* stack) {
     return std::nullopt;
 }
 
-Gap LayerGap(const core::Project& project, const core::Stack* stack, const core::Layer& layer, const IProceduralSourceProvider* procedurals, bool deferProcedural) {
+Gap LayerGap(const core::Project& project, const core::Stack* stack, const core::Layer& layer, const IProceduralSourceProvider* procedurals, bool deferProcedural, bool production) {
     switch (layer.kind) {
         case LayerKind::paint:
             if (Gap gap = PaintLayerGap(layer)) return gap;
@@ -413,37 +459,65 @@ Gap LayerGap(const core::Project& project, const core::Stack* stack, const core:
         if (geometry.type == core::GeometryMaskType::UVTile) {
             return Make(layer.uid, "a UVTile geometry mask", "phase4.5_uv-tiles");
         }
-        return Make(layer.uid, "a Mesh geometry mask", "phase4.2_remaining-nodes");
+        if (!production) return Make(layer.uid, "a Mesh geometry mask", "phase4.2_remaining-nodes");
     }
     if (Gap gap = DirectXNormalGap(project, layer)) return gap;
     if (Gap gap = MaterialLayoutGap(stack)) return gap;
-    if (layer.kind == LayerKind::fill && layer.fill) return FillGap(project, stack, *layer.fill, layer.uid, procedurals, deferProcedural);
+    if (layer.kind == LayerKind::fill && layer.fill) return FillGap(project, stack, *layer.fill, layer.uid, procedurals, deferProcedural, production);
     return std::nullopt;
 }
 
 Gap EffectGap(const core::Project& project, const core::Stack* layers, const core::Effect& effect,
-              core::NodeStack stack, const IProceduralSourceProvider* procedurals, bool deferProcedural) {
+              core::NodeStack stack, const IProceduralSourceProvider* procedurals, bool deferProcedural, bool production) {
+    const bool ownMask = production && stack == core::NodeStack::Mask;
     switch (effect.kind) {
-        case EffectKind::generator: return Make(effect.uid, "a generator effect", "phase3.2_proc-generator-families");
+        case EffectKind::generator:
+            // One of UzPainter's own masks, at its only parameters (production_sources.h).
+            if (ownMask && effect.procedural && effect.procedural->params.empty() && effect.procedural->image_inputs.empty() &&
+                ProductionAssetId(effect.procedural->asset, kProductionMaskFamily)) {
+                return std::nullopt;
+            }
+            return Make(effect.uid, "a generator effect", "phase3.2_proc-generator-families");
         case EffectKind::filter: return Make(effect.uid, "a filter effect", "phase3.2_proc-filter-families");
         case EffectKind::paint: return Make(effect.uid, "a paint effect", "phase4.1_nodes-paint-layers");
         case EffectKind::compare_mask: return Make(effect.uid, "a compare-mask effect", "phase4.1_nodes-mask-effects");
         case EffectKind::color_selection:
+            if (ownMask) {
+                const render::Result<ColourSelection> read = ColourSelection::Read(effect.color_selection, effect.uid);
+                return read ? Gap{} : Make(effect.uid, read.error().reason, "phase4.1_nodes-mask-effects");
+            }
             return Make(effect.uid, "a colour-selection effect", "phase4.1_nodes-mask-effects");
         case EffectKind::anchor: return Make(effect.uid, "an anchor effect", "phase4.1_nodes-instances-anchors");
         case EffectKind::levels:
-            if (stack == core::NodeStack::Mask) {
+            if (stack == core::NodeStack::Mask && !production) {
                 return Make(effect.uid, "a levels effect in a mask stack", "phase4.2_remaining-nodes");
             }
             return std::nullopt;
         case EffectKind::fill:
-            if (stack == core::NodeStack::Content) {
+            if (stack == core::NodeStack::Content && !production) {
                 // Every recorded content-effect order holds the Blur filter (decision 069).
                 return Make(effect.uid, "a fill effect in a content stack", "phase3.2_proc-filter-families");
             }
-            return effect.fill ? FillGap(project, layers, *effect.fill, effect.uid, procedurals, deferProcedural) : std::nullopt;
+            return effect.fill ? FillGap(project, layers, *effect.fill, effect.uid, procedurals, deferProcedural, production) : std::nullopt;
     }
     return std::nullopt;
+}
+
+Gap GapOf(const core::Project& project, const core::NodeVisit& visit, const BitmapShapes& shapes,
+          const IProceduralSourceProvider* procedurals, bool deferProcedural, bool production) {
+    const core::Stack* stack = core::FindStack(project, visit.texture_set, visit.stack);
+    Gap found;
+    if (visit.layer != nullptr) {
+        found = LayerGap(project, stack, *visit.layer, procedurals, deferProcedural, production);
+    } else {
+        const core::Layer* owner = core::FindLayer(project, visit.owner);
+        if (owner != nullptr && owner->kind == LayerKind::paint && visit.owner_stack == core::NodeStack::Content) {
+            found = PaintLayerGap(*owner);
+        } else {
+            found = EffectGap(project, stack, *visit.effect, visit.owner_stack, procedurals, deferProcedural, production);
+        }
+    }
+    return found ? found : OcioImageGap(project, visit, shapes);
 }
 
 }  // namespace
@@ -455,24 +529,23 @@ std::string SupportGap::Describe() const {
 std::optional<SupportGap> NodeGap(const core::Project& project, core::Id uid, const BitmapShapes& shapes, const IProceduralSourceProvider* procedurals, bool deferProcedural) {
     Gap found;
     bool seen = false;
+    const bool production = Production(project);
     core::ForEachNode(project, [&](const core::NodeVisit& visit) {
-        if (seen) return;
-        if (visit.layer != nullptr && visit.layer->uid == uid) {
-            seen = true;
-            found = LayerGap(project, core::FindStack(project, visit.texture_set, visit.stack), *visit.layer, procedurals, deferProcedural);
-        } else if (visit.effect != nullptr && visit.effect->uid == uid) {
-            seen = true;
-            const core::Layer* owner = core::FindLayer(project, visit.owner);
-            if (owner != nullptr && owner->kind == LayerKind::paint && visit.owner_stack == core::NodeStack::Content) {
-                found = PaintLayerGap(*owner);
-            } else {
-                found = EffectGap(project, core::FindStack(project, visit.texture_set, visit.stack), *visit.effect,
-                                  visit.owner_stack, procedurals, deferProcedural);
-            }
-        }
-        if (seen && !found) found = OcioImageGap(project, visit, shapes);
+        if (seen || UidOf(visit) != uid) return;
+        seen = true;
+        found = GapOf(project, visit, shapes, procedurals, deferProcedural, production);
     });
     return found;
+}
+
+std::vector<SupportGap> UncertifiedNodes(const core::Project& project, const BitmapShapes& shapes,
+                                         const IProceduralSourceProvider* procedurals) {
+    std::vector<SupportGap> out;
+    if (!Production(project)) return out;
+    core::ForEachNode(project, [&](const core::NodeVisit& visit) {
+        if (Gap gap = GapOf(project, visit, shapes, procedurals, false, false)) out.push_back(std::move(*gap));
+    });
+    return out;
 }
 
 std::optional<SupportGap> FirstNewGap(const core::Project& before, const core::Project& after,

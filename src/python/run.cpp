@@ -12,6 +12,7 @@
 
 #include <pybind11/embed.h>
 
+#include "evaluator/profile.h"
 #include "export/receipt.h"
 #include "python/assets3d_guard.h"
 #include "python/capture.h"
@@ -32,12 +33,14 @@ namespace json = core::json;
 
 constexpr const char* kUsage =
     "usage: UzPainter.exe run <script.py> [args...] [--gpu-backend dx12|vulkan] [--gpu-deadline-ms <ms>] "
-    "[--diagnostic-measure-export] [--assets3d-production-required] [--test-gpu-unavailable] "
+    "[--evaluator-profile <id>] [--diagnostic-measure-export] [--assets3d-production-required] "
+    "[--test-gpu-unavailable] "
     "[-- args...]\n";
 constexpr std::string_view kDiagnosticFlag = "--diagnostic-measure-export";
 /// Requires an Assets3D production policy before any import, restore or mutation (decision 360).
 constexpr std::string_view kProductionFlag = "--assets3d-production-required";
 constexpr std::string_view kDeadlineFlag = "--gpu-deadline-ms";
+constexpr std::string_view kProfileFlag = "--evaluator-profile";
 
 /// The milliseconds of `--gpu-deadline-ms`: a whole number from 1 to 86400000, as the worker's.
 std::optional<std::chrono::milliseconds> DeadlineMs(std::string_view text) {
@@ -48,6 +51,12 @@ std::optional<std::chrono::milliseconds> DeadlineMs(std::string_view text) {
         return std::nullopt;
     }
     return std::chrono::milliseconds(value);
+}
+
+std::string JoinedProfiles() {
+    std::string known;
+    for (const std::string& id : evaluator::RegisteredProfiles()) known += (known.empty() ? "" : ", ") + id;
+    return known;
 }
 
 /// Set once, before the script runs, by `--diagnostic-measure-export` (decision 286).
@@ -81,6 +90,7 @@ int RunRunCommand(const std::vector<std::string>& args, std::FILE* out, std::FIL
     bool diagnostic = false;
     bool production = false;
     bool test_gpu_unavailable = false;
+    std::optional<std::string> profile;
     std::vector<std::string> positional;
     for (size_t i = 1; i < args.size(); ++i) {
         if (args[i] == "--") {  // the rest goes to the script as given
@@ -130,6 +140,19 @@ int RunRunCommand(const std::vector<std::string>& args, std::FILE* out, std::FIL
             }
             continue;
         }
+        if (args[i] == kProfileFlag) {
+            if (profile || i + 1 >= args.size()) {
+                std::fprintf(err, "%s", kUsage);
+                return kRunUsage;
+            }
+            profile = args[++i];
+            if (!evaluator::FindProfile(*profile)) {
+                std::fprintf(err, "UzPainter.exe run: --evaluator-profile %s is not a registered profile (%s)\n%s",
+                             profile->c_str(), JoinedProfiles().c_str(), kUsage);
+                return kRunUsage;
+            }
+            continue;
+        }
         if (args[i] != "--gpu-backend") {
             positional.push_back(args[i]);
             continue;
@@ -152,6 +175,7 @@ int RunRunCommand(const std::vector<std::string>& args, std::FILE* out, std::FIL
         return kRunUsage;
     }
     g_diagnosticMeasureExport = diagnostic;
+    if (profile) Session::Get().SetNewProjectProfile(*profile);
     // Before the interpreter starts: no script code runs outside the required mode.
     if (production) assets3d::Require();
     const std::string backend_name(render::BackendName(backend.value_or(render::Backend::Dx12)));

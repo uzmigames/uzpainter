@@ -62,6 +62,9 @@ class Session:
         self.bound_context: dict[tuple[Any, ...], str] = {}
         # Canonical origins belong to contents restored at open, not later imports or saves.
         self.opened_resource_origins: dict[str, str] = {}
+        # The open file only keeps a never saved project between two processes of one Painter
+        # session (the Assets3D adapter): the project is still untitled to the script.
+        self.untitled = False
 
     def project_started(self) -> None:
         """A project was created or opened: Painter then selects the top root layer of the active

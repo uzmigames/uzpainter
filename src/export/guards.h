@@ -52,10 +52,16 @@ inline constexpr std::string_view kIslandsOwner = "owner phase4.1_export-island-
 /// (`IslandNormalLifted`) whose stack has no Height channel or no layer contributing to it (its
 /// Height DAG of `templateId` in `templates` has no root layer), with its owner. None when the
 /// Height has a layer, and none when its DAG does not build (the evaluation fails then).
+/// None in a production project: its empty Height is flat everywhere, and the receipt says so
+/// (`HeightHasNoLayer`, decision 433).
 [[nodiscard]] std::optional<std::string> IslandNormalHeightRefusal(const core::Project& project,
                                                                    const PlannedFile& file,
                                                                    const evaluator::TemplateLibrary& templates,
                                                                    std::string_view templateId);
+
+/// Whether the stack `file` reads has no Height channel, or no layer contributing to it.
+[[nodiscard]] bool HeightHasNoLayer(const core::Project& project, const PlannedFile& file,
+                                    const evaluator::TemplateLibrary& templates, std::string_view templateId);
 
 /// The refusal of `file`'s padding over `coverage` when it is not fitted (padding.h); none for a
 /// statistics file, nor for `infinite`, written under EXC-013 (decision 414). Throws

@@ -890,6 +890,7 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
     std::uint32_t covered = 0, hits = 0, back_hits = 0;
     std::uint64_t escaped = 0;
     std::uint32_t back_rays = 0, self_rays = 0;
+    std::array<std::uint32_t, 3> id_sum{};
     for (std::uint32_t j = 0; j < k; ++j) {
         for (std::uint32_t i = 0; i < k; ++i) {
             const std::uint32_t sub = j * k + i;
@@ -997,6 +998,9 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
             if (!out.world_normal.empty()) WriteWorldSpaceNormal(out, index, nh);
             if (!out.position.empty()) WritePosition(out, index, ph);
             if (!out.id_labels.empty()) WriteId(out, index, origin_geom);
+            if (!out.id_colours_raw.empty()) {
+                for (std::size_t c = 0; c < 3; ++c) id_sum[c] += hit_mesh.triangle_colours[origin_prim][c];
+            }
             if (!out.opacity.empty()) WriteOpacity(out, index);
             if (!out.height_map.empty()) WriteHeight(out, index, surface_t - primary.ray.tfar);
             if (!out.thickness_ray_class.empty()) {
@@ -1041,6 +1045,7 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
         cls = cage ? TexelClass::CageHit : TexelClass::StraightHit;
         ++(cage ? counts.texels.cage_hit : counts.texels.straight_hit);
         out.subsample_hits[index] = static_cast<std::uint8_t>(hits);
+        if (!out.id_colours_raw.empty()) WriteIdColour(out, index, id_sum, hits);
         if (has_ao) {
             const std::uint64_t rays = static_cast<std::uint64_t>(hits) * ao.secondary_rays;
             out.ao_raw[index] = static_cast<std::uint16_t>((escaped * 65535u + rays / 2) / rays);
@@ -1085,9 +1090,10 @@ void Add(RayClassCounts& a, const RayClassCounts& b) {
 /// 8-neighbour the rounded mean of its valued neighbours of the previous pass (all of a pass is
 /// read before any of it is written, so the order of the scan never matters). Valued texels are
 /// the hit texels and those already dilated; texels of the used surface without a hit (centre
-/// misses, back-face hits, hidden texels) are never written and never spread. RAW is untouched.
-std::uint64_t Dilate(BakeResult& r, std::uint32_t width, const JobControl& control) {
-    r.ao = r.ao_raw;
+/// misses, back-face hits, hidden texels) are never written and never spread. `map` holds RAW, with
+/// `Channels` interleaved samples a texel.
+template <std::size_t Channels, typename Sample>
+std::uint64_t Dilate(BakeResult& r, std::vector<Sample>& map, std::uint32_t width, const JobControl& control) {
     const std::size_t texels = static_cast<std::size_t>(r.width) * r.height;
     std::vector<std::uint8_t> valued(texels, 0);
     for (std::size_t i = 0; i < texels; ++i) {
@@ -1095,14 +1101,14 @@ std::uint64_t Dilate(BakeResult& r, std::uint32_t width, const JobControl& contr
         valued[i] = cls == TexelClass::StraightHit || cls == TexelClass::CageHit;
     }
     std::uint64_t dilated = 0;
-    std::vector<std::pair<std::size_t, std::uint16_t>> fresh;
+    std::vector<std::pair<std::size_t, std::array<Sample, Channels>>> fresh;
     for (std::uint32_t pass = 0; pass < width && !control.stop_requested(); ++pass) {
         fresh.clear();
         for (std::uint32_t y = 0; y < r.height; ++y) {
             for (std::uint32_t x = 0; x < r.width; ++x) {
                 const std::size_t i = static_cast<std::size_t>(y) * r.width + x;
                 if (valued[i] || static_cast<TexelClass>(r.texel_class[i]) != TexelClass::Uncovered) continue;
-                std::uint64_t sum = 0;
+                std::array<std::uint64_t, Channels> sum{};
                 std::uint32_t count = 0;
                 for (int dy = -1; dy <= 1; ++dy) {
                     for (int dx = -1; dx <= 1; ++dx) {
@@ -1111,16 +1117,19 @@ std::uint64_t Dilate(BakeResult& r, std::uint32_t width, const JobControl& contr
                         if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= r.width || ny >= r.height) continue;
                         const std::size_t n = static_cast<std::size_t>(ny) * r.width + static_cast<std::size_t>(nx);
                         if (!valued[n]) continue;
-                        sum += r.ao[n];
+                        for (std::size_t c = 0; c < Channels; ++c) sum[c] += map[Channels * n + c];
                         ++count;
                     }
                 }
-                if (count > 0) fresh.emplace_back(i, static_cast<std::uint16_t>((sum + count / 2) / count));
+                if (count == 0) continue;
+                std::array<Sample, Channels> mean{};
+                for (std::size_t c = 0; c < Channels; ++c) mean[c] = static_cast<Sample>((sum[c] + count / 2) / count);
+                fresh.emplace_back(i, mean);
             }
         }
         if (fresh.empty()) break;
         for (const auto& [i, value] : fresh) {
-            r.ao[i] = value;
+            for (std::size_t c = 0; c < Channels; ++c) map[Channels * i + c] = value[c];
             valued[i] = 1;
             r.extension[i] = 1;
         }
@@ -1192,7 +1201,7 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
     result.used_surface = ConservativeCoverage(request.low, result.width, result.height);
 
     const std::vector<const BakeMesh*> high = request.detail.low_as_high ? request.low : request.high;
-    if (has_id) PrepareId(high, result);
+    if (has_id) PrepareId(request, high, result);
     const Matching matching = MatchMeshes(request, high);
     const Scene scene(core, high, matching.any_filter, config.faults);
     if (api.getDeviceError(core.device) != RTC_ERROR_NONE) {
@@ -1278,7 +1287,14 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
         Add(result.rays, counts.rays);
     }
     if (HasUsage(request, MeshMapUsage::Thickness)) CountThickness(result);
-    if (has_ao) result.dilated_texels = Dilate(result, request.common.dilation_width, control);
+    if (has_ao) {
+        result.ao = result.ao_raw;
+        result.dilated_texels = Dilate<1>(result, result.ao, request.common.dilation_width, control);
+    }
+    if (!result.id_colours_raw.empty()) {
+        result.id_colours = result.id_colours_raw;
+        result.dilated_texels = Dilate<3>(result, result.id_colours, request.common.dilation_width, control);
+    }
     if (has_normal) result.normal = result.normal_raw;
     if (request.neutral_fallback) result.fallback_texels = ApplyNeutralFallback(result);
     return result;

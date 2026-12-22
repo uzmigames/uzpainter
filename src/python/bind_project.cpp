@@ -20,6 +20,8 @@
 #include <map>
 #include <optional>
 
+#include "evaluator/profile.h"
+#include "evaluator/support.h"
 #include "evaluator/templates.h"
 #include "mesh/mesh_import.h"
 #include "mesh/reload.h"
@@ -80,14 +82,17 @@ void BindProject(py::module_& m) {
         .def(py::init([](std::optional<core::NormalMapFormat> normal_map_format, std::optional<core::TangentSpace> tangent,
                          std::optional<core::ProjectWorkflow> workflow, std::optional<int> resolution,
                          std::optional<double> mesh_unit_scale, std::optional<bool> import_cameras,
-                         std::optional<std::string> template_id, std::optional<std::string> ocio_config_hash) {
+                         std::optional<std::string> template_id, std::optional<std::string> ocio_config_hash,
+                         std::optional<std::string> evaluator_profile) {
                  return CreateSettings{normal_map_format, tangent,        workflow,    resolution,
-                                       mesh_unit_scale,   import_cameras, template_id, ocio_config_hash};
+                                       mesh_unit_scale,   import_cameras, template_id, ocio_config_hash,
+                                       evaluator_profile};
              }),
              py::arg("normal_map_format") = py::none(), py::arg("tangent_space_mode") = py::none(),
              py::arg("project_workflow") = py::none(), py::arg("default_texture_resolution") = py::none(),
              py::arg("mesh_unit_scale") = py::none(), py::arg("import_cameras") = py::none(),
-             py::arg("template") = py::none(), py::arg("ocio_config_hash") = py::none())
+             py::arg("template") = py::none(), py::arg("ocio_config_hash") = py::none(),
+             py::arg("evaluator_profile") = py::none())
         .def_readwrite("normal_map_format", &CreateSettings::normal_map_format)
         .def_readwrite("tangent_space_mode", &CreateSettings::tangent_space)
         .def_readwrite("project_workflow", &CreateSettings::workflow)
@@ -101,8 +106,36 @@ void BindProject(py::module_& m) {
         .def_readwrite("ocio_config_hash", &CreateSettings::ocio_config_hash,
                        "The SHA-256 of the OCIO configuration to create the project under; None creates a Legacy "
                        "project. Only Painter's substance config is supported; any other hash raises "
-                       "NotYetSupported before anything is created (decision 207).");
+                       "NotYetSupported before anything is created (decision 207).")
+        .def_readwrite("evaluator_profile", &CreateSettings::evaluator_profile,
+                       "The evaluator profile the project records (`evaluator_profiles()`); None = the current exact "
+                       "one, or the one `run --evaluator-profile` names. 'uzp-production-1' paints what no "
+                       "recording certifies by UzPainter's own rules and lists it in the export receipt (decision 433).");
     SealClass(settings);
+
+    m.def("evaluator_profiles", [] { return evaluator::RegisteredProfiles(); },
+          "The ids of the evaluator profiles this build evaluates.");
+    m.def("evaluator_profile", [] { return Session::Get().ReadProject()->versions.evaluator_profile; },
+          "The evaluator profile of the open project.");
+    m.def(
+        "set_evaluator_profile",
+        [](const std::string& profile) {
+            if (!evaluator::FindProfile(profile)) {
+                throw core::ValueError("no evaluator profile '" + profile + "' is registered");
+            }
+            return ResultObject(Session::Get().Mutate(
+                "project.set_evaluator_profile", core::json::Object{{"profile", profile}}, [&](core::Edit& edit) {
+                    if (!evaluator::IsProductionProfile(profile)) {
+                        // What only production paints would have no value under an exact profile.
+                        const std::vector<evaluator::SupportGap> gaps = evaluator::UncertifiedNodes(edit.project());
+                        if (!gaps.empty()) ThrowNotYetSupported(gaps.front().Describe());
+                    }
+                    edit.project().versions.evaluator_profile = profile;
+                }));
+        },
+        py::arg("profile"),
+        "Evaluates the open project with another registered profile from this revision on. Refused with "
+        "NotYetSupported when it would leave the production profile while a node needs it.");
 
     m.def(
         "templates",

@@ -51,8 +51,9 @@ struct PublicationOutcome {
 };
 
 /// The ChannelFormat a binding of `usage` declares; raises `uzp::core::NotYetSupported` (naming the
-/// owner task) for a usage whose map no binding can hold yet.
-core::ChannelFormat PublishedFormat(MeshMapUsage usage);
+/// owner task) for a usage whose map no binding can hold yet. A `production` project also binds the
+/// ID colours (id_baker.h), as RGB8.
+core::ChannelFormat PublishedFormat(MeshMapUsage usage, bool production = false);
 
 struct PublishedSet {
     BakeReceipt receipt;

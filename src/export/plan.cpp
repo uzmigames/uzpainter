@@ -150,7 +150,7 @@ Resolved ResolveDocument(const ChannelSpec& spec, const Root& root) {
     return r;
 }
 
-Resolved ResolveMesh(const ChannelSpec& spec, const Root& root, const std::string& what) {
+Resolved ResolveMesh(const core::Project& project, const ChannelSpec& spec, const Root& root, const std::string& what) {
     Resolved r;
     r.source.type = spec.type;
     r.source.name = spec.name;
@@ -162,12 +162,13 @@ Resolved ResolveMesh(const ChannelSpec& spec, const Root& root, const std::strin
         return r;
     }
     r.source.meshMap = usage;
+    r.source.asBound = evaluator::IsProductionProfile(project.versions.evaluator_profile);
     if (usage == core::MeshMapUsage::Normal) {
         r.source.components = 3;
         r.source.normalRole = core::MeshMapRole::geometry_only;
         return r;
     }
-    const std::optional<uint32_t> components = PassThroughComponents(usage);
+    const std::optional<uint32_t> components = PassThroughComponents(usage, r.source.asBound);
     if (!components) {
         Gap(what,
             "exporting the meshMap \"" + spec.name +
@@ -261,7 +262,7 @@ Resolved ResolveDiagnostic(const core::Project& project, const ChannelSpec& spec
 Resolved Resolve(const core::Project& project, const ChannelSpec& spec, const Root& root, const std::string& what) {
     switch (spec.type) {
         case SourceType::documentMap: return ResolveDocument(spec, root);
-        case SourceType::meshMap: return ResolveMesh(spec, root, what);
+        case SourceType::meshMap: return ResolveMesh(project, spec, root, what);
         case SourceType::virtualMap: return ResolveVirtual(project, spec, root, what);
         case SourceType::defaultMap: {
             Resolved r;
@@ -776,6 +777,7 @@ json::Value SourceJson(const PlannedSource& s) {
                    {"components", static_cast<std::int64_t>(s.components)}};
     if (s.channel) o["channel"] = std::string(core::ToString(*s.channel));
     if (s.meshMap) o["meshMap"] = std::string(core::ToString(*s.meshMap));
+    if (s.asBound) o["asBound"] = true;
     if (s.virtualMap) o["virtualMap"] = std::string(VirtualMapName(*s.virtualMap));
     if (s.constant) o["constant"] = static_cast<double>(*s.constant);
     if (s.diagnostic) o["diagnostic"] = evaluator::SourceName(*s.diagnostic);
@@ -1428,8 +1430,8 @@ render::Result<void> RequireIdentifiedChannel(const core::Project& project, core
     if (stack == nullptr) return {};
     const auto it = stack->channels.find(type);
     if (it == stack->channels.end()) return {};
-    render::Result<const evaluator::TemplateChannel*> base = templates.BaseChannel(
-        templateId, type, it->second.format, evaluator::ColourDomainOf(project.settings.color_management));
+    render::Result<const evaluator::TemplateChannel*> base =
+        evaluator::ProjectBaseChannel(templates, project, templateId, type, it->second.format);
     if (!base) return render::Unexpected(base.error());
     if ((*base)->baseProvenance != "inferred") return {};
     return evaluator::EvalFail(evaluator::EvalErrorKind::UnsupportedSource,
@@ -1538,7 +1540,7 @@ render::Result<FileRaster> EvaluateFileOn(const core::Project& project, std::int
                         : EvaluateVirtualMapOn(project, revision, *s.virtualMap, request, templates, store, cache);
                 if (!result) return render::Unexpected(result.error());
                 if (result->tag) raster.normalTag = result->tag;
-                if (result->padded) padded.insert(key);
+                if (result->padded || s.asBound) padded.insert(key);  // no padding replaces their gutters
                 raster.undecided += result->undecided;
                 evaluated[key] = std::move(result->values);
                 break;

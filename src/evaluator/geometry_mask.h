@@ -44,6 +44,8 @@ struct GeometryMaskQuery {
     friend bool operator==(const GeometryMaskQuery&, const GeometryMaskQuery&) = default;
 };
 
+class SurfaceRaster;  // surface_raster.h
+
 class IGeometryMaskProvider {
 public:
     virtual ~IGeometryMaskProvider() = default;
@@ -51,6 +53,13 @@ public:
     /// rows top first), or null when the provider has no mesh for it.
     [[nodiscard]] virtual std::shared_ptr<const DecodedImage> Coverage(
         const GeometryMaskQuery& query) const = 0;
+    /// The surface of the texture set of `material` at `width` x `height` (surface_raster.h), or null
+    /// when the provider has no mesh.
+    [[nodiscard]] virtual std::shared_ptr<const SurfaceRaster> Surface(const std::string& material, uint32_t width,
+                                                                       uint32_t height) const {
+        (void)material, (void)width, (void)height;
+        return nullptr;
+    }
 };
 
 /// The provider over a texturing mesh (`src/mesh/texturing_mesh.h`); rasters are computed once
@@ -61,11 +70,14 @@ public:
 
     [[nodiscard]] std::shared_ptr<const DecodedImage> Coverage(
         const GeometryMaskQuery& query) const override;
+    [[nodiscard]] std::shared_ptr<const SurfaceRaster> Surface(const std::string& material, uint32_t width,
+                                                               uint32_t height) const override;
 
 private:
     std::shared_ptr<const mesh::TexturingMesh> m_mesh;
     mutable std::mutex m_mutex;
     mutable std::vector<std::pair<GeometryMaskQuery, std::shared_ptr<const DecodedImage>>> m_rasters;
+    mutable std::vector<std::pair<std::string, std::shared_ptr<const SurfaceRaster>>> m_surfaces;
 };
 
 /// The texel-space vertex (x, y; rows top first) of the float32 UV `uv` (v up) as the coverage

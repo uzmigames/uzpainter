@@ -39,6 +39,10 @@ Environment:
 - `UZP_ASSETS3D_GPU_DEADLINE_MS`: test fixture only (the Tunic's 4096 px Tier 1 run): passes
   `--gpu-deadline-ms <value>` to `UzPainter.exe run`, which validates it; unset or empty, the
   run's default deadline of 60 s applies.
+- `UZP_ASSETS3D_EVALUATOR_PROFILE`: passes `--evaluator-profile <value>` to `UzPainter.exe run`,
+  which validates it: the profile of the projects the code creates. `uzp-production-1` paints
+  past the recordings and lists it in each receipt (decision 433), so it is refused in a
+  production round, whose files are certified. `paint_script.py` sets it.
 - `UZP_ASSETS3D_GPU_BACKEND`: test fixture only (the pilots' Tier 1 on Vulkan, phase3.1 item
   3.6): passes `--gpu-backend <value>` to `UzPainter.exe run`, which validates it; unset or
   empty, the run's default backend (DX12) applies.
@@ -75,6 +79,8 @@ GPU_DEADLINE_ENV = "UZP_ASSETS3D_GPU_DEADLINE_MS"
 GPU_DEADLINE_FLAG = "--gpu-deadline-ms"
 GPU_BACKEND_ENV = "UZP_ASSETS3D_GPU_BACKEND"
 GPU_BACKEND_FLAG = "--gpu-backend"
+PROFILE_ENV = "UZP_ASSETS3D_EVALUATOR_PROFILE"
+PROFILE_FLAG = "--evaluator-profile"
 PRODUCTION_FLAG = "--assets3d-production-required"
 OK, FAILED, USAGE, HOST_ERROR = 0, 1, 2, 3
 TOOL = "execute_python"
@@ -101,6 +107,8 @@ def execution_policy() -> dict[str, Any] | None:
         return None
     if diagnostic_flags():
         raise HostError("production cannot use diagnostic measure exports")
+    if profile_flags():
+        raise HostError(f"a production round takes no {PROFILE_ENV}: its files are certified")
     try:
         return gate_contract.production_policy(Path(request))
     except (OSError, ValueError) as error:
@@ -263,6 +271,13 @@ def backend_flags() -> list[str]:
     return [GPU_BACKEND_FLAG, value] if value else []
 
 
+def profile_flags() -> list[str]:
+    """`--evaluator-profile <value>` when `UZP_ASSETS3D_EVALUATOR_PROFILE` is set (above), none
+    when it is unset or empty; UzPainter refuses an unregistered profile (a host error)."""
+    value = os.environ.get(PROFILE_ENV, "")
+    return [PROFILE_FLAG, value] if value else []
+
+
 def report_line(stdout: str) -> dict[str, Any] | None:
     lines = [line for line in stdout.splitlines() if line.startswith(JSON_PREFIX)]
     return json.loads(lines[-1][len(JSON_PREFIX) :]) if lines else None
@@ -303,6 +318,7 @@ def execute_python(code: str) -> tuple[dict[str, Any], int]:
                 *diagnostic,
                 *deadline_flags(),
                 *backend_flags(),
+                *profile_flags(),
                 *([PRODUCTION_FLAG] if policy is not None else []),
                 "--",
                 str(code_file),

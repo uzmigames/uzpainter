@@ -15,6 +15,8 @@
 #include <iterator>
 #include <set>
 
+#include "evaluator/production_sources.h"
+#include "evaluator/profile.h"
 #include "python/bindings.h"
 #include "python/edits.h"
 #include "python/errors.h"
@@ -257,6 +259,30 @@ void BindResource(py::module_& m) {
         },
         py::arg("query"),
         "The asset library's answer to a resource.search query (decision 324): its records, as dicts.");
+
+    m.def(
+        "_production_assets",
+        [] {
+            // Only a production project may stand an own asset in for a reference name (decision 433).
+            py::list out;
+            if (!evaluator::IsProductionProfile(Read()->versions.evaluator_profile)) return out;
+            const auto add = [&out](std::string_view name, std::string_view family, std::string_view id, const char* type) {
+                py::dict entry;
+                entry["name"] = std::string(name);
+                entry["url"] = "uzasset://" + std::string(family) + "/" + std::string(id) + "@1";
+                entry["type"] = type;
+                out.append(std::move(entry));
+            };
+            for (const evaluator::ProductionMask& mask : evaluator::ProductionMasks()) {
+                add(mask.replaces, evaluator::kProductionMaskFamily, mask.id, "SMART_MASK");
+            }
+            for (const auto& [name, id] : evaluator::ProductionGrunges()) {
+                add(name, evaluator::kProductionGrungeFamily, id, "SUBSTANCE");
+            }
+            return out;
+        },
+        "The own assets a production project offers for the reference program's names: [{name, url, type}]; empty "
+        "for a project of an exact profile.");
 
     m.def(
         "update_layer_stack_resource",

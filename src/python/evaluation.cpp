@@ -30,9 +30,6 @@ namespace uzp::python {
 
 namespace {
 
-/// The CPU evaluator's admission limits in the worker (those every call had before it was kept).
-constexpr evaluator::AdmissionLimits kLimits{64ull << 30, 1 << 20};
-
 /// Tiles the cache has allocated so far: an allocation adds a live tile, an eviction moves one
 /// from live to evicted (the kept cache is never cleared).
 std::uint64_t Allocations(const evaluator::TileCache& cache) {
@@ -88,7 +85,7 @@ std::shared_ptr<RevisionEvaluation> Build(const OpenProject& open, const core::S
 RevisionEvaluation::RevisionEvaluation(core::Snapshot revision,
                                        std::shared_ptr<const evaluator::TemplateLibrary> library)
     : snapshot(std::move(revision)), floatControl(FloatControl()), templates(std::move(library)),
-      cpu(templates, kLimits) {}
+      cpu(templates, evaluator::HostLimits()) {}
 
 EvaluationLease::EvaluationLease(std::shared_ptr<OpenProject> open, std::shared_ptr<RevisionEvaluation> evaluation,
                                  bool kept)

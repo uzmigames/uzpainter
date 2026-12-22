@@ -18,6 +18,8 @@ struct Registry {
         EvaluatorProfile{std::string(kProfileIsolatedHalfAlpha), RootComposite::Isolated, true, true},
         EvaluatorProfile{std::string(kProfileIsolatedCoverageWeights), RootComposite::Isolated, true, true,
                          true, true, true, true},
+        EvaluatorProfile{std::string(kProfileProduction), RootComposite::Isolated, true, true, true, true, true, true,
+                         true},
     };
 };
 
@@ -53,6 +55,11 @@ render::Result<void> RegisterProfile(EvaluatorProfile profile) {
     }
     registry.profiles.push_back(std::move(profile));
     return {};
+}
+
+bool IsProductionProfile(std::string_view id) {
+    const render::Result<EvaluatorProfile> profile = FindProfile(id);
+    return profile && profile->production;
 }
 
 std::vector<std::string> RegisteredProfiles() {

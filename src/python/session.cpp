@@ -272,6 +272,9 @@ void CheckCreateSettings(const CreateSettings& settings) {
                              ": only Painter's substance config (" + std::string(evaluator::kPainterOcioConfigSha256) +
                              ") is a pinned colour profile (decisions 190, 202 and 207)");
     }
+    if (settings.evaluator_profile && !evaluator::FindProfile(*settings.evaluator_profile)) {
+        throw ApiError("ValueError", "no evaluator profile '" + *settings.evaluator_profile + "' is registered");
+    }
 }
 
 void Session::SetAdmissionLimits(std::optional<evaluator::AdmissionLimits> limits) {
@@ -320,7 +323,7 @@ core::TransactionResult Session::Create(const std::filesystem::path& mesh_path, 
     state.project_uuid = NewUuid();
     core::Project& p = state.project;
     p.versions.app_version = kAppVersion;
-    p.versions.evaluator_profile = std::string(evaluator::kCurrentProfile);
+    p.versions.evaluator_profile = settings.evaluator_profile.value_or(new_project_profile_);
     if (settings.normal_map_format) p.settings.normal_map_format = *settings.normal_map_format;
     if (settings.tangent_space) p.settings.tangent_space = *settings.tangent_space;
     // The settings' resolution overrides the template's, as Painter's settings override the
@@ -723,7 +726,7 @@ std::shared_ptr<const TextureStateSnapshot> Session::TextureSnapshot() const {
                                                          project.settings.template_id, &procedurals);
                     if (!dag) {
                         result->errors.push_back("unsupported texture DAG: " + std::to_string(stack.id) + "/" +
-                                                 std::string(core::ToString(channel)));
+                                                 std::string(core::ToString(channel)) + ": " + dag.error().reason);
                         continue;
                     }
                     if (dag->root.layers.empty()) continue;

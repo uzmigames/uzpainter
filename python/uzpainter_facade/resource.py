@@ -23,6 +23,12 @@ is an `AssetResource`: its identifier is `resource://uzasset/<family>/<id>?versi
 `provenance()` its provenance record. Any other query form, and a shelf the script added, is a
 release gap.
 
+In a project of the production profile (decision 433) `search` first answers with the assets
+UzPainter made to stand in for the names production scripts ask for: a `ProductionResource`, whose
+identifier carries the name asked for in the context `uzproduction`, and whose `asset_url()` is the
+own asset it binds. They are not Painter's assets: every node that uses one is listed as
+`uncertified` in the export receipt.
+
 Resource reload and shelves (phase1.21, decision 110):
 - `reload_modified_resources_async(filter)` delivers `ReloadResourcesStarted(filter)` before it
   returns True, then reloads on a worker thread and delivers `ReloadResourcesEnded(filter,
@@ -42,6 +48,7 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
+import enum
 import hashlib
 import os
 import re
@@ -142,6 +149,25 @@ def refuse_observed(identifier: Any) -> None:
         )
 
 
+class Type(enum.Enum):
+    """The kind of data a resource holds."""
+
+    ABR_PACKAGE = "ABR_PACKAGE"
+    BRUSH = "BRUSH"
+    EXPORT = "EXPORT"
+    FONT = "FONT"
+    IMAGE = "IMAGE"
+    PRESET = "PRESET"
+    RESOURCE = "RESOURCE"
+    SCRIPT = "SCRIPT"
+    SHADER = "SHADER"
+    SMART_MASK = "SMART_MASK"
+    SMART_MATERIAL = "SMART_MATERIAL"
+    SUBSTANCE = "SUBSTANCE"
+    SUBSTANCE_PACKAGE = "SUBSTANCE_PACKAGE"
+    VECTORIAL = "VECTORIAL"
+
+
 class Resource:
     """A resource of the project."""
 
@@ -159,6 +185,10 @@ class Resource:
 
     def usages(self) -> list[Any]:
         return [self._usage]
+
+    def type(self) -> Type:
+        """The kind of the resource: the project's resources are the images it imported."""
+        return Type.IMAGE
 
     def show_in_ui(self) -> None:
         raise uzpainter.UnsupportedInUzPainter(
@@ -212,7 +242,7 @@ class Resource:
         return f"Resource({self._id!r})"
 
 
-for _cls in (ResourceID, Resource):
+for _cls in (ResourceID, Resource, Type):
     _cls.__module__ = MODULE
 
 
@@ -296,6 +326,8 @@ def to_native(identifier: Any) -> Any:
     if not isinstance(identifier, ResourceID):
         raise TypeError("the resource must be a resource.ResourceID")
     refuse_observed(identifier)
+    if identifier.context == PRODUCTION_CONTEXT:
+        raise ValueError(f"{identifier.url()} is an own asset, not a project resource")
     known = facts()
     for native in uzpainter.resource.list_project_resources():
         if native.name != identifier.name:
@@ -470,6 +502,11 @@ class AssetResource(Resource):
             )
         return [member]
 
+    def type(self) -> Type:
+        if self._usage in ("SMART_MASK", "SMART_MATERIAL"):
+            return Type[str(self._usage)]
+        return Type.SUBSTANCE
+
     def asset_url(self) -> str:
         """The pinned `uzasset://<family>/<id>@<version>` URL a project stores."""
         return str(self._record["url"])
@@ -486,10 +523,90 @@ class AssetResource(Resource):
         return f"AssetResource({self._record['url']!r})"
 
 
+# ── The production profile's own assets (decision 433) ──────────────────────────────────────────
+
+PRODUCTION_CONTEXT = "uzproduction"
+# The `u:` value of a query (Painter's documented examples) each production asset answers to.
+_PRODUCTION_USAGES = {"SMART_MASK": {"smartmask"}, "SUBSTANCE": {"procedural", "substance"}}
+
+
+class ProductionResource(Resource):
+    """An own asset that stands in for a name a production script asks for."""
+
+    __slots__ = ("_record",)
+
+    def __init__(self, record: dict[str, Any]) -> None:
+        super().__init__(ResourceID(PRODUCTION_CONTEXT, str(record["name"]), "1"), record["type"])
+        self._record = record
+
+    def usages(self) -> list[Any]:
+        name = "SMART_MASK" if self._usage == "SMART_MASK" else "PROCEDURAL"
+        member = getattr(Usage, name, None)
+        if member is None:
+            raise uzpainter.NotYetSupported(
+                f"resource.Usage.{name} is a release gap (phase3.3_procedural-families)"
+            )
+        return [member]
+
+    def type(self) -> Type:
+        return Type[str(self._usage)]
+
+    def asset_url(self) -> str:
+        """The `uzasset://<family>/<id>@<version>` URL a project stores."""
+        return str(self._record["url"])
+
+    def __repr__(self) -> str:
+        return f"ProductionResource({self._id.name!r}, {self.asset_url()!r})"
+
+
+def production_url(identifier: Any, kind: Type) -> str | None:
+    """The own asset of `kind` a production identifier names; None for any other identifier, and
+    `ResourceNotFoundError` when the open project offers no such asset."""
+    if not isinstance(identifier, ResourceID) or identifier.context != PRODUCTION_CONTEXT:
+        return None
+    for record in uzpainter.resource._production_assets():
+        if record["name"] == identifier.name:
+            if record["type"] != kind.name:
+                raise ValueError(f"{identifier.name} is a {record['type']}, not a {kind.name}")
+            return str(record["url"])
+    raise uzpainter.ResourceNotFoundError(identifier.url())
+
+
+def _production_search(query: str) -> list[Resource]:
+    """The own assets of the open production project whose name holds every word of `query`;
+    `u:` names a usage and `s:` a shelf, which they are not filed under."""
+    if not uzpainter.project.is_open():
+        return []
+    words: list[str] = []
+    usages: list[str] = []
+    exact: list[str] = []
+    for term in _QUERY_TERM.findall(query):
+        prefix, value = (term[:2], term[2:]) if term[1:2] == ":" else ("", term)
+        value = _ESCAPE.sub(r"\1", value).lower()
+        if prefix == "u:":
+            usages.append(value)
+        elif prefix == "n:" and value.endswith("="):
+            exact.append(value[:-1])
+        elif prefix in ("", "n:"):
+            words.append(value)
+        elif prefix != "s:":
+            return []
+    return [
+        ProductionResource(record)
+        for record in uzpainter.resource._production_assets()
+        if all(word in record["name"].lower() for word in words)
+        and all(name == record["name"].lower() for name in exact)
+        and all(usage in _PRODUCTION_USAGES[record["type"]] for usage in usages)
+    ]
+
+
 def search(query: str) -> list[Resource]:
-    """List the resources that match `query`: only what UzPainter's asset library holds."""
+    """List the resources that match `query`: the own assets of a production project, else what
+    UzPainter's asset library holds."""
     if not isinstance(query, str):
         raise TypeError("the query must be a str")
+    if production := _production_search(query):
+        return production
     for term in _QUERY_TERM.findall(query):
         shelf = _ESCAPE.sub(r"\1", term[2:]) if term.startswith("s:") else None
         if shelf is not None and shelf in _SHELVES:

@@ -15,6 +15,7 @@ using core::json::Object;
 using core::json::Value;
 using core::ValueError;
 constexpr const char* kGroups = "linked_groups";
+constexpr const char* kState = "state";
 
 const Object& ObjectOf(const Value& value) {
     if (!value.IsObject()) throw ValueError("bake linked_groups: expected an object");
@@ -174,6 +175,39 @@ void StoreBakingSession(const BakingSession& session, core::Project& project) {
     // Also rejects unsupported persisted settings; never overwrite a file we cannot load.
     (void)LoadBakingSession(staged);
     project = std::move(staged);
+}
+
+TextureSetBakeState LoadBakeState(const core::TextureSet& set) {
+    TextureSetBakeState state = DefaultTextureSetState();
+    const auto it = set.bake_settings.extra.find(kState);
+    if (it == set.bake_settings.extra.end()) return state;
+    const auto malformed = [&] { return ValueError("bake state of texture set '" + set.name + "' is malformed"); };
+    if (!it->second.IsObject()) throw malformed();
+    const Object& object = std::get<Object>(it->second.data);
+    const auto bakers = object.find("enabled_bakers");
+    const auto enabled = object.find("textureset_enabled");
+    const auto* list = bakers == object.end() ? nullptr : std::get_if<Array>(&bakers->second.data);
+    const auto* flag = enabled == object.end() ? nullptr : std::get_if<bool>(&enabled->second.data);
+    if (list == nullptr || flag == nullptr) throw malformed();
+    state.enabled_bakers.clear();
+    for (const Value& name : *list) {
+        if (!name.IsString()) throw malformed();
+        state.enabled_bakers.push_back(std::get<std::string>(name.data));
+    }
+    state.textureset_enabled = *flag;
+    return state;
+}
+
+void StoreBakeState(core::TextureSet& set, const TextureSetBakeState& state) {
+    std::set<std::string> wanted(state.enabled_bakers.begin(), state.enabled_bakers.end());
+    Array bakers;
+    for (int u = 0; u <= static_cast<int>(MeshMapUsage::Opacity); ++u) {
+        const std::string name = UsageName(static_cast<MeshMapUsage>(u));
+        if (wanted.erase(name) != 0) bakers.emplace_back(name);
+    }
+    if (!wanted.empty()) throw ValueError("no mesh map usage " + *wanted.begin());
+    set.bake_settings.extra[kState] =
+        Object{{"enabled_bakers", std::move(bakers)}, {"textureset_enabled", state.textureset_enabled}};
 }
 
 void EditBakingSession(core::Edit& edit, const std::function<void(BakingSession&)>& call) {

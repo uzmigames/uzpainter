@@ -11,6 +11,7 @@
 #include "evaluator/admission.h"
 #include "evaluator/dag.h"
 #include "evaluator/geometry_mask.h"
+#include "evaluator/production_sources.h"
 #include "evaluator/resources.h"
 #include "evaluator/tile_store.h"
 #include "render/backend.h"
@@ -60,13 +61,8 @@ struct ChannelResult {
     EvaluationStats stats;
 };
 
-struct EvalEnvironment {
-    ITileStore& store;
-    TileCache& cache;
-    /// May be null when the DAG has no bitmap source.
-    const IResourceProvider* resources = nullptr;
-    /// May be null when the DAG has no geometry mask (geometry_mask.h).
-    const IGeometryMaskProvider* geometry = nullptr;
+/// Bitmaps as the textures Painter samples, made once per evaluation.
+struct BitmapTextures {
     /// Normal-channel bitmaps as the 16-bit textures the channel samples (its import rule,
     /// evaluate.cpp `NormalTexture`), by resource hash, made once per evaluation.
     std::unordered_map<std::string, std::shared_ptr<const DecodedImage>> normalTextures{};
@@ -80,8 +76,39 @@ struct EvalEnvironment {
     /// Colour bitmaps read by a one-channel tile as the R16F grey textures Painter samples
     /// (decision 218), by image key, made once per evaluation.
     std::unordered_map<std::string, std::shared_ptr<const DecodedImage>> greyTextures{};
-    const IProceduralSourceProvider* procedurals = nullptr;
 };
+
+struct EvalEnvironment {
+    ITileStore& store;
+    TileCache& cache;
+    /// May be null when the DAG has no bitmap source.
+    const IResourceProvider* resources = nullptr;
+    /// May be null when the DAG has no geometry mask (geometry_mask.h).
+    const IGeometryMaskProvider* geometry = nullptr;
+    BitmapTextures textures{};
+    const IProceduralSourceProvider* procedurals = nullptr;
+    /// The decoded inputs of raster sources (production_sources.h).
+    ProductionCache production{};
+};
+
+/// A bitmap source as the projection samples it: the texture, its key and whether the projection
+/// still maps it to the Height channel's [-1, 1].
+struct PreparedBitmap {
+    std::shared_ptr<const DecodedImage> image;
+    std::string key;
+    bool signedRange = false;
+};
+
+/// The texture `source` samples of `image`, its bitmap, on a set of `grid` into a tile of
+/// `channels` channels. Fails with `evaluator:unsupported_source` when no recording holds that use of
+/// the bitmap (its size, depth, projection and channel): a production profile then samples it by
+/// `UnrecordedBitmap` instead.
+[[nodiscard]] render::Result<PreparedBitmap> PrepareBitmap(const TileGrid& grid, const DagSource& source,
+                                                           uint32_t channels, std::shared_ptr<const DecodedImage> image,
+                                                           BitmapTextures& textures, core::Id node);
+
+/// The raster source a production profile evaluates in place of the bitmap `source`.
+[[nodiscard]] RasterSource UnrecordedBitmap(const DagSource& source);
 
 /// Evaluates every tile of `dag`, reading each back. The root meets the base as the profile says
 /// (profile.h): an isolated root is composited over the base by one read-out blend per tile;

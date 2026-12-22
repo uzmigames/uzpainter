@@ -44,12 +44,15 @@
 // group, `Material` source mode, procedural, vector,
 // font and reference sources, the 3D projections, symmetry, physical-size UV scale modes,
 // bilinear minification outside the texture unit's domain (texture_unit.h), OCIO colour management
-// outside what Session O records (sources.h).
+// outside what Session O records (sources.h). A production profile opens some of these by UzPainter's
+// own rules, as raster sources (production_sources.h): the `Triplanar` projection, colour selections,
+// its own grunges and masks.
 
 #include "evaluator/arith.h"
 #include "evaluator/formats.h"
 #include "evaluator/geometry_mask.h"
 #include "evaluator/hash.h"
+#include "evaluator/production_sources.h"
 #include "evaluator/profile.h"
 #include "evaluator/projection_uv.h"
 #include "evaluator/templates.h"
@@ -72,9 +75,11 @@ namespace uzp::evaluator {
 
 /// What a fill layer contributes to the channel (sources.h states the colour rules).
 struct DagSource {
-    enum class Kind : uint8_t { Uniform, Bitmap, Procedural };
+    enum class Kind : uint8_t { Uniform, Bitmap, Procedural, Raster };
     Kind kind = Kind::Uniform;
     std::shared_ptr<const ProceduralImage> procedural;
+    /// Raster: a source only a production profile evaluates (production_sources.h).
+    std::shared_ptr<const RasterSource> raster;
     /// Uniform: the colour as the channel stores it, read back as an operand (blend-modes.json
     /// `uniform_operand`; a grey channel takes the mean of the three components).
     std::array<float, 3> uniform{0.0f, 0.0f, 0.0f};
@@ -84,6 +89,8 @@ struct DagSource {
     UvProjection projection;
     /// The Height channel maps bitmap values to [-1, 1] (sources.h).
     bool signedRange = false;
+    /// Bitmap: on Height in the space Raw or Data, whose codes a production profile takes as [0, 1].
+    bool unsignedHeight = false;
     /// The Normal channel imports a bitmap with its green codes inverted (max - g;
     /// blend-modes.json `blend-normal-channel-import`, height_to_normal.h) and samples it as a
     /// 16-bit texture (evaluate.cpp `NormalTexture`, decision 226).
@@ -119,6 +126,11 @@ struct DagSource {
     bool ocioSoleFill = false;
     /// Hash of the content (source, projection, channel, format, profile, OCIO use).
     Digest hash{};
+
+    /// Whether the source leaves texels uncovered: its tiles then hold a coverage plane.
+    [[nodiscard]] bool MayUncover() const {
+        return kind == Kind::Bitmap ? projection.MayUncover() : kind == Kind::Raster && raster->MayUncover();
+    }
 };
 
 /// The starter-asset Blur filter in the one configuration Tier 0 `effect-order` records (decision

@@ -107,6 +107,8 @@ for _enum in SPACE_ENUMS:
 # whose working space is linear sRGB with sRGB input and output. The native project reports an
 # unset mode for a project it created; Legacy is the mode every Tier 0 golden was recorded in.
 PROFILES = {"": "legacy", "legacy": "legacy"}
+# The evaluator profile that paints past the recordings (src/evaluator/profile.h).
+PRODUCTION_PROFILE = "uzp-production-1"
 DEFAULT_PROFILE = "legacy"
 OCIO_PROFILE = "ocio"
 # SHA-256 of Painter 12.1.5's resources/ocio/substance/config.ocio (decision 134): the evaluator's
@@ -179,6 +181,13 @@ def active_profile() -> str:
     if not uzpainter.project.is_open():
         return DEFAULT_PROFILE
     return require_supported_configuration()
+
+
+def in_production() -> bool:
+    """Whether the open project paints under UzPainter's production profile (decision 433)."""
+    return bool(
+        uzpainter.project.is_open() and uzpainter.project.evaluator_profile() == PRODUCTION_PROFILE
+    )
 
 
 # ── float32 arithmetic ─────────────────────────────────────────────────────────────────────────
@@ -381,6 +390,9 @@ def space_member(name: str) -> Any:
 DATA_CHANNELS = frozenset(
     {"AO", "BaseMetalness", "SpecularRoughness", *(f"User{i}" for i in range(10))}
 )
+# In a production project a bitmap on any other channel starts as sRGB on one of these and on every
+# channel named "...Color", and as Data elsewhere, as recorded for Opacity (decision 433).
+PRODUCTION_COLOUR_CHANNELS = frozenset({"Emissive", "Specular", "Diffuse"})
 CHANNEL_DEFAULTS_PROBE = (
     "a Tier 0 probe like P20-A (phase1-fill-channel-defaults, decision 107) reading get_source, "
     "get_color_space and list_available_color_spaces of a bitmap and a fresh fill on a template "
@@ -447,6 +459,10 @@ def default_bitmap_space(channel: str | None, colour_image: bool) -> Any:
         return DataColorSpace.DataSigned
     if channel == "Normal":
         return NormalColorSpace.NormalXYZLeft
+    if in_production():
+        if channel in PRODUCTION_COLOUR_CHANNELS or channel.endswith("Color"):
+            return GenericColorSpace.sRGB
+        return DataColorSpace.Data
     raise uzpainter.NotYetSupported(
         f"Painter's default colour space of a {'colour' if colour_image else 'grey'} bitmap on "
         f"{channel} is not recorded ({CHANNEL_DEFAULTS_PROBE}; phase1.15_compositor-colour-fits)"
@@ -520,6 +536,8 @@ def available_bitmap_spaces(channel: str | None, colour_managed: bool) -> list[A
         generic = [GenericColorSpace.Raw, GenericColorSpace.Working, GenericColorSpace.sRGB]
         return [*generic, *OCIO_COLOUR_SPACES]
     data = channel is not None and (channel.startswith("User") or channel in DATA_LISTED_CHANNELS)
+    # A production project lists them on every other channel without colour too (decision 433).
+    data = data or (channel != "Normal" and in_production())
     if channel is None or (data and not colour_managed):
         return [GenericColorSpace.Raw, DataColorSpace.Data, DataColorSpace.DataSigned]
     if channel == "Normal" and not colour_managed:

@@ -3,8 +3,9 @@
 
 `BakingParameters` holds its native handle and resolves it again on every call. `common()` and
 `baker(usage)` return the native `properties.Property` handles, so a `Property` is the same class
-whichever package reached it. The link groups, the texture set's baking state setters and the
-UV-tile members raise `NotYetSupported` naming phase3.5_embree-bakers.
+whichever package reached it. The texture set's baking state (its enabled bakers and whether it is
+baked) is stored with the project (decision 433). The link groups, the curvature method setter and
+the UV-tile members raise `NotYetSupported` naming phase3.5_embree-bakers.
 
 `bake_async(texture_set)` and `bake_selected_textures_async()` (decision 355) start the native bake
 job (`uzpainter.baking`) and return its `StopSource`. Every refusal raises before any event (an
@@ -15,7 +16,8 @@ delivered and the busy section entered (`BusyStatusChanged(True)`); a follower t
 `BakingProcessEnded(status)` and the end of the busy section, all on the dispatcher thread.
 `stop_source.request_stop()` cancels the job at once and returns False once it ended. A bake whose
 usages are `pending-evidence` bakes and ends with `BakingStatus.Fail`, nothing bound (decision
-001); the cause goes to the log. Painter documents the events, the payloads and that the
+001), unless the project's evaluator profile is `uzp-production-1`, which binds it (decision 433);
+the cause goes to the log. Painter documents the events, the payloads and that the
 application is busy while baking; the order of the busy section around `BakingProcessAboutToStart`
 follows the recorded export's and awaits the bake probe (decision 355).
 """
@@ -83,7 +85,6 @@ class BakingParameters:
     def is_textureset_enabled(self) -> bool:
         return bool(self._native.is_textureset_enabled())
 
-    # Release gaps (phase3.5_embree-bakers; decision 323): the native call raises before any change.
     def set_textureset_enabled(self, enable: bool) -> None:
         self._native.set_textureset_enabled(enable)
 
@@ -96,6 +97,7 @@ class BakingParameters:
     def set_baker_enabled(self, usage: Any, enable: bool) -> None:
         self._native.set_baker_enabled(usage, enable)
 
+    # Release gaps (phase3.5_embree-bakers; decision 323): the native call raises before any change.
     def set_curvature_method(self, method: Any) -> None:
         self._native.set_curvature_method(method)
 

@@ -1,0 +1,15 @@
+{
+  "id": 433,
+  "slug": "a-production-profile-paints-what-no-recording-certifies-by-uzpainter-s-own-rules-and-names-it-in-every-export-receipt",
+  "title": "A production profile paints what no recording certifies by UzPainter's own rules, and names it in every export receipt",
+  "status": "accepted",
+  "date": "2026-12-22",
+  "relatedTasks": [
+    "phase3.2_proc-generator-families",
+    "phase3.3_procedural-families",
+    "phase3.4_smart-projections",
+    "phase3.6_smart-presets-projections",
+    "phase4.1_nodes-mask-effects"
+  ],
+  "supersededBy": null
+}

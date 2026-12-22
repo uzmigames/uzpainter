@@ -10,25 +10,10 @@
 #include "store/project_store.h"
 #include "uzp_core/types/errors.h"
 
-#include <windows.h>
-
-#include <limits>
 #include <memory>
 #include <optional>
 
 namespace uzp::exporter {
-
-namespace {
-
-/// The CPU store's bound: the machine's physical memory; the CPU store has no descriptor limit.
-evaluator::AdmissionLimits HostLimits() {
-    MEMORYSTATUSEX status{};
-    status.dwLength = sizeof(status);
-    const uint64_t bytes = GlobalMemoryStatusEx(&status) ? status.ullTotalPhys : 0;
-    return {bytes, std::numeric_limits<uint64_t>::max()};
-}
-
-}  // namespace
 
 render::Result<Publication> ExportProject(const ProjectExportRequest& request) {
     store::ProjectStore::Opened opened = store::ProjectStore::Open(request.project);
@@ -47,7 +32,7 @@ render::Result<Publication> ExportProject(const ProjectExportRequest& request) {
 
     auto templates = std::make_shared<const evaluator::TemplateLibrary>(evaluator::TemplateLibrary::Load(
         request.templates.empty() ? evaluator::TemplateLibrary::DefaultDirectory() : request.templates));
-    evaluator::CpuEvaluator cpu(templates, HostLimits());
+    evaluator::CpuEvaluator cpu(templates, evaluator::HostLimits());
     SourceInputs inputs;
     inputs.procedurals = std::make_shared<procedural::SnapshotSourceProvider>(projectStore, project);
     inputs.templateId = project.settings.template_id;  // the base values the project records

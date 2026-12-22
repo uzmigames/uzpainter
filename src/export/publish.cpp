@@ -375,6 +375,8 @@ render::Result<Publication> PublishExport(const core::Project& project, std::int
     core::json::Array proceduralSnapshots;
     render::Result<std::set<std::string>> resources = ReadResourceHashes(project, plan, templates, inputs.templateId, inputs.procedurals.get(), &proceduralSnapshots);
     if (!resources) return render::Unexpected(resources.error());
+    const render::Result<core::json::Array> uncertified = UncertifiedUses(project, plan, templates, inputs);
+    if (!uncertified) return render::Unexpected(uncertified.error());
 
     if (request.beforePublish) {
         const render::Result<void> ready = request.beforePublish();
@@ -495,7 +497,8 @@ render::Result<Publication> PublishExport(const core::Project& project, std::int
 #endif
     const std::string receiptText = json::WriteCanonical(BuildReceipt({project, revision, plan, *encoded, id,
                                                                        MomentNow(), request.projectPath,
-                                                                       request.identity, std::move(*resources), *execution, proceduralSnapshots}));
+                                                                       request.identity, std::move(*resources), *execution, proceduralSnapshots,
+                                                                       *uncertified}));
     render::Result<void> receiptWritten = WriteDurable(directory / "receipt.json", receiptText);
     if (!receiptWritten) return failed(receiptWritten.error());
 #if defined(UZP_EXPORT_FAULT_HOOKS)

@@ -22,6 +22,10 @@ using core::ValueError;
 
 namespace {
 
+/// `evaluator::kProfileProduction` (evaluator/profile.h), spelled out: the baker does not depend on the
+/// evaluator. A registered id never changes meaning.
+constexpr std::string_view kProductionProfile = "uzp-production-1";
+
 /// The meshes a request points into.
 struct OwnedMeshes {
     std::vector<BakeMesh> low;
@@ -83,9 +87,12 @@ MeshMapUsage UsageNamed(const std::string& name) {
 
 PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, const mesh::ResourceReader& read,
                            const std::vector<std::string>& texture_sets, const std::vector<MeshMapUsage>& usages) {
+    const bool production = project.versions.evaluator_profile == kProductionProfile;
     std::vector<std::string> names = texture_sets;
     if (names.empty()) {
-        for (const core::TextureSet& set : project.texture_sets) names.push_back(set.name);
+        for (const core::TextureSet& set : project.texture_sets) {
+            if (LoadBakeState(set).textureset_enabled) names.push_back(set.name);
+        }
     }
     if (names.empty()) throw ValueError("the project has no texture set to bake");
     for (std::size_t i = 0; i < names.size(); ++i) {
@@ -103,9 +110,9 @@ PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, 
         if (set == project.texture_sets.end()) throw ValueError("the project has no texture set '" + name + "'");
         std::vector<MeshMapUsage> enabled = usages;
         if (enabled.empty()) {
-            for (const std::string& baker : DefaultTextureSetState().enabled_bakers) enabled.push_back(UsageNamed(baker));
+            for (const std::string& baker : LoadBakeState(*set).enabled_bakers) enabled.push_back(UsageNamed(baker));
         }
-        for (MeshMapUsage usage : enabled) (void)PublishedFormat(usage);
+        for (MeshMapUsage usage : enabled) (void)PublishedFormat(usage, production);
         chosen.push_back(std::move(enabled));
     }
 
@@ -134,6 +141,11 @@ PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, 
         base.usages = chosen[s];
         base.scale_to_internal = low.mesh.units.scale_to_internal;
         base.project_bounds = bounds;
+        base.production = production;
+        // What a relative distance is a fraction of is not recorded (`BoxSizeMetric`); production
+        // projects take the box's largest extent, which one accepted bake of a creature measures
+        // (decision 433).
+        if (production) base.box_size_metric = BoxSizeMetric::LargestExtent;
         base.normal.tangent_space = project.settings.tangent_space;
         base.normal.format = project.settings.normal_map_format;
         if (!std::get<bool>(common.at("LowAsHigh").value())) {

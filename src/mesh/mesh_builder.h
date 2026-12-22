@@ -4,8 +4,10 @@
 // or fanned from their last corner, 12 §3), materials and the UV sets after the first in file
 // order.
 
+#include <array>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -32,7 +34,9 @@ public:
     /// The provisional id of the source material `key`: `file_order` places it among the
     /// materials (ascending), `name` is its name. Distinct keys are distinct materials, even with
     /// the same name (the duplicate-name rule is applied by `ImportMesh`).
-    std::uint32_t Material(std::uint64_t key, std::uint64_t file_order, const std::string& name);
+    /// `colour` is the file's diffuse colour of the material (texturing_mesh.h `Material::colour`).
+    std::uint32_t Material(std::uint64_t key, std::uint64_t file_order, const std::string& name,
+                           const std::optional<std::array<float, 3>>& colour = std::nullopt);
 
     /// The provisional id of the source UV set `key` (a UV set after the first): `file_order`
     /// places it among `mesh.uv_sets` (ascending), `name` is its name. A set first met after some
@@ -58,6 +62,7 @@ private:
     struct Source {
         std::uint64_t file_order = 0;
         std::string name;
+        std::optional<std::array<float, 3>> colour;
     };
 
     TexturingMesh& mesh_;

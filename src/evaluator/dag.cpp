@@ -37,6 +37,8 @@ struct Context {
     const IProceduralSourceProvider* procedurals = nullptr;
     /// `OcioSoleFill` of the channel's root stack (DagSource::ocioSoleFill).
     bool ocioSoleFill = false;
+    /// The profile's `production`: raster sources (production_sources.h) are admitted.
+    bool production = false;
 };
 
 constexpr int kMaxInstanceDepth = 64;
@@ -80,12 +82,90 @@ Digest MaskStartHash(const Context& ctx) {
     return writer.Finish();
 }
 
+/// A raster source (production_sources.h) for the channel, or with `mask` for a mask. What follows
+/// the surface depends on the mesh, whose identity its hash holds.
+DagSource RasterOf(const Context& ctx, RasterSource raster, bool mask) {
+    HashWriter writer;
+    writer.Sub(mask ? MaskStartHash(ctx) : ContentStartHash(ctx, "content")).Str("raster");
+    raster.Hash(writer);
+    if (!raster.material.empty()) MeshIdentity(writer, ctx.project);
+    DagSource result;
+    result.kind = DagSource::Kind::Raster;
+    result.raster = std::make_shared<const RasterSource>(std::move(raster));
+    result.hash = writer.Finish();
+    return result;
+}
+
+/// Whether a bitmap on the Height channel spans [-1, 1]. Every recording of one leaves it in
+/// DataSigned, the channel's default space. A production project takes the documented meaning of the
+/// other two the channel offers, Raw and Data: the codes as they are, [0, 1]. The relief of an accepted
+/// production export has half the slope there (PRODUCTION.md, decision 433).
+bool SignedHeight(const Context& ctx, const std::string& space, bool mask) {
+    if (mask || ctx.channel != ChannelType::Height) return false;
+    return !ctx.production || (space != "Raw" && space != "Data");
+}
+
+/// The raster source of `source` under a production profile, or none when the exact path evaluates
+/// it: a bitmap through a `Triplanar` projection, and UzPainter's own grunges through any projection.
+/// A uniform colour is the same through every projection.
+render::Result<std::optional<RasterSource>> ProductionSourceOf(const Context& ctx, const core::FillContent& fill,
+                                                               const core::Source& source, core::Id uid, bool mask) {
+    const bool triplanar = fill.projection.mode == core::ProjectionMode::Triplanar;
+    RasterSource raster;
+    if (source.kind() == core::SourceKind::bitmap) {
+        if (!triplanar) return std::optional<RasterSource>{};
+        const auto& bitmap = std::get<core::BitmapSource>(source.value);
+        if (bitmap.resource.sha256.empty()) {
+            return EvalFail(EvalErrorKind::MissingResource, "a bitmap source without a hash", uid);
+        }
+        if (!mask && ctx.channel == ChannelType::Normal) {
+            return EvalFail(EvalErrorKind::UnsupportedSource,
+                            "a normal map through a Triplanar projection needs its vectors turned to each plane, which "
+                            "is a release gap (phase3.4_smart-projections); use its height on the Height channel",
+                            uid);
+        }
+        if (PainterOcio(ctx.project)) {
+            return EvalFail(EvalErrorKind::UnsupportedSource, "a Triplanar projection under OCIO is a release gap", uid);
+        }
+        const BitmapColourSpace space = BitmapColourSpaceIn(ctx.project, bitmap.color_space);
+        if (space == BitmapColourSpace::Unrecorded || (mask && space == BitmapColourSpace::Srgb)) {
+            return EvalFail(EvalErrorKind::UnsupportedSource,
+                            "the bitmap colour space '" + bitmap.color_space + "' is not recorded here "
+                            "(phase1.15_compositor-colour-fits)",
+                            uid);
+        }
+        raster.kind = RasterSource::Kind::Bitmap;
+        raster.image = bitmap.resource.sha256;
+        raster.srgbDecode = space == BitmapColourSpace::Srgb;
+        raster.signedRange = SignedHeight(ctx, bitmap.color_space, mask);
+    } else if (source.kind() == core::SourceKind::procedural) {
+        const auto& ref = std::get<core::ProceduralSource>(source.value).ref;
+        std::optional<std::string> id = ProductionAssetId(ref.asset, kProductionGrungeFamily);
+        if (!id) return std::optional<RasterSource>{};
+        raster.kind = RasterSource::Kind::Pattern;
+        raster.image = std::move(*id);
+        raster.signedRange = !mask && ctx.channel == ChannelType::Height;
+    } else {
+        return std::optional<RasterSource>{};
+    }
+    if (triplanar) {
+        render::Result<void> set = SetTriplanar(raster, fill.projection, ctx.set.material_id, uid);
+        if (!set) return render::Unexpected(set.error());
+    } else {
+        render::Result<UvProjection> projection = UvProjectionOf(fill.projection, uid);
+        if (!projection) return render::Unexpected(projection.error());
+        raster.projection = *projection;
+    }
+    return std::optional<RasterSource>{std::move(raster)};
+}
+
 /// A fill (a layer or a fill effect) source for the channel, or, with `mask`, for a mask (the
 /// mono value stored at 16 bits; a uniform colour takes the mean of its components).
 render::Result<DagSource> ResolveSource(const Context& ctx, const core::FillContent& fill,
                                         const core::Source& source, core::Id uid, bool mask) {
+    const bool triplanar = ctx.production && fill.projection.mode == core::ProjectionMode::Triplanar;
     if (fill.projection.mode != core::ProjectionMode::Fill &&
-        fill.projection.mode != core::ProjectionMode::UV) {
+        fill.projection.mode != core::ProjectionMode::UV && !triplanar) {
         return EvalFail(EvalErrorKind::UnsupportedSource,
                         std::string(core::ToString(fill.projection.mode)) +
                             " projection is outside this profile (P3-SMART / P4-NODES)",
@@ -96,6 +176,17 @@ render::Result<DagSource> ResolveSource(const Context& ctx, const core::FillCont
     }
     render::Result<void> colour = CheckColourManagement(ctx.project, uid);
     if (!colour) return render::Unexpected(colour.error());
+    if (ctx.production) {
+        render::Result<std::optional<RasterSource>> raster = ProductionSourceOf(ctx, fill, source, uid, mask);
+        if (!raster) return render::Unexpected(raster.error());
+        if (*raster) return RasterOf(ctx, std::move(**raster), mask);
+        if (triplanar && source.kind() != core::SourceKind::uniform_color) {
+            return EvalFail(EvalErrorKind::UnsupportedSource,
+                            "a Triplanar projection of a " + std::string(core::ToString(source.kind())) +
+                                " source is a release gap (phase3.4_smart-projections)",
+                            uid);
+        }
+    }
     DagSource result;
     HashWriter writer;
     writer.Sub(mask ? MaskStartHash(ctx) : ContentStartHash(ctx, "content"));
@@ -120,7 +211,8 @@ render::Result<DagSource> ResolveSource(const Context& ctx, const core::FillCont
             result.kind = DagSource::Kind::Bitmap;
             result.sha256 = bitmap.resource.sha256;
             result.projection = *projection;
-            result.signedRange = !mask && ctx.channel == ChannelType::Height;
+            result.signedRange = SignedHeight(ctx, bitmap.color_space, mask);
+            result.unsignedHeight = !mask && ctx.channel == ChannelType::Height && !result.signedRange;
             result.greyTexture =
                 mask || ctx.format == core::ChannelFormat::L8 || ctx.format == core::ChannelFormat::L16F;
             if (!mask && ctx.channel == ChannelType::Normal) {
@@ -187,6 +279,7 @@ render::Result<DagSource> ResolveSource(const Context& ctx, const core::FillCont
             // give the same samples (sources.h).
             writer.Str("bitmap").Str(result.sha256);
             if (result.srgbDecode) writer.Str("srgb");
+            if (result.unsignedHeight) writer.Str("unsigned-height");
             // What the Normal channel admits depends on the project's normal convention, which the
             // start hash does not hold (evaluate.cpp CheckNormalTexture, decision 249).
             if (result.invertGreen) writer.Str("normal").U32(result.p20aNormal ? 1u : 0u);
@@ -409,6 +502,25 @@ render::Result<std::vector<DagEffect>> ContentEffectsOf(const Context& ctx, cons
     return chain;
 }
 
+using ProductionEffect = render::Result<RasterSource>;
+
+/// The raster of a mask effect only a production profile evaluates (a colour selection, one of
+/// UzPainter's own masks), or none for any other effect or profile.
+std::optional<ProductionEffect> ProductionEffectOf(const Context& ctx, const core::Effect& effect) {
+    if (!ctx.production) return std::nullopt;
+    if (effect.kind == core::EffectKind::color_selection) {
+        render::Result<ColourSelection> selection = ColourSelection::Read(effect.color_selection, effect.uid);
+        if (!selection) return ProductionEffect(render::Unexpected(selection.error()));
+        return ColourSelectionSource(*selection, ctx.set, effect.uid);
+    }
+    if (effect.kind == core::EffectKind::generator && effect.procedural) {
+        if (std::optional<std::string> id = ProductionAssetId(effect.procedural->asset, kProductionMaskFamily)) {
+            return ProductionEffect(MaskSource(std::move(*id), ctx.set));
+        }
+    }
+    return std::nullopt;
+}
+
 /// The mask of `layer`: a constant (`constant`, with no `DagMask`) or a `DagMask`. A missing or
 /// disabled mask counts as 1; a mask without effects is its background; a `Mesh` geometry mask
 /// multiplies the result.
@@ -456,6 +568,18 @@ render::Result<std::optional<DagMask>> MaskOf(const Context& ctx, const Layer& l
                 }
                 node.kind = DagEffect::Kind::Levels;
                 for (arith::LevelsComponent& c : node.levels) c = LevelsOf(effect.levels->components[0]);
+            } else if (std::optional<ProductionEffect> own = ProductionEffectOf(ctx, effect)) {
+                const core::Blending blending = effect.mono_blending.value_or(core::Blending{});
+                if (blending.mode == BlendingMode::Disable) continue;
+                if (!arith::HasKernel(blending.mode)) {
+                    return EvalFail(EvalErrorKind::UnsupportedBlendMode,
+                                    std::string(core::ToString(blending.mode)) + " has no blend kernel", effect.uid);
+                }
+                if (!*own) return render::Unexpected(own->error());
+                node.kind = DagEffect::Kind::Fill;
+                node.mode = blending.mode;
+                node.opacity = static_cast<float>(blending.opacity);
+                node.source = RasterOf(ctx, std::move(**own), true);
             } else {
                 return UnsupportedEffect(effect, true);
             }
@@ -699,8 +823,8 @@ render::Result<ChannelDag> BuildDag(const core::Project& project, core::Id textu
         return EvalFail(EvalErrorKind::NotFound, "channel " + std::string(core::ToString(channel)) +
                                                      " is not in stack " + std::to_string(stack));
     }
-    render::Result<std::array<float, 3>> base = templates.BaseValue(templateId, channel, channelIt->second.format,
-                                                                    ColourDomainOf(project.settings.color_management));
+    render::Result<const TemplateChannel*> base =
+        ProjectBaseChannel(templates, project, templateId, channel, channelIt->second.format);
     if (!base) return render::Unexpected(base.error());
     render::Result<EvaluatorProfile> profile = FindProfile(project.versions.evaluator_profile);
     if (!profile) return render::Unexpected(profile.error());
@@ -711,8 +835,8 @@ render::Result<ChannelDag> BuildDag(const core::Project& project, core::Id textu
     dag.channel = channel;
     dag.format = channelIt->second.format;
     dag.tileFormat = TileFormatOf(dag.format);
-    dag.base = *base;
-    dag.readoutBase = channel == ChannelType::Normal ? std::array<float, 3>{0.5f, 0.5f, 1.0f} : *base;
+    dag.base = (*base)->base;
+    dag.readoutBase = channel == ChannelType::Normal ? std::array<float, 3>{0.5f, 0.5f, 1.0f} : dag.base;
     dag.grid = TileGrid{static_cast<uint32_t>(set->resolution.width),
                         static_cast<uint32_t>(set->resolution.height)};
     dag.templateId = std::string(templateId);
@@ -727,6 +851,7 @@ render::Result<ChannelDag> BuildDag(const core::Project& project, core::Id textu
     ctx.ocioSoleFill = PainterOcio(project) && OcioSoleFill(*stackPtr, channel);
     ctx.float32UniformPlain = dag.profile.float32UniformPlain;
     ctx.uniformGreyUnrounded = dag.profile.uniformGreyUnrounded;
+    ctx.production = dag.profile.production;
     {
         HashWriter writer;
         writer.Sub(ContentStartHash(ctx, "root"));
@@ -784,6 +909,7 @@ render::Result<DagLayer> BuildLayerMask(const core::Project& project, const Chan
     }
     Context ctx{project,          frame.profile.id, *set,       *stack,    frame.channel,
                 frame.tileFormat, frame.format,     frame.base, frame.grid};
+    ctx.production = frame.profile.production;
     DagLayer node;
     node.uid = layer->uid;
     render::Result<std::optional<DagMask>> mask = MaskOf(ctx, *layer, node.mask);

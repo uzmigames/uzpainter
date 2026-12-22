@@ -2,8 +2,10 @@
 
     python -m adapters.assets3d --production-round REQUEST [--pin|--import FILE=SHA]... SCRIPT ARGS
     python -m adapters.assets3d --diagnostic-import [--pin|--import FILE=SHA]... SCRIPT ARGS
+    python -m adapters.assets3d paint [--evaluator-profile ID] PAINT_SCRIPT ARGS
 
-replaces `"$MCP" "$LS" <its arguments>` (`MIGRATIONS.md` M1, M2). The script's bytes are read once
+(`paint` runs a creature's own paint script: `paint_script.py`, M15.) The first two forms
+replace `"$MCP" "$LS" <its arguments>` (`MIGRATIONS.md` M1, M2). The script's bytes are read once
 and compiled with their real path under a module name other than `__main__`; only its two
 transport globals are rebound, `CLIENT` to this adapter's client (`client.py`) and `MCP_PYTHON` to
 the running interpreter's windowless `pythonw.exe` (`client.windowless_python`), and its own
@@ -24,8 +26,9 @@ included, is the script's.
 - A subcommand that needs a capability UzPainter does not have yet is refused before any call
   reaches UzPainter, because its code mutates before the missing call (`GATES`, read from the
   shipped capability manifest: the gate opens by itself once the manifest marks the capability
-  `supported`). Code a script sends through `run FILE` is not gated: a missing call raises where
-  it is reached, after the script's earlier calls committed, as Painter's contract has it.
+  `supported`, or serves it in the evaluator profile the call names). Code a script
+  sends through `run FILE` is not gated: a missing call raises where it is reached, after the
+  script's earlier calls committed, as Painter's contract has it.
   `capture` is not gated: its code changes nothing before the shim refuses. In a production round
   a gated subcommand is refused as outside the amended scope instead, naming Painter as the tool
   for it, and the client refuses any code that names a capability outside it (`scope.py`, M13).
@@ -51,7 +54,7 @@ from typing import Any
 if not __package__:  # run as a file: `python <UzPainter>/adapters/assets3d/layer_stack.py ...`
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from adapters.assets3d import client, gate_contract, scope
+from adapters.assets3d import client, gate_contract, paint_script, scope
 
 ROOT_ENV = "UZP_ASSETS3D_ROOT"
 MODULE_NAME = "uzp_assets3d_painter_layer_stack"
@@ -259,10 +262,13 @@ def check_gate(arguments: list[str], production: bool = False) -> None:
         scope.check_needs(operation, [s for s, _ in needs], statuses_any, sha)
         return
     statuses = capability_statuses()
+    # A profile that paints past the recordings (decision 433) opens what it serves itself.
+    profile = f"profile:{os.environ.get(client.PROFILE_ENV, '')}"
     missing = [
         {"symbol": s, "context": c, "status": statuses.get((s, c), "absent")}
         for s, c in needs
         if statuses.get((s, c)) not in OPEN
+        and statuses.get((s, profile)) not in ("supported", "pending-evidence")
     ]
     if missing:
         raise Refused(
@@ -349,6 +355,8 @@ def main(argv: list[str] | None = None) -> int:
     if arguments[:1] == ["check-production"]:
         return gate_contract.main(arguments[1:])
     try:
+        if arguments[:1] == ["paint"]:
+            return paint_script.run(arguments[1:])
         return run(arguments)
     except Refused as refused:
         print(json.dumps(refused.reply))

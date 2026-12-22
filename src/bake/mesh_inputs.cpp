@@ -107,8 +107,19 @@ BakeMesh PartOf(const mesh::TexturingMesh& source, const mesh::Object& object, K
     part.name = object.name;
     part.normal_frame_supported = IsIdentity(object.transform);
     const ObjectFrame frame(object);
+    bool coloured = true;
     for (const mesh::Triangle& triangle : object.triangles) {
         if (!keep(triangle)) continue;
+        const std::uint32_t material = MaterialOf(source, triangle);
+        coloured = coloured && material < source.materials.size() && source.materials[material].colour;
+        if (coloured) {
+            std::array<std::uint8_t, 3> code{};
+            for (std::size_t c = 0; c < 3; ++c) {
+                const float value = std::clamp((*source.materials[material].colour)[c], 0.0f, 1.0f);
+                code[c] = static_cast<std::uint8_t>(std::lround(255.0f * value));
+            }
+            part.triangle_colours.push_back(code);
+        }
         for (std::uint32_t corner_id : triangle.corners) {
             const mesh::Corner& corner = source.corners[corner_id];
             part.indices.push_back(static_cast<std::uint32_t>(part.positions.size()));
@@ -118,6 +129,7 @@ BakeMesh PartOf(const mesh::TexturingMesh& source, const mesh::Object& object, K
             if (keep_tangents) part.corner_tangents.push_back(corner.tangent);
         }
     }
+    if (!coloured) part.triangle_colours = {};
     return part;
 }
 

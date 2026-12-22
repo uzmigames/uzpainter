@@ -126,7 +126,8 @@ public:
     /// `save_as(path)`: `VACUUM INTO` a temporary file beside `target`, writes `save()`'s
     /// checkpoint into it, renames it to `target` and relocates the open project and its lock
     /// there; the original file is not changed. The default policy refuses an existing target;
-    /// `replace_existing` replaces a closed target atomically and refuses aliases of this file.
+    /// `replace_existing` replaces a closed target atomically and refuses aliases of this file and
+    /// a file of another program (a Painter `.spp`, decision 433).
     /// Another owner holding the target lock, or a target with SQLite recovery companions, is
     /// refused. A failed copy or rename preserves both
     /// files and keeps the project where it was.

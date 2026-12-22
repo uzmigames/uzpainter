@@ -314,7 +314,7 @@ render::Result<void> GpuTileStore::Upload(TileHandle handle, const DecodedImage&
         for (uint32_t x = 0; x < tile->width; ++x) {
             for (uint32_t c = 0; c < stored; ++c) {
                 uint32_t bits = 0;
-                if (c < tile->format.channels) {
+                if (c < tile->format.channels || (c == 3 && image.coverage)) {
                     const uint32_t sample = image.At(x0 + x, y0 + y, c);
                     if (codesToFloat32) {
                         bits = std::bit_cast<uint32_t>(arith::UnormOperand(sample & 0xFFFF, 16));

@@ -72,6 +72,10 @@ std::optional<MapImage> MapOf(const BakeResult& r, MeshMapUsage usage, bool raw)
             need(r.position.size());
             return F32Image(r, r.position_normalization.channels, r.position);
         case MeshMapUsage::ID:
+            if (!r.id_colours_raw.empty()) {
+                need(r.id_colours_raw.size());
+                return MapImage{r.width, r.height, 3, raw ? r.id_colours_raw : r.id_colours, {}, {}};
+            }
             need(r.id_labels.size());
             return U16Image(r, 1, r.id_labels);
         case MeshMapUsage::Opacity:
@@ -89,12 +93,22 @@ std::optional<MapImage> MapOf(const BakeResult& r, MeshMapUsage usage, bool raw)
     throw ValueError(std::string("the result holds no ") + UsageName(usage) + " map");
 }
 
+/// Whether `DilationWidth` extends the map of `usage`.
+bool Extends(const BakeResult& r, MeshMapUsage usage) {
+    return usage == MeshMapUsage::AO || (usage == MeshMapUsage::ID && !r.id_colours_raw.empty());
+}
+
 /// The compatible map differs from RAW at texel `i`.
 bool Changed(const BakeResult& r, MeshMapUsage usage, std::size_t i) {
     if (usage == MeshMapUsage::AO) return r.ao[i] != r.ao_raw[i];
     if (usage == MeshMapUsage::Normal) {
         for (std::size_t c = 0; c < 3; ++c) {
             if (r.normal[3 * i + c] != r.normal_raw[3 * i + c]) return true;
+        }
+    }
+    if (usage == MeshMapUsage::ID && !r.id_colours_raw.empty()) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            if (r.id_colours[3 * i + c] != r.id_colours_raw[3 * i + c]) return true;
         }
     }
     return false;  // the other maps have no dilation and no fallback: the map is RAW
@@ -235,7 +249,7 @@ UsageAccount AccountUsage(const BakeRequest& request, const BakeResult& result, 
             case TexelClass::BackFaceHit: ++a.used_surface.miss; break;
             case TexelClass::Hidden: ++a.used_surface.hidden; break;
             case TexelClass::Uncovered:
-                if (usage == MeshMapUsage::AO && result.extension[i]) {
+                if (Extends(result, usage) && result.extension[i]) {
                     ++a.used_surface.ring_extended;
                 } else {
                     ++a.used_surface.ring_no_hit_neighbour;
@@ -326,7 +340,7 @@ std::vector<EvidenceFile> EvidenceFiles(const BakeRequest& request, const BakeRe
         add(base + "hit.png", EncodeMapFile(Mask(result, hit)));
         add(base + "coverage.png", EncodeMapFile(Mask(result, coverage)));
         add(base + "miss.png", EncodeMapFile(Mask(result, miss)));
-        const bool extended = usage == MeshMapUsage::AO;
+        const bool extended = Extends(result, usage);
         add(base + "extension.png",
             EncodeMapFile(Mask(result, extended ? result.extension : std::vector<std::uint8_t>(texels, 0))));
     }

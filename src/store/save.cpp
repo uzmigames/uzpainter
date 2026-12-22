@@ -1,6 +1,9 @@
 #include "store/save.h"
 
 #include <algorithm>
+#include <array>
+#include <fstream>
+#include <string_view>
 #include <utility>
 
 #include "store/commit.h"
@@ -149,6 +152,25 @@ core::Project RevertedProject(Container& container, std::int64_t revision, const
     return project;
 }
 
+namespace {
+
+/// Whether `file` is a regular file with content of another program: neither empty nor an SQLite
+/// file, which a project file is. A pipeline script that names its Painter project (`.spp`, HDF5)
+/// must not lose it to the project UzPainter saves (decision 433).
+bool HoldsForeignData(const std::filesystem::path& file) {
+    constexpr std::string_view kSqlite{"SQLite format 3\0", 16};
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(file, ec)) return false;  // refused where it is replaced
+    std::ifstream in(file, std::ios::binary);
+    if (!in) throw StoreError(StoreError::Code::io, "cannot read " + Utf8(file));
+    std::array<char, 16> head{};
+    in.read(head.data(), head.size());
+    const auto size = static_cast<std::size_t>(in.gcount());
+    return size > 0 && std::string_view(head.data(), size) != kSqlite;
+}
+
+}  // namespace
+
 // ── ProjectStore: close, save, save_as, save_as_copy, revert ──────────────────────────────────
 
 void ProjectStore::Close() {
@@ -215,6 +237,10 @@ core::Checkpoints ProjectStore::SaveAs(core::Document& document, const std::file
         if (ec) throw StoreError(StoreError::Code::io, "cannot compare " + Utf8(target) + ": " + ec.message());
         if (same_file) {
             throw StoreError(StoreError::Code::conflict, "save_as target is the open project; use save()");
+        }
+        if (HoldsForeignData(target)) {
+            throw StoreError(StoreError::Code::conflict, Utf8(target) + " is not a UzPainter project (a Painter "
+                                                                        "project, for example): save_as does not replace it");
         }
     }
     ProjectLock target_lock = ProjectLock::Acquire(target);

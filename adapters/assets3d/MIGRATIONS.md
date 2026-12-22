@@ -63,7 +63,7 @@ Any Python 3.13 runs it; the script needs only the standard library. Environment
   - Calls are serialised per session file by an OS lock (`<session>.lock`). The lock is released if the process dies. A call that cannot take it within about ten seconds is a host error, because Painter serves one call at a time.
   - The session file is replaced atomically (a staging file, then a rename).
   - A carried project that no longer opens fails the call before the code runs and empties the session. So does a session file that names a relative path (written before decision 118).
-  - A call that leaves an untitled (never saved) project open fails with `AdapterSessionError`, with the script's `result` kept in `data`: the native close removes an untitled project's folder, so it cannot outlive the process.
+  - A project never saved cannot outlive the process that created it (the native close removes its folder), so it is kept in `<session>.untitled.uzp` beside the session file. The next call finds it open and still untitled: `file_path()` is None, `save()` fails as Painter's does, and `save_as` names it. The file is deleted once a call ends with the project saved or closed.
   - Not carried: the layer selection, selection types, the UI mode and collapsed state. They are inert script context (10 §3): nothing in evaluation or export reads them.
 - **Until:** `phase2.1_supervisor-ipc-worker`'s persistent worker, which makes the carry unnecessary.
 
@@ -291,6 +291,31 @@ session, the client completes the `manifest` of every export that has one (M6).
 - **Writing the Assets3D manifest.** The Assets3D piece manifest is written by Assets3D's own
   tooling (`Pipeline/manifest/manifest.py`), under its protocol. The adapter supplies the blocks;
   it never edits a manifest.
+
+## M15 -- A creature's own paint script, painted without Painter (`paint_script.py`, decision 433)
+
+A creature's `Temp/paint/paint.py` starts `Pipeline/mcp/painter_mcp_client.py` itself for each step.
+
+```sh
+# before: "$MCP" paint.py region Skin
+python -m adapters.assets3d paint paint.py region Skin
+```
+
+- **Transport.** The script's bytes are unchanged and its own `main()` runs. While it runs, a process
+  that would start `painter_mcp_client.py` with `execute_python ARGS.json` starts `client.py` with the
+  same arguments, folder and environment. Any other tool of the MCP client is a host error.
+- **Profile.** New projects are created under `uzp-production-1` (`--evaluator-profile ID` names
+  another; `UZP_ASSETS3D_EVALUATOR_PROFILE` for the client alone). That profile paints colour
+  selections, Triplanar projections, smart masks, grunges and the ID bake by UzPainter's own rules
+  (`src/evaluator/PRODUCTION.md`), and each export receipt lists them (`uncertified`). A production
+  round (M12, M13) refuses it: its files are certified.
+- **Route guard.** The MCP client refuses a call that changes a new-layout character's project without
+  the open paint attempt's token. The entry keeps that rule by running the client's own guard
+  (`LAYER_EDIT`, `production_token_ok`) before the call.
+- **Painter's project file.** `save_as` never replaces a file that is not a UzPainter project, so a
+  script that names an existing Painter `.spp` is refused instead of overwriting it.
+- **Smart presets.** `painter_layer_stack.py smart` (M5) opens when the call names a profile the
+  capability manifest says serves `insert_smart_mask` and `resource.search`.
 
 ## Not adapted (UzPainter differs; owners named)
 

@@ -35,6 +35,11 @@
 // and mutation refuses until the script installs the one policy of the process. It is a usage
 // error together with `--diagnostic-measure-export`. `capabilities --runtime` reports the guard.
 //
+// `--evaluator-profile <id>`, anywhere before `--`, is the evaluator profile of every project the
+// script creates without naming one (`Settings.evaluator_profile`): `uzp-production-1` lets a script
+// written for the reference program paint with what no recording certifies (decision 433). An id that
+// is not registered is a usage error. A project the script opens keeps the profile it records.
+//
 // The arguments are UTF-8 (src/main.cpp): the script's path and `sys.argv` keep every character.
 // Ctrl+C or Ctrl+Break raises KeyboardInterrupt in the script, a structured failure; the host then
 // reports it and closes a project left open, as after any run.

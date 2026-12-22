@@ -13,9 +13,17 @@
 // - `SubSampling` above 1 and `DilationWidth` above 0 are refused: their resolve and padding rules
 //   are not recorded.
 //
+// In a production project (`BakeRequest::production`, decision 433) `ColorSource` Material color bakes
+// too, by the rules read off the reference bake of a production asset: a sub-sample takes the 8-bit code
+// of the hit triangle's material colour (`BakeMesh::triangle_colours`, FBX files only); a texel is the
+// mean of its hit sub-samples, a half rounded down; `DilationWidth` passes each give an uncovered texel
+// the mean of its valued 8-neighbours. `ColorGenerator` belongs to the other sources and is not read.
+//
 // Parity with Painter is not claimed (`pending-evidence`).
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include "bake/bake_request.h"
@@ -27,9 +35,15 @@ namespace uzp::bake {
 /// any work.
 void ValidateId(const BakeRequest& request);
 
-/// Allocates `result.id_labels` and records the names of `high`, the meshes primary rays may hit,
-/// in label order.
-void PrepareId(const std::vector<const BakeMesh*>& high, BakeResult& result);
+/// Allocates the ID colours, or `result.id_labels` with the names of `high`, the meshes primary rays
+/// may hit, in label order.
+void PrepareId(const BakeRequest& request, const std::vector<const BakeMesh*>& high, BakeResult& result);
+
+/// Whether the request's ID map holds material colours rather than labels.
+bool HasIdColours(const BakeRequest& request);
+
+/// Writes the material colour of a texel: `sum` over its `hits` hit sub-samples.
+void WriteIdColour(BakeResult& result, std::size_t texel, const std::array<std::uint32_t, 3>& sum, std::uint32_t hits);
 
 /// Writes the label of high mesh `mesh` (its index in the scene) at `texel`.
 void WriteId(BakeResult& result, std::size_t texel, unsigned mesh);

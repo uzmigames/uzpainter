@@ -93,6 +93,9 @@ struct PlannedSource {
     std::optional<core::ChannelType> channel;
     /// meshMap: the bound mesh map.
     std::optional<core::MeshMapUsage> meshMap;
+    /// meshMap of a production project (evaluator/profile.h, decision 433): every texel holds the
+    /// bound image's own value, the ones outside the UV islands included: no padding fills them.
+    bool asBound = false;
     std::optional<VirtualMap> virtualMap;
     /// defaultMap: its constant.
     std::optional<float> constant;

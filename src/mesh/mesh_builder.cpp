@@ -12,9 +12,10 @@ void MeshBuilder::BeginObject(std::string name, const Matrix4& transform) {
     has_object_ = true;
 }
 
-std::uint32_t MeshBuilder::Material(std::uint64_t key, std::uint64_t file_order, const std::string& name) {
+std::uint32_t MeshBuilder::Material(std::uint64_t key, std::uint64_t file_order, const std::string& name,
+                                    const std::optional<std::array<float, 3>>& colour) {
     const auto [it, inserted] = ids_.try_emplace(key, static_cast<std::uint32_t>(sources_.size()));
-    if (inserted) sources_.push_back(Source{file_order, name});
+    if (inserted) sources_.push_back(Source{file_order, name, colour});
     return it->second;
 }
 
@@ -75,7 +76,7 @@ void MeshBuilder::Finish() {
         if (!used[provisional]) continue;
         const auto index = static_cast<std::uint32_t>(mesh_.materials.size());
         final_id[provisional] = index;
-        mesh_.materials.push_back(mesh::Material{sources_[provisional].name, index});
+        mesh_.materials.push_back(mesh::Material{sources_[provisional].name, index, sources_[provisional].colour});
     }
     for (Corner& c : mesh_.corners) c.material = final_id[c.material];
     std::vector<std::uint32_t> uv_order(mesh_.uv_sets.size());

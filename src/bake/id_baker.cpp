@@ -34,6 +34,16 @@ const char* GeneratorLabel(IdColorGenerator generator) {
 void ValidateId(const BakeRequest& request) {
     const std::string owner = UsageOwnerTask(MeshMapUsage::ID) + ", decision 337";
     const IdColorSource source = request.id.source;
+    if (HasIdColours(request)) {
+        for (const BakeMesh* mesh : request.detail.low_as_high ? request.low : request.high) {
+            if (mesh && mesh->triangle_colours.empty()) {
+                throw core::NotYetSupported("ID ColorSource 'Material color': mesh '" + mesh->name +
+                                            "' has a material without a diffuse colour; only an FBX file's are read (" +
+                                            owner + ", decision 433)");
+            }
+        }
+        return;
+    }
     if (source == IdColorSource::VertexColor || source == IdColorSource::MaterialColor ||
         source == IdColorSource::FileId) {
         throw core::NotYetSupported(std::string("ID ColorSource '") + SourceLabel(source) +
@@ -66,7 +76,21 @@ void ValidateId(const BakeRequest& request) {
     }
 }
 
-void PrepareId(const std::vector<const BakeMesh*>& high, BakeResult& result) {
+bool HasIdColours(const BakeRequest& request) {
+    return request.production && request.id.source == IdColorSource::MaterialColor;
+}
+
+void WriteIdColour(BakeResult& result, std::size_t texel, const std::array<std::uint32_t, 3>& sum, std::uint32_t hits) {
+    for (std::size_t c = 0; c < 3; ++c) {
+        result.id_colours_raw[3 * texel + c] = static_cast<std::uint8_t>((2 * sum[c] + hits - 1) / (2 * hits));
+    }
+}
+
+void PrepareId(const BakeRequest& request, const std::vector<const BakeMesh*>& high, BakeResult& result) {
+    if (HasIdColours(request)) {
+        result.id_colours_raw.assign(static_cast<std::size_t>(result.width) * result.height * 3, 0);
+        return;
+    }
     result.id_labels.assign(static_cast<std::size_t>(result.width) * result.height, 0);
     result.id_label_meshes.clear();
     for (const BakeMesh* mesh : high) result.id_label_meshes.push_back(mesh->name);

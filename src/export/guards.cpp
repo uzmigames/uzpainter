@@ -259,15 +259,22 @@ std::optional<std::string> IslandNormalFileRefusal(const PlannedFile& file, cons
            "): " + IslandNormalRefusal(normal->source);
 }
 
+bool HeightHasNoLayer(const core::Project& project, const PlannedFile& file,
+                      const evaluator::TemplateLibrary& templates, std::string_view templateId) {
+    const core::Stack* stack = core::FindStack(project, file.textureSetId, file.stackId);
+    if (stack == nullptr) return false;
+    if (!stack->channels.contains(core::ChannelType::Height)) return true;
+    const render::Result<evaluator::ChannelDag> dag = evaluator::BuildDag(
+        project, file.textureSetId, file.stackId, core::ChannelType::Height, templates, templateId);
+    return dag && dag->root.layers.empty();
+}
+
 std::optional<std::string> IslandNormalHeightRefusal(const core::Project& project, const PlannedFile& file,
                                                      const evaluator::TemplateLibrary& templates,
                                                      std::string_view templateId) {
-    const core::Stack* stack = core::FindStack(project, file.textureSetId, file.stackId);
-    if (stack == nullptr) return std::nullopt;
-    if (stack->channels.contains(core::ChannelType::Height)) {
-        const render::Result<evaluator::ChannelDag> dag = evaluator::BuildDag(
-            project, file.textureSetId, file.stackId, core::ChannelType::Height, templates, templateId);
-        if (!dag || !dag->root.layers.empty()) return std::nullopt;
+    if (evaluator::IsProductionProfile(project.versions.evaluator_profile) ||
+        !HeightHasNoLayer(project, file, templates, templateId)) {
+        return std::nullopt;
     }
     return "export: " + file.rootPath + " map \"" + file.fileName + "\" (" + file.relativePath + "): the virtualMap \"" +
            file.channels.front().source.name +
@@ -302,7 +309,7 @@ std::optional<std::string> PaddingRefusal(const PlannedFile& file, const Coverag
     }
     for (const PlannedChannel& channel : file.channels) {
         const SourceType type = channel.source.type;
-        if (type == SourceType::meshMap || type == SourceType::virtualMap) {
+        if ((type == SourceType::meshMap && !channel.source.asBound) || type == SourceType::virtualMap) {
             return Refused(file,
                            "the padding \"passthrough\" of a " + std::string(SourceTypeName(type)) +
                                " source outside the UV islands is not recorded (R-090 records it for a virtual "

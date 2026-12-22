@@ -1596,7 +1596,9 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                     const auto properties = parameters.baker(usage);
                     if (!properties.empty()) bakers[bake::UsageName(usage)] = Values(properties);
                 }
-                const bake::TextureSetBakeState& state = bake::DefaultTextureSetState();
+                const auto set = std::find_if(project.texture_sets.begin(), project.texture_sets.end(),
+                                              [&](const core::TextureSet& s) { return s.name == name; });
+                const bake::TextureSetBakeState state = bake::LoadBakeState(*set);
                 json::Array enabled;
                 for (const std::string& baker : state.enabled_bakers) enabled.push_back(baker);
                 json::Array common_group, ao_group;
@@ -1615,8 +1617,7 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                     {"linked", json::Object{{"common", std::move(common_group)}, {"AO", std::move(ao_group)}}},
                     {"state", json::Object{{"curvature_method", state.curvature_method},
                                            {"enabled_bakers", std::move(enabled)},
-                                           {"textureset_enabled", state.textureset_enabled},
-                                           {"source", "the fresh texture set's (not stored per texture set yet)"}}}};
+                                           {"textureset_enabled", state.textureset_enabled}}}};
                 const json::Value* with = Given(arguments, "properties");
                 if (with && Flag(*with, "properties")) {
                     json::Object common, per_baker;
@@ -1632,10 +1633,8 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
             });
         }));
 
-    // The texture set's baking state is not stored yet: each of these arguments is its release gap.
+    // Nothing stores these two of the texture set's baking state yet: each argument is its release gap.
     const std::vector<std::pair<const char*, const char*>> state_arguments = {
-        {"enabled", "substance_painter.baking.BakingParameters.set_textureset_enabled"},
-        {"bakers", "substance_painter.baking.BakingParameters.set_enabled_bakers"},
         {"uv_tiles", "substance_painter.baking.BakingParameters.set_enabled_uv_tiles"},
         {"curvature_method", "substance_painter.baking.BakingParameters.set_curvature_method"}};
     tools.push_back(Define(
@@ -1643,16 +1642,15 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
          "Sets a texture set's baking parameters in one transaction: `common` takes keys of common() (common and "
          "detail), `per_baker` keys of a baker (only AO, Position, ID, Thickness and Height values are stored). Values are typed as bake_inspect's "
          "properties say; an enum takes its label or its integer. A wrong type or an unknown key or label is "
-         "invalid_arguments; a value outside a key's range, another baker's value and the texture set's baking "
-         "state (enabled, bakers, uv_tiles, curvature_method) are capability gaps. Linked texture sets share the "
-         "change. Parity: pending-evidence.",
+         "invalid_arguments; a value outside a key's range, another baker's value, uv_tiles and "
+         "curvature_method are capability gaps. Linked texture sets share the values, not `enabled` and `bakers`. "
+         "Parity: pending-evidence.",
          Schema({{"texture_set", TextureSetProperty()},
-                 {"enabled", CapabilityByValue(BoolProperty("Whether the texture set is baked."), {{"*", state_arguments[0].second}})},
-                 {"bakers", CapabilityByValue(ArrayProperty(json::Object{{"type", "string"}}, "The enabled bakers."),
-                                              {{"*", state_arguments[1].second}})},
+                 {"enabled", BoolProperty("Whether a bake of every texture set includes it.")},
+                 {"bakers", ArrayProperty(EnumProperty<core::MeshMapUsage>("A mesh map usage."), "The enabled bakers.")},
                  {"uv_tiles", CapabilityByValue(ArrayProperty(json::Object{{"type", "integer"}}, "The enabled UV tiles (UDIM numbers)."),
-                                                {{"*", state_arguments[2].second}})},
-                 {"curvature_method", CapabilityByValue(StringProperty("The curvature method."), {{"*", state_arguments[3].second}})},
+                                                {{"*", state_arguments[0].second}})},
+                 {"curvature_method", CapabilityByValue(StringProperty("The curvature method."), {{"*", state_arguments[1].second}})},
                  {"common", json::Object{{"type", "object"}, {"description", "Key -> value, keys of common()."}}},
                  {"per_baker", json::Object{{"type", "object"}, {"description", "Baker -> {key -> value}."}}}},
                 {}),
@@ -1674,6 +1672,21 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                     bake::EditBakingSession(edit, [&](bake::BakingSession& session) {
                         bake::BakingParameters::set(BakeValues(session.parameters(name), arguments));
                     });
+                    const json::Value* enabled = Given(arguments, "enabled");
+                    const json::Value* bakers = Given(arguments, "bakers");
+                    if (!enabled && !bakers) return;
+                    for (core::TextureSet& set : edit.project().texture_sets) {
+                        if (set.name != name) continue;
+                        bake::TextureSetBakeState state = bake::LoadBakeState(set);
+                        if (enabled) state.textureset_enabled = Flag(*enabled, "enabled");
+                        if (bakers) {
+                            state.enabled_bakers.clear();
+                            for (const json::Value& baker : ArrayOf(*bakers, "bakers")) {
+                                state.enabled_bakers.push_back(Text(baker, "bakers"));
+                            }
+                        }
+                        bake::StoreBakeState(set, state);
+                    }
                 });
             });
         }));

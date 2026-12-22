@@ -99,6 +99,11 @@ inline constexpr std::string_view kIslandNormalNote =
     "RELIES ON EXC-014 v1 (decision 417): the covered island-edge texels of the listed combined virtual normals "
     "(covered, with an uncovered 8-neighbour) read the Height outside the UV islands and are not Painter's (the "
     "exact Height is phase4.1_export-island-padding-exact); every other covered texel is exact";
+/// The manifest export block's open item of a generation that lists `uncertified` operations: a
+/// production project's (evaluator/profile.h, decision 433).
+inline constexpr std::string_view kProductionNote =
+    "PRODUCTION PROFILE (decision 433): the operations under `uncertified` are UzPainter's own rules, not recorded "
+    "against Painter; the same instructions there may give other texels";
 /// `non_conformant.undecided[].rule`: the uncovered texels of a combined virtual normal with a
 /// bound Normal mesh map (write.h, decision 308).
 inline constexpr std::string_view kUndecidedNormalRule =
@@ -129,6 +134,8 @@ struct ReceiptInputs {
     std::set<std::string> resourceHashes;
     evaluator::ExecutionIdentity execution{};
     core::json::Array proceduralSnapshots{};
+    /// `UncertifiedUses` of the plan.
+    core::json::Array uncertified{};
 };
 
 /// The receipt (see above).
@@ -142,6 +149,15 @@ struct ReceiptInputs {
                                                                        std::string_view templateId,
                                                                        const evaluator::IProceduralSourceProvider* procedurals = nullptr,
                                                                        core::json::Array* snapshots = nullptr);
+
+/// What the files of `plan` hold beyond the recordings, for a production project (empty for any
+/// other): one entry per node and reason, `{node, name, what}`, by node. `what` is the gap an exact
+/// profile refuses the node with (support.h `UncertifiedNodes`), the raster source it evaluated instead
+/// (production_sources.h) or the unrecorded sampling of a bitmap. Fails with the failures of the DAG
+/// builders.
+[[nodiscard]] render::Result<core::json::Array> UncertifiedUses(const core::Project& project, const ExportPlan& plan,
+                                                                const evaluator::TemplateLibrary& templates,
+                                                                const SourceInputs& inputs);
 
 /// A delivered file as a receipt lists it.
 struct ReceiptFile {

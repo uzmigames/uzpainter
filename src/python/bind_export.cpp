@@ -6,7 +6,7 @@
 // is the dry run in Painter's `{(texture set, stack): [files]}` shape (decision 091). `export.start`
 // queues the export of the current revision as a job: the plan is compiled and checked, every
 // file is evaluated on the host's operational GPU engine, or on the kept CPU evaluation when
-// the host has no operational engine. The store records its actual execution identity. Files
+// the host has no operational engine or the project is of the production profile. The store records its actual execution identity. Files
 // are encoded and published as a
 // new generation under the configuration's `exportPath`
 // with its receipt (`PublishExport`, decision 097); `fixed_names` folders then receive the
@@ -166,7 +166,11 @@ JobBody ExportBody(std::shared_ptr<OpenProject> project, core::Snapshot snapshot
     // The export's own sources, absolute, read when it is queued: the mesh from the exported
     // revision itself. A project written before the mesh source was recorded has none (None).
     std::string mesh_source = snapshot.project->mesh ? snapshot.project->mesh->source : std::string();
-    const ExportGpu gpu = ExportGpuOf();
+    // A production project's sources (evaluator/production_sources.h) are computed on the CPU, minutes
+    // of work at 4096 px that would hold one GPU request open past its deadline: its exports take the
+    // CPU lane.
+    const bool production = evaluator::IsProductionProfile(snapshot.project->versions.evaluator_profile);
+    const ExportGpu gpu = production ? ExportGpu{} : ExportGpuOf();
     return [project = std::move(project), snapshot = std::move(snapshot), config = std::move(config),
             project_path = std::move(project_path), project_source = std::move(project_source),
             mesh_source = std::move(mesh_source), fixed_names = std::move(fixed_names), diagnostic, gpu](JobContext& context) {

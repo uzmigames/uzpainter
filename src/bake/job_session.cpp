@@ -67,7 +67,8 @@ python::JobBody StartSessionBake(const std::vector<std::string>& texture_sets, c
         for (const BakedSet& set : sets) {
             const BakeReceipt receipt =
                 BuildReceipt(*set.request, *set.result, caps, ReceiptContext{job_id, header, BuildHash()});
-            if (receipt.parity_status == "supported") continue;
+            // A production project binds its bakes; their provenance keeps the status (decision 433).
+            if (receipt.parity_status == "supported" || set.request->production) continue;
             const std::string sha = core::Sha256Hex(ReceiptBytes(receipt));
             for (MeshMapUsage usage : set.request->usages) {
                 const std::string why = std::string("publishing ") + UsageName(usage) + " of texture set '" +

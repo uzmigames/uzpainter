@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from adapters.assets3d import client
+from adapters.assets3d import client, runner
 from tests.adapters.assets3d.wand import ASSETS3D, REPO_ROOT, Wand
 from tests.python.conftest import png_file
 
@@ -750,6 +750,58 @@ def test_a_project_saved_under_a_relative_path_is_reopened_where_it_was_saved(
     assert status == client.OK, carried["error"]
     assert carried["data"]["uuid"] == reply["data"]
     assert Path(carried["data"]["path"]) == saved
+
+
+NEVER_SAVED = """
+import substance_painter.project as p, substance_painter.layerstack as ls
+import substance_painter.textureset as ts
+p.close()
+p.create("__MESH__")
+f = ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
+f.set_name("Kept")
+result = [str(p.get_uuid()), p.file_path(), p.name(), p.needs_saving()]
+"""
+STILL_UNTITLED = """
+import substance_painter.project as p, substance_painter.exception as e
+try:
+    p.save()
+    saved = True
+except e.ProjectError:
+    saved = False
+result = [str(p.get_uuid()), p.file_path(), p.name(), p.needs_saving(), saved]
+"""
+NAMED = """
+import substance_painter.project as p, substance_painter.layerstack as ls
+import substance_painter.textureset as ts
+p.save_as("__PATH__")
+result = [str(p.get_uuid()), p.file_path(), p.name(), p.needs_saving(),
+          [n.get_name() for n in ls.get_root_layer_nodes(ts.get_active_stack())][0]]
+"""
+
+
+def test_a_never_saved_project_stays_open_and_untitled_until_it_is_saved(
+    created: Wand, adapter_env: None, tmp_path: Path
+) -> None:
+    """A script that creates the project in one call and names it in a later one, as a creature's
+    paint script does: the calls between see it open and untitled, as Painter keeps it."""
+
+    def call(code: str, **values: Path) -> Any:
+        for key, value in values.items():
+            code = code.replace(f"__{key}__", value.as_posix())
+        reply, status = client.execute_python(code)
+        assert status == client.OK, reply["error"]
+        return reply["data"]
+
+    kept = runner.untitled_store(client.session_file())
+    uuid, *untitled = call(NEVER_SAVED, MESH=REPO_ROOT / "parity/fixtures/meshes/plane.obj")
+    assert untitled == [None, "Untitled", True]
+    assert kept.is_file()
+    for _ in range(2):
+        assert call(STILL_UNTITLED) == [uuid, None, "Untitled", True, False]
+    path = tmp_path / "named.spp"
+    assert call(NAMED, PATH=path) == [uuid, path.as_posix(), "named", False, "Kept"]
+    assert not kept.exists()
+    assert call(CARRIED)["uuid"] == uuid
 
 
 OPENED_BUNDLE = """

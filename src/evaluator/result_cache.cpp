@@ -13,11 +13,15 @@ constexpr uint32_t kResultsVersion = 1;
 
 /// Every bitmap a list's layers read (their sources, their content effects' and their mask
 /// effects' sources, and those of their groups) into `bitmaps`; true when one of them has a
-/// geometry mask.
+/// geometry mask or a source that follows the mesh.
 bool CollectInputs(const DagList& list, std::set<std::string>& bitmaps) {
     bool geometry = false;
     auto source = [&](const std::optional<DagSource>& s) {
         if (s && s->kind == DagSource::Kind::Bitmap) bitmaps.insert(s->sha256);
+        if (s && s->kind == DagSource::Kind::Raster) {
+            for (std::string& sha256 : s->raster->Resources()) bitmaps.insert(std::move(sha256));
+            geometry = geometry || !s->raster->material.empty();
+        }
     };
     for (const DagLayer& layer : list.layers) {
         source(layer.source);

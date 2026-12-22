@@ -42,6 +42,10 @@ struct BakeMesh {
     /// MikkTSpace tangent xyz and sign, one per index/corner (not per vertex).
     std::vector<std::array<float, 4>> corner_tangents;
     bool normal_frame_supported = true;
+    /// The 8-bit code round(255 c) of the file's colour of each triangle's material; empty unless the
+    /// file gives every material of the mesh one. Not part of `MeshContentHash`: the file's own hash
+    /// is among the receipt's input resources.
+    std::vector<std::array<std::uint8_t, 3>> triangle_colours;
 };
 
 /// Painter's ten `MeshMapUsage` bakers (`06-baking.md` §2). CPU: AO, Normal, WorldSpaceNormal, Position, ID,
@@ -230,6 +234,9 @@ struct BakeRequest {
     /// (0, 0, 1); RAW is kept and the receipt counts them (`fallback_texels`). Off by default:
     /// UzPainter never repairs on its own. Normal only; with any other usage it is refused.
     bool neutral_fallback = false;
+    /// The project is of the production profile (evaluator/profile.h, decision 433): the bakers also
+    /// serve what id_baker.h states for it. Never certified: the receipt keeps `parity_status`.
+    bool production = false;
     /// Ray-casting workers; 0 = every hardware thread. Never changes the output bytes.
     std::uint32_t threads = 0;
 };
@@ -394,6 +401,11 @@ struct BakeResult {
     /// request plus one (0 on non-hit texels), and the mesh names in label order.
     std::vector<std::uint16_t> id_labels;
     std::vector<std::string> id_label_meshes;
+    /// ID of a production project (id_baker.h): RGB8 interleaved, the colour of the hit material, zero
+    /// on non-hit texels; `id_colours` is `id_colours_raw` dilated by `DilationWidth`. The labels stay
+    /// empty.
+    std::vector<std::uint8_t> id_colours;
+    std::vector<std::uint8_t> id_colours_raw;
     /// Opacity (decision 341): per texel the opacity of the high surface at the hit, float32 in
     /// [0, 1] and unencoded; a bake mesh carries no transparency input, so a hit is 1. Zero on
     /// non-hit texels.
@@ -427,7 +439,7 @@ struct BakeResult {
     std::vector<std::uint8_t> used_surface;
     /// The low part of the texel's first covered sub-sample (0 on `Uncovered` texels).
     std::vector<std::uint32_t> texel_part;
-    /// 1 where `DilationWidth` wrote the AO map (`ao` differs from `ao_raw` only there).
+    /// 1 where `DilationWidth` wrote the AO map or the ID colours (they differ from RAW only there).
     std::vector<std::uint8_t> extension;
     /// Texels of `normal` set to the neutral value by `BakeRequest::neutral_fallback`.
     std::uint64_t fallback_texels = 0;

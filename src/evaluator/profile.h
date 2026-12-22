@@ -70,6 +70,10 @@ struct EvaluatorProfile {
     /// below 1/2 on an 8-bit tie all go down, binary16 sends five of them up; the mechanism is not
     /// identified). Profile painter-12.1-isolated-coverage-weights.
     bool srgb8HalfCoverageFromHalf = false;
+    /// A production profile paints what no recording certifies, by UzPainter's own rules
+    /// (production_sources.h, decision 433), instead of refusing it; every recorded operation keeps
+    /// the arithmetic above. Its exports name what they used beyond the recordings.
+    bool production = false;
 };
 
 /// The first, provisional profile (evaluator-profile.json): stamped into projects before the
@@ -85,6 +89,10 @@ inline constexpr std::string_view kProfileIsolatedHalfAlpha = "painter-12.1-isol
 /// painter-12.1-isolated-half-alpha with the source-over onto partly covered backdrops weighted by
 /// the computed coverage (`EvaluatorProfile::coverageWeights`, phase1.10_compositor-float32-residual).
 inline constexpr std::string_view kProfileIsolatedCoverageWeights = "painter-12.1-isolated-coverage-weights";
+/// The production profile: the arithmetic of painter-12.1-isolated-coverage-weights, opened to the
+/// operations that profile refuses (`EvaluatorProfile::production`). Never the default: a project is
+/// created with it on request, and says so in its file and in every export receipt.
+inline constexpr std::string_view kProfileProduction = "uzp-production-1";
 /// The profile new projects are stamped with.
 inline constexpr std::string_view kCurrentProfile = kProfileIsolatedCoverageWeights;
 
@@ -96,6 +104,9 @@ inline constexpr std::string_view kCurrentProfile = kProfileIsolatedCoverageWeig
 /// synthetic one). Fails with `evaluator:invalid_profile` when the id does not have the form
 /// `painter-12.1-<profile-id>` or is registered already: a registered id never changes meaning.
 [[nodiscard]] render::Result<void> RegisterProfile(EvaluatorProfile profile);
+
+/// Whether `id` names a registered production profile.
+[[nodiscard]] bool IsProductionProfile(std::string_view id);
 
 /// The ids of every registered profile, built-in first, in registration order.
 [[nodiscard]] std::vector<std::string> RegisteredProfiles();

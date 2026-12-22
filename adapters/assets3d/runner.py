@@ -12,9 +12,11 @@ It is the `__main__` script of the run; the Assets3D code it executes is given a
    `needs_saving()` and the active stack): the project is reopened through the facade and those
    values restored before the code runs. The project file is carried as the absolute path that
    `open` or `save_as` resolved when it named the file (decision 118): the next call runs in the
-   client's working directory, not in one the script changed to. A carried project that no longer
-   opens, or a session naming a relative path, fails the call before the code runs and empties
-   the session.
+   client's working directory, not in one the script changed to. A project never saved cannot
+   outlive the process that made it, so it is kept in `<session>.untitled.uzp` beside the session
+   file until the script saves or closes it, and stays untitled to the script. A carried project
+   that no longer opens, or a session naming a relative path, fails the call before the code runs
+   and empties the session.
 2. **Shim.** `_substance_painter.display.save_viewport(path, w, h, _)`, the pipeline's one
    private Painter call, is installed into `sys.modules` for this run only; it calls
    `uzpainter.render.capture(path, "painter_viewport", size=(w, h))`, which captures the committed
@@ -29,7 +31,7 @@ It is the `__main__` script of the run; the Assets3D code it executes is given a
    (`UZP_ASSETS3D_ROOT`, decision 097). A receipt that says `non_conformant` (a diagnostic
    measure export, decision 286) gets no manifest, whatever its paths.
 5. **Report.** The session left open, the script's result and the exports go to the report file
-   (also on failure). A project left open untitled cannot outlive the process: the call fails.
+   (also on failure).
 
 The pure functions below (`rebase_manifest`, `verify_fixed_names`) take no `uzpainter` import, so
 host-side tests import this module directly; `main` runs only inside UzPainter.
@@ -261,6 +263,7 @@ def restore_session(session_file: Path) -> dict[str, Any] | None:
             raise ValueError("the session names a relative path")
         SESSION.projects = int(carried["project_index"]) - 1  # open() counts this project
         project.open(path)
+        SESSION.untitled = bool(carried.get("untitled"))
     except Exception as error:
         write_atomically(session_file, "{}")
         raise AdapterSessionError(
@@ -277,7 +280,12 @@ def restore_session(session_file: Path) -> dict[str, Any] | None:
     return dict(carried)
 
 
-def session_left_open() -> dict[str, Any] | None:
+def untitled_store(session_file: Path) -> Path:
+    """The file that keeps a never saved project between calls."""
+    return session_file.with_suffix(".untitled.uzp")
+
+
+def session_left_open(session_file: Path) -> dict[str, Any] | None:
     """The session this run leaves open (None when no project is open)."""
     import substance_painter.project as project
     import substance_painter.textureset as textureset
@@ -287,11 +295,19 @@ def session_left_open() -> dict[str, Any] | None:
     if not project.is_open():
         return None
     active = textureset.get_active_stack()
+    needs_saving = project.needs_saving()
+    untitled = project.file_path() is None
+    if untitled and not SESSION.untitled:
+        uzpainter.project._save_as_replace(
+            str(untitled_store(session_file)), uzpainter.project.ProjectSaveMode.Incremental
+        )
+        SESSION.untitled = True
     return {
         # Absolute as resolved when the file was named, never under this run's final directory.
         "project": uzpainter.project.absolute_file_path(),
+        "untitled": untitled,
         "project_index": SESSION.projects,
-        "needs_saving": project.needs_saving(),
+        "needs_saving": needs_saving,
         "active_stack": [active.material().name(), active.name()],
     }
 
@@ -380,19 +396,15 @@ def main(argv: list[str]) -> Any:
             exec(compile(code, CODE_FILE_NAME, "exec", dont_inherit=True), namespace, namespace)
         finally:
             report["script_result"] = normalised(namespace.get("result"))
-            session = session_left_open()
+            session = session_left_open(session_file)
         report["exports"] = exports_of_run(uzpainter)
-        if session is not None and session["project"] is None:
-            raise AdapterSessionError(
-                "the script left an untitled project open: UzPainter.exe run closes it with the "
-                "process (decision 105), so it cannot be carried to the next call; save it first"
-            )
         return report["script_result"]
     finally:
-        carried = session if session is not None and session["project"] is not None else None
         if "carried" in report:  # the previous session was read: this run's state replaces it
-            write_atomically(session_file, json.dumps(carried or {}))
-        report["session"] = carried
+            write_atomically(session_file, json.dumps(session or {}))
+            if not (session and session["untitled"]):
+                untitled_store(session_file).unlink(missing_ok=True)
+        report["session"] = session
         report_file.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
 
 

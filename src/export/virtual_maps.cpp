@@ -130,6 +130,9 @@ render::Result<VirtualMapResult> IslandNormalOn(const core::Project& project, st
         if (mesh && !meshImage) {
             return EvalFail(EvalErrorKind::MissingResource, "the Normal mesh map of the island normal is not available");
         }
+        // A production project takes the padded normal alone where the mesh map holds none, code 0 in
+        // every component: the gutter past the bake's own dilation (decision 433).
+        const bool production = evaluator::IsProductionProfile(project.versions.evaluator_profile);
         // EvaluateVirtualNormalOn refused a mesh map in another convention than the project's.
         const bool meshDirectX = project.settings.normal_map_format == core::NormalMapFormat::DirectX;
         VirtualMapResult result;
@@ -145,6 +148,7 @@ render::Result<VirtualMapResult> IslandNormalOn(const core::Project& project, st
                 const auto y = static_cast<uint32_t>(t / coverage.width);
                 std::array<float, 3> f{};
                 for (uint32_t c = 0; c < 3; ++c) f[c] = evaluator::arith::UnormOperand(meshImage->At(x, y, c) & 0xFFFFu, 16);
+                if (production && f[0] == 0.0f && f[1] == 0.0f && f[2] == 0.0f) f = {0.5f, 0.5f, 1.0f};
                 const std::array<float, 3> h{heightNormals[t * 3], heightNormals[t * 3 + 1], heightNormals[t * 3 + 2]};
                 const std::array<float, 3> c{channelNormals[t * 3], channelNormals[t * 3 + 1], channelNormals[t * 3 + 2]};
                 e = evaluator::MeshOnPaddedNormal(f, meshDirectX, h, c, normal.convention);
@@ -429,11 +433,14 @@ render::Result<VirtualMapResult> AoMixedOn(const core::Project& project, const V
 
 }  // namespace
 
-std::optional<uint32_t> PassThroughComponents(core::MeshMapUsage usage) {
+std::optional<uint32_t> PassThroughComponents(core::MeshMapUsage usage, bool production) {
     switch (usage) {
         case core::MeshMapUsage::AO:
         case core::MeshMapUsage::Curvature: return 1;
         case core::MeshMapUsage::Position: return 3;
+        case core::MeshMapUsage::Thickness: return production ? std::optional<uint32_t>(1) : std::nullopt;
+        case core::MeshMapUsage::ID:
+        case core::MeshMapUsage::WorldSpaceNormal: return production ? std::optional<uint32_t>(3) : std::nullopt;
         default: return std::nullopt;
     }
 }
@@ -441,7 +448,8 @@ std::optional<uint32_t> PassThroughComponents(core::MeshMapUsage usage) {
 render::Result<VirtualMapResult> PassThroughMeshMap(const core::Project& project, core::MeshMapUsage usage,
                                                     const VirtualMapRequest& request) {
     const std::string name(core::ToString(usage));
-    const std::optional<uint32_t> components = PassThroughComponents(usage);
+    const std::optional<uint32_t> components =
+        PassThroughComponents(usage, evaluator::IsProductionProfile(project.versions.evaluator_profile));
     if (!components) {
         return EvalFail(EvalErrorKind::UnsupportedSource,
                         "exporting the " + name +

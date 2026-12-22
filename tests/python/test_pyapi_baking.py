@@ -178,11 +178,7 @@ result = {
     "curvature_initial": curvature["TonemappingBounds"].value(),
     "properties": raises(cage.properties),
     "unknown_label": raises(cage.enum_value, "No such label"),
-    "state": [raises(b.set_textureset_enabled, False),
-              raises(b.set_enabled_bakers, [ts.MeshMapUsage.AO]),
-              raises(b.is_baker_enabled, ts.MeshMapUsage.AO),
-              raises(b.set_baker_enabled, ts.MeshMapUsage.AO, False),
-              raises(b.set_curvature_method, baking.CurvatureMethod.FromNormalMap),
+    "state": [raises(b.set_curvature_method, baking.CurvatureMethod.FromNormalMap),
               raises(b.get_enabled_uv_tiles),
               raises(b.set_enabled_uv_tiles, []),
               raises(b.is_uv_tile_enabled, None),
@@ -215,6 +211,40 @@ def test_baking_refusals_raise_before_any_change(facade: Run) -> None:
         assert refused.startswith("NotYetSupported: uzpainter.baking.BakingParameters."), refused
         assert refused.endswith("is a release gap (phase3.5_embree-bakers; decision 323)")
     assert result["after"] == [64, 32, 0, True]
+
+
+BAKING_STATE = """
+from substance_painter import baking
+create()
+t = ts.all_texture_sets()[0]
+b = baking.BakingParameters.from_texture_set(t)
+U = ts.MeshMapUsage
+def state():
+    p = baking.BakingParameters.from_texture_set(ts.all_texture_sets()[0])
+    return [[u.name for u in p.get_enabled_bakers()], p.is_textureset_enabled(),
+            p.is_baker_enabled(U.ID), p.is_baker_enabled(U.AO)]
+revision = uzpainter.project.revision()
+b.set_enabled_bakers([U.ID])
+only_id = state()
+b.set_baker_enabled(U.AO, True)
+b.set_baker_enabled(U.ID, False)
+b.set_textureset_enabled(False)
+changed = state()
+steps = uzpainter.project.revision() - revision
+project.save_as(WORK + "/state.spp")
+project.close()
+project.open(WORK + "/state.spp")
+result = {"only_id": only_id, "changed": changed, "steps": steps, "reopened": state()}
+"""
+
+
+def test_the_baking_state_of_a_texture_set_is_stored(facade: Run) -> None:
+    """Which bakers run and whether the set is baked: one revision per call, kept by the file."""
+    result = ok(facade(BAKING_STATE))
+    assert result["only_id"] == [["ID"], True, True, False]
+    assert result["changed"] == [["AO"], False, False, True]
+    assert result["steps"] == 4
+    assert result["reopened"] == result["changed"]
 
 
 def test_initial_size_is_persisted_and_unobserved_creation_sizes_have_no_fallback(

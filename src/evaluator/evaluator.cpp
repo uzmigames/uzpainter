@@ -1,5 +1,9 @@
 #include "evaluator/evaluator.h"
 
+#include <windows.h>
+
+#include <algorithm>
+#include <limits>
 #include <string>
 
 #include "evaluator/dag.h"
@@ -268,6 +272,13 @@ void Evaluator::Shutdown() {
 }
 
 // ── CpuEvaluator ─────────────────────────────────────────────────────────────
+
+AdmissionLimits HostLimits() {
+    MEMORYSTATUSEX status{};
+    status.dwLength = sizeof(status);
+    const uint64_t available = GlobalMemoryStatusEx(&status) ? std::min(status.ullAvailPhys, status.ullAvailPageFile) : 0;
+    return {std::max(available / 8, uint64_t{4} << 30), std::numeric_limits<uint64_t>::max()};
+}
 
 CpuEvaluator::CpuEvaluator(std::shared_ptr<const TemplateLibrary> templates, AdmissionLimits limits)
     : m_templates(std::move(templates)), m_limits(limits), m_cache(limits) {

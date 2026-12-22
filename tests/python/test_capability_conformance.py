@@ -129,7 +129,6 @@ def recipes() -> dict[Any, tuple[str, str]]:
         calls = {
             "AnchorPointEffectNode": anchor,
             "insert_anchor_point_effect": anchor,
-            "ColorSelectionEffectNode": selection,
             "CompareMaskEffectNode": compare,
             "FilterEffectNode": f"{lsname}.insert_filter_effect({top_}, None)",
             "GeneratorEffectNode": f"{lsname}.insert_generator_effect({top_}, None)",
@@ -241,18 +240,13 @@ def recipes() -> dict[Any, tuple[str, str]]:
             f"{CLOSED}\n{create}",
             export_call("png", "specular", "16", module, "RGB", "basecolor"),
         )
-    # The bake parameters' refusals (decision 323): the texture set's baking state setters, the
+    # The bake parameters' refusals (decision 323): the curvature method setter, the
     # UV-tile members and the meta properties, through either package; a value refused by context.
     for root, sets in (("substance_painter", "ts"), ("uzpainter", "uzpainter.textureset")):
         first = f"{sets}.all_texture_sets()[0]"
         params = f"b = {root}.baking.BakingParameters.from_texture_set({first})"
-        usage = f"{sets}.MeshMapUsage.AO"
         method = f"b.set_curvature_method({root}.baking.CurvatureMethod.FromMesh)"
         for name, call in (
-            ("set_textureset_enabled", "b.set_textureset_enabled(False)"),
-            ("set_enabled_bakers", f"b.set_enabled_bakers([{usage}])"),
-            ("is_baker_enabled", f"b.is_baker_enabled({usage})"),
-            ("set_baker_enabled", f"b.set_baker_enabled({usage}, False)"),
             ("set_curvature_method", method),
             ("get_enabled_uv_tiles", "b.get_enabled_uv_tiles()"),
             ("set_enabled_uv_tiles", "b.set_enabled_uv_tiles([])"),
@@ -469,9 +463,14 @@ def test_every_public_symbol_has_an_entry(facade: Run, manifest: dict[str, Any])
 
 
 def test_pending_evidence_entries_name_their_owner(manifest: dict[str, Any]) -> None:
-    """Decision 112: an implemented symbol without Tier 0 evidence says so and who settles it."""
+    """Decision 112: an implemented symbol without Tier 0 evidence says so and who settles it. What
+    only a production profile serves (decision 433) says that no recording certifies it."""
     for entry in entries(manifest, "pending-evidence"):
-        assert entry["context"] == "any" and not entry["tier_evidence"], entry["symbol"]
+        assert not entry["tier_evidence"], entry["symbol"]
+        if entry["context"].startswith("profile:uzp-production-"):
+            assert "uncertified (decision 433" in entry["notes"], entry["symbol"]
+            continue
+        assert entry["context"] == "any", entry["symbol"]
         assert "without Tier 0 evidence" in entry["notes"], entry["symbol"]
 
 

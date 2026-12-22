@@ -11,12 +11,13 @@
 // - `common()` and `baker(usage)` give the keys of the authored table, ordered by short name.
 // - `set({Property: value})` is one transaction (`bake::EditBakingSession` inside `Mutate`). An
 //   `Enum` takes the integer `enum_value(label)` gives, as Painter's does.
-// - `get_curvature_method()`, `get_enabled_bakers()` and `is_textureset_enabled()` give the fresh
-//   texture set's baking state: no call stores another one yet.
+// - `get_enabled_bakers()`, `is_baker_enabled()` and `is_textureset_enabled()` give the texture set's
+//   stored baking state (`bake::LoadBakeState`), their setters store it in one transaction each;
+//   `get_curvature_method()` gives the fresh one.
 //
 // What raises `NotYetSupported`, never a guess (decision 323): `Property.properties()`, the value
 // of a key whose default is not established, a value outside a key's range, a value for a baker
-// other than AO, and the texture set's baking state setters and UV-tile members (owner
+// other than AO, and the curvature method setter and UV-tile members (owner
 // phase3.5_embree-bakers).
 //
 // `bake_async(texture_set, usages=None)` and `bake_selected_textures_async(usages=None)` start a bake
@@ -25,6 +26,7 @@
 // set's enabled bakers. Every refusal raises before any work; `BusyError` while another job runs.
 // The facade's `substance_painter.baking` wraps them with Painter's `StopSource` and events.
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -161,10 +163,25 @@ bake::PropertyValue FromPython(const bake::PropertySpec& spec, py::handle value)
     throw wrong();
 }
 
-/// The texture set's baking state as the fresh texture set's (`bake::DefaultTextureSetState`).
-const bake::TextureSetBakeState& State(const BakingParametersHandle& handle) {
-    ResolveSet(*Read(), handle.texture_set);
-    return bake::DefaultTextureSetState();
+/// The texture set's baking state (baking_project.h).
+bake::TextureSetBakeState State(const BakingParametersHandle& handle) {
+    return bake::LoadBakeState(ResolveSet(*Read(), handle.texture_set));
+}
+
+/// Stores the texture set's baking state as `change` leaves it, in one call.
+void SetState(const BakingParametersHandle& handle, const char* name, core::json::Value value,
+              const std::function<void(bake::TextureSetBakeState&)>& change) {
+    core::json::Object args{{"texture_set", static_cast<std::int64_t>(handle.texture_set)}, {"value", std::move(value)}};
+    Mutate(std::string("baking.BakingParameters.") + name, std::move(args), [&](core::Edit& edit) {
+        for (core::TextureSet& set : edit.project().texture_sets) {
+            if (set.id != handle.texture_set) continue;
+            bake::TextureSetBakeState state = bake::LoadBakeState(set);
+            change(state);
+            bake::StoreBakeState(set, state);
+            return;
+        }
+        throw core::ValueError("no texture set " + std::to_string(handle.texture_set));
+    });
 }
 
 /// Starts a bake job (see above) and returns its `uzpainter.jobs.Job`.
@@ -339,7 +356,7 @@ void BindBaking(py::module_& baking, py::module_& properties) {
             py::arg("property_values"))
         .def("get_curvature_method",
              [](const BakingParametersHandle& h) {
-                 const std::string& method = State(h).curvature_method;
+                 const std::string method = State(h).curvature_method;
                  if (method == "FromMesh") return CurvatureMethod::FromMesh;
                  if (method == "FromNormalMap") return CurvatureMethod::FromNormalMap;
                  throw core::ValueError("no CurvatureMethod " + method);
@@ -351,15 +368,51 @@ void BindBaking(py::module_& baking, py::module_& properties) {
                  return usages;
              })
         .def("is_textureset_enabled", [](const BakingParametersHandle& h) { return State(h).textureset_enabled; })
+        .def(
+            "set_enabled_bakers",
+            [](const BakingParametersHandle& h, const std::vector<core::MeshMapUsage>& usages) {
+                std::vector<std::string> names;
+                core::json::Array given;
+                for (const core::MeshMapUsage usage : usages) {
+                    names.emplace_back(bake::UsageName(BakeUsage(usage)));
+                    given.emplace_back(names.back());
+                }
+                SetState(h, "set_enabled_bakers", std::move(given),
+                         [&](bake::TextureSetBakeState& state) { state.enabled_bakers = names; });
+            },
+            py::arg("enabled_usages"), "The bakers a bake of the texture set without `usages` runs.")
+        .def(
+            "is_baker_enabled",
+            [](const BakingParametersHandle& h, core::MeshMapUsage usage) {
+                const std::vector<std::string> enabled = State(h).enabled_bakers;
+                return std::find(enabled.begin(), enabled.end(), bake::UsageName(BakeUsage(usage))) != enabled.end();
+            },
+            py::arg("usage"))
+        .def(
+            "set_baker_enabled",
+            [](const BakingParametersHandle& h, core::MeshMapUsage usage, bool enable) {
+                const std::string name = bake::UsageName(BakeUsage(usage));
+                SetState(h, "set_baker_enabled", core::json::Array{name, enable}, [&](bake::TextureSetBakeState& state) {
+                    std::erase(state.enabled_bakers, name);
+                    if (enable) state.enabled_bakers.push_back(name);
+                });
+            },
+            py::arg("usage"), py::arg("enable"))
+        .def(
+            "set_textureset_enabled",
+            [](const BakingParametersHandle& h, bool enable) {
+                SetState(h, "set_textureset_enabled", enable,
+                         [&](bake::TextureSetBakeState& state) { state.textureset_enabled = enable; });
+            },
+            py::arg("enable"), "Whether `bake_selected_textures_async` bakes the texture set.")
         .def("__eq__", [](const BakingParametersHandle& a, const BakingParametersHandle& b) { return a.texture_set == b.texture_set; })
         .def("__hash__", [](const BakingParametersHandle& h) { return py::hash(py::int_(h.texture_set)); })
         .def("__repr__", [](const BakingParametersHandle& h) {
             return "BakingParameters(" + std::to_string(h.texture_set) + ")";
         });
-    // The texture set's baking state is not stored yet, and UV tiles are a release gap: each of
-    // these raises before any change (decision 323).
-    for (const char* name : {"set_textureset_enabled", "set_enabled_bakers", "is_baker_enabled", "set_baker_enabled",
-                             "set_curvature_method", "get_enabled_uv_tiles", "set_enabled_uv_tiles",
+    // Nothing bakes curvature yet, and UV tiles are a release gap: each of these raises before any
+    // change (decision 323).
+    for (const char* name : {"set_curvature_method", "get_enabled_uv_tiles", "set_enabled_uv_tiles",
                              "is_uv_tile_enabled", "set_uv_tile_enabled"}) {
         const std::string message = std::string("uzpainter.baking.BakingParameters.") + name +
                                     " is a release gap (" + kStateOwner + "; decision 323)";

@@ -243,10 +243,14 @@ ChannelLetter ParseLetter(const json::Value& value, const std::string& path) {
 }
 
 /// The documentMap spellings of `member` that are documented or recorded: the lower-cased member
-/// name (`ambientOcclusion` for AO), and `baseColor`, the documentation's own example.
+/// name (`ambientOcclusion` for AO), `baseColor`, the documentation's own example, and the
+/// `specularRoughness` and `baseMetalness` of the reference program's accepted production exports
+/// (decision 433). The last one is the name an export records.
 std::vector<std::string> RecordedSpellings(core::ChannelType member) {
     if (member == core::ChannelType::AO) return {"ambientOcclusion"};
     if (member == core::ChannelType::BaseColor) return {"basecolor", "baseColor"};
+    if (member == core::ChannelType::SpecularRoughness) return {"specularRoughness", "specularroughness"};
+    if (member == core::ChannelType::BaseMetalness) return {"baseMetalness", "basemetalness"};
     return {Lower(core::ToString(member))};
 }
 

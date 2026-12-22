@@ -1,7 +1,11 @@
 #include "export/receipt.h"
 
 #include "evaluator/dag.h"
+#include "evaluator/evaluate.h"
+#include "evaluator/support.h"
+#include "export/guards.h"
 #include "export/padding.h"
+#include "export/write.h"
 #include "uzp_core/document/nodes.h"
 #include "uzp_core/manifest/recipe.h"
 #include "uzp_core/manifest/sha256.h"
@@ -153,25 +157,46 @@ struct ResourceWalk {
     std::set<std::string> hashes;
     bool geometry = false;
     std::map<std::string, json::Object> snapshots;
+    /// The raster sources and the bitmaps, by the node that holds them, and the channel count of the
+    /// tile each is read into.
+    struct Use {
+        core::Id node;
+        DagSource source;
+        uint32_t channels;
+    };
+    std::vector<Use> uses;
+    uint32_t channels = 1;
 
-    void Source(const std::optional<DagSource>& source) {
-        if (source && source->kind == DagSource::Kind::Bitmap) hashes.insert(source->sha256);
+    void Source(core::Id node, const std::optional<DagSource>& source, uint32_t tileChannels) {
+        if (source && source->kind == DagSource::Kind::Bitmap) {
+            hashes.insert(source->sha256);
+            uses.push_back({node, *source, tileChannels});
+        }
+        if (source && source->kind == DagSource::Kind::Raster) {
+            for (std::string& hash : source->raster->Resources()) hashes.insert(std::move(hash));
+            if (!source->raster->material.empty()) geometry = true;
+            uses.push_back({node, *source, tileChannels});
+        }
         if (source && source->kind == DagSource::Kind::Procedural && source->procedural) {
             snapshots[source->procedural->signature] = source->procedural->provenance;
             geometry = true;
         }
     }
-    void Effects(const std::vector<evaluator::DagEffect>& effects) {
-        for (const evaluator::DagEffect& effect : effects) Source(effect.source);
+    void Effects(const std::vector<evaluator::DagEffect>& effects, uint32_t tileChannels) {
+        for (const evaluator::DagEffect& effect : effects) Source(effect.uid, effect.source, tileChannels);
     }
     void Layer(const DagLayer& layer) {
         if (layer.maskStack) {
-            Effects(layer.maskStack->effects);
+            Effects(layer.maskStack->effects, 1);
             if (layer.maskStack->geometry) geometry = true;
         }
-        Source(layer.source);
-        Effects(layer.effects);
+        Source(layer.uid, layer.source, channels);
+        Effects(layer.effects, channels);
         if (layer.group) List(*layer.group);
+    }
+    void Channel(const evaluator::ChannelDag& dag) {
+        channels = dag.tileFormat.channels;
+        List(dag.root);
     }
     void List(const DagList& list) {
         for (const DagLayer& layer : list.layers) Layer(layer);
@@ -205,11 +230,12 @@ bool IsDeliveryPath(std::string_view path) {
     return true;
 }
 
-render::Result<std::set<std::string>> ReadResourceHashes(const core::Project& project, const ExportPlan& plan,
-                                                         const evaluator::TemplateLibrary& templates,
-                                                         std::string_view templateId,
-                                                                       const evaluator::IProceduralSourceProvider* procedurals,
-                                                                       core::json::Array* snapshots) {
+namespace {
+
+/// Every source the files of `plan` read.
+render::Result<ResourceWalk> WalkPlan(const core::Project& project, const ExportPlan& plan,
+                                      const evaluator::TemplateLibrary& templates, std::string_view templateId,
+                                      const evaluator::IProceduralSourceProvider* procedurals) {
     ResourceWalk walk;
     std::set<std::tuple<core::Id, core::Id, core::ChannelType>> walked;
     const auto channel = [&](const PlannedFile& file, core::ChannelType type) -> render::Result<void> {
@@ -217,7 +243,7 @@ render::Result<std::set<std::string>> ReadResourceHashes(const core::Project& pr
         render::Result<evaluator::ChannelDag> dag =
             evaluator::BuildDag(project, file.textureSetId, file.stackId, type, templates, templateId, procedurals);
         if (!dag) return render::Unexpected(dag.error());
-        walk.List(dag->root);
+        walk.Channel(*dag);
         return {};
     };
     const auto normals = [&](const PlannedFile& file) -> render::Result<void> {
@@ -297,14 +323,117 @@ render::Result<std::set<std::string>> ReadResourceHashes(const core::Project& pr
         // The texturing mesh: its file and the files it reads beside it (a glTF's buffers).
         for (const std::string& hash : core::MeshResourceHashes(project)) walk.hashes.insert(hash);
     }
+    return walk;
+}
+
+/// The resolution of the texture set that holds `node`'s stack.
+std::optional<evaluator::TileGrid> GridOf(const core::Project& project, core::Id node) {
+    std::optional<evaluator::TileGrid> grid;
+    core::ForEachNode(project, [&](const core::NodeVisit& visit) {
+        const core::Id uid = visit.layer != nullptr ? visit.layer->uid : visit.effect->uid;
+        if (uid != node) return;
+        for (const core::TextureSet& set : project.texture_sets) {
+            if (set.id != visit.texture_set) continue;
+            grid = evaluator::TileGrid{static_cast<uint32_t>(set.resolution.width),
+                                       static_cast<uint32_t>(set.resolution.height)};
+        }
+    });
+    return grid;
+}
+
+}  // namespace
+
+render::Result<std::set<std::string>> ReadResourceHashes(const core::Project& project, const ExportPlan& plan,
+                                                         const evaluator::TemplateLibrary& templates,
+                                                         std::string_view templateId,
+                                                                       const evaluator::IProceduralSourceProvider* procedurals,
+                                                                       core::json::Array* snapshots) {
+    render::Result<ResourceWalk> walk = WalkPlan(project, plan, templates, templateId, procedurals);
+    if (!walk) return render::Unexpected(walk.error());
     if (snapshots) {
         snapshots->clear();
-        for (const auto& [signature, provenance] : walk.snapshots) {
+        for (const auto& [signature, provenance] : walk->snapshots) {
             (void)signature;
             snapshots->emplace_back(provenance);
         }
     }
-    return std::move(walk.hashes);
+    return std::move(walk->hashes);
+}
+
+render::Result<json::Array> UncertifiedUses(const core::Project& project, const ExportPlan& plan,
+                                            const evaluator::TemplateLibrary& templates, const SourceInputs& inputs) {
+    if (!evaluator::IsProductionProfile(project.versions.evaluator_profile)) return json::Array{};
+    render::Result<ResourceWalk> walk = WalkPlan(project, plan, templates, inputs.templateId, inputs.procedurals.get());
+    if (!walk) return render::Unexpected(walk.error());
+    std::map<core::Id, std::set<std::string>> found;
+    evaluator::BitmapTextures textures;
+    for (const ResourceWalk::Use& use : walk->uses) {
+        if (use.source.kind == DagSource::Kind::Raster) {
+            found[use.node].insert(use.source.raster->Describe());
+            continue;
+        }
+        if (use.source.unsignedHeight) found[use.node].insert("a Raw or Data bitmap on Height, read as [0, 1]");
+        const std::optional<evaluator::TileGrid> grid = GridOf(project, use.node);
+        const std::shared_ptr<const evaluator::DecodedImage> image =
+            inputs.resources ? inputs.resources->Fetch(use.source.sha256) : nullptr;
+        if (!grid || !image) continue;  // the evaluation has failed for it already
+        if (!evaluator::PrepareBitmap(*grid, use.source, use.channels, image, textures, use.node)) {
+            found[use.node].insert(evaluator::UnrecordedBitmap(use.source).Describe());
+        }
+    }
+    // The other gaps of the nodes the exported texture sets hold.
+    std::map<core::Id, std::string> names;
+    std::set<core::Id> exported;
+    core::ForEachNode(project, [&](const core::NodeVisit& visit) {
+        const core::Id uid = visit.layer != nullptr ? visit.layer->uid : visit.effect->uid;
+        names[uid] = visit.layer != nullptr ? visit.layer->name : visit.effect->name;
+        for (const PlannedFile& file : plan.files) {
+            if (file.textureSetId == visit.texture_set && file.stackId == visit.stack) exported.insert(uid);
+        }
+    });
+    for (const evaluator::SupportGap& gap : evaluator::UncertifiedNodes(project, {}, inputs.procedurals.get())) {
+        if (exported.contains(gap.node)) found[gap.node].insert(gap.feature + " (" + gap.owner + ")");
+    }
+    // What the files read past the recordings, named by their texture set: the combined normal of an
+    // empty Height on UV islands (guards.h `IslandNormalHeightRefusal`), the mesh maps written as
+    // bound (plan.h `asBound`) and the channels whose base value no entry of the template gives
+    // (templates.h `ProjectBaseChannel`).
+    for (const PlannedFile& file : plan.files) {
+        for (const core::TextureSet& set : project.texture_sets) {
+            if (set.id != file.textureSetId) continue;
+            names[set.id] = set.name;
+            if (!ReadsCombinedNormal(file) || !HeightHasNoLayer(project, file, templates, inputs.templateId)) continue;
+            const std::optional<Coverage> coverage = CoverageOf(set, inputs);
+            if (coverage && IslandNormalLifted(file, *coverage)) {
+                found[set.id].insert("the combined normal of a Height without layers, flat outside the UV islands too "
+                                     "(decision 433)");
+            }
+        }
+        for (const PlannedChannel& channel : file.channels) {
+            const PlannedSource& source = channel.source;
+            const core::Stack* stack = core::FindStack(project, file.textureSetId, file.stackId);
+            if (source.type == SourceType::documentMap && source.channel && stack != nullptr) {
+                const auto it = stack->channels.find(*source.channel);
+                if (it != stack->channels.end() &&
+                    !templates.BaseChannel(inputs.templateId, *source.channel, it->second.format,
+                                           evaluator::ColourDomainOf(project.settings.color_management))) {
+                    found[file.textureSetId].insert("the base value of the channel " +
+                                                    std::string(core::ToString(*source.channel)) +
+                                                    ", recorded on other templates only (decision 433)");
+                }
+            }
+            if (!source.asBound || !source.meshMap) continue;
+            found[file.textureSetId].insert("the meshMap \"" + source.name + "\" written as bound, texels outside the UV "
+                                            "islands included (decision 433)");
+        }
+    }
+    json::Array out;
+    for (const auto& [node, reasons] : found) {
+        for (const std::string& what : reasons) {
+            out.push_back(json::Object{{"name", names[node]}, {"node", static_cast<std::int64_t>(node)}, {"what", what}});
+        }
+    }
+    return out;
 }
 
 json::Object BuildReceipt(const ReceiptInputs& in) {
@@ -346,6 +475,10 @@ json::Object BuildReceipt(const ReceiptInputs& in) {
     json::Array outputs;
     json::Object maps;
     json::Array openItems;
+    if (!in.uncertified.empty()) {
+        receipt["uncertified"] = in.uncertified;
+        openItems.emplace_back(std::string(kProductionNote));
+    }
     std::set<std::string> presets;
     for (size_t i = 0; i < plan.files.size(); ++i) {
         const PlannedFile& file = plan.files[i];

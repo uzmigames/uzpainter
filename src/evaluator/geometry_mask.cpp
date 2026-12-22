@@ -5,6 +5,7 @@
 #include <set>
 #include <utility>
 
+#include "evaluator/surface_raster.h"
 #include "mesh/texturing_mesh.h"
 
 namespace uzp::evaluator {
@@ -124,6 +125,18 @@ std::shared_ptr<const DecodedImage> MeshGeometryMasks::Coverage(const GeometryMa
     std::shared_ptr<const DecodedImage> raster = RasterizeGeometryMask(*m_mesh, query);
     m_rasters.emplace_back(query, raster);
     return raster;
+}
+
+std::shared_ptr<const SurfaceRaster> MeshGeometryMasks::Surface(const std::string& material, uint32_t width,
+                                                                uint32_t height) const {
+    if (!m_mesh) return nullptr;
+    std::lock_guard<std::mutex> lock(m_mutex);
+    for (const auto& [cached, surface] : m_surfaces) {
+        if (cached == material && surface->Width() == width && surface->Height() == height) return surface;
+    }
+    std::shared_ptr<const SurfaceRaster> surface = SurfaceRaster::Rasterize(*m_mesh, material, width, height);
+    m_surfaces.emplace_back(material, surface);
+    return surface;
 }
 
 }  // namespace uzp::evaluator

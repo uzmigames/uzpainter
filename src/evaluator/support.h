@@ -26,6 +26,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "evaluator/sources.h"
 #include "evaluator/procedural_source.h"
@@ -56,6 +57,11 @@ using BitmapShapes = std::function<std::optional<BitmapShape>(std::string_view s
 [[nodiscard]] std::optional<SupportGap> NodeGap(const core::Project& project, core::Id uid,
                                                 const BitmapShapes& shapes = {},
                                                 const IProceduralSourceProvider* procedurals = nullptr, bool deferProcedural = false);
+
+/// The nodes of a production project (profile.h) the exact profiles would refuse, each with what no
+/// recording certifies in it; empty for any other project. Its export receipt lists them.
+[[nodiscard]] std::vector<SupportGap> UncertifiedNodes(const core::Project& project, const BitmapShapes& shapes = {},
+                                                       const IProceduralSourceProvider* procedurals = nullptr);
 
 /// The first release gap `after` introduces relative to `before`: a colour-management mode other
 /// than legacy, then every created or modified node in ascending id order, then, with `shapes`

@@ -106,11 +106,20 @@ public:
         std::string_view templateId, core::ChannelType type,
         std::optional<core::ChannelFormat> format = std::nullopt,
         std::optional<ColourDomain> colour = std::nullopt) const;
+    /// The first entry of channel `type` anywhere: the channel defaults whatever their scope, then
+    /// the templates in id order. Null when none lists it.
+    [[nodiscard]] const TemplateChannel* AnyChannel(core::ChannelType type) const;
 
 private:
     std::map<std::string, ProjectTemplate, std::less<>> templates_;
     ProjectTemplate defaults_;
 };
+
+/// `BaseChannel` for a stack of `project` created from `templateId`. In a legacy production project
+/// (profile.h, decision 433) a channel no entry covers takes `AnyChannel` instead of failing.
+[[nodiscard]] render::Result<const TemplateChannel*> ProjectBaseChannel(
+    const TemplateLibrary& templates, const core::Project& project, std::string_view templateId,
+    core::ChannelType type, core::ChannelFormat format);
 
 /// Parses one template document (the public form of `assets/templates/*.json`). Throws
 /// `core::ManifestError`.

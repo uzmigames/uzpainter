@@ -228,40 +228,91 @@ class UVProjectionParams:
     )
 
 
-for _params in (UVTransformationParams, UVProjectionParams):
+@dataclasses.dataclass
+class Projection3DParams:
+    """The box of a 3D projection."""
+
+    offset: list[float] | None = None
+    rotation: list[float] | None = None
+    scale: list[float] | None = None
+
+
+@dataclasses.dataclass
+class TriplanarProjectionParams:
+    """The parameters of the Triplanar projection. A project of the production profile evaluates
+    them (decision 433), the box at its default place only."""
+
+    filtering_mode: Any = None
+    shape_crop_mode: Any = None
+    hardness: float | None = None
+    uv_transformation: UVTransformationParams = dataclasses.field(
+        default_factory=UVTransformationParams
+    )
+    projection_3d: Projection3DParams = dataclasses.field(default_factory=Projection3DParams)
+
+
+for _params in (
+    UVTransformationParams,
+    UVProjectionParams,
+    Projection3DParams,
+    TriplanarProjectionParams,
+):
     _params.__module__ = LAYERSTACK
 
 
 def projection_to_native(params: Any) -> Any:
-    if not isinstance(params, UVProjectionParams):
+    if not isinstance(params, (UVProjectionParams, TriplanarProjectionParams)):
         raise uzpainter.NotYetSupported(
-            f"{type(params).__name__}: projection parameters other than UVProjectionParams are "
-            "release gaps (phase3.4_smart-projections, phase4.1_nodes-projections)"
+            f"{type(params).__name__}: projection parameters other than UVProjectionParams and "
+            "TriplanarProjectionParams are release gaps (phase3.4_smart-projections, "
+            "phase4.1_nodes-projections)"
         )
     t = params.uv_transformation
-    return _ls.UVProjectionParams(
+    transformation = _ls.UVTransformationParams(
+        scale_mode=t.scale_mode,
+        scale=None if t.scale is None else [float(v) for v in t.scale],
+        rotation=None if t.rotation is None else float(t.rotation),
+        offset=None if t.offset is None else [float(v) for v in t.offset],
+    )
+    if isinstance(params, UVProjectionParams):
+        return _ls.UVProjectionParams(
+            filtering_mode=params.filtering_mode,
+            uv_wrapping_mode=params.uv_wrapping_mode,
+            uv_transformation=transformation,
+        )
+    if params.shape_crop_mode is not None:
+        raise uzpainter.NotYetSupported(
+            "shape_crop_mode of a Triplanar projection is a release gap "
+            "(phase3.4_smart-projections)"
+        )
+    box = dataclasses.asdict(params.projection_3d)
+    return _ls.TriplanarProjectionParams(
         filtering_mode=params.filtering_mode,
-        uv_wrapping_mode=params.uv_wrapping_mode,
-        uv_transformation=_ls.UVTransformationParams(
-            scale_mode=t.scale_mode,
-            scale=None if t.scale is None else [float(v) for v in t.scale],
-            rotation=None if t.rotation is None else float(t.rotation),
-            offset=None if t.offset is None else [float(v) for v in t.offset],
-        ),
+        hardness=None if params.hardness is None else float(params.hardness),
+        uv_transformation=transformation,
+        projection_3d={k: [float(v) for v in triple] for k, triple in box.items() if triple},
     )
 
 
-def projection_from_native(native: Any) -> UVProjectionParams:
+def projection_from_native(native: Any) -> UVProjectionParams | TriplanarProjectionParams:
     t = native.uv_transformation
+    transformation = UVTransformationParams(
+        scale_mode=t.scale_mode,
+        scale=None if t.scale is None else list(t.scale),
+        rotation=t.rotation,
+        offset=None if t.offset is None else list(t.offset),
+    )
+    if isinstance(native, _ls.TriplanarProjectionParams):
+        return TriplanarProjectionParams(
+            filtering_mode=native.filtering_mode,
+            hardness=native.hardness,
+            uv_transformation=transformation,
+            projection_3d=Projection3DParams(**native.projection_3d),
+        )
     return UVProjectionParams(
         filtering_mode=native.filtering_mode,
         uv_wrapping_mode=native.uv_wrapping_mode,
-        uv_transformation=UVTransformationParams(
-            scale_mode=t.scale_mode,
-            scale=None if t.scale is None else list(t.scale),
-            rotation=t.rotation,
-            offset=None if t.offset is None else list(t.offset),
-        ),
+        uv_transformation=transformation,
     )
 
 
@@ -994,6 +1045,11 @@ class _Fill(Node):
         # caught refusal (an observed ResourceID, decision 361; an unrecorded default space).
         if isinstance(source, colour.Color):
             value: Any = colour.stored_color(source, decodes_colour(native, channeltype))
+        elif own := resource.production_url(
+            source.identifier() if isinstance(source, resource.Resource) else source,
+            resource.Type.SUBSTANCE,
+        ):
+            value = own  # an own grunge of a production project (decision 433)
         elif isinstance(source, (resource.ResourceID, resource.Resource)):
             identifier = source.identifier() if isinstance(source, resource.Resource) else source
             value = resource.to_native(identifier)
@@ -1194,8 +1250,81 @@ class CompareMaskEffectNode(EffectNode):
     __slots__ = ()
 
 
+class ColorSelectionBackgroundColor(enum.Enum):
+    """What a colour selection writes outside the selected colours."""
+
+    Transparent = "Transparent"
+    Black = "Black"
+    White = "White"
+    Gray = "Gray"
+
+
+@dataclasses.dataclass
+class ColorSelectionEffectParams:
+    """The parameters of a colour-selection effect."""
+
+    id_mask: resource.ResourceID | None
+    output_value: float
+    hardness: float
+    tolerance: float
+    background_color: ColorSelectionBackgroundColor
+    colors: list[Any]
+
+
+for _selection in (ColorSelectionBackgroundColor, ColorSelectionEffectParams):
+    _selection.__module__ = LAYERSTACK
+
+
+def selection_colour(value: Any) -> list[float]:
+    """The sRGB-encoded triple of a selected colour: the effect decodes it before it meets the ID
+    map's codes, and a colour without a space is taken as sRGB."""
+    if not isinstance(value, colour.Color):
+        raise TypeError("colors holds colormanagement.Color values")
+    rgb = value.value_raw if value.color_space is None else value.sRGB
+    return [float(v) for v in rgb]
+
+
 class ColorSelectionEffectNode(EffectNode):
+    """A colour-selection effect, which a project of the production profile evaluates
+    (decision 433)."""
+
     __slots__ = ()
+
+    def get_parameters(self) -> ColorSelectionEffectParams:
+        """`id_mask` None is the texture set's ID mesh map."""
+        stored = self._native().get_parameters()
+        return ColorSelectionEffectParams(
+            id_mask=None if stored["id_mask"] is None else project_resource(stored["id_mask"]),
+            output_value=stored["output_value"],
+            hardness=stored["hardness"],
+            tolerance=stored["tolerance"],
+            background_color=ColorSelectionBackgroundColor(stored["background_color"]),
+            colors=[colour.Color(*triple) for triple in stored["colors"]],
+        )
+
+    @edits
+    def set_parameters(self, params: ColorSelectionEffectParams) -> None:
+        if not isinstance(params, ColorSelectionEffectParams):
+            raise TypeError("params must be a layerstack.ColorSelectionEffectParams")
+        mask = params.id_mask
+        self._native().set_parameters(
+            {
+                "background_color": ColorSelectionBackgroundColor(params.background_color).value,
+                "colors": [selection_colour(value) for value in params.colors],
+                "hardness": float(params.hardness),
+                "id_mask": None if mask is None else resource.to_native(mask).version,
+                "output_value": float(params.output_value),
+                "tolerance": float(params.tolerance),
+            }
+        )
+
+
+def project_resource(sha256: str) -> resource.ResourceID:
+    """The identifier of the project resource stored under `sha256`."""
+    for native in uzpainter.resource.list_project_resources():
+        if native.version == sha256:
+            return resource.from_native(native)
+    raise uzpainter.ResourceNotFoundError(sha256)
 
 
 class AnchorPointEffectNode(EffectNode):
@@ -1303,6 +1432,7 @@ class Kind(enum.Enum):
 MASK_ONLY = {
     "compare": "Compare mask effect can only be inserted in mask stack",
     "selection": "Color selection effect can only be inserted in mask stack",
+    "smart": "Smart mask can only be inserted in mask stack",
 }
 
 
@@ -1431,8 +1561,18 @@ def insert_smart_material(position: Any, smart_material: Any) -> Any:
     return _ls.insert_smart_material(position, smart_material)
 
 
-def insert_smart_mask(position: Any, smart_mask: Any) -> Any:
-    return _ls.insert_smart_mask(position, smart_mask)
+@edits
+@structural
+def insert_smart_mask(position: Any, smart_mask: Any) -> list[Any]:
+    """Inserts a smart mask in a mask stack; returns the inserted effects. A project of the
+    production profile takes the own masks `resource.search` offers it (decision 433)."""
+    if isinstance(smart_mask, resource.Resource):
+        smart_mask = smart_mask.identifier()
+    own = resource.production_url(smart_mask, resource.Type.SMART_MASK)
+    if own is None:
+        return list(_ls.insert_smart_mask(position, smart_mask))
+    check_position(position, Kind.EFFECT, "smart")
+    return [wrap(_ls.insert_production_mask(position._native(), own))]
 
 
 @edits

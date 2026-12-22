@@ -14,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 
+#include "evaluator/production_sources.h"
 #include "python/bindings.h"
 #include "python/edits.h"
 #include "procedural/filter_observation_source.h"
@@ -124,6 +125,14 @@ struct UVProjectionParams {
     std::optional<core::UVWrapMode> uv_wrapping_mode;
     UVTransformationParams uv_transformation;
 };
+/// `projection_3d` is the box: {offset, rotation, scale}, each a triple or absent.
+struct TriplanarProjectionParams {
+    std::optional<core::FilteringMode> filtering_mode;
+    std::optional<std::string> shape_crop_mode;
+    std::optional<double> hardness;
+    UVTransformationParams uv_transformation;
+    core::json::Object projection_3d;
+};
 
 core::json::Object NodeArgs(Id uid) { return {{"node", static_cast<std::int64_t>(uid)}}; }
 core::json::Object NodeArgs(Id uid, const ChannelArg& channel) {
@@ -166,6 +175,14 @@ py::object SourceObject(const core::Source* source, Id uid, const ChannelArg& ch
             ThrowNotYetSupported("anchor reference sources are release gaps (phase4.1_nodes-instances-anchors)");
     }
     return py::none();
+}
+
+/// The colour-selection effect `uid`.
+const core::Effect& SelectionOf(const NodeInfo& info, Id uid) {
+    if (info.effect == nullptr || info.effect->kind != core::EffectKind::color_selection) {
+        throw core::ValueError("node " + std::to_string(uid) + " is not a colour-selection effect");
+    }
+    return *info.effect;
 }
 
 /// The generator or filter effect `uid` (handles of opened projects; neither can be inserted yet).
@@ -649,6 +666,52 @@ UVProjectionParams ParamsOf(const core::UVProjectionParams& uv) {
              uv.uv_transformation.offset}};
 }
 
+/// A 3D projection's parameters as `core::Projection::params` holds them; the defaults are those
+/// the production profile evaluates (production_sources.h `SetTriplanar`).
+TriplanarProjectionParams TriplanarOf(const core::Projection& projection) {
+    TriplanarProjectionParams out;
+    out.filtering_mode = projection.uv.filtering_mode;
+    out.uv_transformation = ParamsOf(projection.uv).uv_transformation;
+    out.hardness = evaluator::kTriplanarHardness;
+    if (const auto it = projection.params.find("hardness"); it != projection.params.end()) {
+        if (it->second.IsDouble()) out.hardness = std::get<double>(it->second.data);
+        else if (it->second.IsInt()) out.hardness = static_cast<double>(std::get<std::int64_t>(it->second.data));
+    }
+    if (const auto it = projection.params.find("shape_crop_mode");
+        it != projection.params.end() && it->second.IsString()) {
+        out.shape_crop_mode = std::get<std::string>(it->second.data);
+    }
+    const core::json::Array zero{0.0, 0.0, 0.0}, one{1.0, 1.0, 1.0};
+    out.projection_3d = {{"offset", zero}, {"rotation", zero}, {"scale", one}};
+    if (const auto it = projection.params.find("projection_3d"); it != projection.params.end()) {
+        if (const auto* box = std::get_if<core::json::Object>(&it->second.data)) {
+            for (const auto& [part, triple] : *box) out.projection_3d[part] = triple;
+        }
+    }
+    return out;
+}
+
+void SetTransformation(core::UVTransformation& to, const UVTransformationParams& from) {
+    if (from.scale_mode) to.scale_mode = *from.scale_mode;
+    if (from.scale) to.scale = F32(*from.scale);
+    if (from.rotation) to.rotation = F32(*from.rotation);
+    if (from.offset) to.offset = F32(*from.offset);
+}
+
+void TransformationArgs(core::json::Object& args, const UVTransformationParams& t) {
+    if (t.scale_mode) args["scale_mode"] = std::string(core::ToString(*t.scale_mode));
+    if (t.scale) args["scale"] = core::json::Array{(*t.scale)[0], (*t.scale)[1]};
+    if (t.rotation) args["rotation"] = *t.rotation;
+    if (t.offset) args["offset"] = core::json::Array{(*t.offset)[0], (*t.offset)[1]};
+}
+
+/// Fails with `ValueError` when the evaluator would refuse the stored parameters as malformed.
+void CheckTriplanar(const core::Projection& projection, Id uid) {
+    evaluator::RasterSource probe;
+    const auto read = evaluator::SetTriplanar(probe, projection, std::string(), uid);
+    if (!read) throw core::ValueError(read.error().Describe());
+}
+
 // ── Bindings ────────────────────────────────────────────────────────────────────────────────────
 
 template <typename Class>
@@ -694,7 +757,17 @@ void BindFillMethods(Class& cls) {
                 core::json::Object args = NodeArgs(n.uid, channel);
                 std::optional<Color> color;
                 std::optional<ResourceIdHandle> resource;
-                if (py::isinstance<Color>(value)) {
+                std::optional<std::string> grunge;
+                if (py::isinstance<py::str>(value)) {
+                    grunge = value.cast<std::string>();
+                    if (!evaluator::ProductionAssetId(*grunge, evaluator::kProductionGrungeFamily)) {
+                        throw core::ValueError("no own grunge '" + *grunge + "' (resource._production_assets())");
+                    }
+                    core::ProceduralRef ref;
+                    ref.asset = *grunge;
+                    source.value = core::ProceduralSource{ref};
+                    args["asset"] = *grunge;
+                } else if (py::isinstance<Color>(value)) {
                     color = value.cast<Color>();
                     args["color"] = core::json::Array{color->value_raw[0], color->value_raw[1], color->value_raw[2]};
                     args["color_space"] = color->color_space.value_or("");
@@ -734,7 +807,8 @@ void BindFillMethods(Class& cls) {
             },
             py::arg("channeltype"), py::arg("source"), py::arg("color_space") = py::none(),
             "Sets the channel's source. A uniform colour is stored as Painter stores it, its working value in the "
-            "Working space (decision 240). A bitmap is bound in `color_space` (its tag, \"\" when None) in the same "
+            "Working space (decision 240). A `uzasset://production-grunge/...` URL binds one of UzPainter's own "
+            "grunges, which only a production project evaluates (decision 433). A bitmap is bound in `color_space` (its tag, \"\" when None) in the same "
             "call, so the support check sees the bitmap as bound (decision 207).")
         .def(
             "reset_source",
@@ -758,13 +832,14 @@ void BindFillMethods(Class& cls) {
                                [&](core::Edit& edit) { EditFill(edit, n.uid).projection.mode = mode; });
              })
         .def("get_projection_parameters",
-             [](const Handle& n) {
+             [](const Handle& n) -> py::object {
                  const core::Projection& projection = FillOf(Resolve(*Read(), n.uid), n.uid).projection;
+                 if (projection.mode == core::ProjectionMode::Triplanar) return py::cast(TriplanarOf(projection));
                  if (projection.mode != core::ProjectionMode::UV && projection.mode != core::ProjectionMode::Fill) {
                      ThrowNotYetSupported("parameters of the " + std::string(core::ToString(projection.mode)) +
                                           " projection are release gaps (phase3.4_smart-projections)");
                  }
-                 return ParamsOf(projection.uv);
+                 return py::cast(ParamsOf(projection.uv));
              })
         .def("set_projection_parameters",
              [](const Handle& n, const UVProjectionParams& params) {
@@ -772,10 +847,7 @@ void BindFillMethods(Class& cls) {
                  const UVTransformationParams& t = params.uv_transformation;
                  if (params.filtering_mode) args["filtering_mode"] = std::string(core::ToString(*params.filtering_mode));
                  if (params.uv_wrapping_mode) args["uv_wrapping_mode"] = std::string(core::ToString(*params.uv_wrapping_mode));
-                 if (t.scale_mode) args["scale_mode"] = std::string(core::ToString(*t.scale_mode));
-                 if (t.scale) args["scale"] = core::json::Array{(*t.scale)[0], (*t.scale)[1]};
-                 if (t.rotation) args["rotation"] = *t.rotation;
-                 if (t.offset) args["offset"] = core::json::Array{(*t.offset)[0], (*t.offset)[1]};
+                 TransformationArgs(args, t);
                  return Mutate("layerstack.FillLayerNode.set_projection_parameters", args, [&](core::Edit& edit) {
                      core::Projection& projection = EditFill(edit, n.uid).projection;
                      if (projection.mode != core::ProjectionMode::UV && projection.mode != core::ProjectionMode::Fill) {
@@ -784,10 +856,28 @@ void BindFillMethods(Class& cls) {
                      core::UVProjectionParams& uv = projection.uv;
                      if (params.filtering_mode) uv.filtering_mode = *params.filtering_mode;
                      if (params.uv_wrapping_mode) uv.uv_wrapping_mode = *params.uv_wrapping_mode;
-                     if (t.scale_mode) uv.uv_transformation.scale_mode = *t.scale_mode;
-                     if (t.scale) uv.uv_transformation.scale = F32(*t.scale);
-                     if (t.rotation) uv.uv_transformation.rotation = F32(*t.rotation);
-                     if (t.offset) uv.uv_transformation.offset = F32(*t.offset);
+                     SetTransformation(uv.uv_transformation, t);
+                 });
+             })
+        .def("set_projection_parameters",
+             [](const Handle& n, const TriplanarProjectionParams& params) {
+                 core::json::Object args = NodeArgs(n.uid);
+                 if (params.filtering_mode) args["filtering_mode"] = std::string(core::ToString(*params.filtering_mode));
+                 if (params.shape_crop_mode) args["shape_crop_mode"] = *params.shape_crop_mode;
+                 if (params.hardness) args["hardness"] = *params.hardness;
+                 if (!params.projection_3d.empty()) args["projection_3d"] = params.projection_3d;
+                 TransformationArgs(args, params.uv_transformation);
+                 return Mutate("layerstack.FillLayerNode.set_projection_parameters", args, [&](core::Edit& edit) {
+                     core::Projection& projection = EditFill(edit, n.uid).projection;
+                     if (projection.mode != core::ProjectionMode::Triplanar) {
+                         throw core::ValueError("TriplanarProjectionParams need the Triplanar projection mode");
+                     }
+                     if (params.filtering_mode) projection.uv.filtering_mode = *params.filtering_mode;
+                     if (params.shape_crop_mode) projection.params["shape_crop_mode"] = *params.shape_crop_mode;
+                     if (params.hardness) projection.params["hardness"] = F32(*params.hardness);
+                     if (!params.projection_3d.empty()) projection.params["projection_3d"] = params.projection_3d;
+                     SetTransformation(projection.uv.uv_transformation, params.uv_transformation);
+                     CheckTriplanar(projection, n.uid);
                  });
              })
         .def("is_symmetry_enabled", [](const Handle& n) { return FillOf(Resolve(*Read(), n.uid), n.uid).symmetry.enabled; })
@@ -883,6 +973,30 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
         .def_readwrite("uv_wrapping_mode", &UVProjectionParams::uv_wrapping_mode)
         .def_readwrite("uv_transformation", &UVProjectionParams::uv_transformation);
     SealClass(projection);
+    py::class_<TriplanarProjectionParams> triplanar(m, "TriplanarProjectionParams");
+    triplanar
+        .def(py::init([](std::optional<core::FilteringMode> filtering, std::optional<std::string> crop,
+                         std::optional<double> hardness, std::optional<UVTransformationParams> transformation,
+                         const py::object& projection_3d) {
+                 TriplanarProjectionParams out{filtering, crop, hardness, transformation.value_or(UVTransformationParams{}), {}};
+                 if (!projection_3d.is_none()) {
+                     const core::json::Value box = ToJson(projection_3d);
+                     if (!box.IsObject()) throw py::type_error("projection_3d is a dict of offset, rotation and scale triples");
+                     out.projection_3d = std::get<core::json::Object>(box.data);
+                 }
+                 return out;
+             }),
+             py::arg("filtering_mode") = py::none(), py::arg("shape_crop_mode") = py::none(),
+             py::arg("hardness") = py::none(), py::arg("uv_transformation") = py::none(),
+             py::arg("projection_3d") = py::none(),
+             "A Triplanar projection's parameters, which only a production project evaluates (decision 433): a field "
+             "left None is not changed. `projection_3d` is {offset, rotation, scale}, one triple each.")
+        .def_readwrite("filtering_mode", &TriplanarProjectionParams::filtering_mode)
+        .def_readwrite("shape_crop_mode", &TriplanarProjectionParams::shape_crop_mode)
+        .def_readwrite("hardness", &TriplanarProjectionParams::hardness)
+        .def_readwrite("uv_transformation", &TriplanarProjectionParams::uv_transformation)
+        .def_property_readonly("projection_3d", [](const TriplanarProjectionParams& p) { return FromJson(p.projection_3d); });
+    SealClass(triplanar);
 
     py::class_<LevelsParamsMono> mono(levels, "LevelsParamsMono");
     mono.def(py::init([](double a, double b, double g, double c, double d, bool clamp) {
@@ -1688,7 +1802,40 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
     SealClass(py::class_<GeneratorEffectNode, EffectNode>(m, "GeneratorEffectNode").def("get_source", effect_source));
     SealClass(py::class_<FilterEffectNode, EffectNode>(m, "FilterEffectNode").def("get_source", effect_source));
     SealClass(py::class_<CompareMaskEffectNode, EffectNode>(m, "CompareMaskEffectNode"));
-    SealClass(py::class_<ColorSelectionEffectNode, EffectNode>(m, "ColorSelectionEffectNode"));
+    py::class_<ColorSelectionEffectNode, EffectNode> selection_node(m, "ColorSelectionEffectNode");
+    selection_node
+        .def(
+            "get_parameters",
+            [](const ColorSelectionEffectNode& n) {
+                const auto project = Read();
+                const auto read = evaluator::ColourSelection::Read(SelectionOf(Resolve(*project, n.uid), n.uid).color_selection, n.uid);
+                if (!read) throw core::ValueError(read.error().Describe());
+                return FromJson(read->Write());
+            },
+            "The parameters as a dict: background_color, colors (RGB triples), hardness, id_mask (the SHA-256 of a "
+            "project image, or None for the set's ID mesh map), output_value and tolerance.")
+        .def(
+            "set_parameters",
+            [](const ColorSelectionEffectNode& n, const py::dict& parameters) {
+                const core::json::Value given = ToJson(parameters);
+                core::json::Object args = NodeArgs(n.uid);
+                args["parameters"] = given;
+                return Mutate("layerstack.ColorSelectionEffectNode.set_parameters", args, [&](core::Edit& edit) {
+                    SelectionOf(Resolve(edit.project(), n.uid), n.uid);
+                    core::json::Object stored = EditEffect(edit, n.uid).color_selection.value_or(core::json::Object{});
+                    for (const auto& [name, value] : std::get<core::json::Object>(given.data)) stored[name] = value;
+                    const auto read = evaluator::ColourSelection::Read(stored, n.uid);
+                    if (!read) throw core::ValueError(read.error().Describe());
+                    if (read->id_mask && !edit.project().resources.contains(*read->id_mask)) {
+                        throw core::ValueError("id_mask names no project resource");
+                    }
+                    EditEffect(edit, n.uid).color_selection = read->Write();
+                });
+            },
+            py::arg("parameters"),
+            "Sets the parameters a dict names (see get_parameters); only a production project evaluates the effect "
+            "(decision 433).");
+    SealClass(selection_node);
     SealClass(py::class_<AnchorPointEffectNode, EffectNode>(m, "AnchorPointEffectNode"));
 
     // ── Navigation ──────────────────────────────────────────────────────────────────────────────
@@ -1758,6 +1905,28 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
             return Insert("layerstack.instantiate", position, core::NodeType::InstanceLayer, name, source.uid);
         },
         py::arg("position"), py::arg("layer"), py::arg("name") = py::none());
+    m.def(
+        "insert_production_mask",
+        [](const core::InsertPosition& position, const std::string& asset, std::optional<std::string> name) {
+            const std::optional<std::string> id = evaluator::ProductionAssetId(asset, evaluator::kProductionMaskFamily);
+            if (!id) throw core::ValueError("no own mask '" + asset + "' (resource._production_assets())");
+            std::string replaces;
+            for (const evaluator::ProductionMask& mask : evaluator::ProductionMasks()) {
+                if (mask.id == *id) replaces = mask.replaces;
+            }
+            return Insert("layerstack.insert_production_mask", position, core::NodeType::GeneratorEffect, name,
+                          core::kNoId, [&](core::Edit& edit, Id uid) {
+                              core::Effect& effect = EditEffect(edit, uid);
+                              if (!name) effect.name = replaces;
+                              core::ProceduralRef ref;
+                              ref.asset = asset;
+                              effect.procedural = ref;
+                              effect.preset_ref = core::PresetRef{core::PresetKind::smart_mask, asset, {}};
+                          });
+        },
+        py::arg("position"), py::arg("asset"), py::arg("name") = py::none(),
+        "Inserts one of UzPainter's own masks (`uzasset://production-mask/...`) in a mask stack as one generator "
+        "effect, which only a production project evaluates (decision 433).");
     for (const char* name : {"insert_generator_effect", "insert_filter_effect", "insert_smart_material", "insert_smart_mask"}) {
         m.def(name, [name](const py::args&, const py::kwargs&) -> py::object {
             throw ApiError("UnsupportedProcedural", std::string(name) +

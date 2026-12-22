@@ -176,6 +176,12 @@ std::string SerializeResult(const BakeResult& result) {
             out += name;
         }
     }
+    if (!result.id_colours_raw.empty()) {
+        out += "IDC1";
+        PutLe(out, result.id_colours_raw.size(), 8);
+        for (std::uint8_t v : result.id_colours_raw) PutLe(out, v, 1);
+        for (std::uint8_t v : result.id_colours) PutLe(out, v, 1);
+    }
     if (!result.opacity.empty()) {
         out += "OPA1";
         PutLe(out, result.opacity.size(), 8);

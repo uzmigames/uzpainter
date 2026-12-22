@@ -267,6 +267,95 @@ std::shared_ptr<const DecodedImage> OcioSrgb16Decoded(const DecodedImage& image)
     return decoded;
 }
 
+}  // namespace
+
+render::Result<PreparedBitmap> PrepareBitmap(const TileGrid& grid, const DagSource& source, uint32_t channels,
+                                             std::shared_ptr<const DecodedImage> image, BitmapTextures& textures,
+                                             core::Id node) {
+    std::string imageKey = source.sha256;
+    if (source.invertGreen) {
+        imageKey += "/normal-texture";
+        std::shared_ptr<const DecodedImage>& texture = textures.normalTextures[source.sha256];
+        if (!texture) {
+            render::Result<std::shared_ptr<const DecodedImage>> made = NormalTexture(*image, node);
+            if (!made) return render::Unexpected(made.error());
+            texture = *made;
+        }
+        render::Result<void> recorded =
+            CheckNormalTexture(source, grid.width, grid.height, *image, *texture, node);
+        if (!recorded) return render::Unexpected(recorded.error());
+        image = texture;
+    }
+    render::Result<void> sampling = CheckSampling(source.projection, grid.width,
+                                                  grid.height, *image, source.signedRange, node);
+    if (!sampling) return render::Unexpected(sampling.error());
+    if (source.ocio != DagSource::Ocio::None) {
+        render::Result<void> recorded = CheckOcioBitmap(source, grid.width, grid.height, *image, node);
+        if (!recorded) return render::Unexpected(recorded.error());
+    }
+    const bool ocioSrgb16 =
+        source.ocio == DagSource::Ocio::Srgb8Fill && image->encoding == render::TexelEncoding::Unorm16;
+    if (source.ocio == DagSource::Ocio::Raw8Fill) {
+        imageKey += "/ocio-raw";
+        std::shared_ptr<const DecodedImage>& decoded = textures.ocioRawDecoded[source.sha256];
+        if (!decoded) decoded = OcioRawDecoded(*image);
+        image = decoded;
+    }
+    if (ocioSrgb16) {
+        imageKey += "/ocio-srgb16";
+        std::shared_ptr<const DecodedImage>& decoded = textures.ocioRawDecoded[source.sha256 + "/srgb16"];
+        if (!decoded) decoded = OcioSrgb16Decoded(*image);
+        image = decoded;
+    } else if (source.srgbDecode) {
+        if (source.l8Material) {
+            render::Result<void> recorded = CheckSrgbL8MaterialBitmap(source.projection, grid.width,
+                                                                      grid.height, *image, node);
+            if (!recorded) return render::Unexpected(recorded.error());
+        }
+        if (image->encoding == render::TexelEncoding::Unorm8 &&
+            ReadsMipLevels(source.projection, grid.width, grid.height, *image)) {
+            return EvalFail(EvalErrorKind::UnsupportedSource,
+                            "bilinear minification of an 8-bit sRGB bitmap that reads its mip levels is a "
+                            "release gap: Painter's sRGB8 mip levels are not measured "
+                            "(phase1.15_compositor-colour-fits item 2.7, decision 219)", node);
+        }
+        imageKey += source.l8Material ? "/srgb-l8" : "/srgb";
+        std::shared_ptr<const DecodedImage>& decoded =
+            textures.srgbDecoded[source.l8Material ? source.sha256 + "/l8" : source.sha256];
+        if (!decoded) {
+            render::Result<std::shared_ptr<const DecodedImage>> made = SrgbDecoded(*image, source.l8Material, node);
+            if (!made) return render::Unexpected(made.error());
+            decoded = *made;
+        }
+        image = decoded;
+    }
+    bool signedRange = source.signedRange;
+    if (image->channels == 3 && channels == 1) {
+        render::Result<void> recorded =
+            CheckGreyTexture(source, grid.width, grid.height, *image, node);
+        if (!recorded) return render::Unexpected(recorded.error());
+        imageKey += signedRange ? "/grey-signed" : "/grey";
+        std::shared_ptr<const DecodedImage>& grey = textures.greyTextures[imageKey];
+        if (!grey) grey = GreyTexture(*image, signedRange);
+        image = grey;
+        signedRange = false;  // the texture holds the signed values
+    }
+    return PreparedBitmap{std::move(image), std::move(imageKey), signedRange};
+}
+
+RasterSource UnrecordedBitmap(const DagSource& source) {
+    RasterSource raster;
+    raster.kind = RasterSource::Kind::Bitmap;
+    raster.image = source.sha256;
+    raster.projection = source.projection;
+    raster.srgbDecode = source.srgbDecode;
+    raster.signedRange = source.signedRange;
+    raster.invertGreen = source.invertGreen;
+    return raster;
+}
+
+namespace {
+
 /// One tile evaluation: pins, deferred unpins and the retry that flushes the store when the
 /// budget is full of tiles whose operations are only queued.
 class TileEvaluation {
@@ -433,6 +522,7 @@ private:
         render::Result<std::optional<TileHandle>> cached = Lookup(key);
         if (!cached) return render::Unexpected(cached.error());
         if (*cached) return Operand::Of(**cached);
+        if (source.kind == DagSource::Kind::Raster) return RasterOperand(key, node, *source.raster, format);
         if (source.kind == DagSource::Kind::Procedural) {
             if (!source.procedural || !m_env.procedurals || !m_env.procedurals->Available(*source.procedural))
                 return EvalFail(EvalErrorKind::MissingResource, "procedural snapshot is unavailable", node);
@@ -452,78 +542,35 @@ private:
             return EvalFail(EvalErrorKind::MissingResource,
                             "bitmap " + source.sha256 + " is not available", node);
         }
-        std::string imageKey = source.sha256;
-        if (source.invertGreen) {
-            imageKey += "/normal-texture";
-            std::shared_ptr<const DecodedImage>& texture = m_env.normalTextures[source.sha256];
-            if (!texture) {
-                render::Result<std::shared_ptr<const DecodedImage>> made = NormalTexture(*image, node);
-                if (!made) return render::Unexpected(made.error());
-                texture = *made;
+        render::Result<PreparedBitmap> prepared =
+            PrepareBitmap(m_dag.grid, source, format.channels, std::move(image), m_env.textures, node);
+        if (!prepared) {
+            if (m_dag.profile.production && source.ocio == DagSource::Ocio::None &&
+                EvalErrorKindOf(prepared.error()) == EvalErrorKind::UnsupportedSource) {
+                return RasterOperand(key, node, UnrecordedBitmap(source), format);
             }
-            render::Result<void> recorded =
-                CheckNormalTexture(source, m_dag.grid.width, m_dag.grid.height, *image, *texture, node);
-            if (!recorded) return render::Unexpected(recorded.error());
-            image = texture;
-        }
-        render::Result<void> sampling = CheckSampling(source.projection, m_dag.grid.width,
-                                                      m_dag.grid.height, *image, source.signedRange, node);
-        if (!sampling) return render::Unexpected(sampling.error());
-        if (source.ocio != DagSource::Ocio::None) {
-            render::Result<void> recorded = CheckOcioBitmap(source, m_dag.grid.width, m_dag.grid.height, *image, node);
-            if (!recorded) return render::Unexpected(recorded.error());
-        }
-        const bool ocioSrgb16 =
-            source.ocio == DagSource::Ocio::Srgb8Fill && image->encoding == render::TexelEncoding::Unorm16;
-        if (source.ocio == DagSource::Ocio::Raw8Fill) {
-            imageKey += "/ocio-raw";
-            std::shared_ptr<const DecodedImage>& decoded = m_env.ocioRawDecoded[source.sha256];
-            if (!decoded) decoded = OcioRawDecoded(*image);
-            image = decoded;
-        }
-        if (ocioSrgb16) {
-            imageKey += "/ocio-srgb16";
-            std::shared_ptr<const DecodedImage>& decoded = m_env.ocioRawDecoded[source.sha256 + "/srgb16"];
-            if (!decoded) decoded = OcioSrgb16Decoded(*image);
-            image = decoded;
-        } else if (source.srgbDecode) {
-            if (source.l8Material) {
-                render::Result<void> recorded = CheckSrgbL8MaterialBitmap(source.projection, m_dag.grid.width,
-                                                                          m_dag.grid.height, *image, node);
-                if (!recorded) return render::Unexpected(recorded.error());
-            }
-            if (image->encoding == render::TexelEncoding::Unorm8 &&
-                ReadsMipLevels(source.projection, m_dag.grid.width, m_dag.grid.height, *image)) {
-                return EvalFail(EvalErrorKind::UnsupportedSource,
-                                "bilinear minification of an 8-bit sRGB bitmap that reads its mip levels is a "
-                                "release gap: Painter's sRGB8 mip levels are not measured "
-                                "(phase1.15_compositor-colour-fits item 2.7, decision 219)", node);
-            }
-            imageKey += source.l8Material ? "/srgb-l8" : "/srgb";
-            std::shared_ptr<const DecodedImage>& decoded =
-                m_env.srgbDecoded[source.l8Material ? source.sha256 + "/l8" : source.sha256];
-            if (!decoded) {
-                render::Result<std::shared_ptr<const DecodedImage>> made = SrgbDecoded(*image, source.l8Material, node);
-                if (!made) return render::Unexpected(made.error());
-                decoded = *made;
-            }
-            image = decoded;
-        }
-        bool signedRange = source.signedRange;
-        if (image->channels == 3 && format.channels == 1) {
-            render::Result<void> recorded =
-                CheckGreyTexture(source, m_dag.grid.width, m_dag.grid.height, *image, node);
-            if (!recorded) return render::Unexpected(recorded.error());
-            imageKey += signedRange ? "/grey-signed" : "/grey";
-            std::shared_ptr<const DecodedImage>& grey = m_env.greyTextures[imageKey];
-            if (!grey) grey = GreyTexture(*image, signedRange);
-            image = grey;
-            signedRange = false;  // the texture holds the signed values
+            return render::Unexpected(prepared.error());
         }
         // A wrap mode that can leave texels uncovered gives the content a coverage plane: the
         // fill keeps the value below there (resampling.json, RepeatNone).
         format.alpha = source.projection.MayUncover();
-        return Projected(key, format, image, imageKey, source.projection, signedRange);
+        return Projected(key, format, prepared->image, prepared->key, source.projection, prepared->signedRange);
+    }
+
+    /// A raster source's tile of `format` (production_sources.h).
+    render::Result<Operand> RasterOperand(const CacheKey& key, core::Id node, const RasterSource& raster,
+                                          TileFormat format) {
+        format.alpha = raster.MayUncover();
+        render::Result<std::shared_ptr<const DecodedImage>> image =
+            ProductionTile(raster, format, m_dag.grid.width, m_dag.grid.height, m_tx * kTileSize, m_ty * kTileSize,
+                           m_width, m_height, m_env.resources, m_env.geometry, m_env.production, node);
+        if (!image) return render::Unexpected(image.error());
+        render::Result<TileHandle> tile = Allocate(key, format);
+        if (!tile) return render::Unexpected(tile.error());
+        render::Result<void> uploaded = m_env.store.Upload(*tile, **image, 0, 0);
+        if (!uploaded) return render::Unexpected(uploaded.error());
+        ++m_stats.uploads;
+        return Operand::Of(*tile);
     }
 
     render::Result<Operand> Projected(const CacheKey& key, const TileFormat& format,
@@ -674,7 +721,7 @@ private:
         if (!source) return source;
         if (layer.effects.empty()) return source;
         TileFormat format = m_dag.tileFormat;
-        format.alpha = layer.source->kind == DagSource::Kind::Bitmap && layer.source->projection.MayUncover();
+        format.alpha = layer.source->MayUncover();
         return RunEffects(layer.uid, CacheKind::Effect, *source, layer.effects, format);
     }
 

@@ -25,6 +25,14 @@ void StoreBakingSession(const BakingSession& session, core::Project& project);
 // A callback with no effective settings/group change leaves even legacy manifests intact.
 void EditBakingSession(core::Edit& edit, const std::function<void(BakingSession&)>& call);
 
+// The baking state of a texture set: which bakers a bake without `usages` runs, whether a bake of every
+// texture set includes it and its curvature method. `bake_settings.extra["state"]` holds what was set;
+// a set without it has the fresh state of the parameter table. Malformed state is refused.
+[[nodiscard]] TextureSetBakeState LoadBakeState(const core::TextureSet& set);
+
+// Stores `state`; an unknown baker is refused before any change. Bakers are kept in usage order.
+void StoreBakeState(core::TextureSet& set, const TextureSetBakeState& state);
+
 // Admission, idempotency, revision and commit-sink rollback are Document transactions'.
 [[nodiscard]] core::RequestOutcome ExecuteBakingSession(
     core::Document& document, core::MutationRequest request,

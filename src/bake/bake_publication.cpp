@@ -61,7 +61,7 @@ std::optional<std::string> CageDigest(const BakeReceipt& receipt) {
 
 }  // namespace
 
-core::ChannelFormat PublishedFormat(MeshMapUsage usage) {
+core::ChannelFormat PublishedFormat(MeshMapUsage usage, bool production) {
     switch (usage) {
         case MeshMapUsage::AO: return core::ChannelFormat::L16;
         case MeshMapUsage::Normal: return core::ChannelFormat::RGB16;
@@ -74,6 +74,7 @@ core::ChannelFormat PublishedFormat(MeshMapUsage usage) {
                                   "a binding declares Painter's format, which the Tier 2b goldens settle (owner " +
                                   UsageOwnerTask(usage) + ", " + kOwner + ")");
         case MeshMapUsage::ID:
+            if (production) return core::ChannelFormat::RGB8;
             throw NotYetSupported(
                 "publishing ID: the bake makes the Mesh ID labels only, no colour map (decision 337; owner "
                 "phase3.4_baker-id, " + std::string(kOwner) + ")");
@@ -115,7 +116,7 @@ PublishedSet PublishInto(core::Edit& edit, std::int64_t revision, const BakeRequ
                               ": resampling a mesh map is not established (" + kOwner + ")");
     }
     std::vector<core::ChannelFormat> formats;
-    for (MeshMapUsage usage : request.usages) formats.push_back(PublishedFormat(usage));
+    for (MeshMapUsage usage : request.usages) formats.push_back(PublishedFormat(usage, request.production));
     if (std::find(request.usages.begin(), request.usages.end(), MeshMapUsage::Normal) != request.usages.end()) {
         if (result.normal_format != project.settings.normal_map_format ||
             result.tangent_space != project.settings.tangent_space) {

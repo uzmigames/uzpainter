@@ -47,6 +47,9 @@ struct DecodedImage {
     /// The Normal channel's import raised an 8-bit blue code below 127 to 127 (evaluate.cpp `NormalTexture`,
     /// decision 226): recorded only under P20-A's magnification (decision 249).
     bool blueRaised = false;
+    /// The fourth channel is the coverage as a tile with a coverage plane stores it, and the others
+    /// the stored codes of that tile (production_sources.h `ProductionTile`): `Upload` copies it.
+    bool coverage = false;
 
     [[nodiscard]] uint32_t At(uint32_t x, uint32_t y, uint32_t c) const {
         return values[(size_t{y} * width + x) * channels + c];
@@ -167,7 +170,8 @@ public:
     /// texel, as raw storage: samples of the tile's own encoding are copied (codes onto UNORM and
     /// sRGB8 tiles, half values onto 16-bit float tiles, floats onto 32-bit float tiles); 16-bit
     /// codes into a 32-bit float tile become float32(code / 65535). Any other combination fails
-    /// with `evaluator:unsupported_source`. Bitmap sources are evaluated by `Project`, which
+    /// with `evaluator:unsupported_source`. A coverage plane is filled with 1, or with the image's own
+    /// when it holds one (`DecodedImage::coverage`). Bitmap sources are evaluated by `Project`, which
     /// applies the colour transfer of every channel format.
     virtual render::Result<void> Upload(TileHandle tile, const DecodedImage& image, uint32_t x0,
                                         uint32_t y0) = 0;

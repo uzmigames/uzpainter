@@ -395,7 +395,7 @@ def fake_session_modules(
     painter: Any = ModuleType("substance_painter")
     painter.project, painter.textureset = project, textureset
     state: Any = ModuleType("uzpainter_facade.state")
-    state.SESSION = SimpleNamespace(projects=1)
+    state.SESSION = SimpleNamespace(projects=1, untitled=False)
     native: Any = ModuleType("uzpainter")
     native.project = SimpleNamespace(
         needs_saving=lambda: False, absolute_file_path=lambda: absolute_file_path
@@ -428,7 +428,7 @@ def test_a_project_saved_under_a_relative_path_is_carried_where_it_was_saved(
     opened: list[Path] = []
     fake_session_modules(monkeypatch, "A.uzp", str(intended), opened)
     monkeypatch.chdir(elsewhere)  # the script moved on after saving in `work`
-    carried = runner.session_left_open()
+    carried = runner.session_left_open(tmp_path / "session.json")
     assert carried is not None and carried["project"] == str(intended)
     session_file = tmp_path / "session.json"
     session_file.write_text(json.dumps(carried), encoding="utf-8")
@@ -471,7 +471,7 @@ def test_a_project_opened_from_a_bundle_is_carried_as_its_store_file(
     opened: list[Path] = []
     fake_session_modules(monkeypatch, "bundle.uzp", str(store), opened)
     monkeypatch.chdir(tmp_path)
-    carried = runner.session_left_open()
+    carried = runner.session_left_open(tmp_path / "session.json")
     assert carried is not None and carried["project"] == str(store)
     session_file = tmp_path / "session.json"
     session_file.write_text(json.dumps(carried), encoding="utf-8")

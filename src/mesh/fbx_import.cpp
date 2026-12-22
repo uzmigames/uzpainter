@@ -112,7 +112,12 @@ void ImportFbx(std::string_view bytes, TexturingMesh& mesh) {
             } else {
                 std::string name = Text(material->name);
                 if (name.empty()) name = "material" + std::to_string(material->typed_id);
-                material_id = builder.Material(material->element_id, material->typed_id, name);
+                std::optional<std::array<float, 3>> colour;
+                if (const ufbx_material_map& diffuse = material->fbx.diffuse_color; diffuse.has_value) {
+                    colour = {static_cast<float>(diffuse.value_vec3.x), static_cast<float>(diffuse.value_vec3.y),
+                              static_cast<float>(diffuse.value_vec3.z)};
+                }
+                material_id = builder.Material(material->element_id, material->typed_id, name, colour);
             }
             corners.clear();
             face_uvs.clear();

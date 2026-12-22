@@ -1315,14 +1315,26 @@ def test_bake_parameter_tools_with_python_disabled(
         ),
         ({"per_baker": {"Curvature": {"NbSecondary": 8}}}, "capability_gap"),
         ({"per_baker": {"Sparkle": {}}}, "invalid_arguments"),
-        ({"bakers": ["AO"]}, "capability_gap"),
+        ({"bakers": ["Sparkle"]}, "invalid_arguments"),
         ({"curvature_method": "FromNormalMap"}, "capability_gap"),
+        ({"uv_tiles": [1001], "enabled": False}, "capability_gap"),
     ):
         refused = session.call("bake_configure", arguments)
         assert refused["error"]["code"] == code, (arguments, refused)
-    gated = session.call("bake_configure", {"enabled": False})["error"]["details"]["operations"]
-    assert gated[0]["symbol"] == "substance_painter.baking.BakingParameters.set_textureset_enabled"
+    gated = session.call("bake_configure", {"uv_tiles": [1001]})["error"]["details"]["operations"]
+    assert gated[0]["symbol"] == "substance_painter.baking.BakingParameters.set_enabled_uv_tiles"
     assert revision_of(session) == revision
+    fresh = session.call("bake_inspect")["result"]["state"]
+
+    # The texture set's baking state is stored beside its values (decision 433).
+    stored = session.call("bake_configure", {"enabled": False, "bakers": ["ID", "AO"]})
+    assert stored["result"]["status"] == "committed", stored
+    assert session.call("bake_inspect")["result"]["state"] == {
+        **fresh,
+        "enabled_bakers": ["ID", "AO"],
+        "textureset_enabled": False,
+    }
+    assert revision_of(session) == revision + 1
 
     high = tmp_path / "plane_high.obj"
     shutil.copy(PLANE, high)

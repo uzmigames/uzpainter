@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "evaluator/admission.h"
+#include "evaluator/profile.h"
 #include "store/project_store.h"
 #include "uzp_core/document/document.h"
 #include "uzp_core/manifest/json.h"
@@ -72,6 +73,9 @@ struct CreateSettings {
     /// The SHA-256 of the OCIO configuration the project is created under; none = Legacy. Only
     /// Painter's substance config (`evaluator::kPainterOcioConfigSha256`) is supported (decision 207).
     std::optional<std::string> ocio_config_hash;
+    /// The evaluator profile the project records (`evaluator/profile.h`); none = the session's
+    /// (`Session::SetNewProjectProfile`), which is `evaluator::kCurrentProfile` unless set.
+    std::optional<std::string> evaluator_profile;
 };
 
 /// `NotYetSupported` for settings `Session::Create` refuses before reading the mesh: a workflow
@@ -162,6 +166,9 @@ public:
     /// Worker startup pins its ready device's tile budget. No budget leaves CPU-only
     /// metadata operations available, including workers whose selected GPU is unavailable.
     void SetAdmissionLimits(std::optional<evaluator::AdmissionLimits> limits);
+    /// The evaluator profile of the projects `Create` makes without one (`run --evaluator-profile`):
+    /// a registered id, set before any script runs.
+    void SetNewProjectProfile(std::string profile) { new_project_profile_ = std::move(profile); }
 
     // ── Lifecycle (`uzpainter.project`) ───────────────────────────────────────────────────────
     /// Imports the mesh and creates an untitled project with one texture set per material, in
@@ -277,6 +284,7 @@ private:
 
     mutable std::mutex admission_mutex_;
     std::optional<evaluator::AdmissionLimits> admission_limits_;
+    std::string new_project_profile_{evaluator::kCurrentProfile};
 
     mutable std::mutex mutex_;  // guards current_
     std::shared_ptr<OpenProject> current_;

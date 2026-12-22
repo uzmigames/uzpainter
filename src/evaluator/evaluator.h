@@ -100,6 +100,13 @@ private:
     bool m_shutdown = false;
 };
 
+/// The bound of a CPU evaluation on this machine as it is now: the tiles take at most half of the
+/// memory still free (the CPU store holds a 32-bit word per stored value, of which the cache
+/// accounts at least a byte), so evaluating a large project leaves the rest of the machine running.
+/// Never under 4 GiB, which any texture set fits. The bound changes what is computed again, never
+/// a result.
+[[nodiscard]] AdmissionLimits HostLimits();
+
 class CpuEvaluator {
 public:
     CpuEvaluator(std::shared_ptr<const TemplateLibrary> templates, AdmissionLimits limits);

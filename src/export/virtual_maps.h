@@ -24,7 +24,8 @@
 //      with the Normal channel there (decision 287 §4);
 //   4. without a Normal mesh map, the uncovered texels are that padded normal (decision 287
 //      §5); with one, each is `MeshOnPaddedNormal` of the mesh map at the texel and the padded
-//      unit Hn and C separately, in covered order (decision 293). The diagnostic undecided
+//      unit Hn and C separately, in covered order (decision 293), the mesh map read as flat in a
+//      production project where its code is 0 in every component (decision 433). The diagnostic undecided
 //      marker remains pending the wider Height-ring and border evidence.
 //   A measurement reads the float32 Height before and after step 1 when the environment variable
 //   `UZP_DIAGNOSTIC_NORMAL_DUMP` names a directory (`<set>-height-readout.f32`,
@@ -155,7 +156,9 @@ struct VirtualMapResult {
 
 /// The components a pass-through mesh map other than `normal_base` exports: AO and Curvature 1,
 /// Position 3; nullopt for the mesh maps no recording shows (decision 103).
-[[nodiscard]] std::optional<uint32_t> PassThroughComponents(core::MeshMapUsage usage);
+/// With `production`, a production project's: also ID, WorldSpaceNormal and Thickness, whose export
+/// no recording holds (decision 433); the values are the bound image's own.
+[[nodiscard]] std::optional<uint32_t> PassThroughComponents(core::MeshMapUsage usage, bool production = false);
 
 /// The AO, Curvature or Position mesh map bound to the request's texture set, passed through:
 /// every code of its 8- or 16-bit image (grey for AO and Curvature, RGB for Position, at the set's
