@@ -89,6 +89,7 @@ on it. It met three refusals, all of the Opacity channel, which are now rows of 
 | Normal | 1.7 to 3.2 codes of mean difference, the same inside and outside the islands |
 | Roughness | 8.0 codes of mean difference; the means differ by 0.3 |
 | BaseColor | 4.4 to 7.0 codes of mean difference; the means differ by 1.8 to 3.3 |
+| Five Cycles renders with the maps | structural similarity 0.971 to 0.995 on the creature; mean colour within 2 codes |
 
 What differs is the breakup of the masks and the grunges: other images, by construction, so a texel
 comparison of BaseColor and Roughness cannot be exact there. Fine contrast is the weakest point:
