@@ -151,15 +151,18 @@ The rest of the bake is dilation, PNG encoding, hashing and publication.
 
 ### What an export costs
 
-The five maps of the Abyssal Cinder Tick (62 layers, set and mesh maps of 4096), 32 hardware threads, release
-build, no stored result (`UZP_NO_CACHE=1`), measured on 2026-12-23 with `python -m tools.profile_process`:
+The five maps of two finished creatures (set and mesh maps of 4096), release build, no stored result
+(`UZP_NO_CACHE=1`), measured on 2026-12-23 on 16 of 32 hardware threads (8192: on all). Other programs kept the machine 74 to 99 %
+busy, so processor time is the figure to compare; the wall-clock times would be shorter on a free machine.
 
-| Maps written at | Time | Peak memory |
-|---|---|---|
-| 2048 | 53 s | 11 GB |
-| 4096 | 73 to 85 s | 9 GB |
-| 8192 | 226 s | 22 GB |
+| Creature and size of the maps | Processor time before | Processor time | Time | Peak memory |
+|---|---|---|---|---|
+| Abyssal Cinder Tick (62 layers), 1024 | 338 s | 123 s | 38 s | 10 GB |
+| Abyssal Cinder Tick, 2048 | 759 s | 180 s | 39 s | 11 GB |
+| Abyssal Cinder Tick, 4096 | 1382 s | 294 s | 45 s | 9 GB |
+| Abyssal Cinder Tick, 8192 | not measured | 1526 s | 170 s | 20 GB |
+| Abyssal Broodling, 4096 | 1474 s | 336 s | 52 s | 10 GB |
 
-The same export took 242 s and 32 GB before `phase6_faster-export`, and wrote the same bytes. Nearly half of what is left
-goes into sampling the projected textures. The CPU evaluator takes at most half of the memory that is free
+"Before" is the evaluator that computed every layer over the whole sheet; it wrote the same bytes in the four cases
+where both ran. The CPU evaluator takes at most half of the memory that is free
 (`HostLimits`). The paint of a creature takes about a minute, one process a step through the adapter.

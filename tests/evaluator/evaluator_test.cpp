@@ -6188,6 +6188,129 @@ int RunMasks(const fs::path& assets) {
         Check(cache.stats().liveTiles == 2 && store.AllocatedBytes() == cache.stats().liveBytes,
               "a sweep releases every tile it does not keep");
     }
+
+    // A production export evaluates a layer only where its masks are above zero (tile_area.h).
+    {
+        std::mt19937 rng(2312);
+        const auto unit = [&] { return std::uniform_real_distribution<double>(0.0, 1.0)(rng); };
+        // In a float channel the whole evaluation spreads a NaN of a source to where its mask is 0, and
+        // may drop the sign of a zero there; neither is compared (EVALUATOR.md).
+        const auto same = [](const ChannelResult& expected, const ChannelResult& masked) {
+            const std::vector<uint32_t> e = Samples(expected);
+            const std::vector<uint32_t> m = Samples(masked);
+            if (e.size() != m.size()) return false;
+            const bool half = expected.tileFormat.encoding == render::TexelEncoding::Float16;
+            if (!half && expected.tileFormat.encoding != render::TexelEncoding::Float32) return e == m;
+            const auto value = [&](uint32_t bits) {
+                return half ? arith::HalfToFloat(static_cast<uint16_t>(bits)) : std::bit_cast<float>(bits);
+            };
+            return std::equal(e.begin(), e.end(), m.begin(),
+                              [&](uint32_t a, uint32_t b) { return a == b || std::isnan(value(a)) || value(a) == value(b); });
+        };
+        constexpr uint32_t kWidth = 2048;  // two tiles
+        constexpr uint32_t kHeight = 128;
+        const auto provider = std::make_shared<MapResourceProvider>();
+        std::vector<std::string> masks;
+        std::vector<std::string> colours;
+        const auto digest = [](char kind, size_t index) { return std::string(63, kind) + std::to_string(index); };
+        for (size_t i = 0; i < 6; ++i) {
+            // Blocks of 0, of 1 and of values between; the first two are 0 on a whole tile.
+            auto image = std::make_shared<DecodedImage>(*PatternImage(256, 64, 1, render::TexelEncoding::Unorm16, 900 + static_cast<uint32_t>(i)));
+            std::vector<uint32_t> blocks(32 * 8);
+            for (uint32_t& block : blocks) block = static_cast<uint32_t>(rng() % 3);
+            for (uint32_t y = 0; y < 64; ++y) {
+                for (uint32_t x = 0; x < 256; ++x) {
+                    const uint32_t block = blocks[(y / 8) * 32 + x / 8];
+                    uint32_t& code = image->values[size_t{y} * 256 + x];
+                    if (block != 1) code = block == 0 ? 0u : 65535u;
+                    if (i == 0 && (x < 136 || x >= 248)) code = 0;
+                    if (i == 1 && (x < 8 || x >= 120)) code = 0;
+                }
+            }
+            masks.push_back(digest('b', i));
+            provider->Add(masks.back(), image);
+            colours.push_back(digest('c', i));
+            provider->Add(colours.back(), PatternImage(256, 64, 3, render::TexelEncoding::Unorm8, 950 + static_cast<uint32_t>(i)));
+        }
+        const std::vector<BlendingMode> modes{
+            BlendingMode::Normal,     BlendingMode::Replace,    BlendingMode::Multiply,         BlendingMode::Divide,
+            BlendingMode::LinearDodge, BlendingMode::Overlay,   BlendingMode::ColorBurn,        BlendingMode::Subtract,
+            BlendingMode::Tint,       BlendingMode::SoftLight,  BlendingMode::NormalMapCombine, BlendingMode::NormalMapDetail,
+            BlendingMode::NormalMapInverseDetail};
+        const std::vector<ChannelType> both{ChannelType::User0, ChannelType::User1};
+        std::string different;
+        size_t blendsWhole = 0;
+        size_t blendsMasked = 0;
+        for (const ChannelFormat format : kAllFormats) {
+            const int variants = TileFormatOf(format).IsUnorm() ? 1 : 3;
+            for (int variant = 0; variant < variants; ++variant) {
+                rng.seed(static_cast<uint32_t>(format) * 100 + static_cast<uint32_t>(variant));
+                Builder builder(kWidth, kHeight, {{ChannelType::User0, format}, {ChannelType::User1, format}});
+                builder.project.versions.evaluator_profile = std::string(kProfileProduction);
+                for (const std::string& sha : masks) builder.AddResource(sha, 100);
+                for (const std::string& sha : colours) builder.AddResource(sha, 100);
+                const auto maskOf = [&](core::Layer& layer) {
+                    if (rng() % 5 == 0) return;
+                    std::vector<core::Effect> effects{
+                        MaskFillEffect(builder, Bitmap(masks[rng() % masks.size()]), BlendingMode::Normal, 1.0)};
+                    if (rng() % 2 == 0) {
+                        effects.push_back(MaskFillEffect(builder, Bitmap(masks[rng() % masks.size()]),
+                                                         rng() % 2 == 0 ? BlendingMode::Multiply : BlendingMode::LinearDodge, unit()));
+                    }
+                    layer.mask = MaskWith(core::MaskBackground::Black, effects);
+                };
+                std::function<std::vector<core::Layer>(int)> layersOf = [&](int depth) {
+                    std::vector<core::Layer> layers;
+                    const size_t count = 2 + rng() % 3;
+                    for (size_t i = 0; i < count; ++i) {
+                        const BlendingMode mode = modes[rng() % modes.size()];
+                        const double opacity = rng() % 2 == 0 ? 1.0 : unit();
+                        if (depth < 2 && rng() % 2 == 0) {
+                            layers.push_back(builder.Group("group", layersOf(depth + 1),
+                                                           Same(both, rng() % 2 == 0 ? BlendingMode::PassThrough : mode, opacity)));
+                        } else {
+                            layers.push_back(builder.Fill(
+                                "fill", SameSource(both, rng() % 4 == 0 ? Uniform(unit(), unit(), unit()) : Bitmap(colours[rng() % colours.size()])),
+                                Same(both, mode, opacity)));
+                            if (rng() % 3 == 0) {
+                                layers.back().content_effects = {
+                                    LevelsEffect(builder, LevelsComponentOf(0.1, 0.8, 1.6, 0.05, 0.95, true), ChannelType::User0)};
+                            }
+                        }
+                        maskOf(layers.back());
+                    }
+                    return layers;
+                };
+                builder.SetRoot(layersOf(0));
+                if (!builder.Validate("masked export")) return Finish();
+                CpuEvaluator whole(rig.templates, kWideLimits);
+                CpuTileStore store;
+                TileCache cache(kWideLimits);
+                cache.SetOnePass(true);
+                for (const ChannelType channel : both) {
+                    EvaluateRequest request;
+                    request.textureSet = builder.SetId();
+                    request.stack = builder.StackId();
+                    request.channel = channel;
+                    request.resources = provider;
+                    const render::Result<ChannelResult> expected = whole.Evaluate(builder.project, request);
+                    const render::Result<ChannelResult> masked =
+                        EvaluateOn(builder.project, request, *rig.templates, store, cache);
+                    if (!expected || !masked || !same(*expected, *masked)) {
+                        different += std::string(core::ToString(format)) + " " + std::to_string(variant) + ": " +
+                                     Describe(expected) + " / " + Describe(masked) + "; ";
+                        continue;
+                    }
+                    blendsWhole += expected->stats.blends;
+                    blendsMasked += masked->stats.blends;
+                }
+            }
+        }
+        Check(different.empty(),
+              "an export that evaluates each layer where its masks are above zero gives the same samples bit for bit", different);
+        Check(blendsMasked < blendsWhole, "a layer whose masks are zero on a whole tile is not blended there",
+              std::to_string(blendsMasked) + " of " + std::to_string(blendsWhole) + " blends");
+    }
     return Finish();
 }
 

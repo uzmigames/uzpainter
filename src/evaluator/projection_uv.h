@@ -199,6 +199,8 @@ struct ProjectOp {
     /// The Height channel: each bitmap texel t is sampled as float32(float32(2 t) - 1) (sources.h,
     /// ProjectTexel).
     bool signedRange = false;
+    /// The texels to compute, all without one (tile_area.h).
+    std::shared_ptr<const TileArea> area;
 };
 
 /// The signed value of a bitmap texel `v` on the Height channel: 2 v - 1 in float32 (else `v`).

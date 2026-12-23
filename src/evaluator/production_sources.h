@@ -164,15 +164,18 @@ struct ProductionCache {
     std::unordered_map<std::string, std::shared_ptr<const std::vector<float>>> occlusion;
     /// The 16-bit codes of the blurred mask sheets (dag.h `DagEffect::Kind::Blur`), by the effect's hash.
     std::unordered_map<std::string, std::shared_ptr<const std::vector<uint16_t>>> blurred;
+    /// The values of an uploaded tile image, for the next one: new memory costs as much as the raster.
+    std::vector<uint32_t> spare;
 };
 
 /// The window of `source` at (`x0`, `y0`), `width` x `height` texels of a `setWidth` x `setHeight`
 /// set, as the stored codes of a tile of `format` (cpu_store.h `StoreValue`), with the coverage
 /// plane when `format` has one: what `ITileStore::Upload` takes. Fails with `missing_resource` when
-/// a bitmap or the mesh is not there and with `unsupported_source` for an image it cannot read.
-[[nodiscard]] render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(
+/// a bitmap or the mesh is not there and with `unsupported_source` for an image it cannot read. With
+/// an `area` (tile_area.h) the image holds those texels only.
+[[nodiscard]] render::Result<DecodedImage> ProductionTile(
     const RasterSource& source, const TileFormat& format, uint32_t setWidth, uint32_t setHeight, uint32_t x0,
-    uint32_t y0, uint32_t width, uint32_t height, const IResourceProvider* resources,
-    const IGeometryMaskProvider* geometry, ProductionCache& cache, core::Id node);
+    uint32_t y0, uint32_t width, uint32_t height, std::shared_ptr<const TileArea> area,
+    const IResourceProvider* resources, const IGeometryMaskProvider* geometry, ProductionCache& cache, core::Id node);
 
 }  // namespace uzp::evaluator

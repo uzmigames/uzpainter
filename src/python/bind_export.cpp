@@ -149,6 +149,10 @@ public:
     render::Result<void> Blend(const evaluator::BlendOp& op) override { return inner_.Blend(op); }
     render::Result<void> Levels(const evaluator::LevelsOp& op) override { return inner_.Levels(op); }
     render::Result<void> VirtualNormal(const evaluator::VirtualNormalOp& op) override { return inner_.VirtualNormal(op); }
+    std::shared_ptr<const evaluator::TileArea> AreaOf(
+        evaluator::TileHandle mask, const std::shared_ptr<const evaluator::TileArea>& within) override {
+        return inner_.AreaOf(mask, within);
+    }
     render::Result<void> Flush() override { return inner_.Flush(); }
     render::Result<evaluator::TileImage> Read(evaluator::TileHandle tile) override { return inner_.Read(tile); }
     uint64_t AllocatedBytes() const override { return inner_.AllocatedBytes(); }

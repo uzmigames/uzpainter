@@ -10,6 +10,7 @@
 #include "evaluator/height_to_normal.h"
 #include "evaluator/parallel.h"
 #include "evaluator/projection_uv.h"
+#include "evaluator/tile_area.h"
 
 namespace uzp::evaluator {
 
@@ -117,19 +118,21 @@ render::Result<void> CpuTileStore::Upload(TileHandle handle, const DecodedImage&
     const uint32_t stored = tile.format.StoredChannels();
     ForEachRange(tile.height, [&](size_t first, size_t last) {
         for (auto y = static_cast<uint32_t>(first); y < last; ++y) {
-            for (uint32_t x = 0; x < tile.width; ++x) {
-                uint32_t* out = &tile.values[(size_t{y} * tile.width + x) * stored];
-                for (uint32_t c = 0; c < tile.format.channels; ++c) {
-                    const uint32_t sample = image.At(x0 + x, y0 + y, c);
-                    out[c] = codesToFloat32
-                                 ? std::bit_cast<uint32_t>(arith::UnormOperand(sample & 0xFFFF, 16))
-                                 : sample;
+            ForEachRun(image.area.get(), tile.width, y, [&](uint32_t from, uint32_t to) {
+                for (uint32_t x = from; x < to; ++x) {
+                    uint32_t* out = &tile.values[(size_t{y} * tile.width + x) * stored];
+                    for (uint32_t c = 0; c < tile.format.channels; ++c) {
+                        const uint32_t sample = image.At(x0 + x, y0 + y, c);
+                        out[c] = codesToFloat32
+                                     ? std::bit_cast<uint32_t>(arith::UnormOperand(sample & 0xFFFF, 16))
+                                     : sample;
+                    }
+                    if (stored == 4) {
+                        for (uint32_t c = tile.format.channels; c < 3; ++c) out[c] = 0;
+                        out[3] = image.coverage ? image.At(x0 + x, y0 + y, 3) : StoreValue(1.0f, tile.format, 3);
+                    }
                 }
-                if (stored == 4) {
-                    for (uint32_t c = tile.format.channels; c < 3; ++c) out[c] = 0;
-                    out[3] = image.coverage ? image.At(x0 + x, y0 + y, 3) : StoreValue(1.0f, tile.format, 3);
-                }
-            }
+            });
         }
     });
     return {};
@@ -155,18 +158,20 @@ render::Result<void> CpuTileStore::Project(const ProjectOp& op) {
     }
     ForEachRange(tile.height, [&](size_t first, size_t last) {
         for (auto y = static_cast<uint32_t>(first); y < last; ++y) {
-            for (uint32_t x = 0; x < tile.width; ++x) {
-                const ProjectedTexel texel = ProjectTexel(op.projection, image, op.x0 + x, op.y0 + y,
-                                                          op.setWidth, op.setHeight, op.signedRange, chain);
-                uint32_t* out = &tile.values[(size_t{y} * tile.width + x) * stored];
-                for (uint32_t c = 0; c < tile.format.channels; ++c) {
-                    out[c] = StoreValue(texel.covered ? texel.value[c] : 0.0f, tile.format, c);
+            ForEachRun(op.area.get(), tile.width, y, [&](uint32_t from, uint32_t to) {
+                for (uint32_t x = from; x < to; ++x) {
+                    const ProjectedTexel texel = ProjectTexel(op.projection, image, op.x0 + x, op.y0 + y,
+                                                              op.setWidth, op.setHeight, op.signedRange, chain);
+                    uint32_t* out = &tile.values[(size_t{y} * tile.width + x) * stored];
+                    for (uint32_t c = 0; c < tile.format.channels; ++c) {
+                        out[c] = StoreValue(texel.covered ? texel.value[c] : 0.0f, tile.format, c);
+                    }
+                    if (stored == 4) {
+                        for (uint32_t c = tile.format.channels; c < 3; ++c) out[c] = 0;
+                        out[3] = StoreValue(texel.covered ? 1.0f : 0.0f, tile.format, 3);
+                    }
                 }
-                if (stored == 4) {
-                    for (uint32_t c = tile.format.channels; c < 3; ++c) out[c] = 0;
-                    out[3] = StoreValue(texel.covered ? 1.0f : 0.0f, tile.format, 3);
-                }
-            }
+            });
         }
     });
     return {};
@@ -219,13 +224,39 @@ render::Result<void> CpuTileStore::Blend(const BlendOp& op) {
         for (uint32_t c = tile.format.channels; c < 3; ++c) out[c] = 0.0f;
         out[3] = tile.format.alpha ? OperandOf(values[3], tile.format, 3) : 1.0f;
     };
-    const size_t texels = size_t{dst.width} * dst.height;
-    ForEachRange(texels, [&, operands = in](size_t first, size_t last) {
+    // Where a masked source holds no value, the accumulator of the same format as it is stored. A partly
+    // covered float colour is the exception: its product with the coverage, divided by it, is rounded
+    // once more. Under a coverage of 0 the colour only reaches the next blend as its mode's result times
+    // 0, which a NaN survives: a float tile holds the flat normal there, which no mode turns into one.
+    const bool sameFormat = acc != nullptr && acc->format == dst.format;
+    const uint32_t full = StoreValue(1.0f, dst.format, 3);
+    const bool transparent = acc == nullptr && op.acc.value[3] == 0.0f && dst.format.alpha;
+    std::array<uint32_t, 4> uncovered{};
+    if (!dst.format.IsUnorm() && dst.format.channels == 3) {
+        const std::array<float, 3> flat{0.5f, 0.5f, 1.0f};
+        for (uint32_t c = 0; c < 3; ++c) uncovered[c] = StoreValue(flat[c], dst.format, c);
+    }
+    const auto kept = [&](size_t texel) {
+        const uint32_t* const from = sameFormat ? &acc->values[texel * stored] : nullptr;
+        if (transparent || (from != nullptr && dst.format.alpha && from[3] == 0)) {
+            std::copy_n(uncovered.begin(), stored, &dst.values[texel * stored]);
+            return true;
+        }
+        if (from == nullptr || (dst.format.alpha && !dst.format.IsUnorm() && from[3] != full)) return false;
+        std::copy_n(from, stored, &dst.values[texel * stored]);
+        return true;
+    };
+    const auto blend = [&, operands = in](size_t first, size_t last) {
         arith::CompositeInput in = operands;  // each range its own operands
         for (size_t texel = first; texel < last; ++texel) {
+            const bool empty = op.maskedSource && mask != nullptr &&
+                               OperandOf(mask->values[texel * mask->format.StoredChannels()], mask->format, 0) == 0.0f;
+            if (empty && kept(texel)) continue;
             if (acc != nullptr) load(*acc, texel, in.acc);
             else in.acc = op.acc.value;
-            if (src != nullptr) load(*src, texel, in.src);
+            in.mode = empty && op.mode != core::BlendingMode::PassThrough ? core::BlendingMode::Normal : op.mode;
+            if (empty) in.src = {0.0f, 0.0f, 0.0f, 0.0f};
+            else if (src != nullptr) load(*src, texel, in.src);
             else in.src = op.source.value;
             if (op.sourceHalfTowardZero) {
                 for (int c = 0; c < in.channels; ++c) {
@@ -250,6 +281,12 @@ render::Result<void> CpuTileStore::Blend(const BlendOp& op) {
                                              : StoreValue(1.0f, dst.format, 3);
             }
         }
+    };
+    ForEachRange(dst.height, [&](size_t first, size_t last) {
+        for (size_t y = first; y < last; ++y) {
+            ForEachRun(op.area.get(), dst.width, static_cast<uint32_t>(y),
+                       [&](uint32_t from, uint32_t to) { blend(y * dst.width + from, y * dst.width + to); });
+        }
     });
     return {};
 }
@@ -265,8 +302,7 @@ render::Result<void> CpuTileStore::Levels(const LevelsOp& op) {
         return EvalFail(EvalErrorKind::Internal, "levels operands differ in size or format");
     }
     const uint32_t stored = dst.format.StoredChannels();
-    const size_t texels = size_t{dst.width} * dst.height;
-    ForEachRange(texels, [&](size_t first, size_t last) {
+    const auto levels = [&](size_t first, size_t last) {
         for (size_t texel = first; texel < last; ++texel) {
             const uint32_t* in = &src->values[texel * stored];
             uint32_t* out = &dst.values[texel * stored];
@@ -279,8 +315,35 @@ render::Result<void> CpuTileStore::Levels(const LevelsOp& op) {
                 }
             }
         }
+    };
+    ForEachRange(dst.height, [&](size_t first, size_t last) {
+        for (size_t y = first; y < last; ++y) {
+            ForEachRun(op.area.get(), dst.width, static_cast<uint32_t>(y),
+                       [&](uint32_t from, uint32_t to) { levels(y * dst.width + from, y * dst.width + to); });
+        }
     });
     return {};
+}
+
+std::shared_ptr<const TileArea> CpuTileStore::AreaOf(TileHandle handle, const std::shared_ptr<const TileArea>& within) {
+    const Tile* mask = Find(handle);
+    if (mask == nullptr) return within;  // the operation that reads it reports the unknown tile
+    const uint32_t stored = mask->format.StoredChannels();
+    auto area = std::make_shared<TileArea>(mask->width, mask->height);
+    ForEachRange(mask->height, [&](size_t first, size_t last) {
+        for (auto y = static_cast<uint32_t>(first); y < last; ++y) {
+            uint64_t* const row = area->Row(y);
+            ForEachRun(within.get(), mask->width, y, [&](uint32_t from, uint32_t to) {
+                const uint32_t* value = &mask->values[(size_t{y} * mask->width + from) * stored];
+                for (uint32_t x = from; x < to; ++x, value += stored) {
+                    if (OperandOf(*value, mask->format, 0) != 0.0f) row[x / 64] |= uint64_t{1} << (x % 64);
+                }
+            });
+        }
+    });
+    const size_t count = area->Count();
+    if (count == (within ? within->Count() : size_t{mask->width} * mask->height)) return within;
+    return area;
 }
 
 render::Result<void> CpuTileStore::VirtualNormal(const VirtualNormalOp& op) {

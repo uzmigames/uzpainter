@@ -6,6 +6,7 @@
 #include <cstring>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "evaluator/arith.h"
 #include "evaluator/hwmath.h"
@@ -13,6 +14,7 @@
 #include "evaluator/error.h"
 #include "evaluator/projection_uv.h"
 #include "evaluator/sources.h"
+#include "evaluator/tile_area.h"
 
 namespace uzp::evaluator {
 
@@ -363,7 +365,8 @@ public:
     TileEvaluation(const ChannelDag& dag, uint32_t tx, uint32_t ty, EvalEnvironment& env,
                    EvaluationStats& stats)
         : m_dag(dag), m_tx(tx), m_ty(ty), m_env(env), m_stats(stats),
-          m_width(dag.grid.TileWidth(tx)), m_height(dag.grid.TileHeight(ty)) {}
+          m_width(dag.grid.TileWidth(tx)), m_height(dag.grid.TileHeight(ty)),
+          m_masksFirst(dag.profile.production && env.cache.onePass()) {}
 
     ~TileEvaluation() {
         for (const TileHandle tile : m_pinned) m_env.cache.Unpin(tile);
@@ -455,6 +458,29 @@ public:
     render::Result<Operand> RunMask(const DagLayer& layer) { return MaskOf(layer); }
 
 private:
+    /// The texels a list, a mask or a content is evaluated on: where the masks of the groups around it,
+    /// and for a content its layer's own, are above zero. Without `texels`, the whole tile.
+    struct Area {
+        std::shared_ptr<const TileArea> texels;
+        /// What `texels` was made from: the hashes of those masks.
+        Digest hash{};
+    };
+
+    /// The key of a tile made on `m_area`: `hash` itself on the whole tile.
+    CacheKey KeyOf(core::Id node, CacheKind kind, const Digest& hash) const {
+        if (!m_area.texels && !m_wholeContents) return {node, kind, hash, m_tx, m_ty};
+        HashWriter writer;
+        writer.Sub(hash).Str("area").Sub(m_area.hash).Bool(m_wholeContents);
+        return {node, kind, writer.Finish(), m_tx, m_ty};
+    }
+
+    /// Whether `mode` turns the accumulator by the source's normal: it then reads the source's colour
+    /// at mask 0, and under a coverage of 0, too (arith.cpp `TowardFlat`).
+    static bool Rotates(core::BlendingMode mode) {
+        using M = core::BlendingMode;
+        return mode == M::NormalMapCombine || mode == M::NormalMapDetail || mode == M::NormalMapInverseDetail;
+    }
+
     /// Takes `operand`'s pin out of this evaluation's hands: the caller unpins it.
     Operand Keep(const Operand& operand) {
         for (auto it = m_pinned.begin(); it != m_pinned.end(); ++it) {
@@ -518,7 +544,7 @@ private:
         if (source.kind == DagSource::Kind::Uniform) {
             return Operand::Constant(source.uniform, 1.0f);
         }
-        const CacheKey key{node, CacheKind::Content, source.hash, m_tx, m_ty};
+        const CacheKey key = KeyOf(node, CacheKind::Content, source.hash);
         render::Result<std::optional<TileHandle>> cached = Lookup(key);
         if (!cached) return render::Unexpected(cached.error());
         if (*cached) return Operand::Of(**cached);
@@ -561,13 +587,14 @@ private:
     render::Result<Operand> RasterOperand(const CacheKey& key, core::Id node, const RasterSource& raster,
                                           TileFormat format) {
         format.alpha = raster.MayUncover();
-        render::Result<std::shared_ptr<const DecodedImage>> image =
+        render::Result<DecodedImage> image =
             ProductionTile(raster, format, m_dag.grid.width, m_dag.grid.height, m_tx * kTileSize, m_ty * kTileSize,
-                           m_width, m_height, m_env.resources, m_env.geometry, m_env.production, node);
+                           m_width, m_height, m_area.texels, m_env.resources, m_env.geometry, m_env.production, node);
         if (!image) return render::Unexpected(image.error());
         render::Result<TileHandle> tile = Allocate(key, format);
         if (!tile) return render::Unexpected(tile.error());
-        render::Result<void> uploaded = m_env.store.Upload(*tile, **image, 0, 0);
+        render::Result<void> uploaded = m_env.store.Upload(*tile, *image, 0, 0);
+        m_env.production.spare = std::move(image->values);
         if (!uploaded) return render::Unexpected(uploaded.error());
         ++m_stats.uploads;
         return Operand::Of(*tile);
@@ -578,7 +605,7 @@ private:
     /// evaluates `below` on every tile; each then takes its window.
     render::Result<Operand> BlurredOperand(core::Id owner, const Operand& start, std::span<const DagEffect> below,
                                            const DagEffect& effect, const TileFormat& format) {
-        const CacheKey key{effect.uid, CacheKind::Content, effect.hash, m_tx, m_ty};
+        const CacheKey key = KeyOf(effect.uid, CacheKind::Content, effect.hash);
         render::Result<std::optional<TileHandle>> cached = Lookup(key);
         if (!cached) return render::Unexpected(cached.error());
         if (*cached) return Operand::Of(**cached);
@@ -645,6 +672,7 @@ private:
         op.x0 = m_tx * kTileSize;
         op.y0 = m_ty * kTileSize;
         op.signedRange = signedRange;
+        op.area = m_area.texels;
         render::Result<void> projected = m_env.store.Project(op);
         if (!projected) return render::Unexpected(projected.error());
         ++m_stats.uploads;
@@ -672,7 +700,7 @@ private:
         Operand acc = start;
         size_t first = 0;
         for (size_t i = effects.size(); i > 0; --i) {
-            const CacheKey key{owner, kind, effects[i - 1].hash, m_tx, m_ty};
+            const CacheKey key = KeyOf(owner, kind, effects[i - 1].hash);
             render::Result<std::optional<TileHandle>> cached = Lookup(key);
             if (!cached) return render::Unexpected(cached.error());
             if (*cached) {
@@ -683,7 +711,7 @@ private:
         }
         for (size_t i = first; i < effects.size(); ++i) {
             const DagEffect& effect = effects[i];
-            const CacheKey key{owner, kind, effect.hash, m_tx, m_ty};
+            const CacheKey key = KeyOf(owner, kind, effect.hash);
             if (effect.kind == DagEffect::Kind::Levels) {
                 if (acc.kind == Operand::Kind::Constant) {
                     std::array<float, 4> value = acc.value;
@@ -698,6 +726,7 @@ private:
                 op.dst = *dst;
                 op.src = acc.tile;
                 op.components = effect.levels;
+                op.area = m_area.texels;
                 render::Result<void> queued = m_env.store.Levels(op);
                 if (!queued) return render::Unexpected(queued.error());
                 ++m_stats.levels;
@@ -732,6 +761,7 @@ private:
                 op.acc = acc;
                 op.source = acc;
                 op.sourceHalfTowardZero = true;
+                op.area = m_area.texels;
                 render::Result<void> queued = m_env.store.Blend(op);
                 if (!queued) return render::Unexpected(queued.error());
                 ++m_stats.blends;
@@ -768,6 +798,7 @@ private:
             op.mode = effect.mode;
             op.opacity = effect.opacity;
             op.effectMix = effectMix;
+            op.area = m_area.texels;
             render::Result<void> queued = m_env.store.Blend(op);
             if (!queued) return render::Unexpected(queued.error());
             ++m_stats.blends;
@@ -793,8 +824,9 @@ private:
         if (!layer.maskStack) return Operand::Constant({layer.mask, layer.mask, layer.mask}, 1.0f);
         const DagMask& mask = *layer.maskStack;
         const TileFormat format = TileFormatOf(kMaskFormat);
+        const CacheKey key = KeyOf(layer.uid, CacheKind::Mask, mask.hash);
+        if (m_env.cache.onePass()) m_env.cache.KeepMask(key.hash);
         if (mask.geometry) {
-            const CacheKey key{layer.uid, CacheKind::Mask, mask.hash, m_tx, m_ty};
             render::Result<std::optional<TileHandle>> cached = Lookup(key);
             if (!cached) return render::Unexpected(cached.error());
             if (*cached) return Operand::Of(**cached);
@@ -811,7 +843,7 @@ private:
         }
         UvProjection identity;
         identity.filter = core::FilteringMode::Nearest;
-        const CacheKey geometryKey{layer.uid, CacheKind::Content, mask.geometry->hash, m_tx, m_ty};
+        const CacheKey geometryKey = KeyOf(layer.uid, CacheKind::Content, mask.geometry->hash);
         render::Result<std::optional<TileHandle>> cachedGeometry = Lookup(geometryKey);
         if (!cachedGeometry) return render::Unexpected(cachedGeometry.error());
         Operand geometry;
@@ -824,7 +856,6 @@ private:
             geometry = *projected;
         }
         // The geometry mask multiplies the mask (0 or 1: the effect mix keeps the product exact).
-        const CacheKey key{layer.uid, CacheKind::Mask, mask.hash, m_tx, m_ty};
         render::Result<TileHandle> dst = Allocate(key, format);
         if (!dst) return render::Unexpected(dst.error());
         BlendOp op;
@@ -833,6 +864,7 @@ private:
         op.source = geometry;
         op.mode = core::BlendingMode::Multiply;
         op.effectMix = true;
+        op.area = m_area.texels;
         render::Result<void> queued = m_env.store.Blend(op);
         if (!queued) return render::Unexpected(queued.error());
         ++m_stats.blends;
@@ -857,7 +889,7 @@ private:
         size_t first = 0;
         for (size_t i = list.layers.size(); i > 0; --i) {
             const DagLayer& layer = list.layers[i - 1];
-            const CacheKey key{list.owner, CacheKind::Prefix, layer.prefixHash, m_tx, m_ty};
+            const CacheKey key = KeyOf(list.owner, CacheKind::Prefix, layer.prefixHash);
             render::Result<std::optional<TileHandle>> cached = Lookup(key);
             if (!cached) return render::Unexpected(cached.error());
             if (*cached) {
@@ -868,17 +900,47 @@ private:
         }
         for (size_t i = first; i < list.layers.size(); ++i) {
             const DagLayer& layer = list.layers[i];
-            const CacheKey key{list.owner, CacheKind::Prefix, layer.prefixHash, m_tx, m_ty};
+            const CacheKey key = KeyOf(list.owner, CacheKind::Prefix, layer.prefixHash);
+            // An export's masks come first: they say where the layer is evaluated.
+            render::Result<Operand> mask = Operand{};
+            Area area = m_area;
+            if (m_masksFirst) {
+                mask = MaskOf(layer);
+                if (!mask) return mask;
+                if (!m_wholeContents && !Rotates(layer.mode) && mask->kind == Operand::Kind::Tile) {
+                    area.texels = m_env.store.AreaOf(mask->tile, m_area.texels);
+                }
+            }
+            const bool masked = area.texels != m_area.texels;
+            if (masked) {
+                HashWriter writer;
+                writer.Sub(m_area.hash).Sub(layer.maskStack->hash);
+                area.hash = writer.Finish();
+            }
+            // Nothing of the layer on this tile: the accumulator stays as it is stored, but for a partly
+            // covered float colour (cpu_store.cpp `Blend`), which the blend below rounds again. The last
+            // layer always has its tile: a later evaluation looks for the list's result under its key.
+            if (masked && format.IsUnorm() && i + 1 < list.layers.size() && area.texels->Count() == 0) {
+                Defer(*mask);
+                continue;
+            }
             // A PassThrough group's children start from this accumulator (kept pinned: the
             // group composite reads it again); any other group from a transparent start.
+            std::swap(m_area, area);
+            const bool wholeContents = std::exchange(m_wholeContents, m_wholeContents || (layer.group && Rotates(layer.mode)));
             render::Result<Operand> source =
-                !layer.group ? ContentOf(layer)
+                masked && m_area.texels->Count() == 0 ? Operand::Constant({0.0f, 0.0f, 0.0f}, 0.0f)
+                : !layer.group ? ContentOf(layer)
                 : layer.group->fromBackdrop
                     ? EvaluateList(*layer.group, acc, emptyStart && i == 0)
                     : EvaluateList(*layer.group, Operand::Constant({0.0f, 0.0f, 0.0f}, 0.0f), true);
+            m_wholeContents = wholeContents;
+            std::swap(m_area, area);
             if (!source) return source;
-            render::Result<Operand> mask = MaskOf(layer);
-            if (!mask) return mask;
+            if (!m_masksFirst) {
+                mask = MaskOf(layer);
+                if (!mask) return mask;
+            }
             render::Result<TileHandle> dst = Allocate(key, format);
             if (!dst) return render::Unexpected(dst.error());
             BlendOp op;
@@ -890,6 +952,8 @@ private:
             op.opacity = layer.opacity;
             op.coverageWeights = m_dag.profile.coverageWeights;
             op.emptyBackdrop = emptyStart && i == 0;
+            op.area = m_area.texels;
+            op.maskedSource = masked;
             render::Result<void> queued = m_env.store.Blend(op);
             if (!queued) return render::Unexpected(queued.error());
             ++m_stats.blends;
@@ -908,6 +972,11 @@ private:
     EvaluationStats& m_stats;
     uint32_t m_width;
     uint32_t m_height;
+    /// An export of a production project, which reads each layer once: masks before contents.
+    bool m_masksFirst;
+    /// Inside a group whose blend reads the colour under a coverage of 0 (`Rotates`).
+    bool m_wholeContents = false;
+    Area m_area;
     std::vector<TileHandle> m_pinned;
     std::vector<TileHandle> m_deferred;
 };
@@ -933,25 +1002,17 @@ void ReadOut(const ChannelDag& dag, TileResult& tile) {
 
 namespace {
 
-/// The masks of `list` and of its groups: they do not depend on the channel.
-void SharedMasks(const DagList& list, std::unordered_set<Digest, DigestHash>& shared) {
-    for (const DagLayer& layer : list.layers) {
-        if (layer.maskStack) shared.insert(layer.maskStack->hash);
-        if (layer.group) SharedMasks(*layer.group, shared);
-    }
-}
-
 /// After a tile under a one-pass cache (`TileCache::SetOnePass`): releases the contents, effects
-/// and accumulators it was made from. The read-outs stay, and what `env.shared` names: the layers'
-/// masks and, with `root`, the accumulator of the whole root list, which the virtual normal's
-/// three parts and the values before a read-out read again.
+/// and accumulators it was made from. The read-outs stay, the layers' masks (`MaskOf`), which do not
+/// depend on the channel, and with `root` the accumulator of the whole root list, which the virtual
+/// normal's three parts and the values before a read-out read again.
 void SweepTile(const ChannelDag& dag, EvalEnvironment& env, bool root) {
     if (!env.cache.onePass()) return;
-    SharedMasks(dag.root, env.shared);
     if (root && !dag.root.layers.empty()) env.shared.insert(dag.root.layers.back().prefixHash);
     env.cache.Sweep(env.store, [&](const CacheKey& key) {
         return key.kind == CacheKind::Readout ||
-               ((key.kind == CacheKind::Mask || key.kind == CacheKind::Prefix) && env.shared.contains(key.hash));
+               (key.kind == CacheKind::Mask && env.cache.KeepsMask(key.hash)) ||
+               (key.kind == CacheKind::Prefix && env.shared.contains(key.hash));
     });
 }
 

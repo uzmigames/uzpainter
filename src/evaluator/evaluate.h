@@ -90,8 +90,8 @@ struct EvalEnvironment {
     const IProceduralSourceProvider* procedurals = nullptr;
     /// The decoded inputs of raster sources (production_sources.h).
     ProductionCache production{};
-    /// The tiles another channel or another read-out of this one reads, by hash: what a sweep of a
-    /// one-pass cache keeps besides the read-outs (evaluate.cpp `SweepTile`).
+    /// The accumulators another read-out of the channel reads, by hash: what a sweep of a one-pass
+    /// cache keeps besides the read-outs and the masks (evaluate.cpp `SweepTile`).
     std::unordered_set<Digest, DigestHash> shared{};
 };
 

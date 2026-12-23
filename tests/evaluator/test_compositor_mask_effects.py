@@ -54,6 +54,9 @@ def test_masks_and_effects_on_the_cpu(evaluator_tests: Path) -> None:
         "a mask is its background without effects (White 1, Black 0); a disabled mask counts as 1",
         "a mask fill effect blends with the effect mix a + (r - a) alpha and is stored at 16 bits",
         "subtraction in a mask goes through the Subtract kernel, clamped to [0, 1]",
+        "an export that evaluates each layer where its masks are above zero gives the same "
+        "samples bit for bit",
+        "a layer whose masks are zero on a whole tile is not blended there",
         "a mask levels effect remaps the mask (clamped, gamma through the hardware pow)",
         "a mask is stored at 16 bits on an 8-bit channel",
         "content effects run in list order: fill then levels differs from levels then fill",

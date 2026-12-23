@@ -14,6 +14,7 @@
 #include "evaluator/parallel.h"
 #include "evaluator/production_patterns.h"
 #include "evaluator/surface_raster.h"
+#include "evaluator/tile_area.h"
 
 namespace uzp::evaluator {
 
@@ -815,10 +816,10 @@ std::shared_ptr<const DecodedImage> AtSetSize(std::shared_ptr<const DecodedImage
     return out;
 }
 
-render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(
+render::Result<DecodedImage> ProductionTile(
     const RasterSource& source, const TileFormat& format, uint32_t setWidth, uint32_t setHeight, uint32_t x0,
-    uint32_t y0, uint32_t width, uint32_t height, const IResourceProvider* resources,
-    const IGeometryMaskProvider* geometry, ProductionCache& cache, core::Id node) {
+    uint32_t y0, uint32_t width, uint32_t height, std::shared_ptr<const TileArea> area,
+    const IResourceProvider* resources, const IGeometryMaskProvider* geometry, ProductionCache& cache, core::Id node) {
     std::shared_ptr<const SurfaceRaster> surface;
     if (source.triplanar || source.kind == RasterSource::Kind::Mask) {
         surface = geometry == nullptr ? nullptr : geometry->Surface(source.material, setWidth, setHeight);
@@ -873,13 +874,15 @@ render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(
         case RasterSource::Kind::ColourSelection: break;
     }
 
-    auto tile = std::make_shared<DecodedImage>();
-    tile->width = width;
-    tile->height = height;
-    tile->channels = format.alpha ? 4 : format.channels;
-    tile->encoding = format.encoding;
-    tile->coverage = format.alpha;
-    tile->values.resize(size_t{width} * height * tile->channels);
+    DecodedImage tile;
+    tile.width = width;
+    tile.height = height;
+    tile.channels = format.alpha ? 4 : format.channels;
+    tile.encoding = format.encoding;
+    tile.coverage = format.alpha;
+    tile.area = std::move(area);
+    tile.values = std::move(cache.spare);
+    tile.values.resize(size_t{width} * height * tile.channels);
     const float band = std::max(1.0f - static_cast<float>(source.hardness), 1e-3f);
     // The image coordinates of a texel centre and their change per texel.
     Tap across;
@@ -888,59 +891,61 @@ render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(
     ForEachRange(height, [&](size_t first, size_t last) {
         for (size_t row = first; row < last; ++row) {
             const uint32_t y = y0 + static_cast<uint32_t>(row);
-            for (uint32_t column = 0; column < width; ++column) {
-                const uint32_t x = x0 + column;
-                std::array<float, 3> value{};
-                float covered = 1.0f;
-                switch (source.kind) {
-                    case RasterSource::Kind::Bitmap:
-                    case RasterSource::Kind::Pattern: {
-                        if (source.triplanar) {
-                            Triplanar(*mips, source.projection, band, surface->At(x, y), value.data());
-                        } else {
-                            Tap tap = across;
-                            tap.at = {(static_cast<float>(x) + 0.5f) / static_cast<float>(setWidth),
-                                      1.0f - (static_cast<float>(y) + 0.5f) / static_cast<float>(setHeight)};
-                            tap = Transformed(source.projection, tap);
-                            if (Inside(source.projection.wrap, tap.at)) {
-                                Filter(*mips, source.projection.filter, tap, value.data());
+            ForEachRun(tile.area.get(), width, static_cast<uint32_t>(row), [&](uint32_t from, uint32_t to) {
+                for (uint32_t column = from; column < to; ++column) {
+                    const uint32_t x = x0 + column;
+                    std::array<float, 3> value{};
+                    float covered = 1.0f;
+                    switch (source.kind) {
+                        case RasterSource::Kind::Bitmap:
+                        case RasterSource::Kind::Pattern: {
+                            if (source.triplanar) {
+                                Triplanar(*mips, source.projection, band, surface->At(x, y), value.data());
                             } else {
-                                covered = 0.0f;
+                                Tap tap = across;
+                                tap.at = {(static_cast<float>(x) + 0.5f) / static_cast<float>(setWidth),
+                                          1.0f - (static_cast<float>(y) + 0.5f) / static_cast<float>(setHeight)};
+                                tap = Transformed(source.projection, tap);
+                                if (Inside(source.projection.wrap, tap.at)) {
+                                    Filter(*mips, source.projection.filter, tap, value.data());
+                                } else {
+                                    covered = 0.0f;
+                                }
                             }
+                            if (mips->channels == 1) value = {value[0], value[0], value[0]};
+                            if (source.signedRange && covered > 0.0f) {
+                                for (float& v : value) v = 2.0f * v - 1.0f;
+                            }
+                            break;
                         }
-                        if (mips->channels == 1) value = {value[0], value[0], value[0]};
-                        if (source.signedRange && covered > 0.0f) {
-                            for (float& v : value) v = 2.0f * v - 1.0f;
+                        case RasterSource::Kind::Occlusion: value.fill((*sheet)[size_t{y} * setWidth + x]); break;
+                        case RasterSource::Kind::Mask: value.fill(MaskValue(*recipe, *inputs, *mips, *texelGrain, *surface, unit, x, y)); break;
+                        case RasterSource::Kind::ColourSelection: {
+                            const auto mapX = static_cast<uint32_t>((uint64_t{x} * 2 + 1) * image->width / (uint64_t{setWidth} * 2));
+                            const auto mapY = static_cast<uint32_t>((uint64_t{y} * 2 + 1) * image->height / (uint64_t{setHeight} * 2));
+                            std::array<float, 3> code{};
+                            for (uint32_t c = 0; c < 3; ++c) code[c] = ValueOf(*image, image->At(mapX, mapY, image->channels == 1 ? 0 : c));
+                            const float selected = Selected(source, code);
+                            if (source.background) {
+                                value.fill(*source.background + (source.output - *source.background) * selected);
+                            } else {
+                                value.fill(source.output);
+                                covered = selected;
+                            }
+                            break;
                         }
-                        break;
                     }
-                    case RasterSource::Kind::Occlusion: value.fill((*sheet)[size_t{y} * setWidth + x]); break;
-                    case RasterSource::Kind::Mask: value.fill(MaskValue(*recipe, *inputs, *mips, *texelGrain, *surface, unit, x, y)); break;
-                    case RasterSource::Kind::ColourSelection: {
-                        const auto mapX = static_cast<uint32_t>((uint64_t{x} * 2 + 1) * image->width / (uint64_t{setWidth} * 2));
-                        const auto mapY = static_cast<uint32_t>((uint64_t{y} * 2 + 1) * image->height / (uint64_t{setHeight} * 2));
-                        std::array<float, 3> code{};
-                        for (uint32_t c = 0; c < 3; ++c) code[c] = ValueOf(*image, image->At(mapX, mapY, image->channels == 1 ? 0 : c));
-                        const float selected = Selected(source, code);
-                        if (source.background) {
-                            value.fill(*source.background + (source.output - *source.background) * selected);
-                        } else {
-                            value.fill(source.output);
-                            covered = selected;
-                        }
-                        break;
+                    uint32_t* out = &tile.values[(row * width + column) * tile.channels];
+                    for (uint32_t c = 0; c < format.channels; ++c) out[c] = StoreValue(value[c], format, c);
+                    if (format.alpha) {
+                        for (uint32_t c = format.channels; c < 3; ++c) out[c] = 0;
+                        out[3] = StoreValue(covered, format, 3);
                     }
                 }
-                uint32_t* out = &tile->values[(row * width + column) * tile->channels];
-                for (uint32_t c = 0; c < format.channels; ++c) out[c] = StoreValue(value[c], format, c);
-                if (format.alpha) {
-                    for (uint32_t c = format.channels; c < 3; ++c) out[c] = 0;
-                    out[3] = StoreValue(covered, format, 3);
-                }
-            }
+            });
         }
     });
-    return std::shared_ptr<const DecodedImage>(std::move(tile));
+    return tile;
 }
 
 }  // namespace uzp::evaluator

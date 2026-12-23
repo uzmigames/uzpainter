@@ -29,6 +29,7 @@ public:
     render::Result<void> Blend(const BlendOp& op) override;
     render::Result<void> Levels(const LevelsOp& op) override;
     render::Result<void> VirtualNormal(const VirtualNormalOp& op) override;
+    std::shared_ptr<const TileArea> AreaOf(TileHandle mask, const std::shared_ptr<const TileArea>& within) override;
     render::Result<void> Flush() override { return {}; }
     render::Result<TileImage> Read(TileHandle tile) override;
     [[nodiscard]] uint64_t AllocatedBytes() const override { return m_bytes; }
@@ -53,7 +54,7 @@ private:
     TileHandle m_next = 1;
     uint64_t m_bytes = 0;
     /// Buffers of released tiles for the next ones: the first write to new memory costs as much as a
-    /// blend. A new tile's values are undefined until an operation writes them all, as each does.
+    /// blend. A new tile's values are undefined until an operation writes them, every one or those of its area.
     std::vector<std::vector<uint32_t>> m_free;
 };
 

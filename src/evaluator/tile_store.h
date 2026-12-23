@@ -15,6 +15,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,7 @@
 namespace uzp::evaluator {
 
 struct ProjectOp;  // projection_uv.h
+class TileArea;    // tile_area.h
 
 /// A tile of a store; 0 is no tile.
 using TileHandle = uint64_t;
@@ -50,6 +52,8 @@ struct DecodedImage {
     /// The fourth channel is the coverage as a tile with a coverage plane stores it, and the others
     /// the stored codes of that tile (production_sources.h `ProductionTile`): `Upload` copies it.
     bool coverage = false;
+    /// A tile's image: the texels that hold a value, all without one. `Upload` copies those.
+    std::shared_ptr<const TileArea> area;
 
     [[nodiscard]] uint32_t At(uint32_t x, uint32_t y, uint32_t c) const {
         return values[(size_t{y} * width + x) * channels + c];
@@ -97,6 +101,11 @@ struct BlendOp {
     /// formats follows the source's format (the float32 read-out the virtual normal maps read,
     /// height_to_normal.h).
     bool rawOutput = false;
+    /// The texels to compute, all without one: the others of `dst` stay undefined.
+    std::shared_ptr<const TileArea> area;
+    /// The source holds a value only where the mask is above zero; elsewhere the result is the
+    /// accumulator. Not for a normal-map mode, which turns the accumulator at mask 0 too.
+    bool maskedSource = false;
 };
 
 /// A Levels effect (arith::Levels) of `src` into `dst` (same size and format): component c of
@@ -106,6 +115,8 @@ struct LevelsOp {
     TileHandle dst = kNoTile;
     TileHandle src = kNoTile;
     std::array<arith::LevelsComponent, 3> components{};
+    /// The texels to compute, all without one.
+    std::shared_ptr<const TileArea> area;
 };
 
 /// One tile of a virtual normal map (height_to_normal.h): the height-derived normal of every
@@ -189,6 +200,12 @@ public:
 
     /// Queues one tile of a virtual normal map; `Flush` runs the queue.
     virtual render::Result<void> VirtualNormal(const VirtualNormalOp& op) = 0;
+
+    /// The texels of `within` (all, without one) where the grey tile `mask` is not zero, for the
+    /// operations of what `mask` lets through. A store that computes whole tiles returns `within`.
+    virtual std::shared_ptr<const TileArea> AreaOf(TileHandle /*mask*/, const std::shared_ptr<const TileArea>& within) {
+        return within;
+    }
 
     /// Runs every queued operation and waits for it.
     virtual render::Result<void> Flush() = 0;
