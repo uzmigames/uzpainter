@@ -1,12 +1,12 @@
 ## 1. Implementation
-- [ ] 1.1 `veins`: a tree that runs over the surface from named parts, ID colours or points to the rest of `on`, thicker where branches join; spacing and thickness in centimetres, and a seed
-- [ ] 1.2 `cells`: the borders between irregular cells; size and width in centimetres, and the share of the borders that is open
-- [ ] 1.3 Both also as a height image with a rounded profile, for a `relief` layer of a paint plan
-- [ ] 1.4 The same recipe gives the same image with any number of threads, without seams at the UV borders
-- [ ] 1.5 Compared with the veins and cells one accepted creature computed with its own script: picture beside picture, share of the region covered, and time at 4096
-- [ ] 1.6 `around`: the distance from a centre, seen along a direction, for the iris, the pupil and the rings of an eye; compared with the eye of the Glutton, painted again after the owner refused the first one
+- [x] 1.1 `veins`: a tree that runs over the surface from named parts, ID colours or points to the rest of `on`, thicker where branches join; spacing and thickness in centimetres, and a seed — `src/surface/veins.*`: `veins` with `tree`; the ends are spaced evenly, the thickness follows what they feed
+- [x] 1.2 `cells`: the borders between irregular cells; size and width in centimetres, and the share of the borders that is open — `src/surface/cells.*`: `cells` with `net`; the distance is over the surface, so bending the net does not make a line wide; `open` thins a crack out to a point instead of cutting it
+- [x] 1.3 Both also as a height image with a rounded profile, for a `relief` layer of a paint plan — `round` on any measure, and `thin` for lower small veins
+- [x] 1.4 The same recipe gives the same image with any number of threads, without seams at the UV borders — same bytes with 1 and 12 threads on the whole Glutton at 4096; a sheet cut in the UV gives the same image as an uncut one (`test_cells_and_veins_have_no_seams_and_no_threads`)
+- [x] 1.5 Compared with the veins and cells one accepted creature computed with its own script: picture beside picture, share of the region covered, and time at 4096 — belly of the Abyssal Glutton (a2, accepted), same roots, spacing and thickness: tree 1,076 cm against 1,079, covered 6.6 % against 6.0 %, median distance to a vein 2.4 cm against 2.6; net 19.8 % against 19.9 %; vein, height and halo 1.4 s together at 4096. By numbers only: pictures of the creatures do not go into this public repository. Fine veins (4 cm) over the whole creature of 3.5 m: 107 s at first, 15 s after the division of the mesh was rewritten, same bytes
+- [x] 1.6 `around`: the distance from a centre, seen along a direction, for the iris, the pupil and the rings of an eye; compared with the eye of the Glutton, painted again after the owner refused the first one — iris and pupil of the first eye (a2): mean difference 0.0002 and 0.0001 of 1, largest 0.05. The second eye is painted on two new balls by its own script, outside the `.uzp`; its rings are the same measure, the distance from the line it looks along, and were not compared texel by texel
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
-- [ ] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits)
-- [ ] 2.2 Write tests covering the new behavior
-- [ ] 2.3 Run tests and confirm they pass
+- [x] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits) — `src/surface/SURFACE.md` §2, the text of `mesh_part_masks`, `.rulebook/changes/vein-and-cell-masks.md`
+- [x] 2.2 Write tests covering the new behavior — `tests/surface/test_masks.py`: 6 new tests and 9 new refusals
+- [x] 2.3 Run tests and confirm they pass — 50 of `tests/surface/test_masks.py`, 5 of the Python and MCP surface tests; masks and transfers of earlier recipes on three creatures keep their bytes

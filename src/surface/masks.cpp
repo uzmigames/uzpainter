@@ -57,6 +57,20 @@ std::vector<std::string> Names(const Value& value, const std::string& where) {
 
 constexpr double kLeastCell = 1e-3, kMostCell = 1e6;
 
+std::array<double, 3> Triple(const Value& value, const std::string& where, double low, double high) {
+    const Array& axes = As<Array>(value, where, "[x, y, z]");
+    if (axes.size() != 3) Refuse(where, "must be [x, y, z]");
+    return {Number(axes[0], where, low, high), Number(axes[1], where, low, high), Number(axes[2], where, low, high)};
+}
+
+/// A size, or one per axis.
+std::array<double, 3> Cell(const Value& value, const std::string& where) {
+    if (std::holds_alternative<Array>(value.data)) return Triple(value, where, kLeastCell, kMostCell);
+    std::array<double, 3> out{};
+    out.fill(Number(value, where, kLeastCell, kMostCell));
+    return out;
+}
+
 /// A value, or "p" and a percentage.
 End ReadEnd(const Value& value, const std::string& where, bool percents) {
     const std::string* text = std::get_if<std::string>(&value.data);
@@ -78,12 +92,7 @@ Grain ReadGrain(const Value& value, const std::string& where, double* by) {
         const std::string at = where + "." + key;
         if (key == "cm") {
             cell = true;
-            if (const Array* axes = std::get_if<Array>(&v.data)) {
-                if (axes->size() != 3) Refuse(at, "must be a size or three, [x, y, z]");
-                for (std::size_t i = 0; i < 3; ++i) out.cell[i] = Number((*axes)[i], at, kLeastCell, kMostCell);
-            } else {
-                out.cell.fill(Number(v, at, kLeastCell, kMostCell));
-            }
+            out.cell = Cell(v, at);
         } else if (key == "across_cm") {
             across = Number(v, at, kLeastCell, kMostCell);
         } else if (key == "along_cm") {
@@ -114,10 +123,61 @@ Grain ReadGrain(const Value& value, const std::string& where, double* by) {
     return out;
 }
 
+Net ReadNet(const Value& value, const std::string& where) {
+    Net out;
+    for (const auto& [key, v] : As<Object>(value, where, "an object")) {
+        const std::string at = where + "." + key;
+        if (key == "cm") {
+            out.cell = Cell(v, at);
+        } else if (key == "open") {
+            out.open = Number(v, at, 0.0, 1.0);
+        } else if (key == "bend") {
+            out.bend = Number(v, at, 0.0, 1.0);
+        } else if (key == "seed") {
+            out.seed = As<std::int64_t>(v, at, "a whole number");
+        } else {
+            Refuse(at, "is not known");
+        }
+    }
+    if (out.cell[0] == 0.0) Refuse(where, "needs cm, the size of a cell");
+    return out;
+}
+
+Tree ReadTree(const Value& value, const std::string& where) {
+    Tree out;
+    for (const auto& [key, v] : As<Object>(value, where, "an object")) {
+        const std::string at = where + "." + key;
+        if (key == "cm") {
+            out.spacing = Number(v, at, kLeastCell, kMostCell);
+        } else if (key == "thick_cm") {
+            const Array& ends = As<Array>(v, at, "[thinnest, thickest]");
+            if (ends.size() != 2) Refuse(at, "must be [thinnest, thickest]");
+            out.least = Number(ends[0], at, kLeastCell, kMostCell);
+            out.most = Number(ends[1], at, out.least, kMostCell);
+        } else if (key == "thin") {
+            out.thin = Number(v, at, 0.0, 1.0);
+        } else if (key == "from") {
+            out.from = Names(v, at);
+        } else if (key == "points") {
+            for (const Value& p : As<Array>(v, at, "a list of [x, y, z]")) out.points.push_back(Triple(p, at, -1e9, 1e9));
+            if (out.points.empty()) Refuse(at, "is empty");
+        } else if (key == "trunks_cm") {
+            out.trunks = Number(v, at, kLeastCell, kMostCell);
+        } else if (key == "seed") {
+            out.seed = As<std::int64_t>(v, at, "a whole number");
+        } else {
+            Refuse(at, "is not known");
+        }
+    }
+    if (out.spacing == 0.0 || out.least == 0.0) Refuse(where, "needs cm, between the veins, and thick_cm");
+    if (!out.points.empty() && (!out.from.empty() || out.trunks)) Refuse(where, "has points, which say where every trunk is: no from and no trunks_cm");
+    return out;
+}
+
 MaskSpec ReadMask(const Value& value, const std::string& where, const std::set<std::string>& above) {
     constexpr std::pair<std::string_view, Measure> kMeasures[] = {
         {"along", Measure::along}, {"near", Measure::near}, {"rim", Measure::rim}, {"noise", Measure::noise},
-        {"relief", Measure::relief}, {"map", Measure::map}};
+        {"relief", Measure::relief}, {"map", Measure::map}, {"cells", Measure::cells}, {"veins", Measure::veins}, {"around", Measure::around}};
     MaskSpec out;
     int measures = 0;
     for (const auto& [key, v] : As<Object>(value, where, "an object")) {
@@ -148,6 +208,17 @@ MaskSpec ReadMask(const Value& value, const std::string& where, const std::set<s
             out.from = As<std::string>(v, at, "a text");
         } else if (key == "linear") {
             out.linear = As<bool>(v, at, "true or false");
+        } else if (key == "round") {
+            out.round = As<bool>(v, at, "true or false");
+        } else if (key == "net") {
+            out.net = ReadNet(v, at);
+        } else if (key == "tree") {
+            out.tree = ReadTree(v, at);
+        } else if (key == "axis") {
+            out.axis = Triple(v, at, -1e9, 1e9);
+            if (*out.axis == std::array<double, 3>{}) Refuse(at, "has no direction");
+        } else if (key == "centre") {
+            out.centre = Triple(v, at, -1e9, 1e9);
         } else if (key == "grain" || key == "break") {
             if (out.grain) Refuse(where, "has both a grain and a break");
             out.grain = ReadGrain(v, at, key == "break" ? &out.by : nullptr);
@@ -172,7 +243,7 @@ MaskSpec ReadMask(const Value& value, const std::string& where, const std::set<s
     if (!std::ranges::all_of(out.name, plain)) Refuse(where, "has a name with more than letters, digits, - and _");
     const std::string mask = "mask '" + out.name + "'";
     if (above.contains(out.name)) Refuse(mask, "is there twice");
-    if (measures != 1) Refuse(mask, "needs one of along, near, rim, relief, map and noise");
+    if (measures != 1) Refuse(mask, "needs one of along, near, rim, relief, map, noise, cells, veins and around");
     const bool noise = out.measure == Measure::noise;
     if (noise != (out.grain.has_value() && out.by == 0.0)) Refuse(mask, noise ? "needs a grain" : "has a grain: use break");
     if ((out.measure == Measure::near) != !out.to.empty()) Refuse(mask, "needs near and to together");
@@ -180,6 +251,11 @@ MaskSpec ReadMask(const Value& value, const std::string& where, const std::set<s
     if ((out.measure == Measure::relief) != (out.size > 0.0)) Refuse(mask, "needs relief and size_cm together");
     if ((out.measure == Measure::map) != !out.from.empty()) Refuse(mask, "needs map and from together");
     if (out.measure != Measure::rim && out.crease) Refuse(mask, "has a crease_deg and no rim");
+    if ((out.measure == Measure::cells) != out.net.has_value()) Refuse(mask, "needs cells and net together");
+    if ((out.measure == Measure::veins) != out.tree.has_value()) Refuse(mask, "needs veins and tree together");
+    if ((out.measure == Measure::around) != out.axis.has_value()) Refuse(mask, "needs around and axis together");
+    if (out.measure != Measure::around && out.centre) Refuse(mask, "has a centre and no around");
+    if (out.linear && out.round) Refuse(mask, "is both linear and round");
     for (const auto* list : {&out.times, &out.minus, &out.either}) {
         for (const std::string& other : *list) {
             if (!above.contains(other)) Refuse(mask, "names '" + other + "', which is not a mask above it");
@@ -238,9 +314,14 @@ private:
 
     Selection Select(const std::vector<std::string>& names, const std::string& mask) const;
     [[nodiscard]] bool Has(const Selection& selection, std::uint32_t texel) const;
+    /// Whether the texel of the ID map there has a colour of `selection`.
+    [[nodiscard]] bool Shows(const Selection& selection, std::uint32_t x, std::uint32_t y) const;
     [[nodiscard]] std::shared_ptr<const Pieces> PiecesOf(const MaskSpec& spec, const Selection& on);
     [[nodiscard]] NearestPoint Target(const Selection& selection) const;
     [[nodiscard]] NearestPoint Rim(const Selection& on, const MaskSpec& spec) const;
+    [[nodiscard]] std::shared_ptr<const Veins> VeinsOf(const MaskSpec& spec, const Selection& on);
+    /// Per triangle of the mesh, the middle of the box of the connected piece it is in.
+    [[nodiscard]] std::vector<Vec3> Middles(const MaskSpec& spec, const Selection& on) const;
     [[nodiscard]] Vec3 At(std::uint32_t texel, const std::array<double, 3>& w) const {
         return Blend(m_surface.Corners(U(m_texels.triangle[texel])), w);
     }
@@ -257,6 +338,8 @@ private:
     std::map<std::pair<std::vector<std::string>, std::vector<std::string>>, std::shared_ptr<const Pieces>> m_pieces;
     std::map<std::string, std::vector<float>> m_kept;  ///< per covered texel
     std::vector<High::Place> m_under;                  ///< per covered texel, on the high
+    std::map<Net, std::shared_ptr<const CellNet>> m_nets;
+    std::map<std::pair<std::vector<std::string>, Tree>, std::shared_ptr<const Veins>> m_veins;
 };
 
 Selection Painter::Select(const std::vector<std::string>& names, const std::string& mask) const {
@@ -285,7 +368,11 @@ bool Painter::Has(const Selection& selection, std::uint32_t texel) const {
     if (selection.colours.empty()) return false;
     const std::uint32_t column = texel % m_texels.size, row = texel / m_texels.size;
     const auto place = [&](std::uint32_t v, std::uint32_t size) { return static_cast<std::uint32_t>(std::uint64_t{v} * 2 + 1) * std::uint64_t{size} / (2 * std::uint64_t{m_texels.size}); };
-    const auto rgba = m_in.id->At(static_cast<std::uint32_t>(place(column, m_in.id->width)), static_cast<std::uint32_t>(place(row, m_in.id->height)));
+    return Shows(selection, static_cast<std::uint32_t>(place(column, m_in.id->width)), static_cast<std::uint32_t>(place(row, m_in.id->height)));
+}
+
+bool Painter::Shows(const Selection& selection, std::uint32_t x, std::uint32_t y) const {
+    const auto rgba = m_in.id->At(x, y);
     return std::ranges::any_of(selection.colours, [&](const std::array<std::uint8_t, 3>& colour) {
         for (std::size_t c = 0; c < 3; ++c) {
             if (std::abs(static_cast<int>(rgba[c]) - colour[c] * 257) > 8 * 257) return false;
@@ -435,6 +522,69 @@ NearestPoint Painter::Rim(const Selection& on, const MaskSpec& spec) const {
     return NearestPoint(std::move(out));
 }
 
+std::shared_ptr<const Veins> Painter::VeinsOf(const MaskSpec& spec, const Selection& on) {
+    auto& known = m_veins[{spec.on, *spec.tree}];
+    if (known) return known;
+    const Selection from = Select(spec.tree->from, spec.name);
+    const bool anywhere = spec.tree->from.empty();
+    std::vector<char> grow(m_surface.triangles.size(), 0);
+    for (std::size_t t = 0; t < grow.size(); ++t) {
+        const bool sheet = m_surface.material[t] == m_in.material;
+        grow[t] = (on.triangles[t] && sheet) || (!anywhere && from.triangles[t]) || (sheet && !(on.colours.empty() && from.colours.empty()));
+    }
+    const GroundAt ground = [&](std::size_t t, mesh::Float2 uv) {
+        const bool sheet = m_surface.material[t] == m_in.material;
+        const auto is = [&](const Selection& selection) {
+            if (selection.triangles[t]) return true;
+            if (!sheet || selection.colours.empty()) return false;
+            const auto place = [](double share, std::uint32_t size) { return static_cast<std::uint32_t>(std::clamp(std::floor(share * size), 0.0, size - 1.0)); };
+            return Shows(selection, place(uv.u, m_in.id->width), place(1.0 - uv.v, m_in.id->height));
+        };
+        const bool painted = sheet && is(on);
+        return static_cast<unsigned char>((painted ? kPainted : 0) | ((anywhere ? painted : is(from)) ? kTrunks : 0));
+    };
+    try {
+        known = std::make_shared<const Veins>(m_surface, *spec.tree, grow, ground);
+    } catch (const SurfaceError& e) {
+        Refuse("mask '" + spec.name + "'", e.what());
+    }
+    return known;
+}
+
+std::vector<Vec3> Painter::Middles(const MaskSpec& spec, const Selection& on) const {
+    if (!on.colours.empty()) Refuse("mask '" + spec.name + "'", "needs a centre: the pieces of a colour have none");
+    std::vector<std::int32_t> piece(m_surface.points.size());  // per point, one that stands for its piece
+    for (std::size_t v = 0; v < piece.size(); ++v) piece[v] = static_cast<std::int32_t>(v);
+    const auto of = [&piece](std::int32_t v) {
+        while (piece[U(v)] != v) v = piece[U(v)] = piece[U(piece[U(v)])];
+        return v;
+    };
+    for (std::size_t t = 0; t < on.triangles.size(); ++t) {
+        if (!on.triangles[t]) continue;
+        const Tri& c = m_surface.triangles[t];
+        for (const std::size_t k : {std::size_t{1}, std::size_t{2}}) piece[U(of(c[k]))] = of(c[0]);
+    }
+    struct Box {
+        Vec3 low{kInfinity, kInfinity, kInfinity}, high{-kInfinity, -kInfinity, -kInfinity};
+    };
+    std::vector<Box> boxes(piece.size());
+    for (std::size_t t = 0; t < on.triangles.size(); ++t) {
+        if (!on.triangles[t]) continue;
+        Box& box = boxes[U(of(m_surface.triangles[t][0]))];
+        for (const Vec3 p : m_surface.Corners(t)) {
+            box.low = {std::min(box.low.x, p.x), std::min(box.low.y, p.y), std::min(box.low.z, p.z)};
+            box.high = {std::max(box.high.x, p.x), std::max(box.high.y, p.y), std::max(box.high.z, p.z)};
+        }
+    }
+    std::vector<Vec3> out(on.triangles.size());
+    for (std::size_t t = 0; t < out.size(); ++t) {
+        if (!on.triangles[t]) continue;
+        const Box& box = boxes[U(of(m_surface.triangles[t][0]))];
+        out[t] = (box.low + box.high) * 0.5;
+    }
+    return out;
+}
+
 High& Painter::FindUnder(const std::string& mask) {
     if (m_in.high == nullptr) Refuse("mask '" + mask + "'", "measures the high mesh and none is given (--high)");
     if (m_under.empty()) {
@@ -480,6 +630,22 @@ MaskImage Painter::Paint(const MaskSpec& spec, bool keep) {
         if (*grain && (*grain)->folds) FindUnder(spec.name).FindFolds(*(*grain)->folds);
     }
     const mesh::ImageRgba16* map = spec.measure == Measure::map ? &m_in.maps->at(spec.from) : nullptr;
+    // Beyond this the mask no longer changes.
+    const double within = std::max(spec.zero.value, spec.one.value) + spec.by;
+    std::shared_ptr<const CellNet> net;
+    if (spec.measure == Measure::cells) {
+        auto& known = m_nets[*spec.net];
+        try {
+            if (!known) known = std::make_shared<const CellNet>(m_surface, m_in.material, *spec.net);
+        } catch (const SurfaceError& e) {
+            Refuse("mask '" + spec.name + "'", std::string("has a ") + e.what());
+        }
+        net = known;
+    }
+    const std::shared_ptr<const Veins> tree = spec.measure == Measure::veins ? VeinsOf(spec, on) : nullptr;
+    const std::optional<VeinsWithin> veins = tree ? std::optional<VeinsWithin>(std::in_place, *tree, within) : std::nullopt;
+    const auto vec = [](const std::array<double, 3>& v) { return Vec3{v[0], v[1], v[2]}; };
+    const std::vector<Vec3> middles = spec.measure == Measure::around && !spec.centre ? Middles(spec, on) : std::vector<Vec3>();
     const std::optional<Spread> spread = spec.speckle ? std::optional<Spread>(*spec.speckle) : std::nullopt;
     std::vector<const std::vector<float>*> times, minus, either;
     for (const std::string& name : spec.times) times.push_back(&m_kept.at(name));
@@ -492,6 +658,8 @@ MaskImage Painter::Paint(const MaskSpec& spec, bool keep) {
         std::array<double, 3> w{};
         Vec3 p;
         Strand::Place place;
+        Vec3 normal;  ///< for `cells` and `veins`
+        VeinsWithin::Hit vein;
     };
     const auto texel_of = [&](std::size_t i) {
         const std::uint32_t texel = m_texels.covered[i];
@@ -501,6 +669,8 @@ MaskImage Painter::Paint(const MaskSpec& spec, bool keep) {
         out.w = m_texels.Weights(m_surface, texel);
         out.p = At(texel, out.w);
         if (pieces) out.place = pieces->strands[U(pieces->strand[out.triangle])].At(U(pieces->index[out.triangle]), out.w);
+        if (net || veins) out.normal = Normal(texel, out.w);
+        if (veins) out.vein = veins->Find(out.p, out.normal);
         return out;
     };
     const auto noise_at = [&](const Texel& at, const Grain& grain) {
@@ -516,8 +686,6 @@ MaskImage Painter::Paint(const MaskSpec& spec, bool keep) {
         const double apart = 1000.0 * static_cast<double>(piece + 1);
         return NoiseAt(pieces->strands[U(piece)].Unrolled(at.p, at.place.from_root) + Vec3{apart * grain.cell[0], 0.0, 0.0}, grain);
     };
-    // Beyond this the mask no longer changes.
-    const double within = std::max(spec.zero.value, spec.one.value) + spec.by;
     const auto measured = [&](const Texel& at) {
         switch (spec.measure) {
             case Measure::along: {
@@ -527,6 +695,12 @@ MaskImage Painter::Paint(const MaskSpec& spec, bool keep) {
             case Measure::noise: return noise_at(at, *spec.grain);
             case Measure::relief: return m_in.high->At(*relief, m_under[at.i]);
             case Measure::map: return Sample(*map, m_texels.covered[at.i], m_texels.size);
+            case Measure::cells: return net->ToBorder(at.p, at.normal, within);
+            case Measure::veins: return at.vein.radii;
+            case Measure::around: {
+                const Vec3 away = at.p - (spec.centre ? vec(*spec.centre) : middles[at.triangle]), axis = Unit(vec(*spec.axis));
+                return Length(away - axis * Dot(away, axis));
+            }
             case Measure::near:
             case Measure::rim: break;
         }
@@ -564,7 +738,17 @@ MaskImage Painter::Paint(const MaskSpec& spec, bool keep) {
             if (spec.by > 0.0) value += spec.by * (2.0 * noise_at(at, *spec.grain) - 1.0);
             // Two percentages of a measure that is the same everywhere are one value: there is nothing to show.
             double mask = zero == one ? 0.0 : value < kInfinity ? std::clamp((value - zero) / (one - zero), 0.0, 1.0) : (one > zero ? 1.0 : 0.0);
-            if (!spec.linear) mask = mask * mask * (3.0 - 2.0 * mask);
+            if (spec.round) {
+                mask = std::sqrt(1.0 - (1.0 - mask) * (1.0 - mask));
+            } else if (!spec.linear) {
+                mask = mask * mask * (3.0 - 2.0 * mask);
+            }
+            if (veins && spec.tree->thin < 1.0 && mask > 0.0) {
+                const auto share = [&](double thick) { return std::pow(thick / spec.tree->most, 0.7); };
+                const double least = share(spec.tree->least);
+                const double rise = least < 1.0 ? std::clamp((share(2.0 * at.vein.half) - least) / (1.0 - least), 0.0, 1.0) : 1.0;
+                mask *= spec.tree->thin + (1.0 - spec.tree->thin) * rise;
+            }
             if (spread && mask > 0.0 && mask < 1.0) {
                 // Spots over the share of the grain that the mask is high. Their soft edge is narrower near 0 and 1,
                 // where a wider one would be cut on one side and change that share.
@@ -615,6 +799,11 @@ MaskImage Painter::Paint(const MaskSpec& spec, bool keep) {
                         {"over_half", figures(static_cast<double>(half) / texels)},
                         {"max", figures(most)}};
     if (spec.zero.percent || spec.one.percent) out.report["between"] = Array{figures(zero), figures(one)};
+    if (net) out.report["cells"] = static_cast<std::int64_t>(net->Count());
+    if (tree) {
+        out.report["tree"] = Object{{"trunks", static_cast<std::int64_t>(tree->trunks)}, {"ends", static_cast<std::int64_t>(tree->ends)},
+                                    {"length_cm", figures(tree->length)}, {"reached", figures(tree->reached)}};
+    }
     if (pieces) {
         Array list;
         for (std::size_t s = 0; s < pieces->strands.size(); ++s) {

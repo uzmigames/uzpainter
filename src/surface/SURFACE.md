@@ -49,12 +49,17 @@ The recipe, `uzpainter/part-masks/1`, is a list. Every mask is one 16-bit grey P
   {"name": "bruise", "on": ["body"], "near": [9, 2], "to": ["horn*"], "times": ["mottle"], "minus": ["raw_skin"]},
   {"name": "furrow", "on": ["body"], "relief": ["p24", "p3"], "size_cm": 5},
   {"name": "crevice", "on": ["body"], "map": [0.5, 0.06], "from": "AO",
-   "speckle": {"cm": 0.6, "octaves": 2, "by": 0.7}}
+   "speckle": {"cm": 0.6, "octaves": 2, "by": 0.7}},
+  {"name": "vein", "on": ["body"], "veins": [1.6, 0.8],
+   "tree": {"cm": 8.5, "thick_cm": [0.4, 1.6], "from": ["horn*"], "trunks_cm": 14}},
+  {"name": "small_vessels", "on": ["body"], "cells": [0.2, 0.06], "net": {"cm": 5, "open": 0.3}},
+  {"name": "iris", "on": ["eye*"], "around": [1.25, 1.15], "axis": [0, 0, 1]}
 ]}
 ```
 
 A mask is one measure with two values, the one where it is 0 and the one where it is 1, in either order.
-Between them it eases in and out; `"linear": true` makes it straight.
+Between them it eases in and out; `"linear": true` makes it straight, and `"round": true` a quarter of a circle: steep
+where it leaves the surface and flat at its top, which is what a height image of a vein or a cord needs.
 
 | Measure | What it is |
 |---|---|
@@ -64,6 +69,9 @@ Between them it eases in and out; `"linear": true` makes it straight.
 | `noise` | The value of `grain`, from 0 to 1 around 0.5 |
 | `relief` | How far the high stands out of itself smoothed over `size_cm`, in centimetres: above zero on a ridge, below in a furrow. A small size shows wrinkles, a large one the folds of the body. The smoothing is one implicit step of diffusion over the surface (cotangent weights, Pinkall and Polthier 1993), so it does not depend on how dense the triangles are |
 | `map` | The baked map whose file name ends in the word `from` (`AO`, `Curvature`, `Thickness`; its red channel), from 0 to 1 |
+| `cells` | The distance over the surface to the nearest border between irregular cells, in centimetres: cracks in a hide or a plate, small vessels under a skin. `net` describes the cells |
+| `veins` | The distance to the middle of the nearest vein of a tree, in halves of its thickness there: 1 is its edge. So `[1.6, 0.8]` is the vein, `[1.25, 0]` with `round` its height, `[7, 0]` a halo round it. `tree` describes the tree |
+| `around` | The distance from a line along `axis`, `[x, y, z]` in the file's axes, in centimetres: the iris, the pupil and the rings of an eye that looks that way. The line goes through `centre`, `[x, y, z]` in centimetres, or without it through the middle of the box of each connected piece |
 
 An end of `relief`, `map` or `noise` may be a percentage in quotes: `"p5"` is the value that 5 % of what the mask
 is on lies below. The report says in `between` which two values that gave. A measure that is the same everywhere
@@ -73,6 +81,8 @@ gives a mask of 0.
 |---|---|
 | `on` | Where the mask is painted, 0 elsewhere: part names, with `*` for any text, or colours `#RRGGBB` of the ID map. Everywhere without it. `along`, `rim` and a grain that runs with the part need names |
 | `grain` | The noise that `noise` measures: `cm`, the size of its largest patches, one number or `[x, y, z]` in the file's axes; or `across_cm` and `along_cm`, which follow each part whatever way it bends. With `folds_cm` as well, they follow the folds of the high of that size instead, and where it has none the grain is round. `octaves` (3), `seed` (0). `ridge` gives the thin lines where the noise crosses its middle, for veins, cords and cracks |
+| `net` | For `cells`. `cm`, the mean size of a cell, one number or `[x, y, z]`: cells of `[1, 3, 1]` are three times as long up. `bend` (0.3), how far the borders wander, as a share of a cell. `open` (0), the share of the borders that is left out: a crack thins out to a point there and starts again. `seed` (0) |
+| `tree` | For `veins`. `cm`, how close the ends of the veins are. `thick_cm`, the thickness of the thinnest and of the thickest. `from`, the parts or colours that the trunks start on, anywhere on `on` without it, and `trunks_cm`, how far apart the trunks are at the least (4 times `cm`); or `points`, a list of `[x, y, z]` in centimetres, for one trunk each. `thin` (1), how high the mask is on the thinnest vein, for a height image in which small veins are lower. `seed` (0). Masks with the same `on` and `tree` show the same tree, and it is grown once |
 | `break` | A grain that moves the edge of another measure, by up to `by` in its own unit |
 | `speckle` | A grain that breaks the whole way from 0 to 1 into spots, as many as the mask is high, for a transition that is not a soft fade. `by`, from 0 to 1 (1), says how much of it. Where the mask is 0 or 1 it stays so. On the skin of one creature a contact shadow, furrows and crests with a speckle of 0.6 cm kept 40 % more fine colour detail on the way into the shadow than its own masks without one, at the same lightness |
 | `strength` | How high the mask is where its measure says 1 (1) |
@@ -81,6 +91,18 @@ gives a mask of 0.
 
 The way along is the shortest path over the surface, so a hooked claw is measured along its bend: fast
 marching on the part's triangles, each divided until the part has some 20,000 (Kimmel and Sethian 1998).
+A tree of veins is the shortest ways over the surface from its ends to the nearest trunk, over ground that noise makes
+dear or cheap (Dijkstra 1959), so veins wander and join. Where they join, a vein is thicker: its thickness grows with
+the power 0.44 of the ends it feeds, close to the cube root of Murray (1926). It runs over the parts in `on` and `from`
+only, and over no gap: a piece of the surface that holds no trunk has no veins, and the report's `reached` says which share
+of `on` has a way to one. A cell is what lies nearest to one of a set of places spread evenly over the surface
+(Voronoi).
+
+On the belly of an accepted creature, with the roots, the spacing and the thickness its own script had used, the tree
+was 1,076 cm long against 1,079, the veins covered 6.6 % of it against 6.0 %, and a net 19.8 % against 19.9 %. The vein,
+its height and its halo took 1.4 s together at 4096. `around` gave the iris and the pupil of its first eye to 0.0003
+of the way from 0 to 1 on average.
+
 Noise belongs to the place in space, not to the UV: it has no seams, and the same recipe gives the same image
 on every machine. It is the same grain on both sides of a mirrored mesh only where the places are the same.
 
@@ -89,7 +111,8 @@ texel of it.
 
 `masks-report.json`, also on stdout, holds the SHA-256 of the recipe and, per mask: the share of the sheet's
 texels it is on, and over those its mean, its maximum and the share over one half; for a mask that follows its
-parts, each piece's length and number of tips. A mask that shows nothing has a maximum of 0: look there first.
+parts, each piece's length and number of tips; for `cells` their number on the whole sheet; for `veins` the trunks, the
+ends, the length and the share `reached`. A mask that shows nothing has a maximum of 0: look there first.
 
 The folder is what `sync_stack` takes as `masks_dir`, so a stack recipe names these masks as it names any other.
 

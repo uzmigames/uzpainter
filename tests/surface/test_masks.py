@@ -514,6 +514,163 @@ def test_the_grain_of_a_recipe_never_changes(masks: Run) -> None:
         np.testing.assert_allclose(codes[name], known, atol=1, err_msg=str(codes))
 
 
+def halves(cut: bool) -> Mesh:
+    """`sheet` with two triangles per half of x; `cut`: the halves change places in the UV."""
+    first, second = ((0.5, 1.0), (0.0, 0.5)) if cut else ((0.0, 0.5), (0.5, 1.0))
+    uvs = [(u, v) for ends in (first, second) for v in (0.0, 1.0) for u in ends]
+    points = [(x, y, 0) for ends in ((0, 5), (5, 10)) for y in (0, 10) for x in ends]
+    mesh = Mesh()
+    mesh.part("sheet", points, uvs, [(0, 1, 3), (0, 3, 2), (4, 5, 7), (4, 7, 6)])
+    return mesh
+
+
+def slope(image: Any) -> Any:
+    """How much an image of `sheet` changes per centimetre."""
+    down, right = np.gradient(image, 10 / SIZE)
+    return np.hypot(down, right)[1:-1, 1:-1]
+
+
+def test_cells_have_the_size_asked_and_their_borders_a_distance(masks: Run) -> None:
+    far = {"cells": [0, 1], "linear": True}
+    got = masks(
+        sheet(),
+        [
+            {"name": "net", **far, "net": {"cm": 1, "bend": 0}},
+            {"name": "wide", "cells": [0, 3], "linear": True, "net": {"cm": 3, "bend": 0}},
+            {"name": "half", **far, "net": {"cm": 1, "bend": 0, "open": 0.5}},
+            {"name": "none", **far, "net": {"cm": 1, "bend": 0, "open": 1}},
+            {"name": "other", **far, "net": {"cm": 1, "bend": 0, "seed": 1}},
+            {"name": "bent", **far, "net": {"cm": 1}},
+            {"name": "long", **far, "net": {"cm": [0.5, 2, 1], "bend": 0}},
+        ],
+    )
+    net = got["net"]
+    count = {entry["name"]: entry.get("cells") for entry in got["report"]["masks"]}
+    assert 85 <= count["net"] <= 120  # 100 cm2
+    # A distance changes by one per centimetre, and by less only over a crease.
+    wide = slope(3 * got["wide"])
+    assert (np.abs(wide - 1) < 0.01).mean() > 0.75
+    assert np.abs(np.diff(3 * got["wide"])).max() < 1.001 * 10 / SIZE
+    assert net.min() < 0.05 and 0.3 < net.max() < 0.95
+    # A border that is left out only takes away, and half of the border texels are.
+    border = net < 0.08
+    assert (got["half"] >= net - HALF_A_CODE).all()
+    assert 0.35 < (got["half"][border] < 0.08).mean() < 0.65
+    assert (got["none"] == 1).all()
+    assert np.abs(got["other"] - net).mean() > 0.1 and np.abs(got["bent"] - net).mean() > 0.05
+    # Bent, a line is as wide as before.
+    assert 0.8 < (got["bent"] < 0.08).mean() / border.mean() < 1.3
+    # Drawn out up the sheet: a way across meets four times the borders that a way up does.
+    lines = (got["long"] < 0.08).astype(int)
+    assert np.abs(np.diff(lines, axis=1)).mean() > 2 * np.abs(np.diff(lines, axis=0)).mean()
+
+
+def test_cells_and_veins_have_no_seams_and_no_threads(
+    masks: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = {"cm": 1.5, "thick_cm": [0.1, 0.4], "points": [[0, 5, 0]]}
+    recipe = [
+        {"name": "net", "cells": [0, 1], "linear": True, "net": {"cm": 1.2, "open": 0.2}},
+        {"name": "tree", "veins": [4, 0], "linear": True, "tree": tree},
+    ]
+    whole, cut = masks(halves(cut=False), recipe), masks(halves(cut=True), recipe)
+    monkeypatch.setenv("UZP_THREADS", "1")
+    alone = masks(halves(cut=False), recipe)
+    for name in ("net", "tree"):
+        np.testing.assert_array_equal(alone[name], whole[name])
+        moved = np.roll(cut[name], SIZE // 2, axis=1)
+        np.testing.assert_allclose(moved, whole[name], atol=2e-3, err_msg=name)
+        assert whole[name].std() > 0.1
+    # The two halves are one surface: a vein goes over x = 5 cm to reach the second.
+    assert whole["report"]["masks"][1]["tree"]["reached"] == 1
+
+
+def test_veins_are_one_tree_thinner_away_from_its_trunk(masks: Run) -> None:
+    tree = {"cm": 1.5, "thick_cm": [0.08, 0.5], "points": [[0, 5, 0]], "seed": 4}
+    got = masks(
+        sheet(),
+        [
+            {"name": "far", "veins": [0, 8], "linear": True, "tree": tree},
+            {"name": "vein", "veins": [1.6, 0.8], "tree": tree},
+            {"name": "faint", "veins": [1.6, 0.8], "tree": {**tree, "thin": 0.25}},
+            {"name": "other", "veins": [1.6, 0.8], "tree": {**tree, "seed": 5}},
+        ],
+    )
+    entry = {e["name"]: e for e in got["report"]["masks"]}["far"]["tree"]
+    assert entry["trunks"] == 1 and entry["reached"] == 1
+    # Ends 1.5 cm apart at the least: some 30 on 100 cm2, less the twigs that were cut.
+    assert 12 <= entry["ends"] <= 50 and entry["length_cm"] > 40
+    vein, faint = got["vein"], got["faint"]
+    assert 0.05 < (vein > 0.5).mean() < 0.35
+    assert np.abs(got["other"] - vein).mean() > 0.05
+    # Beside a vein the measure grows by one per half of its thickness.
+    radii = 8 * got["far"][1:-1, 1:-1]
+    beside = (radii > 2) & (radii < 6)
+    x = 10 * U[1:-1, 1:-1]
+    half = 1 / np.maximum(slope(8 * got["far"]), 1e-9)
+    trunk, twigs = (np.median(half[beside & where]) for where in (x < 1.5, x > 8.5))
+    assert 0.25 >= trunk > 1.4 * twigs and twigs > 0.03
+    # The faint tree is the same one, a quarter as high where it is thinnest and never higher.
+    on = vein > 0.99
+    share = faint[on] / vein[on]
+    assert (faint <= vein + HALF_A_CODE).all() and share.min() >= 0.25 - 1e-4 and share.max() > 0.5
+
+
+def test_veins_grow_from_a_part_or_a_colour_and_only_where_the_mask_is(
+    masks: Run, tmp_path: Path
+) -> None:
+    identity = np.zeros((256, 256, 3), np.int64)
+    identity[:, :64] = (0xC8, 0x14, 0x1E)
+    identity[:, 64:] = (0x0A, 0xC8, 0x0A)
+    png.write(tmp_path / "id.png", identity, 8)
+    tree = {"cm": 1, "thick_cm": [0.1, 0.3], "from": ["#C8141E"], "trunks_cm": 3}
+    got = masks(
+        sheet(),
+        [{"name": "a", "on": ["#0AC80A"], "veins": [1.6, 0.8], "tree": tree}],
+        *("--id", str(tmp_path / "id.png")),
+    )
+    entry = got["report"]["masks"][0]["tree"]
+    assert entry["trunks"] >= 2 and entry["reached"] == 1
+    assert (got["a"][:, U[0] < 0.25] == 0).all() and got["a"][:, U[0] > 0.25].max() == 1
+    # Of two sheets that do not touch, one has no way to the trunk.
+    mesh = square()
+    mesh.quad("far", [(50, 0, 0), (60, 0, 0), (60, 10, 0), (50, 10, 0)], (0.0, 0.0, 0.0, 0.0))
+    alone = masks(
+        mesh,
+        [{"name": "a", "on": ["floor"], "veins": [2, 0], "tree": {**tree, "from": ["far"]}}],
+    )
+    assert alone["report"]["masks"][0]["tree"]["reached"] == 0 and alone["a"].max() == 0
+
+
+def test_a_round_profile_is_that_of_a_tube(masks: Run) -> None:
+    way = {"near": [3, 0], "to": ["wall"], "on": ["floor"]}
+    got = masks(
+        square(), [{"name": "tube", **way, "round": True}, {"name": "way", **way, "linear": True}]
+    )
+    # A quarter of a circle: as high as it is at the middle, and steep where it leaves the surface.
+    np.testing.assert_allclose(got["tube"], np.sqrt(1 - (1 - got["way"]) ** 2), atol=5e-3)
+
+
+def test_around_is_the_distance_from_a_line(masks: Run) -> None:
+    ring = {"around": [5, 0], "linear": True}
+    got = masks(
+        square(),
+        [
+            {"name": "floor", "on": ["floor"], **ring, "axis": [0, -2, 0]},
+            {"name": "placed", "on": ["floor"], **ring, "axis": [0, 1, 0], "centre": [2, 40, 3]},
+            {"name": "aslant", "on": ["floor"], **ring, "axis": [1, 0, 0]},
+        ],
+    )
+    x, z = 20 * U, 10 - 10 * V
+    on = U < 0.5
+    for name, away in (
+        ("floor", np.hypot(x - 5, z - 5)),  # the middle of the part
+        ("placed", np.hypot(x - 2, z - 3)),
+        ("aslant", np.abs(z - 5)),
+    ):
+        np.testing.assert_allclose(got[name], np.clip(1 - away / 5, 0, 1) * on, atol=1e-4)
+
+
 @pytest.mark.parametrize(
     ("mask", "says"),
     [
@@ -536,6 +693,18 @@ def test_the_grain_of_a_recipe_never_changes(masks: Run) -> None:
         ({"name": "a", "map": [0, 1], "from": "AO"}, "no folder of maps is given (--maps)"),
         ({"name": "a", "noise": [0, 1], "grain": {"cm": 1, "folds_cm": 2}}, "along the folds"),
         ({"name": "a", "rim": [0, 1], "speckle": {"cm": 1, "by": 2}}, "must be from 0 to 1"),
+        ({"name": "a", "cells": [0, 1]}, "needs cells and net together"),
+        ({"name": "a", "cells": [0, 1], "net": {"open": 1}}, "needs cm, the size of a cell"),
+        ({"name": "a", "cells": [0, 1], "net": {"cm": 0.001}}, "net.cm is too small"),
+        ({"name": "a", "veins": [1, 0], "tree": {"cm": 1}}, "and thick_cm"),
+        ({"name": "a", "veins": [1, 0], "tree": {"cm": 0.001, "thick_cm": [1, 2]}}, "the least is"),
+        (
+            {"name": "a", "veins": [1, 0], "tree": {"cm": 1, "thick_cm": [2, 1]}},
+            "must be from 2.0 to",
+        ),
+        ({"name": "a", "around": [1, 0]}, "needs around and axis together"),
+        ({"name": "a", "around": [1, 0], "axis": [0, 0, 0]}, "has no direction"),
+        ({"name": "a", "rim": [1, 0], "round": True, "linear": True}, "both linear and round"),
     ],
 )
 def test_what_a_recipe_may_not_say(masks: Run, mask: dict[str, Any], says: str) -> None:

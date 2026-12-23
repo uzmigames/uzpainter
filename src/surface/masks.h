@@ -2,7 +2,8 @@
 
 // The part masks (`SURFACE.md` §2): 16-bit images computed from a mesh and the names of its parts.
 // Each is one measure of the surface (the way along a part, the distance to another part or to a rim, how far
-// the high stands out, a baked map, noise), with the two values between which it goes from 0 to 1.
+// the high stands out, a baked map, noise, a net of cells, a tree of veins, rings), with the two values between
+// which it goes from 0 to 1.
 
 #include <array>
 #include <cstdint>
@@ -13,14 +14,16 @@
 #include <vector>
 
 #include "mesh/mask_image.h"
+#include "surface/cells.h"
 #include "surface/grain.h"
 #include "surface/relief.h"
 #include "surface/surface.h"
+#include "surface/veins.h"
 #include "uzp_core/manifest/json.h"
 
 namespace uzp::surface {
 
-enum class Measure { along, near, rim, noise, relief, map };
+enum class Measure { along, near, rim, noise, relief, map, cells, veins, around };
 
 /// A value of the measure; or how many percent of what the mask is on lie below it.
 struct End {
@@ -33,12 +36,17 @@ struct MaskSpec {
     Measure measure = Measure::along;
     End zero{0.0}, one{1.0};            ///< the values of the measure where the mask is 0 and 1
     bool linear = false;                ///< else eased at both ends
+    bool round = false;                 ///< else; or as a tube rises out of a surface, for a height
     std::vector<std::string> on;        ///< where it is painted: part names, `*`, `#RRGGBB`; empty: everywhere
     std::vector<std::string> to;        ///< `near`: what the distance is to
     std::vector<std::string> root;      ///< `along`: the parts a piece grows from; empty: its open rim
     std::optional<double> crease;       ///< `rim`: also the edges that turn by this many degrees
     double size = 0.0;                  ///< `relief`: of the smoothing, in centimetres
     std::string from;                   ///< `map`: the last word of the map's name
+    std::optional<Net> net;             ///< `cells`
+    std::optional<Tree> tree;           ///< `veins`
+    std::optional<std::array<double, 3>> axis;    ///< `around`: the way it is seen along
+    std::optional<std::array<double, 3>> centre;  ///< `around`: in centimetres; the middle of each piece without it
     std::optional<Grain> grain;         ///< what `noise` measures, or what moves another measure
     double by = 0.0;                    ///< how far the grain moves it, in its unit, up and down
     std::optional<Grain> speckle;       ///< breaks the whole way from 0 to 1 into spots

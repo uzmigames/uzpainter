@@ -2052,7 +2052,7 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
     tools.push_back(DefineJob(
         {"mesh_part_masks",
          "Computes 16-bit masks from a mesh file and the names of its parts (src/surface/SURFACE.md): the way along a horn, the "
-         "distance to another part or to a rim in centimetres, the furrows and ridges of the high mesh, a baked map, noise in space. Writes `<name>.png` each and masks-report.json; "
+         "distance to another part or to a rim in centimetres, the furrows and ridges of the high mesh, a baked map, noise in space, a tree of veins, the cracks between cells, rings round an eye. Writes `<name>.png` each and masks-report.json; "
          "sync_stack takes the folder as masks_dir. It needs no project and changes none (a long job).",
          Schema({{"mesh", PathProperty("The mesh file: FBX, glTF or OBJ.", "mesh")},
                  {"recipe", json::Object{{"type", json::Array{"object", "string"}},
