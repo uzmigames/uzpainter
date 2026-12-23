@@ -1,0 +1,13 @@
+{
+  "id": 437,
+  "slug": "the-bake-publication-without-a-gpu-is-a-fault-check-met-in-a-production-project-the-first-supported-usage-is-asked-of-the-normal-baker",
+  "title": "The bake publication without a GPU is a fault check met in a production project; the first supported usage is asked of the Normal baker",
+  "status": "accepted",
+  "date": "2026-12-22",
+  "relatedTasks": [
+    "phase3.3_baker-evidence-publication",
+    "phase3.2_baker-normal",
+    "phase3.5_embree-bakers"
+  ],
+  "supersededBy": null
+}

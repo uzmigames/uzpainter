@@ -1,5 +1,6 @@
 ## 1. Prerequisites
-- [ ] 1.1 Prerequisites accepted: phase3.3_baker-evidence-publication
+- [x] 1.1 Prerequisites accepted: phase3.3_baker-evidence-publication
+  - 2026-12-22: archived on decision 437: `.rulebook/archive/2026-12-23-phase3.3_baker-evidence-publication/`.
 
 ## 2. Implementation
 - [x] 2.1 Implement the `WorldSpaceNormal` baker: high-poly normal at the hit in the project frame (`LowAsHigh` uses the low mesh's own normal) - native CPU map in section 6 (decision 337)

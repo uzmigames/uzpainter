@@ -12,6 +12,7 @@
 - [ ] 3.2 Tier 2b on plane, sphere and bevelled cube with highs: hit/coverage first, then maps, exact against private goldens
 - [ ] 3.3 Tier 2b on the wand and hat low/high/cage pairs, exact against private goldens
 - [ ] 3.4 Repeat 3.2 at two thread counts and on each qualified ISA; identical bytes
+- [ ] 3.5 Moved from `phase3.3_baker-evidence-publication` item 3.6 (decision 437): once the Normal receipt says `supported`, an exact project bakes and publishes it on a worker whose GPU backend is unavailable, while GPU tools fail `gpu_backend_unavailable` (the case of `test_supervisor_bake.py::test_a_production_bake_is_published_without_a_gpu`, on an exact profile)
 
 ## 4. Acceptance
 - [ ] 4.1 Acceptance: `Normal` Tier 2b exact or covered by an owner-approved exception on every fixture

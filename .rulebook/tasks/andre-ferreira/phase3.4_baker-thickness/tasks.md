@@ -1,5 +1,6 @@
 ## 1. Prerequisites
-- [ ] 1.1 Prerequisites accepted: phase3.3_baker-evidence-publication
+- [x] 1.1 Prerequisites accepted: phase3.3_baker-evidence-publication
+  - 2026-12-22: archived on decision 437: `.rulebook/archive/2026-12-23-phase3.3_baker-evidence-publication/`.
 
 ## 2. Implementation
 - [ ] 2.1 Implement the `Thickness` baker: inward secondary rays per `NbSecondary`, distances, `Spread`, `Distribution`

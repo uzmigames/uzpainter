@@ -6,7 +6,8 @@
 - [x] 2.1 phase3.1_baker-request-model accepted
   - 2026-12-22: archived with no open item: `.rulebook/archive/2026-11-08-phase3.1_baker-request-model/`.
 - [ ] 2.2 phase3.2_baker-normal accepted
-- [ ] 2.3 phase3.3_baker-evidence-publication accepted
+- [x] 2.3 phase3.3_baker-evidence-publication accepted
+  - 2026-12-22: archived on decision 437: `.rulebook/archive/2026-12-23-phase3.3_baker-evidence-publication/`.
 - [ ] 2.4 phase3.4_baker-ao accepted
 - [ ] 2.5 phase3.4_baker-world-space-normal accepted
 - [ ] 2.6 phase3.4_baker-id accepted
