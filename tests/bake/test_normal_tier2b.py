@@ -146,14 +146,15 @@ def test_painter_sphere_is_independent_of_the_detail_distances(store: OracleStor
 
 
 def test_bytes_equal_across_thread_counts(bake_tests: Path, tmp_path: Path) -> None:
-    """Item 3.4 on this machine's qualified ISA: the bevelled cube's bytes at 1, 4 and every
-    hardware thread are identical."""
+    """Item 3.4 on this machine's qualified ISA: the bevelled cube's bytes at 1, 4, every hardware
+    thread and the program's own share of them (`core::HostThreads`) are identical."""
     cube = manifest("normal-bevelled-cube")
+    every = os.cpu_count() or 1
+    share = int(os.environ.get("UZP_THREADS") or max(1, every // 2))
     outputs = []
-    for threads in (1, 4, 0):
+    for threads, expected in ((1, 1), (4, 4), (every, every), (0, share)):
         out = tmp_path / f"{threads}.bin"
         result = nt.bake(bake_tests, cube, out, threads)
-        expected = min(threads or (os.cpu_count() or 1), 32 * 32)
         assert result.summary["threads_used"] == expected
         outputs.append(out.read_bytes())
-    assert outputs[0] == outputs[1] == outputs[2]
+    assert len(outputs) == 4 and len(set(outputs)) == 1

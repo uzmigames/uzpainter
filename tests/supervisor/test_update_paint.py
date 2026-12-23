@@ -54,7 +54,7 @@ def painted(painter: Path, tmp_path: Path) -> Path:
     ids[:, :128, 2] = ids[:, 128:, 0] = 255  # as OpenCV writes it, blue first: red, then blue
     grain = np.random.default_rng(1).integers(0, 256, (256, 256), np.uint8)
     soft = cv2.GaussianBlur(grain, (0, 0), 6)
-    maps = {"id": ids, "ao": cv2.normalize(soft, None, 60, 255, cv2.NORM_MINMAX)}  # type: ignore[call-overload]
+    maps = {"id": ids, "ao": cv2.normalize(soft, soft.copy(), 60, 255, cv2.NORM_MINMAX)}
     maps["curvature"] = cv2.GaussianBlur(grain, (0, 0), 2)
     for name, values in maps.items():
         assert cv2.imwrite(str(tmp_path / f"{name}.png"), values)
