@@ -175,7 +175,11 @@ namespace publish_detail {
 
 /// Writes `bytes` to `path` (replacing it) and flushes it to disk.
 [[nodiscard]] render::Result<void> WriteDurable(const std::filesystem::path& path, std::string_view bytes);
-/// Renames `from` over `to` durably (MoveFileEx, replace existing, write through).
+/// How long `RenameDurable` waits for another program to let go of a file.
+inline constexpr std::chrono::seconds kRenameWait{5};
+/// Renames `from` over `to` durably (MoveFileEx, replace existing, write through). A target another
+/// program holds open without sharing its deletion (a scanner, a viewer) refuses the rename until it
+/// is closed: tried again for `kRenameWait`, then the failure is reported.
 [[nodiscard]] render::Result<void> RenameDurable(const std::filesystem::path& from, const std::filesystem::path& to);
 /// The bytes of `path`, or nullopt when it cannot be read.
 [[nodiscard]] std::optional<std::string> ReadBytes(const std::filesystem::path& path);

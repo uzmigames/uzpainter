@@ -16,6 +16,7 @@ import json
 import struct
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -546,6 +547,33 @@ def test_recover_rolls_fixed_names_forward(export_tests: Path, tmp_path: Path) -
     assert report["fixed_names"] == [{"directory": fixed.as_posix(), "rolled_forward": "000002"}]
     again = one(export_tests, "recover", "--recover", str(fx.out), "--fixed-names", str(fixed))
     assert again["fixed_names"] == [{"directory": fixed.as_posix(), "rolled_forward": None}]
+
+
+def test_a_fixed_name_another_program_holds_is_tried_again(
+    export_tests: Path, tmp_path: Path
+) -> None:
+    """A reader that lets go of a name within `kRenameWait` (a scanner over a new file) does not
+    fail the copy; one that never does fails it with the generation published, and `--recover`
+    completes it."""
+    fx, fixed = fixed_fixture(export_tests, tmp_path)
+    [held, *_] = fx.expected["b"]
+    with ThreadPoolExecutor(1) as pool:
+        with (fixed / held).open("rb"):
+            copying = pool.submit(one, export_tests, "fixed-copy", str(fx.out), str(fixed))
+            with pytest.raises(TimeoutError):
+                copying.result(timeout=2)
+        copied = copying.result()
+    assert copied["generation"] == "000002" and "error" not in copied, copied
+    assert consumed(export_tests, fx.out, fixed)["files"] == fx.expected["b"]
+
+    assert fx.publish("a")[0] == 0
+    with (fixed / held).open("rb"):
+        refused = one(export_tests, "fixed-copy", str(fx.out), str(fixed))
+    assert "cannot rename" in refused["message"], refused
+    assert selected(fx.out) == "000003"
+    report = one(export_tests, "recover", "--recover", str(fx.out), "--fixed-names", str(fixed))
+    assert report["fixed_names"] == [{"directory": fixed.as_posix(), "rolled_forward": "000003"}]
+    assert consumed(export_tests, fx.out, fixed)["files"] == fx.expected["a"]
 
 
 def test_fixed_names_into_the_export_path_refuse_reserved_names(

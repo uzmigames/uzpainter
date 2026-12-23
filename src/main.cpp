@@ -69,6 +69,7 @@ constexpr const char* kUsage =
     "                                   --albedo <png> --normal <png>\n"
     "                                   (--orm <png> | --ao <png> --roughness <png> --metallic <png>)\n"
     "                                   [--emissive <png>] [--height <png>] [--specularweight <png>]\n"
+    "                                   [--negative-z fail|mirror|rgb]\n"
     "       UzPainter.exe run <script.py> [args...] [--gpu-backend dx12|vulkan] [-- args...]\n"
     "                         [--gpu-deadline-ms <ms>]\n"
     "                         [--evaluator-profile <id>]     (of the projects it creates, decision 433)\n"

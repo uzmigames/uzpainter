@@ -337,6 +337,61 @@ def test_albedo_alpha_masks_the_material_and_height_is_bc4(
     assert {i["map"]: i for i in receipt["inputs"]}["emissive"]["sha256"]
 
 
+def test_a_large_8_bit_set_cooks_as_its_16_bit_form(export_tests: Path, tmp_path: Path) -> None:
+    """A 512 px set of 8-bit PNGs gives the bytes of the 16-bit PNGs of its codes. The optimised
+    build read past the end of an 8-bit image from 256 px up (Assets3D, 2026-12-20)."""
+    size = 512
+    codes = {
+        "albedo": rng_codes(21, (size, size, 3)),
+        "normal": normal_codes(22, size),
+        "orm": rng_codes(23, (size, size, 3)),
+    }
+    files = []
+    for depth in (8, 16):
+        scale = 1 if depth == 8 else 257
+        maps = {
+            k: write_png(tmp_path / f"{k}{depth}.png", v * scale, depth) for k, v in codes.items()
+        }
+        out = tmp_path / f"out{depth}"
+        cooked(export_tests, out, maps, "opengl")
+        files.append(written(out))
+    assert files[0] == files[1] and len(files[0]) == 5
+
+
+def test_negative_z_is_mirrored_or_kept_on_request(
+    export_tests: Path, painter_set: dict[str, Any], tmp_path: Path
+) -> None:
+    """`--negative-z mirror` cooks the normal whose Z codes at or below 0 are mirrored, and counts
+    them; `rgb` stores the signed map as RGBA8. Without negative texels neither changes a byte."""
+    normal = painter_set["normal"].copy()
+    normal[5, 7], normal[40, 2] = (90, 200, 100), (128, 128, 127)
+    maps = {**painter_set["maps"], "normal": write_png(tmp_path / "negz.png", normal, 8)}
+    upright = normal.copy()
+    upright[5, 7, 2], upright[40, 2, 2] = 155, 128
+    expected = {**maps, "normal": write_png(tmp_path / "upright.png", upright, 8)}
+    cooked(export_tests, tmp_path / "expected", expected, "opengl")
+
+    def policy(name: str, given: dict[str, Path]) -> tuple[dict[str, Any], dict[str, bytes]]:
+        out = tmp_path / f"{name}-{given['normal'].stem}"
+        args = ["--set", "s", "--out", str(out), "--normal-convention", "opengl"]
+        for flag, path in given.items():
+            args += [f"--{flag}", str(path)]
+        code, receipt, err = cook(export_tests, *args, "--negative-z", name)
+        assert code == 0 and receipt is not None, err
+        entries = {f["path"]: f for f in receipt["files"]}
+        return entries["s_normal.uztexture"]["uztexture"], written(out)
+
+    entry, files = policy("mirror", maps)
+    assert entry["negative_z"] == {"policy": "mirror", "texels": 2} and entry["format"] == "BC5"
+    assert files == written(tmp_path / "expected")
+    entry, _ = policy("rgb", maps)
+    assert entry["negative_z"] == {"policy": "rgb", "texels": 2} and entry["format"] == "RGBA8"
+    for name in ("mirror", "rgb"):
+        entry, files = policy(name, expected)
+        assert entry["negative_z"] == {"policy": name, "texels": 0}
+        assert files == written(tmp_path / "expected")
+
+
 # ── Refusals ─────────────────────────────────────────────────────────────────
 
 
@@ -462,6 +517,7 @@ def test_unsafe_set_names_are_refused(
         ("--orm", ["--ao", "x.png", "--roughness", "y.png"]),
         (None, ["--albedo", "again.png"]),
         (None, ["--blend", "Masked"]),
+        (None, ["--negative-z", "clamp"]),
     ],
 )
 def test_usage_errors_exit_2(

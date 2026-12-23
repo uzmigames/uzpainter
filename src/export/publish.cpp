@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdio>
 #include <thread>
 
@@ -154,9 +155,14 @@ render::Result<void> WriteDurable(const fs::path& path, std::string_view bytes) 
 }
 
 render::Result<void> RenameDurable(const fs::path& from, const fs::path& to) {
-    if (!MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        return Fail("cannot rename " + Utf8String(from) + " to " + Utf8String(to) + ": " +
-                    WindowsError(GetLastError()));
+    const auto until = std::chrono::steady_clock::now() + kRenameWait;
+    while (!MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        const DWORD code = GetLastError();
+        const bool held = code == ERROR_ACCESS_DENIED || code == ERROR_SHARING_VIOLATION;
+        if (!held || std::chrono::steady_clock::now() >= until) {
+            return Fail("cannot rename " + Utf8String(from) + " to " + Utf8String(to) + ": " + WindowsError(code));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
     return {};
 }

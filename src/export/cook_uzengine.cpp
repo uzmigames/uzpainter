@@ -40,7 +40,8 @@ namespace json = core::json;
 constexpr const char* kCookUsage =
     "usage: UzPainter.exe cook-uzengine --set <name> --out <dir> --normal-convention opengl|directx\n"
     "           --albedo <png> --normal <png> (--orm <png> | --ao <png> --roughness <png> --metallic <png>)\n"
-    "           [--emissive <png>] [--height <png>] [--specularweight <png>]\n";
+    "           [--emissive <png>] [--height <png>] [--specularweight <png>]\n"
+    "           [--negative-z fail|mirror|rgb]\n";
 
 constexpr std::string_view kVerb = "cook-uzengine";
 
@@ -120,15 +121,13 @@ InputPng ReadPng(const std::string& flag, const std::string& path) {
     png.image.height = ihdr.height;
     const size_t samples = size_t{ihdr.width} * ihdr.height * 4;
     png.image.rgba.resize(samples);
-    for (size_t i = 0; i < samples; ++i) {
-        if (sixteen) {
-            // SPNG_FMT_RGBA16 is host-endian.
-            uint16_t value = 0;
-            std::memcpy(&value, decoded.data() + i * 2, 2);
-            png.image.rgba[i] = value;
-        } else {
-            png.image.rgba[i] = static_cast<uint16_t>(decoded[i] * 257u);
-        }
+    // One loop per depth. With the test inside a single loop the optimised build (ReleaseFast, Zig
+    // 0.15.2) reads both forms of every sample, past the end of an 8-bit image, and crashes.
+    if (sixteen) {
+        std::memcpy(png.image.rgba.data(), decoded.data(), samples * 2);  // SPNG_FMT_RGBA16 is host-endian
+    } else {
+        std::transform(decoded.begin(), decoded.end(), png.image.rgba.begin(),
+                       [](unsigned char code) { return static_cast<uint16_t>(code * 257u); });
     }
     return png;
 }
@@ -201,6 +200,8 @@ struct Arguments {
     std::string set;
     std::string out;
     std::string convention;
+    /// `fail` (the preset's policy), `rgb` (NegativeZPolicy) or `mirror`: Z becomes |Z| before the cook.
+    std::string negativeZ;
     std::map<std::string, std::string> maps;
 };
 
@@ -218,10 +219,13 @@ std::optional<Arguments> Parse(const std::vector<std::string>& args) {
         if (key == "set") into = &parsed.set;
         else if (key == "out") into = &parsed.out;
         else if (key == "normal-convention") into = &parsed.convention;
+        else if (key == "negative-z") into = &parsed.negativeZ;
         else if (std::find(kMaps.begin(), kMaps.end(), key) != kMaps.end()) into = &parsed.maps[key];
         if (into == nullptr || !into->empty()) return std::nullopt;
         *into = value;
     }
+    if (parsed.negativeZ.empty()) parsed.negativeZ = "fail";
+    if (parsed.negativeZ != "fail" && parsed.negativeZ != "mirror" && parsed.negativeZ != "rgb") return std::nullopt;
     const auto has = [&](const char* key) { return parsed.maps.contains(key); };
     const bool separate = has("ao") || has("roughness") || has("metallic");
     if (parsed.set.empty() || parsed.out.empty() || (parsed.convention != "opengl" && parsed.convention != "directx") ||
@@ -282,6 +286,15 @@ int Cook(const Arguments& a, std::FILE* out) {
         // The preset stores Normal_DirectX (green = -v, phase0.9 §8): an OpenGL map's green mirrored.
         for (size_t i = 1; i < normal.rgba.size(); i += 4) normal.rgba[i] = static_cast<uint16_t>(65535 - normal.rgba[i]);
     }
+    std::int64_t mirrored = 0;
+    if (a.negativeZ == "mirror") {
+        // A texel is negative as mips.h `FindNegativeZ` tests it: B at or below 32767.
+        for (size_t i = 2; i < normal.rgba.size(); i += 4) {
+            if (normal.rgba[i] > 32767) continue;
+            normal.rgba[i] = static_cast<uint16_t>(65535 - normal.rgba[i]);
+            ++mirrored;
+        }
+    }
     images["normal"] = std::move(normal);
     if (inputs.contains("orm")) {
         images["orm"] = inputs.at("orm").image;
@@ -323,7 +336,7 @@ int Cook(const Arguments& a, std::FILE* out) {
         c.height = height;
         c.output.relativePath = Expand(t.map, a.set) + ".uztexture";
         c.output.path = c.output.relativePath;
-        c.output.negativeZ = t.negativeZ;
+        c.output.negativeZ = a.negativeZ == "rgb" ? NegativeZPolicy::rgb : t.negativeZ;
         c.output.binding = t.binding;
         c.output.format = t.format;
         c.output.srgb = t.srgb;
@@ -425,8 +438,9 @@ int Cook(const Arguments& a, std::FILE* out) {
                           {"encoder_settings", c.texture.settings}};
         if (c.output.mips == DerivativeMips::masked_colour) meta["alpha_coverage_threshold"] = MipOptions{}.alphaThreshold;
         if (c.output.mips == DerivativeMips::normal) {
-            meta["negative_z"] = json::Object{{"policy", std::string(NegativeZPolicyName(c.texture.policy))},
-                                              {"texels", static_cast<std::int64_t>(c.texture.negativeTexels)}};
+            meta["negative_z"] = json::Object{
+                {"policy", a.negativeZ},
+                {"texels", a.negativeZ == "mirror" ? mirrored : static_cast<std::int64_t>(c.texture.negativeTexels)}};
         }
         files.push_back(json::Object{{"path", c.output.relativePath},
                                      {"format", "uztexture"},
