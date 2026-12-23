@@ -256,6 +256,31 @@ json::Array ReviewLayers(DiagnosticRun& run, const core::TextureSet& set, const 
     return out;
 }
 
+/// The ID mesh map of `set`, when it has one.
+std::optional<mesh::ImageRgba16> IdMapOf(const DiagnosticRun& run, const core::TextureSet& set) {
+    const auto baked = set.mesh_maps.find(core::MeshMapUsage::ID);
+    if (baked == set.mesh_maps.end() || !run.inputs().resources) return std::nullopt;
+    const auto image = run.inputs().resources->Fetch(baked->second.resource);
+    return image ? std::optional(ImageOf(*image)) : std::nullopt;
+}
+
+json::Object Compared(const fs::path& before, const fs::path& after, const std::vector<review::Region>& names) {
+    const DiagnosticRun run;
+    const std::vector<review::ReviewedMap> old = MapsOf(before), made = MapsOf(after);
+    json::Object out;
+    for (const core::TextureSet& set : run.snapshot().project->texture_sets) {
+        const mesh::ImageRgba16 id = IdMapOf(run, set).value_or(mesh::ImageRgba16{1, 1, 8, 2, {0, 0, 0, 65535}});
+        const std::vector<review::Region> regions = review::RegionsOf(id, names);
+        for (const review::ReviewedMap& map : made) {
+            const auto same = std::ranges::find(old, map.name, &review::ReviewedMap::name);
+            if (same == old.end() || !map.name.starts_with(set.name + "_")) continue;
+            out[map.name] = review::CompareMaps(regions, id, same->image, map.image);
+        }
+    }
+    if (out.empty()) throw core::ValueError("no map of " + uv::Utf8(after) + " has the name of one in " + uv::Utf8(before));
+    return out;
+}
+
 json::Object Reviewed(const ReviewRequest& request) {
     DiagnosticRun run;
     const core::Project& project = *run.snapshot().project;
@@ -266,12 +291,7 @@ json::Object Reviewed(const ReviewRequest& request) {
     std::vector<review::ReviewedMap> maps;
     if (request.maps) maps = MapsOf(*request.maps);
     std::optional<mesh::ImageRgba16> id;
-    const auto baked = set->mesh_maps.find(core::MeshMapUsage::ID);
-    if (request.id_map) {
-        id = mesh::DecodePng(uv::ReadFile(*request.id_map));
-    } else if (baked != set->mesh_maps.end() && run.inputs().resources) {
-        if (const auto image = run.inputs().resources->Fetch(baked->second.resource)) id = ImageOf(*image);
-    }
+    id = request.id_map ? mesh::DecodePng(uv::ReadFile(*request.id_map)) : IdMapOf(run, *set);
     if (!request.names.empty() && !id) throw core::ValueError("the regions have names and the set has no ID map: give id_map");
 
     std::vector<review::Tile> tiles;
@@ -314,14 +334,26 @@ std::vector<review::Region> RegionNames(const json::Value& names) {
     return out;
 }
 
-json::Object ReviewPaint(const ReviewRequest& request) {
+namespace {
+/// `run`, with what is wrong with a file as a `ValueError`.
+template <class Run>
+json::Object OfFiles(const Run& run) {
     try {
-        return Reviewed(request);
+        return run();
     } catch (const uv::UvError& error) {
         throw core::ValueError(error.what());
     } catch (const mesh::ImportError& error) {
         throw core::ValueError(error.what());
     }
+}
+}  // namespace
+
+json::Object ReviewPaint(const ReviewRequest& request) {
+    return OfFiles([&] { return Reviewed(request); });
+}
+
+json::Object CompareFolders(const fs::path& before, const fs::path& after, const std::vector<review::Region>& names) {
+    return OfFiles([&] { return Compared(before, after, names); });
 }
 
 }  // namespace uzp::python

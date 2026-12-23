@@ -14,7 +14,8 @@
     "phase6_release-folder",
     "phase6_uzengine-check",
     "phase6_update-accepted-paint",
-    "phase6_id-map-repair"
+    "phase6_id-map-repair",
+    "phase6_character-paint"
   ],
   "supersededBy": null
 }

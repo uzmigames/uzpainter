@@ -110,10 +110,37 @@ export of the mesh, paint a new project.
 | `ORM` | ambient occlusion, roughness, metallic |
 | `AO` | the baked ambient occlusion |
 | `Emissive` | sRGB |
+| `Opacity` | grey; no file when the texture set has no opacity channel |
 
 The folder also keeps the publication they were copied from, with its receipt (`src/export/EXPORT.md`).
 
-## 5. The report
+## 5. Updating a finished paint
+
+A project keeps the version of each of UzPainter's own masks it was painted with (`src/evaluator/PRODUCTION.md` §2), so a newer
+program exports it as it was. The export receipt names the version of every mask, and says when another has replaced it.
+
+```sh
+UzPainter.exe update Gnawer.uzp --out Gnawer-2.uzp --maps new-maps --against maps --names names.json
+```
+
+It writes `Gnawer-2.uzp`, a copy with every own mask at its current version and nothing else changed. The project given is only
+read, and a file that exists is refused. The project may come from anywhere: a plan, the Python API or a script.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--maps` | exports the maps of section 4 of every texture set | no export |
+| `--size` | their side | the size of the texture set |
+| `--against` | a folder of maps with the same names and size, to compare the new ones with | |
+| `--names` | the regions by colour, as `review` takes them (`src/review/REVIEW.md` §1) | each colour of the ID map |
+
+The report has `schema` (`uzpainter/update-report/1`), `project`, `updated`, a list of `{layer, uid, from, to}`, and `maps`. With
+`--against`, `changed` has per file the share of its texels that changed, and per region that share, the mean and the largest
+difference in codes of 255; `elsewhere` is what no region holds. When every mask is current, `updated` is empty, `project` is null
+and no file is written.
+
+The command has no guard of its own either: a pipeline that has one calls it first.
+
+## 6. The report of `paint`
 
 `schema` (`uzpainter/paint-report/1`), `project`, `created`, `painted` (names), `layers` (how many were made), `kept`,
 and with `--maps`, `maps`: `folder`, `generation`, `size` and `files`.

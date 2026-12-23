@@ -113,9 +113,12 @@ def route_refusal(mcp_client: Path, code: str) -> str | None:
         return f"ROUTE BLOCKED: could not read the open project to check its character: {reply}"
     if all(guard.production_token_ok(path) for path in reply["data"] if path):
         return None
+    # A step looks at the project an earlier one left open: another piece's, when a script reused
+    # the session, so the reason names it.
     return (
         "ROUTE BLOCKED: this project belongs to a new-layout character: changes go only through "
-        "the open paint attempt of Pipeline/production/run.py"
+        "the open paint attempt of Pipeline/production/run.py. Open in the session "
+        f"{client.session_file()}: {', '.join(path for path in reply['data'] if path)}"
     )
 
 

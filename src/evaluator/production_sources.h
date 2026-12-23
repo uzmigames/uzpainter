@@ -116,6 +116,10 @@ struct ProductionMask {
 /// The mask that stands in for the reference smart mask `referenceName` today, or null.
 [[nodiscard]] const ProductionMask* ProductionMaskFor(std::string_view referenceName);
 
+/// The mask that has replaced the one of `asset`, an `uzasset://production-mask/...` URL; null when
+/// that one is the current version or no mask of this build.
+[[nodiscard]] const ProductionMask* NewerProductionMask(std::string_view asset);
+
 /// The production pattern id of a reference grunge name, or empty.
 [[nodiscard]] std::string_view ProductionGrungeFor(std::string_view referenceName);
 /// Every (reference name, pattern id) pair `ProductionGrungeFor` knows.

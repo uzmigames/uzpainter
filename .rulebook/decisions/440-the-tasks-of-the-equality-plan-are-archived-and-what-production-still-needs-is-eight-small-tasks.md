@@ -2,7 +2,7 @@
 
 **Status**: accepted (owner, 2026-12-23)
 **Date**: 2026-12-23
-**Related Tasks**: phase6_vein-and-cell-masks, phase6_relief-and-cavity-masks, phase6_creature-bake, phase6_look-without-blender, phase6_detail-in-the-review, phase6_repaint-stays-local, phase6_release-folder, phase6_uzengine-check, phase6_update-accepted-paint, phase6_id-map-repair
+**Related Tasks**: phase6_vein-and-cell-masks, phase6_relief-and-cavity-masks, phase6_creature-bake, phase6_look-without-blender, phase6_detail-in-the-review, phase6_repaint-stays-local, phase6_release-folder, phase6_uzengine-check, phase6_update-accepted-paint, phase6_id-map-repair, phase6_character-paint
 
 ## Context
 
@@ -41,3 +41,7 @@ The owner ordered the painting session of Assets3D to be asked what else is wort
 - **Four tasks grew by an item:** the eye in `phase6_vein-and-cell-masks`, a close view per region in `phase6_look-without-blender`, a texture set of any name in `phase6_detail-in-the-review`, before and after side by side in `phase6_repaint-stays-local`.
 - **Already done, and in the painters' copy:** 8-bit sets and `--negative-z` in `cook-uzengine`, and another try when a map to be renamed is held by another program (`phase6_cook-and-export-fixes`).
 - **Order:** update-accepted-paint, detail-in-the-review, repaint-stays-local, relief-and-cavity-masks and vein-and-cell-masks, look-without-blender, id-map-repair, creature-bake, release-folder. `phase6_uzengine-check` is last: no delivery loads its set in UzEngine yet.
+
+## Amendment (2026-12-23): the playable characters
+
+Their session answered from the design, before any bake or paint. One task more, `phase6_character-paint`, after id-map-repair: its last item waits for the first accepted body. Regions chosen by the baked ID and colours by `recolor` are there already.

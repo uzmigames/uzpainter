@@ -12,6 +12,10 @@
 //   recolor <file.uzp> --palette <palette.json> --out <new.uzp>
 //       writes a copy of the project with the colours of the palette (src/python/PALETTE.md); the
 //       project is only read, and <new.uzp> must not exist
+//   update <file.uzp> --out <new.uzp> [--maps <dir>] [--size <texels>] [--against <dir>]
+//          [--names <names.json>]
+//       writes a copy of the project with the current version of UzPainter's own masks
+//       (src/python/PAINT.md §5); the project is only read, and <new.uzp> must not exist
 //
 // The report goes to `out`, errors to `err`. Exit status: 0 done, 1 failed, 2 usage error.
 

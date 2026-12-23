@@ -59,9 +59,11 @@ in a layer's content, and any smart material, smart mask, generator, filter or g
 ## 3. The receipt
 
 `uncertified` lists `{node, name, what}` for every node of the exported sets that used a rule of
-section 2, and the manifest's open items carry `kProductionNote` (`src/export/receipt.h`). A file
-whose receipt has the list may be used in production; it is not parity evidence, and a certified
-production round of the Assets3D adapter refuses it.
+section 2. An own mask is named with its version, and with the one that has replaced it if there is
+one; `UzPainter.exe update` brings a project to the current ones (`src/python/PAINT.md` §5). The
+manifest's open items carry `kProductionNote` (`src/export/receipt.h`). A file whose receipt has the
+list may be used in production; it is not parity evidence, and a certified production round of the
+Assets3D adapter refuses it.
 
 ## 4. Measured closeness
 

@@ -40,4 +40,11 @@ std::vector<Region> RegionsOf(const mesh::ImageRgba16& id, std::vector<Region> n
 /// Roughness, Metallic, Emissive and Opacity are left out.
 core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const std::vector<ReviewedMap>& maps);
 
+/// How much of a map changed, in all and per region: `{changed, regions: [{name, changed, mean, most}],
+/// elsewhere: {changed, mean, most}}`. `changed` is the share of the texels that are not the same, `mean`
+/// and `most` the difference of their channels that differ most, in codes of 255, over all the texels.
+/// Regions without a changed texel are left out. The maps have one size.
+core::json::Object CompareMaps(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const mesh::ImageRgba16& before,
+                               const mesh::ImageRgba16& after);
+
 }  // namespace uzp::review

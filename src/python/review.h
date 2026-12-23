@@ -29,4 +29,10 @@ std::vector<review::Region> RegionNames(const core::json::Value& names);
 /// Writes the two files and returns the report. `ValueError` for a file or folder that is not there.
 core::json::Object ReviewPaint(const ReviewRequest& request);
 
+/// The maps of two folders that have the same file names, against each other: `{file: CompareMaps}`. A file
+/// belongs to the texture set whose name it starts with, and its regions are those of the set's ID mesh map,
+/// named by `names`; a set without one has a single region, `elsewhere`. `ValueError` when no name is in both.
+core::json::Object CompareFolders(const std::filesystem::path& before, const std::filesystem::path& after,
+                                  const std::vector<review::Region>& names);
+
 }  // namespace uzp::python

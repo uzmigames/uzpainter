@@ -35,4 +35,12 @@ struct PaintRequest {
 /// files}}. `ValueError` for a plan that is malformed, names a missing file or does not fit the project.
 core::json::Object Paint(const PaintRequest& request);
 
+/// Exports the maps of `PAINT.md` §4 of the texture sets `sets` of the saved project `project` in `folder`.
+/// Returns {folder, generation, size, files}.
+core::json::Object ExportGameMaps(const std::filesystem::path& project, const std::vector<std::string>& sets, bool opengl,
+                                  const std::filesystem::path& folder, int size);
+
+/// Whether `side` is a power of two from 128 to 8192.
+bool IsSide(int side);
+
 }  // namespace uzp::python

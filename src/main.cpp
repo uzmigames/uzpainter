@@ -7,7 +7,7 @@
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
 // the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h),
 // the part masks `masks` and the maps' `transfer` (src/surface/cli.h), the paint plan `paint`, the
-// paint review `review` and the colour variants `recolor` (src/python/project_cli.h);
+// paint review `review`, the colour variants `recolor` and `update` (src/python/project_cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
 // from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
 // prints it on stderr (exit status 2). The persistent caches (src/render/disk_cache.h, decision 253)
@@ -98,6 +98,8 @@ constexpr const char* kUsage =
     "       UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
     "                            [--texture-set <name>]\n"
     "       UzPainter.exe recolor <file.uzp> --palette <palette.json> --out <new.uzp>\n"
+    "       UzPainter.exe update <file.uzp> --out <new.uzp> [--maps <dir>] [--size <texels>] [--against <dir>]\n"
+    "                            [--names <names.json>]   (the current version of its own smart masks)\n"
     "       UzPainter.exe cache info | clear\n"
     "       UzPainter.exe --preview <file.uzp> [--gpu-backend dx12|vulkan] [--headless]\n"
     "       UzPainter.exe --mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]]\n"

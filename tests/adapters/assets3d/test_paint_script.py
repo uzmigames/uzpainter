@@ -105,6 +105,7 @@ def test_the_pipeline_s_route_guard_still_decides(
     assert probed == [paint_script.OPEN_PATHS]
     assert status == (0 if allowed else 1)
     assert ("ROUTE BLOCKED" in stdout) is not allowed, stderr
+    assert (project in stdout) is not allowed  # which one the session holds open
 
 
 def test_only_execute_python_is_served(script: Path) -> None:

@@ -598,7 +598,14 @@ std::string RasterSource::Describe() const {
                    " of a bitmap";
         case Kind::Pattern: return "UzPainter's own grunge '" + image + "'" + (triplanar ? ", Triplanar projection" : "");
         case Kind::ColourSelection: return "a colour selection of the ID mesh map";
-        case Kind::Mask: return "UzPainter's own mask '" + image + "'";
+        case Kind::Mask: {
+            const Recipe* recipe = RecipeOf(image);
+            if (recipe == nullptr) return "UzPainter's own mask '" + image + "'";
+            const ProductionMask& mask = recipe->mask;
+            std::string what = "UzPainter's own mask '" + std::string(mask.id) + "', version " + std::string(mask.version);
+            if (mask.superseded) what += " (version " + std::string(ProductionMaskFor(mask.replaces)->version) + " has replaced it)";
+            return what;
+        }
         case Kind::Occlusion: return "UzPainter's own generator '" + image + "'";
     }
     return {};
@@ -611,6 +618,13 @@ std::string ProductionMask::Asset() const {
 const ProductionMask* ProductionMaskFor(std::string_view referenceName) {
     for (const ProductionMask& mask : ProductionMasks()) {
         if (mask.replaces == referenceName && !mask.superseded) return &mask;
+    }
+    return nullptr;
+}
+
+const ProductionMask* NewerProductionMask(std::string_view asset) {
+    for (const ProductionMask& mask : ProductionMasks()) {
+        if (mask.superseded && mask.Asset() == asset) return ProductionMaskFor(mask.replaces);
     }
     return nullptr;
 }

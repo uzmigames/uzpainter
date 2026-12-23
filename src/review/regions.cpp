@@ -200,4 +200,46 @@ core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh:
     return out;
 }
 
+core::json::Object CompareMaps(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const mesh::ImageRgba16& before,
+                               const mesh::ImageRgba16& after) {
+    if (before.width != after.width || before.height != after.height) throw core::ValueError("the maps to compare have two sizes");
+    struct Change {
+        std::uint64_t texels = 0, changed = 0, sum = 0;
+        int most = 0;
+    };
+    std::vector<Change> changes(regions.size() + 1);  // the last one: the texels of no region
+    RegionOf region_of(regions);
+    for (std::uint32_t y = 0; y < after.height; ++y) {
+        const std::size_t row = std::size_t{(2 * y + 1) * std::uint64_t{id.height} / (2 * after.height)} * id.width;
+        for (std::uint32_t x = 0; x < after.width; ++x) {
+            const int region = region_of(ColourAt(id, row + (2 * x + 1) * std::uint64_t{id.width} / (2 * after.width)));
+            const std::size_t at = 4 * (std::size_t{y} * after.width + x);
+            int apart = 0;
+            for (std::size_t c = 0; c < 4; ++c) apart = std::max(apart, std::abs(int{before.rgba[at + c]} - int{after.rgba[at + c]}));
+            Change& to = changes[region < 0 ? regions.size() : static_cast<std::size_t>(region)];
+            ++to.texels;
+            to.changed += apart > 0 ? 1 : 0;
+            to.sum += static_cast<std::uint64_t>(apart);
+            to.most = std::max(to.most, apart);
+        }
+    }
+    const auto codes = [](double v) { return std::round(v / 257.0 * 1e3) / 1e3; };
+    const auto share = [](std::uint64_t part, std::uint64_t whole) { return whole > 0 ? static_cast<double>(part) / static_cast<double>(whole) : 0.0; };
+    const auto entry = [&](const Change& c) {
+        return Object{{"changed", std::round(share(c.changed, c.texels) * 1e6) / 1e6}, {"mean", codes(share(c.sum, c.texels))}, {"most", codes(c.most)}};
+    };
+    Array named;
+    std::uint64_t changed = 0;
+    for (std::size_t i = 0; i < changes.size(); ++i) {
+        changed += changes[i].changed;
+        if (i == regions.size() || changes[i].changed == 0) continue;
+        Object region = entry(changes[i]);
+        region["name"] = regions[i].name;
+        named.push_back(std::move(region));
+    }
+    return {{"changed", std::round(share(changed, std::uint64_t{after.width} * after.height) * 1e6) / 1e6},
+            {"regions", std::move(named)},
+            {"elsewhere", entry(changes.back())}};
+}
+
 }  // namespace uzp::review

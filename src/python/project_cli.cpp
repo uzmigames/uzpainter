@@ -7,11 +7,14 @@
 #include <filesystem>
 #include <optional>
 
+#include "evaluator/production_sources.h"
+#include "python/bindings.h"
 #include "python/paint_plan.h"
 #include "python/palette.h"
 #include "python/review.h"
 #include "python/session.h"
 #include "uv/files.h"
+#include "uzp_core/document/nodes.h"
 #include "uzp_core/types/errors.h"
 
 namespace uzp::python {
@@ -26,6 +29,9 @@ constexpr const char* kReviewUsage =
 constexpr const char* kPaintUsage =
     "usage: UzPainter.exe paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]\n";
 constexpr const char* kRecolorUsage = "usage: UzPainter.exe recolor <file.uzp> --palette <palette.json> --out <new.uzp>\n";
+constexpr const char* kUpdateUsage =
+    "usage: UzPainter.exe update <file.uzp> --out <new.uzp> [--maps <dir>] [--size <texels>] [--against <dir>]\n"
+    "                     [--names <names.json>]\n";
 
 std::optional<std::string> Given(const uv::Arguments& given, const char* name) {
     const auto found = given.options.find(name);
@@ -39,6 +45,16 @@ std::filesystem::path Needed(const uv::Arguments& given, const char* name) {
 std::optional<std::filesystem::path> File(const uv::Arguments& given, const char* name) {
     const std::optional<std::string> text = Given(given, name);
     return text ? std::optional(uv::FromUtf8(*text)) : std::nullopt;
+}
+/// `--size`, of the maps of `--maps`.
+std::optional<int> Size(const uv::Arguments& given) {
+    const std::optional<std::string> text = Given(given, "--size");
+    if (!text) return std::nullopt;
+    int size = 0;
+    const auto [end, error] = std::from_chars(text->data(), text->data() + text->size(), size);
+    if (error != std::errc() || end != text->data() + text->size()) throw uv::UsageError{"--size is a number of texels"};
+    if (!given.options.contains("--maps")) throw uv::UsageError{"--size is the size of the --maps"};
+    return size;
 }
 
 /// The project of a verb, closed at its end.
@@ -103,6 +119,75 @@ json::Object Recolor(const uv::Arguments& given) {
     return report;
 }
 
+/// An own mask of an older version, in the stack of a layer.
+struct OldMask {
+    core::Id uid = core::kNoId;
+    std::string from, to;
+};
+
+json::Object Update(const uv::Arguments& given) {
+    namespace fs = std::filesystem;
+    const fs::path out = Needed(given, "--out");
+    const std::optional<fs::path> maps = File(given, "--maps"), against = File(given, "--against"), names = File(given, "--names");
+    std::optional<int> size = Size(given);
+    if (against && !maps) throw uv::UsageError{"--against compares the --maps with the ones of that folder"};
+    if (names && !against) throw uv::UsageError{"--names names the regions of --against"};
+    if (size && !IsSide(*size)) throw core::ValueError("--size must be a power of two from 128 to 8192");
+    if (fs::exists(out)) throw core::ValueError(uv::Utf8(out) + " exists: an updated paint is a new file");
+    std::vector<review::Region> regions;
+    if (names) regions = RegionNames(json::Parse(uv::ReadFile(*names)));
+
+    std::vector<OldMask> masks;
+    json::Array updated;
+    std::vector<std::string> sets;
+    bool opengl = true;
+    {
+        const Opened source(given.input);
+        const auto project = Session::Get().ReadProjectOf(Session::Get().Current());
+        opengl = project->settings.normal_map_format == core::NormalMapFormat::OpenGL;
+        for (const core::TextureSet& set : project->texture_sets) {
+            sets.push_back(set.name);
+            if (!size) size = set.resolution.width;
+        }
+        core::ForEachNode(*project, [&](const core::NodeVisit& visit) {
+            if (visit.effect == nullptr || !visit.effect->procedural) return;
+            const evaluator::ProductionMask* newer = evaluator::NewerProductionMask(visit.effect->procedural->asset);
+            if (newer == nullptr) return;
+            const core::Layer* layer = core::FindLayer(*project, visit.owner);
+            masks.push_back({visit.effect->uid, visit.effect->procedural->asset, newer->Asset()});
+            updated.push_back(json::Object{{"layer", layer != nullptr ? layer->name : std::string()},
+                                           {"uid", static_cast<std::int64_t>(visit.owner)},
+                                           {"from", masks.back().from},
+                                           {"to", masks.back().to}});
+        });
+        if (!masks.empty()) Session::Get().SaveAsCopy(out);
+    }
+    json::Object report{{"schema", "uzpainter/update-report/1"}, {"updated", std::move(updated)}, {"project", nullptr}};
+    if (masks.empty()) return report;  // the paint is of this version: there is nothing to write
+    try {
+        const Opened copy(out);
+        Session::Get().Mutate("layerstack.update_own_masks", {{"masks", report["updated"]}}, [&](core::Edit& edit) {
+            for (const OldMask& mask : masks) {
+                core::Effect& effect = EditEffect(edit, mask.uid);
+                effect.procedural->asset = mask.to;
+                if (effect.preset_ref && effect.preset_ref->asset == mask.from) effect.preset_ref->asset = mask.to;
+            }
+        });
+        Session::Get().Save(store::SaveMode::incremental);
+    } catch (...) {
+        std::error_code ignored;
+        fs::remove(out, ignored);
+        throw;
+    }
+    report["project"] = uv::Utf8(out);
+    if (maps) report["maps"] = ExportGameMaps(fs::absolute(out), sets, opengl, fs::absolute(*maps), *size);
+    if (against) {
+        const Opened copy(out);
+        report["changed"] = CompareFolders(*against, *maps, regions);
+    }
+    return report;
+}
+
 json::Object PaintPlanOf(const uv::Arguments& given) {
     PaintRequest request;
     request.plan = given.input;
@@ -116,11 +201,7 @@ json::Object PaintPlanOf(const uv::Arguments& given) {
             at = end + 1;
         }
     }
-    if (const std::optional<std::string> size = Given(given, "--size")) {
-        const auto [end, error] = std::from_chars(size->data(), size->data() + size->size(), request.size.emplace());
-        if (error != std::errc() || end != size->data() + size->size()) throw uv::UsageError{"--size is a number of texels"};
-        if (!request.maps) throw uv::UsageError{"--size is the size of the --maps"};
-    }
+    request.size = Size(given);
     return Paint(request);
 }
 
@@ -130,10 +211,11 @@ struct Verb {
     const char* usage;
     json::Object (*run)(const uv::Arguments&);
 };
-const std::array<Verb, 3>& Verbs() {
-    static const std::array<Verb, 3> kVerbs{Verb{"paint", {"--out", "--only", "--maps", "--size"}, kPaintUsage, &PaintPlanOf},
+const std::array<Verb, 4>& Verbs() {
+    static const std::array<Verb, 4> kVerbs{Verb{"paint", {"--out", "--only", "--maps", "--size"}, kPaintUsage, &PaintPlanOf},
                                             Verb{"review", {"--out", "--maps", "--id-map", "--names", "--texture-set"}, kReviewUsage, &Review},
-                                            Verb{"recolor", {"--palette", "--out"}, kRecolorUsage, &Recolor}};
+                                            Verb{"recolor", {"--palette", "--out"}, kRecolorUsage, &Recolor},
+                                            Verb{"update", {"--out", "--maps", "--size", "--against", "--names"}, kUpdateUsage, &Update}};
     return kVerbs;
 }
 

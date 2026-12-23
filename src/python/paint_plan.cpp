@@ -521,7 +521,7 @@ private:
 // ── The maps ────────────────────────────────────────────────────────────────────────────────────
 
 /// BaseColor, Normal, ORM, AO and Emissive, 8-bit PNG, the islands padded: the maps a game asset is delivered with.
-json::Object MapsConfig(const PaintPlan& plan, const std::string& set, const fs::path& folder, int size) {
+json::Object MapsConfig(bool opengl, const std::vector<std::string>& sets, const fs::path& folder, int size) {
     const auto channel = [](const char* to, const char* type, const char* map, const char* from) {
         return json::Object{{"destChannel", to}, {"srcChannel", from}, {"srcMapType", type}, {"srcMapName", map}};
     };
@@ -531,13 +531,15 @@ json::Object MapsConfig(const PaintPlan& plan, const std::string& set, const fs:
     const auto map = [](const char* name, json::Array channels) {
         return json::Object{{"fileName", std::string("$textureSet_") + name}, {"channels", std::move(channels)}};
     };
-    const bool opengl = plan.normal_format == core::NormalMapFormat::OpenGL;
     json::Array maps{map("BaseColor", colour("documentMap", "baseColor")), map("Normal", colour("virtualMap", opengl ? "Normal_OpenGL" : "Normal_DirectX")),
                      map("ORM", {channel("R", "meshMap", "ambient_occlusion", "L"), channel("G", "documentMap", "specularRoughness", "L"),
                                  channel("B", "documentMap", "baseMetalness", "L")}),
                      map("AO", {channel("R", "meshMap", "ambient_occlusion", "L"), channel("G", "meshMap", "ambient_occlusion", "L"),
                                 channel("B", "meshMap", "ambient_occlusion", "L")}),
-                     map("Emissive", colour("documentMap", "emissive"))};  // EmissionColor too (EXPORT.md)
+                     map("Emissive", colour("documentMap", "emissive")),  // EmissionColor too (EXPORT.md)
+                     map("Opacity", {channel("L", "documentMap", "opacity", "L")})};  // no file without the channel
+    json::Array exported;
+    for (const std::string& set : sets) exported.push_back(json::Object{{"rootPath", set}});
     const json::Object parameters{{"fileFormat", "png"},
                                   {"bitDepth", "8"},
                                   {"sizeLog2", static_cast<std::int64_t>(std::countr_zero(static_cast<unsigned>(size)))},
@@ -547,7 +549,7 @@ json::Object MapsConfig(const PaintPlan& plan, const std::string& set, const fs:
             {"exportPath", uv::Utf8(folder)},
             {"defaultExportPreset", "paint"},
             {"exportPresets", json::Array{json::Object{{"name", "paint"}, {"maps", std::move(maps)}}}},
-            {"exportList", json::Array{json::Object{{"rootPath", set}}}},
+            {"exportList", std::move(exported)},
             {"exportParameters", json::Array{json::Object{{"parameters", parameters}}}}};
 }
 
@@ -679,9 +681,15 @@ json::Object Paint(const PaintRequest& request) {
     if (request.maps) {
         const int size = request.size.value_or(plan.size);
         const fs::path folder = fs::absolute(*request.maps);
-        report["maps"] = ExportMaps(file, MapsConfig(plan, set_name, folder, size), folder, size);
+        report["maps"] = ExportGameMaps(file, {set_name}, plan.normal_format == core::NormalMapFormat::OpenGL, folder, size);
     }
     return report;
+}
+
+bool IsSide(int side) { return IsSide(static_cast<double>(side)); }
+
+json::Object ExportGameMaps(const fs::path& project, const std::vector<std::string>& sets, bool opengl, const fs::path& folder, int size) {
+    return ExportMaps(project, MapsConfig(opengl, sets, folder, size), folder, size);
 }
 
 }  // namespace uzp::python
