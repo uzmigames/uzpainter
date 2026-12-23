@@ -3,7 +3,7 @@
 - [x] 1.2 AO, Curvature and Thickness cast on the GPU (DirectX ray tracing), chosen by the project's profile; the processor's way unchanged, byte for byte
 - [ ] 1.3 The maps of both ways compared on three props and one creature: the difference per map, and the paint made from each. Done: Sconce, ShedSkin and the common human male, every mean at most 0.004 of an 8-bit step; open: a third prop and the paint
 - [ ] 1.4 Seconds and processor seconds of a prop's whole bake before and after
-- [ ] 1.5 The other sessions warned and their copy renewed (AGENTS.override.md)
+- [x] 1.5 The other sessions warned and their copy renewed (AGENTS.override.md)
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
 - [x] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits)
