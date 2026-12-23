@@ -43,6 +43,7 @@
 
 #include "bake/bake_request.h"
 #include "bake/dilation.h"
+#include "bake/ray_caster.h"
 #include "bake/sampling.h"
 #include "uzp_core/manifest/json.h"
 
@@ -56,7 +57,7 @@ void PrepareProduction(const BakeRequest& request, BakeResult& result);
 
 /// Casts one ray from `origin` along the unit `direction` over [tnear, tfar]: the distance of its
 /// first hit, or nothing.
-using RayCaster =
+using RayFunction =
     std::function<std::optional<float>(const Vec3d& origin, const Vec3d& direction, float tnear, float tfar)>;
 
 /// What the sub-samples of one texel sum to.
@@ -67,10 +68,15 @@ struct ProductionTexel {
     double thickness = 0.0;                   ///< mean distance / maximum
 };
 
-/// Adds the hit of sub-sample `sub` of texel `texel`: the high point (mesh units) and its unit normal.
-/// `front` meets front faces only (Curvature), `wall` both sides but the hit triangle (Thickness).
-void AddProductionHit(const BakeResult& result, ProductionTexel& sum, std::size_t texel, std::uint32_t sub,
-                      const Vec3d& point, const Vec3d& normal, const RayCaster& front, const RayCaster& wall);
+/// Casts the Curvature and Thickness rays of sub-sample `sub` of texel `texel` from its high point (mesh
+/// units) with its unit normal. `front` meets front faces only (Curvature), `wall` both sides but the
+/// hit triangle (Thickness).
+void AddProductionRays(const BakeResult& result, ProductionTexel& sum, std::size_t texel, std::uint32_t sub,
+                       const Vec3d& point, const Vec3d& normal, const RayFunction& front, const RayFunction& wall);
+
+/// The same rays for a `RayCaster`, and what it summed of them.
+void SetProductionRays(const BakeResult& result, RayRules& rules);
+void AddProductionSums(const BakeResult& result, ProductionTexel& sum, const RaySums& rays);
 
 /// Writes a texel of `covered` sub-samples, `hits` of them hit; with none its neutral value.
 void WriteProductionTexel(BakeResult& result, std::size_t texel, const ProductionTexel& sum, std::uint32_t covered,

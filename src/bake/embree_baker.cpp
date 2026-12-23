@@ -25,8 +25,10 @@
 #include "bake/opacity_baker.h"
 #include "bake/position_baker.h"
 #include "bake/production_maps.h"
+#include "bake/ray_caster.h"
 #include "bake/thickness_baker.h"
 #include "bake/world_normal_baker.h"
+#include "evaluator/parallel.h"
 #include "mesh/tangents.h"
 #include "uzp_core/types/errors.h"
 #include "uzp_core/types/host_share.h"
@@ -933,202 +935,256 @@ SecondaryHit CastSecondary(const Context& ctx, const Vec3d& origin, const Vec3d&
     return {cls, ray.ray.tfar};
 }
 
-void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts& counts) {
-    BakeResult& out = ctx.result;
-    const BakeRequest& request = ctx.request;
-    const DetailSettings& detail = request.detail;
-    const AoSettings& ao = request.ao;
-    const std::size_t index = static_cast<std::size_t>(y) * out.width + x;
-    const bool has_ao = !out.ao_raw.empty();
-    const bool has_normal = !out.normal_raw.empty();
-    const std::uint32_t k = detail.subsampling;
-    const bool hidden = !request.hidden_mask.empty() && request.hidden_mask[index] != 0;
-    const bool cage = detail.cage_mode == CageMode::CustomFile;
-    const std::uint32_t first = ctx.candidates.offsets[index];
-    const std::uint32_t last = ctx.candidates.offsets[index + 1];
-
+/// What the sub-samples of one texel sum to.
+struct TexelSums {
     std::uint32_t covered = 0, hits = 0, back_hits = 0;
     std::uint64_t escaped = 0;
     std::uint32_t back_rays = 0, self_rays = 0;
     std::array<std::uint32_t, 3> id_sum{};
     ProductionTexel production;
+};
+
+/// A covered sub-sample: its number in the texel, the low triangle it lies on and its weights there.
+struct SubSample {
+    std::uint32_t sub = 0, part = 0, tri = 0;
+    UvWeights w;
+};
+
+/// The primary ray of a sub-sample, from 0 to `tfar`.
+struct SampleRay {
+    Vec3d origin, dir;
+    float tfar = 0.0f;
+    double surface_t = 0.0;  // the low point's distance along the ray
+};
+
+/// The point of the high surface a primary ray met, and its unit normal.
+struct HighPoint {
+    Vec3d position, normal;
+};
+
+bool Hidden(const Context& ctx, std::size_t index) {
+    return !ctx.request.hidden_mask.empty() && ctx.request.hidden_mask[index] != 0;
+}
+
+/// Calls `visit` for each covered sub-sample of the texel that is not hidden, in order.
+template <typename Visit>
+void CoverTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TexelSums& sums, Visit&& visit) {
+    BakeResult& out = ctx.result;
+    const BakeRequest& request = ctx.request;
+    const std::size_t index = static_cast<std::size_t>(y) * out.width + x;
+    const std::uint32_t k = request.detail.subsampling;
+    const std::uint32_t first = ctx.candidates.offsets[index];
+    const std::uint32_t last = ctx.candidates.offsets[index + 1];
+    const bool hidden = Hidden(ctx, index);
     for (std::uint32_t j = 0; j < k; ++j) {
         for (std::uint32_t i = 0; i < k; ++i) {
-            const std::uint32_t sub = j * k + i;
             // The sub-sample in texel space, rows top first (decision 408's grid).
             const double sx = x + (i + 0.5) / k;
             const double sy = y + (j + 0.5) / k;
             // The lowest (part, triangle) that contains the sub-sample.
-            std::uint32_t part = 0, tri = 0;
-            UvWeights w;
+            SubSample s{j * k + i, 0, 0, {}};
             bool found = false;
             for (std::uint32_t c = first; c < last && !found; ++c) {
                 const std::uint32_t global = ctx.candidates.triangles[c];
-                part = static_cast<std::uint32_t>(
+                s.part = static_cast<std::uint32_t>(
                     std::upper_bound(ctx.candidates.part_first.begin(), ctx.candidates.part_first.end(), global) -
                     ctx.candidates.part_first.begin() - 1);
-                tri = global - ctx.candidates.part_first[part];
-                found = SnappedBarycentric(ctx.candidates.snapped[global], sx, sy, w);
+                s.tri = global - ctx.candidates.part_first[s.part];
+                found = SnappedBarycentric(ctx.candidates.snapped[global], sx, sy, s.w);
             }
             if (!found) continue;
-            if (covered == 0) out.texel_part[index] = part;
-            ++covered;
+            if (sums.covered == 0) out.texel_part[index] = s.part;
+            ++sums.covered;
             if (out.production) {
-                Vec3d low_normal = BlendNormals(*request.low[part], tri, w);
+                Vec3d low_normal = BlendNormals(*request.low[s.part], s.tri, s.w);
                 Normalize(low_normal);  // a cancelled normal stays zero: the ray below refuses it
-                production.low_point = Add(production.low_point, BlendCorners(*request.low[part], tri, w));
-                production.low_normal = Add(production.low_normal, low_normal);
+                sums.production.low_point =
+                    Add(sums.production.low_point, BlendCorners(*request.low[s.part], s.tri, s.w));
+                sums.production.low_normal = Add(sums.production.low_normal, low_normal);
             }
-            if (hidden) continue;
-
-            // The primary ray: distance-based from `max_height` above the low surface down to
-            // `max_depth` below it, or from the custom cage through the low surface to
-            // `max_depth` beyond it.
-            const BakeMesh& low = *request.low[part];
-            const Vec3d p = BlendCorners(low, tri, w);
-            Vec3d origin, dir;
-            float tfar = 0.0f;
-            double surface_t = detail.max_height;  // the low point's distance along the ray
-            if (cage) {
-                origin = BlendCorners(*request.cage[part], tri, w);
-                dir = Sub(p, origin);
-                const double length = std::sqrt(Dot(dir, dir));
-                surface_t = length;
-                if (!Normalize(dir)) {
-                    throw ValueError("the cage of low part '" + low.name + "' meets triangle " +
-                                     std::to_string(tri) + " at " + TexelText(x, y));
-                }
-                tfar = static_cast<float>(length + detail.max_depth);
-            } else {
-                Vec3d n = ctx.ray_normals.empty()
-                              ? BlendNormals(low, tri, w)
-                              : Blend(D(ctx.ray_normals[part][low.indices[3 * tri]]),
-                                      D(ctx.ray_normals[part][low.indices[3 * tri + 1]]),
-                                      D(ctx.ray_normals[part][low.indices[3 * tri + 2]]), w.w0, w.w1, w.w2);
-                if (!Normalize(n)) {
-                    throw ValueError("the normals of low triangle " + std::to_string(tri) + " of '" + low.name +
-                                     "' cancel at " + TexelText(x, y));
-                }
-                origin = Add(p, Scale(n, detail.max_height));
-                dir = Scale(n, -1.0);
-                tfar = detail.max_height + detail.max_depth;
-            }
-            RTCRayHit primary = MakeRay(origin, dir, 0.0f, tfar);
-            if (ctx.matching.part_filtered[part]) {
-                PrimaryQuery query;
-                rtcInitRayQueryContext(&query.context);
-                query.allowed = ctx.matching.allowed[part].data();
-                query.ignore_back = ctx.matching.ignore_back.data();
-                query.high = &ctx.high;
-                RTCIntersectArguments args;
-                rtcInitIntersectArguments(&args);
-                args.flags = static_cast<RTCRayQueryFlags>(args.flags | RTC_RAY_QUERY_FLAG_INVOKE_ARGUMENT_FILTER);
-                args.filter = PrimaryFilter;
-                args.context = &query.context;
-                ctx.api.intersect1(ctx.scene, &primary, &args);
-            } else {
-                ctx.api.intersect1(ctx.scene, &primary, nullptr);
-            }
-            if (primary.hit.geomID == RTC_INVALID_GEOMETRY_ID) {
-                ++counts.subsamples.centre_miss;
-                continue;
-            }
-            const unsigned origin_geom = primary.hit.geomID;
-            const unsigned origin_prim = primary.hit.primID;
-            const BakeMesh& hit_mesh = *ctx.high[origin_geom];
-            if (Dot(dir, FaceNormal(hit_mesh, origin_prim)) >= 0.0) {
-                ++back_hits;
-                ++counts.subsamples.back_face_hit;
-                continue;
-            }
-            ++hits;
-            ++counts.subsamples.hit;
-
-            // The high surface point (Embree's barycentrics: p = (1-u-v) p0 + u p1 + v p2).
-            const UvWeights hw{1.0 - static_cast<double>(primary.hit.u) - primary.hit.v, primary.hit.u,
-                               primary.hit.v};
-            const Vec3d ph = BlendCorners(hit_mesh, origin_prim, hw);
-            Vec3d nh = BlendNormals(hit_mesh, origin_prim, hw);
-            if (!Normalize(nh)) {
-                throw ValueError("the normals of high triangle " + std::to_string(origin_prim) + " of '" +
-                                 hit_mesh.name + "' cancel at " + TexelText(x, y));
-            }
-
-            if (has_normal) {
-                const Float3 normal = TangentNormal(low, tri, w, request.normal.tangent_space, nh);
-                if (out.production) {
-                    production.tangent_normal = Add(production.tangent_normal, D(normal));
-                } else {
-                    WriteNormal(out, index, normal, request.normal.format);
-                }
-            }
-            if (out.production) {
-                ProductionQuery front, wall;
-                front.high = wall.high = &ctx.high;
-                front.front_only = true;
-                wall.skip_geom = origin_geom;
-                wall.skip_prim = origin_prim;
-                AddProductionHit(
-                    out, production, index, sub, ph, nh,
-                    [&](const Vec3d& o, const Vec3d& d, float tnear, float tfar_) {
-                        return CastProduction(ctx, front, o, d, tnear, tfar_);
-                    },
-                    [&](const Vec3d& o, const Vec3d& d, float tnear, float tfar_) {
-                        return CastProduction(ctx, wall, o, d, tnear, tfar_);
-                    });
-            }
-            if (!out.world_normal.empty()) WriteWorldSpaceNormal(out, index, nh);
-            if (!out.position.empty()) WritePosition(out, index, ph);
-            if (!out.id_labels.empty()) WriteId(out, index, origin_geom);
-            if (!out.id_colours_raw.empty()) {
-                for (std::size_t c = 0; c < 3; ++c) id_sum[c] += hit_mesh.triangle_colours[origin_prim][c];
-            }
-            if (!out.opacity.empty()) WriteOpacity(out, index);
-            if (!out.height_map.empty()) WriteHeight(out, index, surface_t - primary.ray.tfar);
-            if (!out.thickness_ray_class.empty()) {
-                CastThickness(out, index, ph, nh, [&](const Vec3d& o, const Vec3d& d, float tnear, float tfar_) {
-                    return CastSecondary(ctx, o, d, tnear, tfar_, origin_geom, origin_prim);
-                });
-            }
-            if (!has_ao) continue;
-            // AO secondary rays, in sample order; one Hammersley set over the texel's sub-samples.
-            const std::uint32_t texel_rays = ao.secondary_rays * k * k;
-            for (std::uint32_t s = 0; s < ao.secondary_rays; ++s) {
-                const Vec3d ray_dir = HemisphereDirection(
-                    ao.distribution, TexelSample(index, sub * ao.secondary_rays + s, texel_rays), nh);
-                RTCRayHit ray = MakeRay(ph, ray_dir, ao.min_distance, ao.max_distance);
-                ctx.api.intersect1(ctx.scene, &ray, nullptr);
-                if (ray.hit.geomID == RTC_INVALID_GEOMETRY_ID) {
-                    ++escaped;
-                    ++counts.rays.escaped;
-                } else if (ray.hit.geomID == origin_geom && ray.hit.primID == origin_prim) {
-                    ++self_rays;
-                    ++counts.rays.self_hit;
-                } else if (Dot(ray_dir, FaceNormal(*ctx.high[ray.hit.geomID], ray.hit.primID)) >= 0.0) {
-                    ++back_rays;
-                    ++counts.rays.back_face_hit;
-                } else {
-                    ++counts.rays.front_hit;
-                }
-            }
+            if (!hidden) visit(s);
         }
     }
+}
+
+/// The primary ray of `s`: distance-based from `max_height` above the low surface down to `max_depth`
+/// below it, or from the custom cage through the low surface to `max_depth` beyond it.
+SampleRay RayOf(const Context& ctx, std::uint32_t x, std::uint32_t y, const SubSample& s) {
+    const DetailSettings& detail = ctx.request.detail;
+    const BakeMesh& low = *ctx.request.low[s.part];
+    const Vec3d p = BlendCorners(low, s.tri, s.w);
+    SampleRay ray;
+    ray.surface_t = detail.max_height;
+    if (detail.cage_mode == CageMode::CustomFile) {
+        ray.origin = BlendCorners(*ctx.request.cage[s.part], s.tri, s.w);
+        ray.dir = Sub(p, ray.origin);
+        const double length = std::sqrt(Dot(ray.dir, ray.dir));
+        ray.surface_t = length;
+        if (!Normalize(ray.dir)) {
+            throw ValueError("the cage of low part '" + low.name + "' meets triangle " + std::to_string(s.tri) +
+                             " at " + TexelText(x, y));
+        }
+        ray.tfar = static_cast<float>(length + detail.max_depth);
+        return ray;
+    }
+    Vec3d n = ctx.ray_normals.empty() ? BlendNormals(low, s.tri, s.w)
+                                      : Blend(D(ctx.ray_normals[s.part][low.indices[3 * s.tri]]),
+                                              D(ctx.ray_normals[s.part][low.indices[3 * s.tri + 1]]),
+                                              D(ctx.ray_normals[s.part][low.indices[3 * s.tri + 2]]), s.w.w0, s.w.w1, s.w.w2);
+    if (!Normalize(n)) {
+        throw ValueError("the normals of low triangle " + std::to_string(s.tri) + " of '" + low.name +
+                         "' cancel at " + TexelText(x, y));
+    }
+    ray.origin = Add(p, Scale(n, detail.max_height));
+    ray.dir = Scale(n, -1.0);
+    ray.tfar = detail.max_height + detail.max_depth;
+    return ray;
+}
+
+RayMeeting CastPrimary(const Context& ctx, std::uint32_t part, const SampleRay& ray) {
+    RTCRayHit primary = MakeRay(ray.origin, ray.dir, 0.0f, ray.tfar);
+    if (ctx.matching.part_filtered[part]) {
+        PrimaryQuery query;
+        rtcInitRayQueryContext(&query.context);
+        query.allowed = ctx.matching.allowed[part].data();
+        query.ignore_back = ctx.matching.ignore_back.data();
+        query.high = &ctx.high;
+        RTCIntersectArguments args;
+        rtcInitIntersectArguments(&args);
+        args.flags = static_cast<RTCRayQueryFlags>(args.flags | RTC_RAY_QUERY_FLAG_INVOKE_ARGUMENT_FILTER);
+        args.filter = PrimaryFilter;
+        args.context = &query.context;
+        ctx.api.intersect1(ctx.scene, &primary, &args);
+    } else {
+        ctx.api.intersect1(ctx.scene, &primary, nullptr);
+    }
+    static_assert(RTC_INVALID_GEOMETRY_ID == RayMeeting::kNothing);
+    return {primary.hit.geomID, primary.hit.primID, primary.hit.u, primary.hit.v, primary.ray.tfar};
+}
+
+/// Counts what the primary ray of `s` met and, for a front face, writes every map that needs no more
+/// rays and returns the point.
+std::optional<HighPoint> TakeMeeting(const Context& ctx, std::uint32_t x, std::uint32_t y, const SubSample& s,
+                                     const SampleRay& ray, const RayMeeting& met, TexelSums& sums, TileCounts& counts) {
+    BakeResult& out = ctx.result;
+    const BakeRequest& request = ctx.request;
+    const std::size_t index = static_cast<std::size_t>(y) * out.width + x;
+    if (met.mesh == RayMeeting::kNothing) {
+        ++counts.subsamples.centre_miss;
+        return std::nullopt;
+    }
+    const BakeMesh& hit_mesh = *ctx.high[met.mesh];
+    if (Dot(ray.dir, FaceNormal(hit_mesh, met.triangle)) >= 0.0) {
+        ++sums.back_hits;
+        ++counts.subsamples.back_face_hit;
+        return std::nullopt;
+    }
+    ++sums.hits;
+    ++counts.subsamples.hit;
+
+    // The high surface point (barycentrics: p = (1-u-v) p0 + u p1 + v p2).
+    const UvWeights hw{1.0 - static_cast<double>(met.u) - met.v, met.u, met.v};
+    const Vec3d ph = BlendCorners(hit_mesh, met.triangle, hw);
+    Vec3d nh = BlendNormals(hit_mesh, met.triangle, hw);
+    if (!Normalize(nh)) {
+        throw ValueError("the normals of high triangle " + std::to_string(met.triangle) + " of '" + hit_mesh.name +
+                         "' cancel at " + TexelText(x, y));
+    }
+
+    if (!out.normal_raw.empty()) {
+        const Float3 normal = TangentNormal(*request.low[s.part], s.tri, s.w, request.normal.tangent_space, nh);
+        if (out.production) {
+            sums.production.tangent_normal = Add(sums.production.tangent_normal, D(normal));
+        } else {
+            WriteNormal(out, index, normal, request.normal.format);
+        }
+    }
+    if (out.production) {
+        sums.production.point = Add(sums.production.point, ph);
+        sums.production.normal = Add(sums.production.normal, nh);
+    }
+    if (!out.world_normal.empty()) WriteWorldSpaceNormal(out, index, nh);
+    if (!out.position.empty()) WritePosition(out, index, ph);
+    if (!out.id_labels.empty()) WriteId(out, index, met.mesh);
+    if (!out.id_colours_raw.empty()) {
+        for (std::size_t c = 0; c < 3; ++c) sums.id_sum[c] += hit_mesh.triangle_colours[met.triangle][c];
+    }
+    if (!out.opacity.empty()) WriteOpacity(out, index);
+    if (!out.height_map.empty()) WriteHeight(out, index, ray.surface_t - met.t);
+    return HighPoint{ph, nh};
+}
+
+/// The secondary rays of the point `at` that the primary ray of sub-sample `sub` met, on the processor.
+void CastSecondaries(const Context& ctx, std::size_t index, std::uint32_t sub, const RayMeeting& met,
+                     const HighPoint& at, TexelSums& sums, TileCounts& counts) {
+    BakeResult& out = ctx.result;
+    const AoSettings& ao = ctx.request.ao;
+    const std::uint32_t k = ctx.request.detail.subsampling;
+    if (out.production) {
+        ProductionQuery front, wall;
+        front.high = wall.high = &ctx.high;
+        front.front_only = true;
+        wall.skip_geom = met.mesh;
+        wall.skip_prim = met.triangle;
+        AddProductionRays(
+            out, sums.production, index, sub, at.position, at.normal,
+            [&](const Vec3d& o, const Vec3d& d, float tnear, float tfar) {
+                return CastProduction(ctx, front, o, d, tnear, tfar);
+            },
+            [&](const Vec3d& o, const Vec3d& d, float tnear, float tfar) {
+                return CastProduction(ctx, wall, o, d, tnear, tfar);
+            });
+    }
+    if (!out.thickness_ray_class.empty()) {
+        CastThickness(out, index, at.position, at.normal, [&](const Vec3d& o, const Vec3d& d, float tnear, float tfar) {
+            return CastSecondary(ctx, o, d, tnear, tfar, met.mesh, met.triangle);
+        });
+    }
+    if (out.ao_raw.empty()) return;
+    // AO secondary rays, in sample order; one Hammersley set over the texel's sub-samples.
+    const std::uint32_t texel_rays = ao.secondary_rays * k * k;
+    for (std::uint32_t s = 0; s < ao.secondary_rays; ++s) {
+        const Vec3d ray_dir = HemisphereDirection(
+            ao.distribution, TexelSample(index, sub * ao.secondary_rays + s, texel_rays), at.normal);
+        RTCRayHit ray = MakeRay(at.position, ray_dir, ao.min_distance, ao.max_distance);
+        ctx.api.intersect1(ctx.scene, &ray, nullptr);
+        if (ray.hit.geomID == RTC_INVALID_GEOMETRY_ID) {
+            ++sums.escaped;
+            ++counts.rays.escaped;
+        } else if (ray.hit.geomID == met.mesh && ray.hit.primID == met.triangle) {
+            ++sums.self_rays;
+            ++counts.rays.self_hit;
+        } else if (Dot(ray_dir, FaceNormal(*ctx.high[ray.hit.geomID], ray.hit.primID)) >= 0.0) {
+            ++sums.back_rays;
+            ++counts.rays.back_face_hit;
+        } else {
+            ++counts.rays.front_hit;
+        }
+    }
+}
+
+/// Classes the texel and writes what its sub-samples sum to.
+void FinishTexel(const Context& ctx, std::size_t index, const TexelSums& sums, TileCounts& counts) {
+    BakeResult& out = ctx.result;
+    const AoSettings& ao = ctx.request.ao;
+    const std::uint32_t covered = sums.covered, hits = sums.hits;
     counts.subsamples.covered += covered;
     out.coverage[index] = static_cast<std::uint8_t>(covered);
     if (out.production && covered > 0) {
-        WriteProductionTexel(out, index, production, covered, hits);
-        if (has_normal && hits > 0) {
-            Vec3d n = production.tangent_normal;
+        WriteProductionTexel(out, index, sums.production, covered, hits);
+        if (!out.normal_raw.empty() && hits > 0) {
+            Vec3d n = sums.production.tangent_normal;
             if (hits > 1 && !Normalize(n)) n = {0.0, 0.0, 1.0};
             WriteNormal(out, index, {static_cast<float>(n.x), static_cast<float>(n.y), static_cast<float>(n.z)},
-                        request.normal.format);
+                        ctx.request.normal.format);
         }
     }
+    const bool cage = ctx.request.detail.cage_mode == CageMode::CustomFile;
     TexelClass cls;
     if (covered == 0) {
         cls = TexelClass::Uncovered;
         ++counts.texels.uncovered;
-    } else if (hidden) {
+    } else if (Hidden(ctx, index)) {
         cls = TexelClass::Hidden;
         ++counts.texels.hidden;
         counts.subsamples.hidden += covered;
@@ -1136,14 +1192,14 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
         cls = cage ? TexelClass::CageHit : TexelClass::StraightHit;
         ++(cage ? counts.texels.cage_hit : counts.texels.straight_hit);
         out.subsample_hits[index] = static_cast<std::uint8_t>(hits);
-        if (!out.id_colours_raw.empty()) WriteIdColour(out, index, id_sum, hits);
-        if (has_ao) {
+        if (!out.id_colours_raw.empty()) WriteIdColour(out, index, sums.id_sum, hits);
+        if (!out.ao_raw.empty()) {
             const std::uint64_t rays = static_cast<std::uint64_t>(hits) * ao.secondary_rays;
-            out.ao_raw[index] = static_cast<std::uint16_t>((escaped * 65535u + rays / 2) / rays);
-            out.back_face_rays[index] = static_cast<std::uint16_t>(back_rays);
-            out.self_hit_rays[index] = static_cast<std::uint16_t>(self_rays);
+            out.ao_raw[index] = static_cast<std::uint16_t>((sums.escaped * 65535u + rays / 2) / rays);
+            out.back_face_rays[index] = static_cast<std::uint16_t>(sums.back_rays);
+            out.self_hit_rays[index] = static_cast<std::uint16_t>(sums.self_rays);
         }
-    } else if (back_hits > 0) {
+    } else if (sums.back_hits > 0) {
         cls = TexelClass::BackFaceHit;
         ++counts.texels.back_face_hit;
     } else {
@@ -1151,6 +1207,128 @@ void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts&
         ++counts.texels.centre_miss;
     }
     out.texel_class[index] = static_cast<std::uint8_t>(cls);
+}
+
+void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts& counts) {
+    const std::size_t index = static_cast<std::size_t>(y) * ctx.result.width + x;
+    TexelSums sums;
+    CoverTexel(ctx, x, y, sums, [&](const SubSample& s) {
+        const SampleRay ray = RayOf(ctx, x, y, s);
+        const RayMeeting met = CastPrimary(ctx, s.part, ray);
+        if (const std::optional<HighPoint> at = TakeMeeting(ctx, x, y, s, ray, met, sums, counts)) {
+            CastSecondaries(ctx, index, s.sub, met, *at, sums, counts);
+        }
+    });
+    FinishTexel(ctx, index, sums, counts);
+}
+
+/// The secondary rays of the request, for a `RayCaster`.
+RayRules SecondaryRules(const Context& ctx) {
+    const std::uint32_t k = ctx.request.detail.subsampling;
+    RayRules rules;
+    rules.samples_per_texel = k * k;
+    if (!ctx.result.ao_raw.empty()) {
+        rules.ao_rays = ctx.request.ao.secondary_rays;
+        rules.ao_cosine = ctx.request.ao.distribution == Distribution::Cosine;
+        rules.ao_near = ctx.request.ao.min_distance;
+        rules.ao_far = ctx.request.ao.max_distance;
+    }
+    SetProductionRays(ctx.result, rules);
+    return rules;
+}
+
+/// Sub-samples a band hands to a `RayCaster` at a time: enough for the card, little memory.
+constexpr std::uint32_t kBandSamples = 1u << 19;
+
+std::array<float, 3> Floats(const Vec3d& v) {
+    return {static_cast<float>(v.x), static_cast<float>(v.y), static_cast<float>(v.z)};
+}
+
+/// Bakes every texel with the rays of `caster`, a band of whole tile rows at a time: the threads find
+/// the rays, the caster casts them, the threads take what they met. One `TileCounts` per texel row.
+void BakeBands(const Context& ctx, RayCaster& caster, JobControl& control, std::vector<TileCounts>& counts) {
+    const std::uint32_t width = ctx.result.width, height = ctx.result.height;
+    const RayRules rules = SecondaryRules(ctx);
+    const bool gathers = rules.ao_rays > 0 || rules.probes > 0 || rules.thickness_rays > 0;
+    const std::uint32_t band = std::max(1u, kBandSamples / (width * rules.samples_per_texel * kTileSize)) * kTileSize;
+    struct Sample {
+        std::uint32_t x;
+        SubSample s;
+        SampleRay ray;
+    };
+    struct Row {
+        std::vector<TexelSums> sums;
+        std::vector<Sample> samples;
+        std::vector<RayPoint> points;
+        std::vector<std::uint32_t> point_x;  // the texel of each point
+        std::size_t first = 0;               // of its samples, then of its points, in the band's
+    };
+    counts.resize(height);
+    for (std::uint32_t y0 = 0; y0 < height && !control.stop_requested(); y0 += band) {
+        std::vector<Row> rows(std::min(band, height - y0));
+        const auto each = [&](const auto& body) {
+            evaluator::ForEachRange(rows.size(), [&](std::size_t begin, std::size_t end) {
+                for (std::size_t r = begin; r < end; ++r) body(rows[r], y0 + static_cast<std::uint32_t>(r));
+            });
+        };
+        each([&](Row& row, std::uint32_t y) {
+            row.sums.resize(width);
+            for (std::uint32_t x = 0; x < width; ++x) {
+                CoverTexel(ctx, x, y, row.sums[x], [&](const SubSample& s) { row.samples.push_back({x, s, RayOf(ctx, x, y, s)}); });
+            }
+        });
+        std::size_t total = 0;
+        for (Row& row : rows) total = (row.first = total) + row.samples.size();
+        std::vector<PrimaryRay> rays(total);
+        each([&](Row& row, std::uint32_t) {
+            for (std::size_t i = 0; i < row.samples.size(); ++i) {
+                const Sample& a = row.samples[i];
+                rays[row.first + i] = {Floats(a.ray.origin), a.s.part, Floats(a.ray.dir), a.ray.tfar};
+            }
+        });
+        const std::vector<RayMeeting> met = caster.Meet(rays);
+        each([&](Row& row, std::uint32_t y) {
+            for (std::size_t i = 0; i < row.samples.size(); ++i) {
+                const auto& [x, s, ray] = row.samples[i];
+                const RayMeeting& at = met[row.first + i];
+                const std::optional<HighPoint> point = TakeMeeting(ctx, x, y, s, ray, at, row.sums[x], counts[y]);
+                if (!point || !gathers) continue;
+                const Turn turn = TexelTurn(static_cast<std::size_t>(y) * width + x);
+                row.points.push_back({Floats(point->position), turn.first, Floats(point->normal), turn.second, at.mesh, at.triangle, s.sub, 0});
+                row.point_x.push_back(x);
+            }
+            row.samples = {};
+        });
+        std::vector<RaySums> gathered;
+        if (gathers) {
+            std::vector<RayPoint> points;
+            for (Row& row : rows) {
+                row.first = points.size();
+                points.insert(points.end(), row.points.begin(), row.points.end());
+            }
+            gathered = caster.Gather(points, rules);
+        }
+        each([&](Row& row, std::uint32_t y) {
+            for (std::size_t i = 0; i < row.point_x.size(); ++i) {
+                const RaySums& got = gathered[row.first + i];
+                TexelSums& sums = row.sums[row.point_x[i]];
+                AddProductionSums(ctx.result, sums.production, got);
+                sums.escaped += got.escaped;
+                sums.back_rays += got.back;
+                sums.self_rays += got.self;
+                RayClassCounts& classes = counts[y].rays;
+                classes.escaped += got.escaped;
+                classes.back_face_hit += got.back;
+                classes.self_hit += got.self;
+                classes.front_hit += rules.ao_rays - got.escaped - got.back - got.self;
+            }
+            for (std::uint32_t x = 0; x < width; ++x) {
+                FinishTexel(ctx, static_cast<std::size_t>(y) * width + x, row.sums[x], counts[y]);
+            }
+        });
+        const std::uint32_t tiles = (static_cast<std::uint32_t>(rows.size()) + kTileSize - 1) / kTileSize * ((width + kTileSize - 1) / kTileSize);
+        for (std::uint32_t i = 0; i < tiles; ++i) control.tile_done();
+    }
 }
 
 void Add(TexelClassCounts& a, const TexelClassCounts& b) {
@@ -1200,7 +1378,7 @@ private:
 };
 
 BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const JobInputs& inputs,
-                   JobControl& control) {
+                   JobControl& control, const RayCasterFactory& rays) {
     const FixedFpState fp_state;
     const BakeRequest& request = inputs.request;
     const EmbreeApi& api = *core.api;
@@ -1246,7 +1424,10 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
     const std::vector<const BakeMesh*> high = request.detail.low_as_high ? request.low : request.high;
     if (has_id) PrepareId(request, high, result);
     const Matching matching = MatchMeshes(request, high);
-    const Scene scene(core, high, matching.any_filter || request.production, config.faults);
+    const std::unique_ptr<RayCaster> caster =
+        request.production && rays ? rays(high, {matching.allowed, matching.ignore_back}) : nullptr;
+    std::optional<Scene> scene;
+    if (!caster) scene.emplace(core, high, matching.any_filter || request.production, config.faults);
     if (api.getDeviceError(core.device) != RTC_ERROR_NONE) {
         throw CapabilityError(std::string("Embree failed to build the scene: ") +
                               api.getDeviceLastErrorMessage(core.device));
@@ -1259,7 +1440,7 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
     control.set_total_tiles(tile_count);
     std::vector<TileCounts> tile_counts(tile_count);
     std::vector<std::exception_ptr> tile_errors(tile_count);
-    const Context ctx{api, scene.get(), request, high, candidates, matching, result, inputs.ray_normals};
+    const Context ctx{api, scene ? scene->get() : nullptr, request, high, candidates, matching, result, inputs.ray_normals};
 
     std::uint32_t threads = request.threads;
     if (threads == 0) threads = core::HostThreads();
@@ -1296,7 +1477,11 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
         }
         worker_errors[worker_index] = api.getDeviceError(core.device);
     };
-    if (threads == 1) {
+    if (caster) {
+        result.ray_device = caster->Device();
+        result.threads_used = core::HostThreads();
+        BakeBands(ctx, *caster, control, tile_counts);
+    } else if (threads == 1) {
         worker(0);
     } else {
         JoiningThreads pool;  // declared after everything the workers use: joined first
@@ -1375,7 +1560,13 @@ JobHandle EmbreeBaker::bake(const BakeRequest& request) {
     const DistanceRecord distances = ValidateRequest(caps_, request);
     std::shared_ptr<const JobInputs> inputs = CopyInputs(request, distances);
     return JobHandle::Start([core = core_, config = config_, inputs, diagnostic](JobControl& control) {
-        BakeResult result = RunBake(*core, config, *inputs, control);
+        const auto run = [&](const RayCasterFactory& rays) { return RunBake(*core, config, *inputs, control, rays); };
+        BakeResult result;
+        try {
+            result = run(inputs->request.rays);
+        } catch (const CasterFailure&) {
+            result = run({});  // the receipt then names the processor
+        }
         result.diagnostic_unqualified = diagnostic;
         return result;
     });

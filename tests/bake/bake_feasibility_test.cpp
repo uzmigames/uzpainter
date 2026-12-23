@@ -52,6 +52,7 @@
 #include "bake/job_inputs.h"
 #include "bake/baking_project.h"
 #include "bake/mesh_inputs.h"
+#include "bake/ray_caster.h"
 #include "mesh/mesh_import.h"
 #include "bake/position_baker.h"
 #include "bake/sampling.h"
@@ -1844,6 +1845,7 @@ const std::vector<std::pair<std::string, std::function<void()>>>& Cases() {
         {"production_plane", CaseProductionPlane},
         {"production_sphere", CaseProductionSphere},
         {"production_bevel", CaseProductionBevel},
+        {"production_caster_fails", CaseProductionCasterFails},
         {"production_subsampling", CaseProductionSubsampling},
         {"production_threads_in_process", CaseProductionThreadsInProcess},
         {"production_refusals", CaseProductionRefusals},

@@ -256,6 +256,37 @@ void CaseProductionBevel() {
     }
 }
 
+void CaseProductionCasterFails() {
+    // The rays go to the request's caster; when its device fails the bake starts again on the
+    // processor and gives its bytes. An exact bake never asks for a caster.
+    struct Broken final : RayCaster {
+        std::vector<RayMeeting> Meet(std::span<const PrimaryRay> rays) override {
+            CHECK(!rays.empty());
+            throw CasterFailure("the device was removed");
+        }
+        std::vector<RaySums> Gather(std::span<const RayPoint>, const RayRules&) override { return {}; }
+        std::string Device() const override { return "broken"; }
+    };
+    EmbreeBaker baker;
+    const BakeMesh low = fixtures::Plane("low", -1, 1, -1, 1, 0);
+    BakeRequest request = ProductionRequest(PlaneRequest(low));
+    const BakeResult expected = Bake(baker, request);
+    int made = 0;
+    request.rays = [&made](const std::vector<const BakeMesh*>& high, const RayFilter& filter) {
+        CHECK(high.size() == 1 && filter.allowed.size() == 1);
+        ++made;
+        return std::make_unique<Broken>();
+    };
+    const BakeResult r = Bake(baker, request);
+    CHECK_EQ(made, 1);
+    CHECK(r.ray_device.empty() && r.ao == expected.ao && r.normal == expected.normal);
+    for (const auto& [usage, map] : expected.production_maps) CHECK(r.production_maps.at(usage).map == map.map);
+    BakeRequest exact = PlaneRequest(low);
+    exact.rays = request.rays;
+    Bake(baker, exact);
+    CHECK_EQ(made, 1);
+}
+
 void CaseProductionSubsampling() {
     // 2 x 2 sub-samples of a plane average to its centre's values, Normal included; on the bevel a
     // texel is a hit when any sub-sample hits, and a mean normal has unit length.

@@ -99,7 +99,9 @@ void Put(std::vector<std::uint16_t>& map, std::size_t texel, const std::array<st
 }
 
 /// Mean of (signed height over the tangent plane) x -2 / r over the probes that meet a front face.
-double Curvature(const BakeResult& result, const Vec3d& point, const Vec3d& normal, const RayCaster& front) {
+double MeanCurvature(double heights, std::uint32_t met, double r) { return met == 0 ? 0.0 : -2.0 * (heights / met) / r; }
+
+double Curvature(const BakeResult& result, const Vec3d& point, const Vec3d& normal, const RayFunction& front) {
     const std::uint32_t probes = result.production_record.curvature.secondary_rays;
     const double r = result.production_record.curvature_radius;
     const Vec3d inward = Times(normal, -1.0);
@@ -114,15 +116,20 @@ double Curvature(const BakeResult& result, const Vec3d& point, const Vec3d& norm
             ++met;
         }
     }
-    return met == 0 ? 0.0 : -2.0 * (sum / met) / r;
+    return MeanCurvature(sum, met, r);
+}
+
+/// The cosine of the half angle of the Thickness cone.
+double ThicknessCone(const ProductionRecord& record) {
+    const double half_angle = 0.5 * static_cast<double>(record.thickness.spread_degrees) * std::numbers::pi / 180.0;
+    return record.thickness.spread_degrees >= 180.0f ? 0.0 : std::cos(half_angle);
 }
 
 double Thickness(const BakeResult& result, std::size_t texel, std::uint32_t sub, const Vec3d& point,
-                 const Vec3d& normal, const RayCaster& wall) {
+                 const Vec3d& normal, const RayFunction& wall) {
     const ProductionRecord& record = result.production_record;
     const std::uint32_t rays = record.thickness.secondary_rays;
-    const double half_angle = 0.5 * static_cast<double>(record.thickness.spread_degrees) * std::numbers::pi / 180.0;
-    const double cone = record.thickness.spread_degrees >= 180.0f ? 0.0 : std::cos(half_angle);
+    const double cone = ThicknessCone(record);
     const Vec3d inward = Times(normal, -1.0);
     const double most = record.thickness_max_distance;
     double sum = 0.0;
@@ -274,13 +281,36 @@ void PrepareProduction(const BakeRequest& request, BakeResult& result) {
     }
 }
 
-void AddProductionHit(const BakeResult& result, ProductionTexel& sum, std::size_t texel, std::uint32_t sub,
-                      const Vec3d& point, const Vec3d& normal, const RayCaster& front, const RayCaster& wall) {
-    sum.point = Plus(sum.point, point);
-    sum.normal = Plus(sum.normal, normal);
+void AddProductionRays(const BakeResult& result, ProductionTexel& sum, std::size_t texel, std::uint32_t sub,
+                       const Vec3d& point, const Vec3d& normal, const RayFunction& front, const RayFunction& wall) {
     if (result.production_maps.contains(MeshMapUsage::Curvature)) sum.curvature += Curvature(result, point, normal, front);
     if (result.production_maps.contains(MeshMapUsage::Thickness)) {
         sum.thickness += Thickness(result, texel, sub, point, normal, wall);
+    }
+}
+
+void SetProductionRays(const BakeResult& result, RayRules& rules) {
+    const ProductionRecord& record = result.production_record;
+    if (result.production_maps.contains(MeshMapUsage::Curvature)) {
+        rules.probes = record.curvature.secondary_rays;
+        rules.probe_radius = static_cast<float>(record.curvature_radius);
+    }
+    if (result.production_maps.contains(MeshMapUsage::Thickness)) {
+        rules.thickness_rays = record.thickness.secondary_rays;
+        rules.thickness_cosine = record.thickness.distribution == Distribution::Cosine;
+        rules.thickness_cone = static_cast<float>(ThicknessCone(record));
+        rules.thickness_near = record.thickness_min_distance;
+        rules.thickness_far = record.thickness_max_distance;
+    }
+}
+
+void AddProductionSums(const BakeResult& result, ProductionTexel& sum, const RaySums& rays) {
+    const ProductionRecord& record = result.production_record;
+    if (result.production_maps.contains(MeshMapUsage::Curvature)) {
+        sum.curvature += MeanCurvature(rays.heights, rays.probes, record.curvature_radius);
+    }
+    if (result.production_maps.contains(MeshMapUsage::Thickness)) {
+        sum.thickness += rays.distances / static_cast<double>(record.thickness.secondary_rays) / record.thickness_max_distance;
     }
 }
 

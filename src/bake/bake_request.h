@@ -9,7 +9,9 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -214,6 +216,12 @@ struct BoundingBox {
 /// is not established (decision 311), so a request names it and the parameter model never does.
 enum class BoxSizeMetric { Diagonal, LargestExtent };
 
+class RayCaster;
+struct RayFilter;
+/// Makes the caster of one bake over its high meshes, or none.
+using RayCasterFactory =
+    std::function<std::unique_ptr<RayCaster>(const std::vector<const BakeMesh*>& high, const RayFilter& filter)>;
+
 /// One bake: one texture set, its meshes, the enabled usages and their settings.
 struct BakeRequest {
     std::string texture_set;
@@ -257,6 +265,9 @@ struct BakeRequest {
     bool production = false;
     /// Ray-casting workers; 0 = every hardware thread. Never changes the output bytes.
     std::uint32_t threads = 0;
+    /// Where a production bake casts its rays (ray_caster.h, gpu_rays.h); empty, or when it makes none
+    /// or fails: on the processor.
+    RayCasterFactory rays;
 };
 
 /// What the baker can do on this machine (`06-baking.md` §1).
@@ -425,6 +436,8 @@ struct BakeResult {
     std::uint32_t height = 0;
     std::uint32_t tile_size = 0;
     std::uint32_t threads_used = 0;
+    /// The device that cast the rays (`RayCaster::Device`); empty: the processor.
+    std::string ray_device;
     std::uint32_t rays_per_texel = 0;  // secondary rays per hit sub-sample
     std::uint32_t subsampling = 1;
     std::uint32_t dilation_width = 0;

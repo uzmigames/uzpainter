@@ -41,7 +41,10 @@ public:
 class JobControl {
 public:
     bool stop_requested() const { return stop_.load(std::memory_order_acquire); }
-    void set_total_tiles(std::uint32_t total) { total_.store(total, std::memory_order_release); }
+    void set_total_tiles(std::uint32_t total) {
+        done_.store(0, std::memory_order_release);  // a bake may start again (`CasterFailure`)
+        total_.store(total, std::memory_order_release);
+    }
     void tile_done() { done_.fetch_add(1, std::memory_order_acq_rel); }
 
 private:

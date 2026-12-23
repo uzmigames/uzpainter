@@ -32,10 +32,15 @@ double Rotate(double x, double offset) {
 
 }  // namespace
 
-Sample2 TexelSample(std::uint64_t texel_index, std::uint32_t sample_id, std::uint32_t sample_count) {
+Turn TexelTurn(std::uint64_t texel_index) {
     const std::uint64_t hash = SplitMix64(texel_index);
-    const double offset1 = static_cast<double>(hash >> 32) * 0x1p-32;
-    const double offset2 = static_cast<double>(hash & 0xFFFFFFFFull) * 0x1p-32;
+    return {static_cast<std::uint32_t>(hash >> 32), static_cast<std::uint32_t>(hash & 0xFFFFFFFFull)};
+}
+
+Sample2 TexelSample(std::uint64_t texel_index, std::uint32_t sample_id, std::uint32_t sample_count) {
+    const Turn turn = TexelTurn(texel_index);
+    const double offset1 = static_cast<double>(turn.first) * 0x1p-32;
+    const double offset2 = static_cast<double>(turn.second) * 0x1p-32;
     const double h1 = static_cast<double>(sample_id) / static_cast<double>(sample_count);
     const double h2 = RadicalInverse2(sample_id);
     return {Rotate(h1, offset1), Rotate(h2, offset2)};

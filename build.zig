@@ -1702,6 +1702,7 @@ pub fn build(b: *std.Build) void {
     // The CPU baker and the bake job (`bake_start`, decision 355).
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &bake_job_sources, .flags = &bake_flags });
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{"bake/job_session.cpp"}, .flags = &(pyapi_flags ++ bake_pins) });
+    embed_inputs.add(app_mod, "src", &.{"bake/gpu_rays.cpp"}, &pyapi_flags);
     // The preview viewport and window (phase2.1_preview-viewport-window).
     embed_inputs.add(app_mod, "src", &(preview_sources ++ preview_host_sources), &pyapi_flags);
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &preview_scene_sources, .flags = &pyapi_flags });
@@ -2175,6 +2176,7 @@ pub fn build(b: *std.Build) void {
     // `uzpainter.baking.start` runs the bake job on the CPU baker (decision 355).
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &bake_job_sources, .flags = &bake_flags });
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{"bake/job_session.cpp"}, .flags = &(pyapi_flags ++ bake_pins) });
+    embed_inputs.add(pyapi_tests_mod, "src", &.{"bake/gpu_rays.cpp"}, &pyapi_flags);
     // The capture (`python/capture.cpp`) builds the preview's scene and pass.
     embed_inputs.add(pyapi_tests_mod, "src", &preview_sources, &evaluator_flags);
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &preview_scene_sources, .flags = &pyapi_flags });

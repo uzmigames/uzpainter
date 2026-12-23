@@ -10,6 +10,7 @@ struct IBaker { virtual Capabilities caps() = 0;              // which usages, m
 ```
 
 - **`EmbreeBaker` (v1 reference).** Embree 4.x from upstream (Apache-2.0), pinned version and build configuration (ISA set, internal tasking or TBB, no fast-math), vendored with its notices. Needs no GPU: CPU baking runs on the Windows/CPU/ISA configurations qualified for the pinned Embree build; unsupported configurations receive an explicit capability error; cross-machine repeatability is measured separately (below). No Adobe binary is used or consulted.
+- **The card's rays (production bakes, §3.4).** `src/bake/ray_caster.h` lets the Embree baker hand its rays to another caster, and `src/bake/gpu_rays.*` is the one there is: DX12 inline ray queries. Only a production bake asks for it; an exact bake casts on the processor.
 - **`GpuBaker` (later, optional; DAG node P4-DXR).** Same `BakeRequest`, same sample sequences, two backends on the vendored render core (`13-engine-integration.md` §2): **DX12** with DXR Tier 1.1 and SM6.5 `RayQuery` kernels (the vendored capability check tests only Tier 1.0 — `docs/analysis/uzengine-renderer/10-review-response.md` F04 — and is extended in UzPainter's copy, `13-…` §3.4) and **Vulkan** with `VK_KHR_ray_query` and `VK_KHR_acceleration_structure` (added by UzPainter; the vendored code has no Vulkan ray tracing). UzPainter builds the acceleration structures from the high-poly streams with explicit vertex strides (`12-mesh-import.md` §2). Each backend is qualified separately against the Embree outputs and the Painter goldens; the GPU path is never a requirement for importing maps or stack operations.
 
 Determinism: fixed per-texel sample addressing (Hammersley by texel index and sample id), fixed reduction order, tile-based work partitioning independent of thread count → repeatable on one build and configuration. Cross-machine bit identity is measured on the qualified CPU/ISA matrix, not promised.
@@ -241,6 +242,19 @@ the ones UzPainter's masks and generators read (`src/procedural/generators.h`), 
   whose objects are rotated (every Blender export) bakes. The exact profiles refuse it (§3.2).
 - **Memory and time.** Curvature and Thickness reduce their rays to one float per texel as each tile
   is cast, so nothing grows with `NbSecondary`.
+- **Where the rays are cast.** On the graphics card when the program runs on DX12 (its default) and the
+  card has inline ray queries; on the processor (Embree) with `--gpu-backend vulkan`, without such a card,
+  when the high does not fit in its memory, and again from the start when the card fails during the
+  bake. The threads find the texels' rays and take what they met, a band of at most 2^19 sub-samples at a time
+  (`BakeBands`); the kernels (`src/bake/shaders/bake_rays.hlsl`) use the same samples, distances and
+  rules. The receipt says which it was: `tools.backend` is `dx12_rt`, with the card and its driver in
+  `isa_or_gpu`, or `embree`. The processor's bytes are what they were. The card intersects in its own
+  arithmetic, so a few texels at edges differ: over two props and a character the mean difference of
+  every map is at most 0.004 of an 8-bit step, at most 0.1 % of the texels differ by more than one step,
+  and Normal, WorldSpaceNormal and ID are the same. An AO hit nearer than 2^-20 of the origin's largest coordinate
+  does not count on the card: below it single precision cannot tell a facet from the one the ray leaves,
+  and `MinDistance` at its default darkened 10 % of a test creature's texels. AO and Curvature of a prop
+  at 4096 went from 215 s of processor time to 36 s, and from 45 s of waiting to 20 s.
 - **Misses.** A texel none of whose rays hit holds the value of the table, or the low surface's own
   (WorldSpaceNormal, Position), 0.5 (Curvature) or 0 (Thickness); it is never filled from its
   neighbours. It counts in `fallback_texels`, so the evidence says `contains_fallback`. The receipt's
@@ -250,7 +264,7 @@ the ones UzPainter's masks and generators read (`src/procedural/generators.h`), 
 - **Never certified.** The receipt lists every usage under `uncertified` with the rule used, and the
   export receipts list the maps as decision 433 does. Nothing becomes `supported`.
 - **Tests.** The native cases `production_*` (`tests/bake/production_bake_cases.h`) and
-  `tests/python/test_production_bake.py`.
+  `tests/python/test_production_bake.py`; `tests/python/test_bake_on_card.py` bakes one creature both ways.
 
 ## 4. Outputs and evidence
 

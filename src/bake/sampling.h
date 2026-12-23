@@ -5,7 +5,7 @@
 // thread computes it never matters. The point set is Hammersley's, (s / N, Φ2(s)), rotated per
 // texel (Cranley-Patterson) by an offset hashed from the texel index; directions use a fixed
 // orthonormal frame (Duff et al., "Building an Orthonormal Basis, Revisited", JCGT 2017).
-// The same functions are meant for the later GpuBaker (P4-DXR).
+// shaders/bake_rays.hlsl holds the same functions in single precision.
 
 #include <cstdint>
 
@@ -30,6 +30,13 @@ std::uint64_t SplitMix64(std::uint64_t value);
 
 /// Van der Corput radical inverse in base 2 of `index`, in [0, 1).
 double RadicalInverse2(std::uint32_t index);
+
+/// The rotation of the texel's sample set, in 2^-32ths of a turn of each coordinate.
+struct Turn {
+    std::uint32_t first = 0;
+    std::uint32_t second = 0;
+};
+Turn TexelTurn(std::uint64_t texel_index);
 
 /// Sample `sample_id` of `sample_count` for the texel `texel_index` (row-major), in [0, 1)².
 Sample2 TexelSample(std::uint64_t texel_index, std::uint32_t sample_id, std::uint32_t sample_count);

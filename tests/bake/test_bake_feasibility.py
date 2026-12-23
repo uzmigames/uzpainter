@@ -123,6 +123,7 @@ NATIVE_CASES = (
     "production_plane",  # Decision 434: a slab in metres, centimetre distances, every map's codes
     "production_sphere",  # Decision 434: curvature's sign and scale outside and inside a sphere
     "production_bevel",  # Decision 434: analytic hits, neutral misses, the miss picture, dilation
+    "production_caster_fails",  # A caster whose device fails: the processor casts the whole bake
     "production_subsampling",  # Decision 434: sub-samples averaged, unit normals
     "production_threads_in_process",  # Decision 434: identical bytes at 1, 4 and N threads
     "production_refusals",  # Decision 434: what the rules do not cover; exact refusals unchanged

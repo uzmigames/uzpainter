@@ -108,7 +108,7 @@ src/
 ├── render/        GPU layer over the vendored render core (kernels, readback, UV raster, caches)
 ├── export/        Plan compiler, PNG/OpenEXR writers, padding, presets, receipts
 ├── mesh/          Mesh importers, certificate, tangents
-├── bake/          CPU baker (Embree)
+├── bake/          Baker: rays on the CPU (Embree) or, in production projects, on the GPU (DXR)
 ├── uv/            UV unwrap and check of a finished low
 ├── procedural/    Procedural sources and the asset library
 ├── preview/       Read-only viewport and offscreen captures

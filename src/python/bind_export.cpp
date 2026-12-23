@@ -348,6 +348,16 @@ void SetExportGpuFactory(std::function<std::shared_ptr<render::Engine>()> create
     g_exportGpu = {nullptr, std::move(createEngine), {}, {}};
 }
 
+std::shared_ptr<render::Engine> HostEngine() {
+    std::function<std::shared_ptr<render::Engine>()> create;
+    {
+        std::lock_guard lock(g_exportGpuMutex);
+        if (g_exportGpu.engine) return {std::shared_ptr<void>(), g_exportGpu.engine};  // the host's own
+        create = g_exportGpu.createEngine;
+    }
+    return create ? create() : nullptr;
+}
+
 JobBody ExportJob(std::string config, std::vector<std::string> fixed_names) {
     if (Session::Get().TransactionOpen()) {
         throw ApiError("RuntimeError", "an export reads a committed revision: commit the open Transaction first");

@@ -176,4 +176,7 @@ void SetExportGpu(render::Engine* engine,
 /// until all submitted work and tile-store cleanup finish. Plan/source refusals do not call it.
 void SetExportGpuFactory(std::function<std::shared_ptr<render::Engine>()> createEngine);
 
+/// The engine `SetExportGpu` or `SetExportGpuFactory` gave, for another job's work; null on the CPU path.
+std::shared_ptr<render::Engine> HostEngine();
+
 }  // namespace uzp::python

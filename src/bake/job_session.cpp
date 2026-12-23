@@ -8,8 +8,10 @@
 #include "bake/bake_publication.h"
 #include "bake/bake_receipt.h"
 #include "bake/embree_baker.h"
+#include "bake/gpu_rays.h"
 #include "bake/job_inputs.h"
 #include "python/errors.h"
+#include "python/jobs.h"
 #include "python/session.h"
 #include "store/container.h"
 #include "uzp_core/manifest/sha256.h"
@@ -50,6 +52,9 @@ python::JobBody StartSessionBake(const std::vector<std::string>& texture_sets, c
     PreparedBakes prepared = PrepareBakes(
         project, snapshot.revision, [&open](const std::string& sha256) { return open->store->ReadResource(sha256); },
         texture_sets, usages);
+    for (SetBake& set : prepared.sets) {
+        if (set.request.production) set.request.rays = GpuRays(python::HostEngine);
+    }
     core::ResultRecordHeader header;
     header.revision = snapshot.revision;
     header.evaluator_profile = project.versions.evaluator_profile;

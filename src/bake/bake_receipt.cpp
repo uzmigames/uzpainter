@@ -178,6 +178,11 @@ BakeReceipt BuildReceipt(const BakeRequest& request, const BakeResult& result, c
     receipt.header = context.header;
     receipt.tools.backend_version = caps.embree_version;
     receipt.tools.isa_or_gpu = caps.isa;
+    if (!result.ray_device.empty()) {
+        receipt.tools.backend = core::BakerBackend::dx12_rt;
+        receipt.tools.backend_version = "inline ray queries, shader model 6.6";
+        receipt.tools.isa_or_gpu = result.ray_device;
+    }
     receipt.tools.build_hash = context.build_hash;
 
     for (const BakeMesh* low : request.low) receipt.inputs.low_mesh_hashes.push_back(MeshContentHash(*low));
