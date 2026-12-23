@@ -1,0 +1,34 @@
+# 440. The tasks of the equality plan are archived, and what production still needs is eight small tasks
+
+**Status**: accepted (owner, 2026-12-23)
+**Date**: 2026-12-23
+**Related Tasks**: phase6_vein-and-cell-masks, phase6_relief-and-cavity-masks, phase6_creature-bake, phase6_look-without-blender, phase6_detail-in-the-review, phase6_repaint-stays-local, phase6_release-folder, phase6_uzengine-check
+
+## Context
+
+Decision 439 moved 52 open tasks of the earlier goal, equality with Substance Painter, to the author folder `waiting`. Asked about them on 2026-12-23, the owner ordered: "arquiva e cria tasks do que ainda n foi implementado q faz sentido implementar" (archive them and create tasks for what is not implemented yet and makes sense to implement).
+
+What makes sense was read from what the creatures of Assets3D still do outside UzPainter: the scripts copied from one creature to the next, the steps that start Blender, and the painters' findings of 2026-12-23.
+
+## Decision
+
+1. **The 52 tasks are archived, unfinished.** Each says so at its top, with the number of items not done; their boxes stay open. This replaces point 4 of decision 439.
+2. **Eight tasks take their place:**
+
+| Task | Why |
+|---|---|
+| `phase6_vein-and-cell-masks` | seven creatures grow their veins, and six their cell nets, with a copied Python script |
+| `phase6_relief-and-cavity-masks` | five creatures measure the relief of the high with a script of their own, and six build masks from the AO map by hand |
+| `phase6_creature-bake` | a creature is baked several times with longer and longer rays, joined by a script, and its high passes through Blender for the ID colours |
+| `phase6_look-without-blender` | every look at a paint starts Blender |
+| `phase6_detail-in-the-review` | gloss and fine detail, which the owner judges, are measured by a script outside `review` |
+| `phase6_repaint-stays-local` | two small differences outside a repainted region have no known cause |
+| `phase6_release-folder` | the painters' copies of the program are made and renewed by hand |
+| `phase6_uzengine-check` | the owner wants the finished models tested in UzEngine, and nothing checks that their set loads there |
+
+3. **What gets no task, and why.** GPU baking: the rays are 13 to 27 s of a bake of 24 to 53 s. UV tiles, paint strokes, anchors, vector and text sources, the Iray-like render, and the bent normal, height and opacity bakes: no creature uses them. Each comes back as a small task when an asset needs it.
+
+## Consequences
+
+- An archived task no longer means a finished one: read its section 0. The capability manifest and the refusal messages keep naming the archived tasks as the record of what is missing.
+- `phase5.5_clean-history` is archived with the others. Whether to do it stays the owner's decision.

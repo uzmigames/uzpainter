@@ -24,7 +24,7 @@ from tools.parity.recorder.probes import (
     record_probe_golden,
 )
 from tools.parity.schemas import REPO_ROOT, load_json, record_problems
-from tools.planning.open_tasks import open_tasks
+from tools.planning.open_tasks import known_tasks
 
 ENVELOPE = REPO_ROOT / "parity" / "envelopes" / "painter-12.1.5_js-api.1.1.20"
 REQUEST_DIR = ENVELOPE / "requests" / "tier0" / "api-probes"
@@ -211,7 +211,7 @@ def test_baking_job_routes_match_the_inventory_evidence_owner() -> None:
         assert entry["status"] == "pending-evidence"
         assert owner in entry["notes"]
         assert "decision 355" in entry["notes"] and "decision 297" in entry["notes"]
-        assert owner in open_tasks(REPO_ROOT)
+        assert owner in known_tasks(REPO_ROOT)
 
 
 def test_resolution_fields_have_compared_individual_trace_evidence() -> None:

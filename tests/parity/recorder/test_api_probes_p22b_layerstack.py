@@ -318,7 +318,7 @@ def test_production_routes_are_owned_by_an_open_item(symbol: str) -> None:
         if e["symbol"] == symbol and e["status"] == "pending-evidence" and "notes" in e
     ]
     assert notes and all(owner in note for note in notes)
-    checklist = open_tasks(REPO_ROOT)[owner].read_text(encoding="utf-8").splitlines()
+    checklist = owner_tasks(owner).read_text(encoding="utf-8").splitlines()
     [item] = [line for line in checklist if line.startswith("- [ ] 3.5 ")]
     assert f"`{symbol.removeprefix(LS).split('.')[0]}`" in item
 

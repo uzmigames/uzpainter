@@ -19,3 +19,9 @@ def open_tasks(root: Path) -> dict[str, Path]:
             raise ValueError(f"task {task} is in two folders: {found[task]} and {path}")
         found[task] = path
     return dict(sorted(found.items()))
+
+
+def known_tasks(root: Path) -> set[str]:
+    """The id of every task of the repository at `root`, open or archived."""
+    archive = (root / ".rulebook" / "archive").glob("????-??-??-*/tasks.md")
+    return set(open_tasks(root)) | {path.parent.name.split("-", 3)[-1] for path in archive}

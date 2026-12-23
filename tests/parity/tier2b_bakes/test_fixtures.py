@@ -17,7 +17,7 @@ from tools.parity.recorder.job import load_job, sha256_file
 from tools.parity.schemas import REPO_ROOT, Schema, validation_errors
 from tools.parity.tier2b_bakes import fixtures as fx
 from tools.parity.tier2b_bakes import requests as rq
-from tools.planning.open_tasks import open_tasks
+from tools.planning.open_tasks import known_tasks
 
 BAKE_TESTS = REPO_ROOT / "tests" / "bake"
 
@@ -231,7 +231,7 @@ def test_committed_requests_match_the_generator() -> None:
         assert validation_errors(committed, Schema.GOLDEN_PUBLIC) == []
         assert committed["software"]["painter"]["build_id"] == entry["painter_build"]
         assert golden.task in committed["description"]
-        assert golden.task in open_tasks(REPO_ROOT)
+        assert golden.task in known_tasks(REPO_ROOT)
         job = load_job(path)
         assert [s.call for s in job.state_steps][-2:] == [
             "substance_painter.baking.BakingParameters.set_enabled_bakers",
