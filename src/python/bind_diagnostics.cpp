@@ -201,12 +201,13 @@ void BindDiagnostics(py::module_& m) {
     m.def(
         "review_paint",
         [](const std::string& out, const std::optional<std::string>& maps, const std::optional<std::string>& id_map, const py::object& names,
-           const std::optional<StackHandle>& stack) {
+           const py::object& accepted, const std::optional<StackHandle>& stack) {
             const StackHandle of = StackOrActive(stack);
-            ReviewRequest request{of.texture_set, of.stack, PathFromUtf8(out), std::nullopt, std::nullopt, {}};
+            ReviewRequest request{of.texture_set, of.stack, PathFromUtf8(out), std::nullopt, std::nullopt, {}, std::nullopt};
             if (maps) request.maps = PathFromUtf8(*maps);
             if (id_map) request.id_map = PathFromUtf8(*id_map);
             if (!names.is_none()) request.names = RegionNames(ToJson(names));
+            if (!accepted.is_none()) request.accepted = review::ParseAccepted(ToJson(accepted));
             core::json::Object report;
             {
                 py::gil_scoped_release release;
@@ -215,9 +216,9 @@ void BindDiagnostics(py::module_& m) {
             return FromJson(core::json::Value(report));
         },
         py::arg("out"), py::kw_only(), py::arg("maps") = py::none(), py::arg("id_map") = py::none(), py::arg("names") = py::none(),
-        py::arg("stack") = py::none(),
+        py::arg("accepted") = py::none(), py::arg("stack") = py::none(),
         "Writes `out`/paint-review.json, the report it returns, and paint-review.png, a contact sheet (src/review/REVIEW.md). `maps`: the "
-        "folder of the exported PNG maps, measured in each region of the ID map. `names`: {region: \"#RRGGBB\"}. Each layer of the "
+        "folder of the exported PNG maps, measured in each region of the ID map. `names`: {region: \"#RRGGBB\"}. `accepted`: the ranges its numbers should be in. Each layer of the "
         "stack comes with the share of its mask that no layer above it hides.");
     m.def(
         "snapshot_layer_tree",

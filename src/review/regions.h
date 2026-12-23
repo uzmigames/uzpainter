@@ -36,6 +36,12 @@ std::string ColourName(Rgb colour);
 /// channels, is of that region: an ID map that was filtered or saved has such edges.
 std::vector<Region> RegionsOf(const mesh::ImageRgba16& id, std::vector<Region> named);
 
+/// What a map holds: the last word of its name without the extension, in small letters.
+std::string HoldsOf(const std::string& name);
+
+/// The region of each texel of a map of `width` x `height`, read from the texel of the ID map under its middle; -1: none.
+std::vector<std::int16_t> LabelsOf(const std::vector<Region>& regions, const mesh::ImageRgba16& id, std::uint32_t width, std::uint32_t height);
+
 /// Per region, what each map says there. Maps whose last word is none of BaseColor, ORM,
 /// Roughness, Metallic, Emissive and Opacity are left out.
 core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const std::vector<ReviewedMap>& maps);

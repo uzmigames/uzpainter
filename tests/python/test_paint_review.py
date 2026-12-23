@@ -5,6 +5,7 @@ The masks are halves and quarters of the sheet, so every share is known. CPU onl
 
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 from typing import Any
@@ -160,3 +161,129 @@ def test_the_sheet_shows_what_is_hidden_in_red(facade: Run, files: Path) -> None
     assert (stain[:, :64] == (255, 128, 128)).all() and (stain[:, 64:] == 0).all()
     label = sheet[8 + 256 : 8 + 256 + 22, 8 : 8 + 256]
     assert label.max() > 150 and label.min() == 24
+
+
+Image = npt.NDArray[np.uint8]
+Plane = npt.NDArray[np.float32]
+TEXELS = (0.0, 1.0, 3.0, 9.0, 27.0)
+# The plane is 20 cm on a side.
+CENTIMETRES = tuple(cm * SIZE / 20 for cm in (0.0, 0.1, 0.3, 1.0, 3.0))
+
+
+def lightness(rgb: Image) -> Plane:
+    lab = cv2.cvtColor(rgb.astype(np.float32) / 255, cv2.COLOR_RGB2Lab)
+    return np.asarray(lab[..., 0], np.float32)
+
+
+def inside(where: npt.NDArray[np.bool_]) -> npt.NDArray[np.bool_]:
+    square = np.ones((17, 17), np.uint8)
+    return np.asarray(cv2.erode(where.astype(np.uint8), square, borderValue=0) > 0)
+
+
+def detail(planes: list[Plane], where: npt.NDArray[np.bool_], blurs: Any) -> list[float]:
+    """The RMS between two blurs, 8 texels inside of `where`: the painters' `measure.py`."""
+    out = []
+    for finer, broader in itertools.pairwise(blurs):
+        square = np.zeros(where.shape)
+        for plane in planes:
+            near, far = (
+                cv2.GaussianBlur(plane, (0, 0), s) if s else plane for s in (finer, broader)
+            )
+            square += (near.astype(np.float64) - far) ** 2
+        out.append(float(np.sqrt(square[inside(where)].mean())))
+    return out
+
+
+def test_the_detail_of_each_region_is_the_painters_measure(facade: Run, files: Path) -> None:
+    """phase6_detail-in-the-review 1.1 and 1.2: four bands in texels, and in centimetres."""
+    fine = np.random.default_rng(3).integers(0, 256, (SIZE, SIZE, 3), np.uint8)
+    orm = np.asarray(cv2.GaussianBlur(fine, (0, 0), 1.5), np.uint8)
+    bumps = np.full((SIZE, SIZE, 3), 255, np.uint8)
+    bumps[..., :2] = 100 + fine[..., :2] // 5
+    for name, image in (("BaseColor", fine), ("ORM", orm), ("Normal", bumps)):
+        assert cv2.imwrite(str(files / f"maps/T_Plane_{name}.png"), image[..., ::-1])
+    script = """
+names = {"Red": "#FF0000", "Blue": "#0000FF"}
+result = review(WORK + "/a", maps=WORK + "/maps", id_map=WORK + "/id.png", names=names)
+"""
+    report = ok(facade(SETUP + STACK + script))
+    regions = {region["name"]: region for region in report["regions"]}
+    normal = bumps.astype(np.float32) / 255 * 2 - 1
+    slopes = [np.asarray(100 * normal[..., a] / normal[..., 2], np.float32) for a in (0, 1)]
+    rough = np.asarray(orm[..., 1] / 2.55, np.float32)
+    planes = {"lightness": [lightness(fine)], "roughness": [rough], "normal": slopes}
+    left = np.zeros((SIZE, SIZE), bool)
+    left[:, : SIZE // 2] = True
+    for name, where in (("Red", left), ("Blue", ~left)):
+        measured = regions[name]["detail"]
+        assert measured["texels"] == int(inside(where).sum())
+        assert measured["texel_cm"] == pytest.approx(20 / SIZE, abs=1e-4)
+        for what, values in planes.items():
+            texels, centimetres = (detail(values, where, s) for s in (TEXELS, CENTIMETRES))
+            assert measured[what] == pytest.approx(texels, abs=0.02), what
+            assert measured["cm"][what] == pytest.approx(centimetres, abs=0.02), what
+        assert regions[name]["wet"] == pytest.approx((rough[where] < 25).mean(), abs=1e-3)
+        assert "whole" not in measured
+
+
+def test_a_narrow_region_is_also_measured_whole(facade: Run, files: Path) -> None:
+    """A strip of 20 texels, 4 of them 8 inside: its neighbour's colour is not its detail."""
+    ids, colour = (np.zeros((SIZE, SIZE, 3), np.uint8) for _ in range(2))
+    ids[..., 2] = 255
+    ids[:, 100:120] = (0, 255, 0)
+    colour[:] = 240
+    colour[::2, 100:120], colour[1::2, 100:120] = 70, 60
+    small = np.full((64, 64, 3), (255, 128, 128), np.uint8)
+    for name, image in (("strip", ids), ("maps/T_Plane_BaseColor", colour)):
+        assert cv2.imwrite(str(files / f"{name}.png"), image)
+    assert cv2.imwrite(str(files / "maps/T_Plane_Normal.png"), small)
+    script = """
+names = {"Strip": "#00FF00", "Rest": "#FF0000"}
+result = review(WORK + "/a", maps=WORK + "/maps", id_map=WORK + "/strip.png", names=names)
+"""
+    report = ok(facade(SETUP + STACK + script))
+    regions = {region["name"]: region["detail"] for region in report["regions"]}
+    whole = regions["Strip"]["whole"]["lightness"]
+    light = lightness(colour)
+    assert whole[0] == pytest.approx((light[0, 110] - light[1, 110]) / 2, rel=0.03)
+    assert len(whole) == 2 and "lightness" not in regions["Rest"].get("whole", {})
+    # A map of 64 texels: 27 texels are too broad for it, and a tenth of a centimetre too fine.
+    normal = regions["Rest"]["normal"], regions["Rest"]["cm"]["normal"]
+    assert [[value is None for value in bands] for bands in normal] == [
+        [False, False, False, True],
+        [True, False, False, False],
+    ]
+
+
+def test_what_is_outside_the_accepted_ranges_is_named(facade: Run, files: Path) -> None:
+    """1.3: by material, in the report and on the sheet."""
+    script = """
+names = {"Red": "#FF0000", "Blue": "#0000FF"}
+flesh = {"roughness.p50": [0.1, 0.3], "roughness.p90": [0.1, 0.3], "detail.lightness.0": [1, 9]}
+blue = {"metallic.p99": [1, 1], "no.such": [0, 1]}
+materials = {"flesh": flesh, "Blue": blue, "horn": {"wet": [1, 1]}}
+ranges = {"schema": "uzpainter/paint-ranges/1", "regions": {"Red": "flesh"}, "materials": materials}
+common = {"maps": WORK + "/maps", "id_map": WORK + "/id.png", "names": names}
+result = {"report": review(WORK + "/a", accepted=ranges, **common)}
+result["plain"] = review(WORK + "/b", **common)
+upside = {"flesh": {"wet": [2, 1]}}
+wrong = [{}, {**ranges, "regions": {"Red": "none"}}, {**ranges, "materials": upside}]
+result["refused"] = [raises(review, WORK + "/no", accepted=bad, **common) for bad in wrong]
+result["refused"].append(raises(review, WORK + "/no", accepted=ranges))
+"""
+    result = ok(facade(SETUP + STACK + script))
+    outside = [
+        (each["region"], each["what"], each["value"], each["accepted"])
+        for each in result["report"]["outside"]
+    ]
+    assert outside == [
+        ("Blue", "no.such", None, [0.0, 1.0]),
+        ("Red", "detail.lightness.0", 0.0, [1.0, 9.0]),
+        ("Red", "roughness.p90", 0.4, [0.1, 0.3]),
+    ]
+    assert "outside" not in result["plain"]
+    assert [message.partition(":")[0] for message in result["refused"]] == ["ValueError"] * 4
+    # The second picture after the ID map: Red alone on the paper.
+    sheet = pixels(files / "a/paint-review.png")[..., ::-1]
+    red = sheet[8 : 8 + 256, 8 + 2 * 264 : 8 + 2 * 264 + 256]
+    assert (red[:, : SIZE // 2] == (200, 100, 50)).all() and (red[:, SIZE // 2 :] == 24).all()

@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <unordered_map>
 
+#include "evaluator/parallel.h"
 #include "uzp_core/types/errors.h"
 
 namespace uzp::review {
@@ -91,14 +92,28 @@ private:
 
 enum Channel : std::size_t { red, green, blue, value, saturation, roughness, metallic, glow, opacity, kChannels };
 
-std::string LastWord(const std::string& name) {
+}  // namespace
+
+std::string HoldsOf(const std::string& name) {
     std::string stem = name.substr(0, name.rfind('.'));
     stem = stem.substr(stem.find_last_of("_- ") + 1);
     for (char& c : stem) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return stem;
 }
 
-}  // namespace
+std::vector<std::int16_t> LabelsOf(const std::vector<Region>& regions, const mesh::ImageRgba16& id, std::uint32_t width, std::uint32_t height) {
+    std::vector<std::int16_t> out(std::size_t{width} * height);
+    evaluator::ForEachRange(height, [&](std::size_t first, std::size_t last) {
+        RegionOf region_of(regions);
+        for (std::size_t y = first; y < last; ++y) {
+            const std::size_t row = (2 * y + 1) * id.height / (2 * std::size_t{height}) * id.width;
+            for (std::size_t x = 0; x < width; ++x) {
+                out[y * width + x] = static_cast<std::int16_t>(region_of(ColourAt(id, row + (2 * x + 1) * id.width / (2 * std::size_t{width}))));
+            }
+        }
+    });
+    return out;
+}
 
 Rgb ParseColour(std::string_view text) {
     std::uint32_t code = 0;
@@ -145,37 +160,32 @@ std::vector<Region> RegionsOf(const mesh::ImageRgba16& id, std::vector<Region> n
 
 core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const std::vector<ReviewedMap>& maps) {
     std::vector<std::array<Values, kChannels>> measured(regions.size());
-    RegionOf region_of(regions);
     for (const ReviewedMap& map : maps) {
-        const std::string holds = LastWord(map.name);
+        const std::string holds = HoldsOf(map.name);
         const bool base = holds == "basecolor", orm = holds == "orm" || holds == "occlusionroughnessmetallic";
         const bool rough = holds == "roughness", metal = holds == "metallic", light = holds == "emissive", clear = holds == "opacity";
         if (!base && !orm && !rough && !metal && !light && !clear) continue;
-        const mesh::ImageRgba16& image = map.image;
-        for (std::uint32_t y = 0; y < image.height; ++y) {
-            const std::size_t row = std::size_t{(2 * y + 1) * std::uint64_t{id.height} / (2 * image.height)} * id.width;
-            for (std::uint32_t x = 0; x < image.width; ++x) {
-                const int region = region_of(ColourAt(id, row + (2 * x + 1) * std::uint64_t{id.width} / (2 * image.width)));
-                if (region < 0) continue;
-                const std::uint16_t* t = image.rgba.data() + 4 * (std::size_t{y} * image.width + x);
-                const double r = t[0] / 65535.0, g = t[1] / 65535.0, b = t[2] / 65535.0, high = std::max({r, g, b}), low = std::min({r, g, b});
-                std::array<Values, kChannels>& to = measured[static_cast<std::size_t>(region)];
-                if (base) {
-                    to[red].Add(r);
-                    to[green].Add(g);
-                    to[blue].Add(b);
-                    to[value].Add(high);
-                    to[saturation].Add(high > 0.0 ? (high - low) / high : 0.0);
-                }
-                if (orm) {
-                    to[roughness].Add(g);
-                    to[metallic].Add(b);
-                }
-                if (rough) to[roughness].Add(r);
-                if (metal) to[metallic].Add(r);
-                if (light) to[glow].Add(high);
-                if (clear) to[opacity].Add(r);
+        const std::vector<std::int16_t> labels = LabelsOf(regions, id, map.image.width, map.image.height);
+        for (std::size_t i = 0; i < labels.size(); ++i) {
+            if (labels[i] < 0) continue;
+            const std::uint16_t* t = map.image.rgba.data() + 4 * i;
+            const double r = t[0] / 65535.0, g = t[1] / 65535.0, b = t[2] / 65535.0, high = std::max({r, g, b}), low = std::min({r, g, b});
+            std::array<Values, kChannels>& to = measured[static_cast<std::size_t>(labels[i])];
+            if (base) {
+                to[red].Add(r);
+                to[green].Add(g);
+                to[blue].Add(b);
+                to[value].Add(high);
+                to[saturation].Add(high > 0.0 ? (high - low) / high : 0.0);
             }
+            if (orm) {
+                to[roughness].Add(g);
+                to[metallic].Add(b);
+            }
+            if (rough) to[roughness].Add(r);
+            if (metal) to[metallic].Add(r);
+            if (light) to[glow].Add(high);
+            if (clear) to[opacity].Add(r);
         }
     }
     Array out;
@@ -191,7 +201,10 @@ core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh:
             region["value"] = m[value].Percentiles({5, 50, 95});
             region["saturation"] = m[saturation].Percentiles({50, 90});
         }
-        if (m[roughness].Count() > 0) region["roughness"] = m[roughness].Percentiles({10, 50, 90});
+        if (m[roughness].Count() > 0) {
+            region["roughness"] = m[roughness].Percentiles({10, 50, 90});
+            region["wet"] = std::round((1.0 - m[roughness].Over(0.25)) * 1e4) / 1e4;
+        }
         if (m[metallic].Count() > 0) region["metallic"] = m[metallic].Percentiles({50, 99});
         if (m[glow].Count() > 0) region["glow"] = Object{{"share", m[glow].Over(8.0 / 255.0)}, {"p99", m[glow].At(0.99)}};
         if (m[opacity].Count() > 0) region["cut_out"] = std::round((1.0 - m[opacity].Over(0.5)) * 1e4) / 1e4;
@@ -208,20 +221,15 @@ core::json::Object CompareMaps(const std::vector<Region>& regions, const mesh::I
         int most = 0;
     };
     std::vector<Change> changes(regions.size() + 1);  // the last one: the texels of no region
-    RegionOf region_of(regions);
-    for (std::uint32_t y = 0; y < after.height; ++y) {
-        const std::size_t row = std::size_t{(2 * y + 1) * std::uint64_t{id.height} / (2 * after.height)} * id.width;
-        for (std::uint32_t x = 0; x < after.width; ++x) {
-            const int region = region_of(ColourAt(id, row + (2 * x + 1) * std::uint64_t{id.width} / (2 * after.width)));
-            const std::size_t at = 4 * (std::size_t{y} * after.width + x);
-            int apart = 0;
-            for (std::size_t c = 0; c < 4; ++c) apart = std::max(apart, std::abs(int{before.rgba[at + c]} - int{after.rgba[at + c]}));
-            Change& to = changes[region < 0 ? regions.size() : static_cast<std::size_t>(region)];
-            ++to.texels;
-            to.changed += apart > 0 ? 1 : 0;
-            to.sum += static_cast<std::uint64_t>(apart);
-            to.most = std::max(to.most, apart);
-        }
+    const std::vector<std::int16_t> labels = LabelsOf(regions, id, after.width, after.height);
+    for (std::size_t i = 0; i < labels.size(); ++i) {
+        int apart = 0;
+        for (std::size_t c = 4 * i; c < 4 * i + 4; ++c) apart = std::max(apart, std::abs(int{before.rgba[c]} - int{after.rgba[c]}));
+        Change& to = changes[labels[i] < 0 ? regions.size() : static_cast<std::size_t>(labels[i])];
+        ++to.texels;
+        to.changed += apart > 0 ? 1 : 0;
+        to.sum += static_cast<std::uint64_t>(apart);
+        to.most = std::max(to.most, apart);
     }
     const auto codes = [](double v) { return std::round(v / 257.0 * 1e3) / 1e3; };
     const auto share = [](std::uint64_t part, std::uint64_t whole) { return whole > 0 ? static_cast<double>(part) / static_cast<double>(whole) : 0.0; };

@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 
+#include "review/accepted.h"
 #include "review/regions.h"
 #include "uzp_core/manifest/json.h"
 #include "uzp_core/types/ids.h"
@@ -21,6 +22,7 @@ struct ReviewRequest {
     std::optional<std::filesystem::path> maps;   ///< the folder of the exported maps
     std::optional<std::filesystem::path> id_map; ///< the set's ID mesh map without it
     std::vector<review::Region> names;           ///< the regions; each colour of the ID map without them
+    std::optional<review::Accepted> accepted;    ///< the report and the sheet name what is outside; needs `maps`
 };
 
 /// `{"Plate": "#A02830", ...}`. `ValueError` for anything else.

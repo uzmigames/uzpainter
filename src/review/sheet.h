@@ -1,6 +1,6 @@
 #pragma once
 
-// A contact sheet: small pictures in rows, each with its name under it (`REVIEW.md` §4).
+// A contact sheet: small pictures in rows, each with its name under it (`REVIEW.md` §6).
 
 #include <cstdint>
 #include <string>
@@ -21,6 +21,10 @@ inline constexpr std::uint32_t kTileSide = 256;
 
 /// `image` at most `kTileSide` on a side, each texel the mean of those it covers.
 Tile TileOf(std::string label, const mesh::ImageRgba16& image);
+
+/// The region `region` of `labels` (`LabelsOf` at the size of `image`) alone on the paper: each texel the mean of
+/// those of the region it covers, so that a thin one is seen too.
+Tile TileOfRegion(std::string label, const mesh::ImageRgba16& image, const std::vector<std::int16_t>& labels, std::int16_t region);
 
 /// The PNG of the sheet, eight pictures in a row.
 std::string SheetPng(const std::vector<Tile>& tiles);

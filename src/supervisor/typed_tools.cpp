@@ -2014,7 +2014,7 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
 
     tools.push_back(DefineJob(
         {"paint_review",
-         "Reviews a paint (src/review/REVIEW.md): the colour, value, roughness, metallic and glow of the exported maps in each region "
+         "Reviews a paint (src/review/REVIEW.md): the colour, value, roughness, metallic, glow and fine detail of the exported maps in each region "
          "of the ID map, and how much of each layer no layer above it hides. Writes paint-review.json and a contact sheet, "
          "paint-review.png. It changes nothing (a long job).",
          Schema({{"path", PathProperty("The folder to write.", "export")},
@@ -2023,6 +2023,10 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                  {"names", json::Object{{"type", "object"},
                                         {"additionalProperties", json::Object{{"type", "string"}, {"pattern", "^#[0-9A-Fa-f]{6}$"}}},
                                         {"description", "The regions, {name: \"#RRGGBB\"}; each colour of the ID map when omitted."}}},
+                 {"accepted", json::Object{{"type", "object"},
+                                           {"description", "The ranges the numbers of each material should be in, {schema: "
+                                                           "\"uzpainter/paint-ranges/1\", regions: {region: material}, materials: {material: "
+                                                           "{\"roughness.p50\": [least, most]}}}; the report lists what is outside."}}},
                  {"texture_set", TextureSetProperty()},
                  {"stack", StackProperty()}},
                 {"path"}),
@@ -2032,8 +2036,9 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
             const core::Snapshot snapshot = open->document->snapshot();
             const auto [set, stack] = NamedStack(*snapshot.project, *open, arguments);
             python::ReviewRequest request{set->id, stack->id, context.output_path(Text(*Given(arguments, "path"), "path")),
-                                          FileField(arguments, "maps"), FileField(arguments, "id_map"), {}};
+                                          FileField(arguments, "maps"), FileField(arguments, "id_map"), {}, std::nullopt};
             if (const json::Value* names = Given(arguments, "names")) request.names = python::RegionNames(*names);
+            if (const json::Value* accepted = Given(arguments, "accepted")) request.accepted = review::ParseAccepted(*accepted);
             return [request = std::move(request)](python::JobContext& job) {
                 job.SetProgress(0.0, "reviewing the paint");
                 job.Checkpoint();

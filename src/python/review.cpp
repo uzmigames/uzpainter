@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <set>
 
@@ -9,6 +10,7 @@
 #include "export/write.h"
 #include "mesh/import_error.h"
 #include "python/diagnostics.h"
+#include "review/detail.h"
 #include "review/sheet.h"
 #include "uv/files.h"
 #include "uv/unwrap.h"
@@ -281,6 +283,38 @@ json::Object Compared(const fs::path& before, const fs::path& after, const std::
     return out;
 }
 
+std::string Short(double value) {
+    char text[32];
+    std::snprintf(text, sizeof text, "%.3g", value);
+    return text;
+}
+
+/// A picture of each region that has numbers in `outside`: the region alone, and under it the first of them.
+void OutsideTiles(const json::Array& outside, const std::vector<review::Region>& regions, const mesh::ImageRgba16& id,
+                  const std::vector<review::ReviewedMap>& maps, std::vector<review::Tile>& tiles) {
+    const auto colour = std::ranges::find_if(maps, [](const review::ReviewedMap& map) { return review::HoldsOf(map.name) == "basecolor"; });
+    const mesh::ImageRgba16& image = colour == maps.end() ? id : colour->image;
+    const std::vector<std::int16_t> labels = review::LabelsOf(regions, id, image.width, image.height);
+    for (std::size_t r = 0; r < regions.size(); ++r) {
+        std::string label;
+        std::size_t count = 0;
+        for (const json::Value& each : outside) {
+            const json::Object& entry = std::get<json::Object>(each.data);
+            if (entry.at("region") != json::Value(regions[r].name) || ++count > 1) continue;
+            const auto number = [](const json::Value& value) {
+                if (value.IsNull()) return std::string("none");
+                return Short(value.IsInt() ? static_cast<double>(std::get<std::int64_t>(value.data)) : std::get<double>(value.data));
+            };
+            const json::Array& range = std::get<json::Array>(entry.at("accepted").data);
+            label = regions[r].name + " " + std::get<std::string>(entry.at("what").data) + " " + number(entry.at("value")) + " (" + number(range[0]) + "-" +
+                    number(range[1]) + ")";
+        }
+        if (count == 0) continue;
+        if (count > 1) label = "+" + std::to_string(count - 1) + " " + label;
+        tiles.push_back(review::TileOfRegion(std::move(label), image, labels, static_cast<std::int16_t>(r)));
+    }
+}
+
 json::Object Reviewed(const ReviewRequest& request) {
     DiagnosticRun run;
     const core::Project& project = *run.snapshot().project;
@@ -293,6 +327,7 @@ json::Object Reviewed(const ReviewRequest& request) {
     std::optional<mesh::ImageRgba16> id;
     id = request.id_map ? mesh::DecodePng(uv::ReadFile(*request.id_map)) : IdMapOf(run, *set);
     if (!request.names.empty() && !id) throw core::ValueError("the regions have names and the set has no ID map: give id_map");
+    if (request.accepted && (!id || maps.empty())) throw core::ValueError("the accepted ranges need the exported maps and an ID map");
 
     std::vector<review::Tile> tiles;
     json::Object report{{"schema", "uzpainter/paint-review/1"},
@@ -300,8 +335,20 @@ json::Object Reviewed(const ReviewRequest& request) {
                         {"texture_set", set->name},
                         {"stack", stack->name}};
     if (id) {
-        report["regions"] = review::MeasureRegions(review::RegionsOf(*id, request.names), *id, maps);
+        const std::vector<review::Region> regions = review::RegionsOf(*id, request.names);
+        json::Array measured = review::MeasureRegions(regions, *id, maps);
+        if (!maps.empty()) {
+            std::optional<review::SurfaceScale> scale;
+            if (const auto& mesh = run.inputs().mesh) scale = review::SurfaceScaleOf(*mesh, set->material_id, regions, *id);
+            review::MeasureDetail(regions, *id, maps, scale, measured);
+        }
         tiles.push_back(review::TileOf("ID", *id));
+        if (request.accepted) {
+            json::Array outside = review::OutsideOf(measured, *request.accepted);
+            OutsideTiles(outside, regions, *id, maps, tiles);
+            report["outside"] = std::move(outside);
+        }
+        report["regions"] = std::move(measured);
     }
     json::Array files;
     for (const review::ReviewedMap& map : maps) {

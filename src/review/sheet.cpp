@@ -70,9 +70,9 @@ private:
     const std::uint8_t* m_bits = nullptr;
 };
 
-}  // namespace
-
-Tile TileOf(std::string label, const mesh::ImageRgba16& image) {
+/// `image` at most `kTileSide` on a side, each texel the mean of the ones it covers that `taken` takes.
+template <class Taken>
+Tile Shrunk(std::string label, const mesh::ImageRgba16& image, const Taken& taken) {
     const std::uint32_t longest = std::max(image.width, image.height);
     const auto shrunk = [&](std::uint32_t side) {
         return longest <= kTileSide ? side : std::max<std::uint32_t>(static_cast<std::uint32_t>(std::uint64_t{side} * kTileSide / longest), 1);
@@ -84,14 +84,26 @@ Tile TileOf(std::string label, const mesh::ImageRgba16& image) {
         for (std::uint32_t x = 0; x < out.width; ++x) {
             std::uint64_t sum[3]{}, count = 0;
             for (std::size_t row = from(y, image.height, out.height); row < from(y + 1, image.height, out.height); ++row) {
-                for (std::size_t column = from(x, image.width, out.width); column < from(x + 1, image.width, out.width); ++column, ++count) {
+                for (std::size_t column = from(x, image.width, out.width); column < from(x + 1, image.width, out.width); ++column) {
+                    if (!taken(row * image.width + column)) continue;
+                    ++count;
                     for (std::size_t c = 0; c < 3; ++c) sum[c] += image.rgba[4 * (row * image.width + column) + c];
                 }
             }
-            for (const std::uint64_t each : sum) out.rgb.push_back(static_cast<std::uint8_t>((each / count + 128) / 257));
+            for (const std::uint64_t each : sum) out.rgb.push_back(count > 0 ? static_cast<std::uint8_t>((each / count + 128) / 257) : kPaper);
         }
     }
     return out;
+}
+
+}  // namespace
+
+Tile TileOf(std::string label, const mesh::ImageRgba16& image) {
+    return Shrunk(std::move(label), image, [](std::size_t) { return true; });
+}
+
+Tile TileOfRegion(std::string label, const mesh::ImageRgba16& image, const std::vector<std::int16_t>& labels, std::int16_t region) {
+    return Shrunk(std::move(label), image, [&](std::size_t texel) { return labels[texel] == region; });
 }
 
 std::string SheetPng(const std::vector<Tile>& tiles) {
