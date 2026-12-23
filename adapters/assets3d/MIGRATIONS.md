@@ -317,6 +317,26 @@ python -m adapters.assets3d paint paint.py region Skin
 - **Smart presets.** `painter_layer_stack.py smart` (M5) opens when the call names a profile the
   capability manifest says serves `insert_smart_mask` and `resource.search`.
 
+## M16 -- Many regions in one process (`creature_plan.py`)
+
+`Pipeline/creature/uz_paint.py` starts a process, opens the project and closes it for every region.
+`UzPainter.exe paint` (`src/python/PAINT.md`) paints any number of them from one plan, and the work
+folder already holds everything the plan needs.
+
+```sh
+# before: python uz_paint.py WORK region:Skin region:Horn save progress
+python -m adapters.assets3d plan WORK --out plan.json
+UzPainter.exe paint plan.json --out PROJECT.uzp --only Skin,Horn --maps look --size 1024
+```
+
+- **Plan.** `lane.json` gives the mesh, the baked maps (or the repaired `id_map`), the swatches, the
+  colours of the legend and the size; `stack.json` goes in as it is. The base under the regions is
+  the "Seam fallback" of `uz_paint.py`. `plan` prints the project file the work folder paints.
+- **An existing project.** The regions are found by name, so a project painted by `uz_paint.py` is
+  corrected in place, and every region or none is painted.
+- **Route guard.** Neither command runs it. A pipeline that paints a delivered project calls its own
+  guard before `paint`, as `uz_paint.py` does before each step.
+
 ## Not adapted (UzPainter differs; owners named)
 
 - **The wand's five-map export:** its BaseColor is written exactly (decision 126), but `infinite` padding on the wand's UV islands is refused before writing, naming recording R-090 (decision 127). Owner: `phase1.25_pilot-wand` item 2.7.

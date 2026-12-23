@@ -521,7 +521,7 @@ private:
 // ── The maps ────────────────────────────────────────────────────────────────────────────────────
 
 /// BaseColor, Normal, ORM, AO and Emissive, 8-bit PNG, the islands padded: the maps a game asset is delivered with.
-json::Object MapsConfig(const PaintPlan& plan, const std::string& set, bool emission, const fs::path& folder, int size) {
+json::Object MapsConfig(const PaintPlan& plan, const std::string& set, const fs::path& folder, int size) {
     const auto channel = [](const char* to, const char* type, const char* map, const char* from) {
         return json::Object{{"destChannel", to}, {"srcChannel", from}, {"srcMapType", type}, {"srcMapName", map}};
     };
@@ -537,7 +537,7 @@ json::Object MapsConfig(const PaintPlan& plan, const std::string& set, bool emis
                                  channel("B", "documentMap", "baseMetalness", "L")}),
                      map("AO", {channel("R", "meshMap", "ambient_occlusion", "L"), channel("G", "meshMap", "ambient_occlusion", "L"),
                                 channel("B", "meshMap", "ambient_occlusion", "L")}),
-                     map("Emissive", colour("documentMap", emission ? "emissionColor" : "emissive"))};
+                     map("Emissive", colour("documentMap", "emissive"))};  // EmissionColor too (EXPORT.md)
     const json::Object parameters{{"fileFormat", "png"},
                                   {"bitDepth", "8"},
                                   {"sizeLog2", static_cast<std::int64_t>(std::countr_zero(static_cast<unsigned>(size)))},
@@ -608,7 +608,6 @@ json::Object Paint(const PaintRequest& request) {
     Session& session = Session::Get();
     json::Object report{{"schema", "uzpainter/paint-report/1"}, {"project", uv::Utf8(file)}, {"created", fresh}};
     std::string set_name;
-    bool emission = false;
     {
         if (fresh) {
             CreateSettings settings;
@@ -673,7 +672,6 @@ json::Object Paint(const PaintRequest& request) {
         for (const core::Layer& layer : result.root_layers) {
             if (!named.contains(layer.name)) kept.push_back(layer.name);
         }
-        emission = result.channels.contains(ChannelType::EmissionColor);
         report["painted"] = std::move(painted);
         report["layers"] = layers;
         report["kept"] = std::move(kept);
@@ -681,7 +679,7 @@ json::Object Paint(const PaintRequest& request) {
     if (request.maps) {
         const int size = request.size.value_or(plan.size);
         const fs::path folder = fs::absolute(*request.maps);
-        report["maps"] = ExportMaps(file, MapsConfig(plan, set_name, emission, folder, size), folder, size);
+        report["maps"] = ExportMaps(file, MapsConfig(plan, set_name, folder, size), folder, size);
     }
     return report;
 }

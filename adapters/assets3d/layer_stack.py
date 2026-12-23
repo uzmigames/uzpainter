@@ -3,8 +3,10 @@
     python -m adapters.assets3d --production-round REQUEST [--pin|--import FILE=SHA]... SCRIPT ARGS
     python -m adapters.assets3d --diagnostic-import [--pin|--import FILE=SHA]... SCRIPT ARGS
     python -m adapters.assets3d paint [--evaluator-profile ID] PAINT_SCRIPT ARGS
+    python -m adapters.assets3d plan WORK --out PLAN.json
 
-(`paint` runs a creature's own paint script: `paint_script.py`, M15.) The first two forms
+(`paint` runs a creature's own paint script: `paint_script.py`, M15; `plan` writes a work folder
+as one paint plan: `creature_plan.py`, M16.) The first two forms
 replace `"$MCP" "$LS" <its arguments>` (`MIGRATIONS.md` M1, M2). The script's bytes are read once
 and compiled with their real path under a module name other than `__main__`; only its two
 transport globals are rebound, `CLIENT` to this adapter's client (`client.py`) and `MCP_PYTHON` to
@@ -54,7 +56,7 @@ from typing import Any
 if not __package__:  # run as a file: `python <UzPainter>/adapters/assets3d/layer_stack.py ...`
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from adapters.assets3d import client, gate_contract, paint_script, scope
+from adapters.assets3d import client, creature_plan, gate_contract, paint_script, scope
 
 ROOT_ENV = "UZP_ASSETS3D_ROOT"
 MODULE_NAME = "uzp_assets3d_painter_layer_stack"
@@ -357,6 +359,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if arguments[:1] == ["paint"]:
             return paint_script.run(arguments[1:])
+        if arguments[:1] == ["plan"]:
+            return creature_plan.main(arguments[1:])
         return run(arguments)
     except Refused as refused:
         print(json.dumps(refused.reply))

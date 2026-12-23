@@ -140,6 +140,41 @@ def test_a_plan_makes_the_project_and_repaints_one_region(
     assert sorted(report["kept"]) == ["Ember", "Horn"] and "maps" not in report
 
 
+# A project as Assets3D's `uz_paint.py` makes it: its emission channel is EmissionColor.
+OWN_PROJECT = """
+import sys
+from uzpainter import project, textureset as ts
+folder = sys.argv[1]
+project.create(folder + "/plane.obj", project.Settings(
+    normal_map_format=project.NormalMapFormat.OpenGL, default_texture_resolution=256))
+stack = ts.get_active_stack()
+kinds = {str(channel).split(".")[-1] for channel in stack.all_channels()}
+if "Emissive" in kinds:
+    stack.remove_channel(ts.ChannelType.Emissive)
+if "EmissionColor" not in kinds:
+    stack.add_channel(ts.ChannelType.EmissionColor, ts.ChannelFormat.sRGB8)
+project.save_as(folder + "/plane.uzp")
+result = sorted(str(channel).split(".")[-1] for channel in stack.all_channels())
+"""
+
+
+def test_a_project_of_the_python_api_is_painted_and_seen(
+    painter: Path, tmp_path: Path, plan: Json
+) -> None:
+    """MIGRATIONS.md M16: a plan paints a project it did not make, its glow in EmissionColor."""
+    script = tmp_path / "make.py"
+    script.write_text(OWN_PROJECT, encoding="utf-8")
+    command = [str(painter), "run", str(script), str(tmp_path)]
+    command += ["--evaluator-profile", "uzp-production-1"]
+    made = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
+    assert made.returncode == 0 and '"EmissionColor"' in made.stdout, made.stdout + made.stderr
+    assert '"Emissive"' not in made.stdout
+    report = painted(painter, tmp_path, plan, "--maps", str(tmp_path / "maps"))
+    assert report["created"] is False and report["painted"] == ["Skin", "Horn", "Ember"]
+    ember, dark = (0xFF, 0x60, 0x10), (0, 0, 0)
+    near(corners(tmp_path / "maps", "Emissive"), [ember, ember, dark, dark])
+
+
 def test_a_wrong_plan_makes_nothing_and_says_all_of_it(
     painter: Path, tmp_path: Path, plan: Json
 ) -> None:
