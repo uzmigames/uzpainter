@@ -494,10 +494,12 @@ void CaseReceiptContent() {
     // fidelity_evidence: with an enabled fallback, and on the diagnostic path.
     BakeRequest fallback = OffsetPlaneRequest(low, half, {MeshMapUsage::Normal});
     fallback.neutral_fallback = true;
-    const BakeReceipt f = BuildReceipt(fallback, Bake(baker, fallback), baker.caps(), Context());
+    const BakeResult filled = Bake(baker, fallback);
+    const BakeReceipt f = BuildReceipt(fallback, filled, baker.caps(), Context());
     CHECK(f.usages[0].account.fidelity_evidence == FidelityEvidence::ContainsFallback);
     CHECK(f.usages[0].account.fallback_texels == 574 && f.usages[0].account.surface_modified);
     CHECK(f.usages[0].map_sha256 != f.usages[0].raw_sha256);
+    CHECK(f.usages[0].raw_sha256 == uzp::core::Sha256Hex(EncodeMapFile(*RawMap(filled, MeshMapUsage::Normal))));
     CHECK(Obj(Arr(ReceiptJson(f).at("usages"))[0]).at("fidelity_evidence") == Value("contains_fallback"));
     EmbreeBaker diagnostic(Config(8, true));
     const BakeReceipt d = BuildReceipt(request, Bake(diagnostic, request), diagnostic.caps(), Context());

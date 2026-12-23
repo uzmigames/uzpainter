@@ -75,9 +75,9 @@ std::shared_ptr<RevisionEvaluation> Build(const OpenProject& open, const core::S
             }
         });
     if (project.mesh) {
-        mesh::ImportResult imported =
-            mesh::RederiveMesh(project, [store](const std::string& sha256) { return store->ReadResource(sha256); });
-        evaluation->mesh = std::make_shared<const mesh::TexturingMesh>(std::move(imported.mesh));
+        const std::shared_ptr<const mesh::ImportResult> imported =
+            mesh::SharedMesh(project, [store](const std::string& sha256) { return store->ReadResource(sha256); });
+        evaluation->mesh = std::shared_ptr<const mesh::TexturingMesh>(imported, &imported->mesh);
         evaluation->inputs.geometry = std::make_shared<evaluator::MeshGeometryMasks>(evaluation->mesh);
         evaluation->inputs.mesh = evaluation->mesh;
     }

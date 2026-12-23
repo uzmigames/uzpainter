@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <mutex>
 #include <variant>
 
 #include "bake/bake_publication.h"
@@ -12,6 +13,7 @@
 #include "bake/baking_project.h"
 #include "bake/mesh_inputs.h"
 #include "mesh/mesh_import.h"
+#include "uzp_core/manifest/json.h"
 #include "uzp_core/manifest/sha256.h"
 #include "uzp_core/types/errors.h"
 
@@ -22,12 +24,47 @@ using core::ValueError;
 
 namespace {
 
+using Meshes = std::shared_ptr<const std::vector<BakeMesh>>;
+
 /// The meshes a request points into.
 struct OwnedMeshes {
-    std::vector<BakeMesh> low;
-    std::vector<BakeMesh> high;
+    Meshes low;
+    Meshes high;
     std::vector<BakeMesh> cage;
 };
+
+/// The last thing made from input files and the key that says from which: a script that bakes one map at
+/// a time asks for the same meshes once a map.
+template <typename T>
+class LastMade {
+public:
+    std::shared_ptr<const T> Find(const std::string& key) const {
+        std::lock_guard lock(mutex_);
+        return value_ && key == key_ ? value_ : nullptr;
+    }
+    void Keep(std::string key, std::shared_ptr<const T> value) {
+        std::lock_guard lock(mutex_);
+        key_ = std::move(key);
+        value_ = std::move(value);
+    }
+
+private:
+    mutable std::mutex mutex_;
+    std::string key_;
+    std::shared_ptr<const T> value_;
+};
+
+/// High meshes over this many bytes are not kept.
+constexpr std::size_t kKeptHigh = std::size_t{1} << 30;
+
+std::size_t BytesOf(const std::vector<BakeMesh>& meshes) {
+    const auto of = [](const auto& v) { return v.size() * sizeof(v[0]); };
+    std::size_t bytes = 0;
+    for (const BakeMesh& m : meshes) {
+        bytes += of(m.positions) + of(m.normals) + of(m.uvs) + of(m.indices) + of(m.corner_tangents) + of(m.triangle_colours);
+    }
+    return bytes;
+}
 
 std::filesystem::path PathOfUtf8(const std::string& text) {
     return std::filesystem::path(std::u8string(text.begin(), text.end()));
@@ -39,23 +76,39 @@ std::string ReadFile(const std::filesystem::path& path) {
     return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 }
 
-/// A mesh file a bake parameter names (`file:///<absolute path>`), read with its glTF buffers.
-mesh::TexturingMesh ReadNamedMesh(const std::string& url, const std::string& key, std::set<std::string>& read) {
+/// A mesh file a bake parameter names (`file:///<absolute path>`).
+struct NamedFile {
+    std::filesystem::path path;
+    std::string name;
+    std::string bytes;
+    std::string sha256;
+};
+
+NamedFile ReadNamedFile(const std::string& url, const std::string& key, std::set<std::string>& read) {
     constexpr std::string_view kScheme = "file:///";
     if (url.compare(0, kScheme.size(), kScheme) != 0) {
         throw ValueError(key + ": '" + url + "' is not a file:/// URL of a mesh file");
     }
-    const std::filesystem::path path = PathOfUtf8(url.substr(kScheme.size()));
-    const std::string bytes = ReadFile(path);
-    read.insert(core::Sha256Hex(bytes));
-    const std::filesystem::path directory = path.parent_path();
+    NamedFile file;
+    file.path = PathOfUtf8(url.substr(kScheme.size()));
+    const std::u8string name = file.path.filename().u8string();
+    file.name.assign(name.begin(), name.end());
+    file.bytes = ReadFile(file.path);
+    file.sha256 = core::Sha256Hex(file.bytes);
+    read.insert(file.sha256);
+    return file;
+}
+
+/// The mesh of `file`, read with its glTF buffers; `alone` turns false when there are any.
+mesh::TexturingMesh MeshOf(const NamedFile& file, std::set<std::string>& read, bool& alone) {
+    const std::filesystem::path directory = file.path.parent_path();
     const mesh::ExternalFileReader beside = [&](const std::string&, const std::filesystem::path& relative) {
-        std::string file = ReadFile(directory / relative);
-        read.insert(core::Sha256Hex(file));
-        return file;
+        alone = false;
+        std::string bytes = ReadFile(directory / relative);
+        read.insert(core::Sha256Hex(bytes));
+        return bytes;
     };
-    const std::u8string name = path.filename().u8string();
-    return ReadBakeMeshFile(bytes, std::string(name.begin(), name.end()), beside);
+    return ReadBakeMeshFile(file.bytes, file.name, beside);
 }
 
 std::vector<std::string> Split(const std::string& joined) {
@@ -69,6 +122,44 @@ std::vector<std::string> Split(const std::string& joined) {
         start = bar + 1;
     }
     return out;
+}
+
+/// What names the mesh `low` of `project` in a key; empty when it was read with files beside it,
+/// which no key covers.
+std::string KeyOf(const core::Project& project, const mesh::ImportResult& low) {
+    if (!low.external_files.empty()) return {};
+    return project.mesh->resource + core::json::WriteCanonical(core::json::Value(project.mesh->import_report));
+}
+
+/// `LowParts` of `low`, which `key` names (`KeyOf`).
+Meshes PartsOf(const mesh::ImportResult& low, const std::string& key, std::uint32_t material, bool production) {
+    static LastMade<std::vector<BakeMesh>> last;
+    const std::string part = std::to_string(material) + (production ? " production " : " exact ") + key;
+    if (Meshes kept = last.Find(part)) return kept;
+    auto parts = std::make_shared<const std::vector<BakeMesh>>(LowParts(low.mesh, material, production));
+    if (!key.empty()) last.Keep(part, parts);
+    return parts;
+}
+
+/// The high meshes of the files `urls` names. The files are read at every call: their bytes say
+/// whether the meshes kept from the last one are theirs.
+Meshes HighOf(const std::string& urls, std::set<std::string>& read) {
+    static LastMade<std::vector<BakeMesh>> last;
+    std::vector<NamedFile> files;
+    std::string key;
+    for (const std::string& url : Split(urls)) {
+        files.push_back(ReadNamedFile(url, "HipolyMesh", read));
+        key += files.back().sha256 + files.back().name + "\n";
+    }
+    if (Meshes kept = last.Find(key)) return kept;
+    std::vector<BakeMesh> high;
+    bool alone = true;
+    for (const NamedFile& file : files) {
+        for (BakeMesh& m : HighMeshes(MeshOf(file, read, alone))) high.push_back(std::move(m));
+    }
+    auto meshes = std::make_shared<const std::vector<BakeMesh>>(std::move(high));
+    if (alone && BytesOf(*meshes) <= kKeptHigh) last.Keep(key, meshes);
+    return meshes;
 }
 
 }  // namespace
@@ -114,7 +205,9 @@ PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, 
 
     PreparedBakes prepared;
     if (!project.mesh) throw ValueError("the project has no mesh to bake");
-    const mesh::ImportResult low = mesh::RederiveMesh(project, read);
+    const std::shared_ptr<const mesh::ImportResult> low_mesh = mesh::SharedMesh(project, read);
+    const mesh::ImportResult& low = *low_mesh;
+    const std::string low_key = KeyOf(project, low);
     prepared.input_resources.insert(project.mesh->resource);
     for (const mesh::ExternalFile& file : low.external_files) {
         prepared.input_resources.insert(core::Sha256Hex(file.bytes));
@@ -131,7 +224,7 @@ PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, 
         const BakingParameters parameters = session.parameters(set.name);
         const std::map<std::string, Property> common = parameters.common();
         auto owned = std::make_shared<OwnedMeshes>();
-        owned->low = LowParts(low.mesh, material->index, production);
+        owned->low = PartsOf(low, low_key, material->index, production);
         BakeRequest base;
         base.input_revision = std::to_string(revision);
         base.usages = chosen[s];
@@ -145,11 +238,8 @@ PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, 
         base.normal.tangent_space = project.settings.tangent_space;
         base.normal.format = project.settings.normal_map_format;
         if (!std::get<bool>(common.at("LowAsHigh").value())) {
-            for (const std::string& url : Split(std::get<std::string>(common.at("HipolyMesh").value()))) {
-                std::vector<BakeMesh> meshes = HighMeshes(ReadNamedMesh(url, "HipolyMesh", prepared.input_resources));
-                for (BakeMesh& m : meshes) owned->high.push_back(std::move(m));
-            }
-            if (owned->high.empty()) {
+            owned->high = HighOf(std::get<std::string>(common.at("HipolyMesh").value()), prepared.input_resources);
+            if (owned->high->empty()) {
                 throw ValueError("texture set '" + set.name + "' has no high poly mesh (HipolyMesh) and LowAsHigh is off");
             }
         }
@@ -161,11 +251,15 @@ PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, 
         if (cage_mode == "Custom file") {
             const std::string url = std::get<std::string>(common.at("CageMesh").value());
             if (url.empty()) throw ValueError("texture set '" + set.name + "' has CageMode Custom file and no CageMesh");
-            owned->cage = CageParts(ReadNamedMesh(url, "CageMesh", prepared.input_resources), low.mesh, material->index);
+            bool alone = true;
+            const NamedFile file = ReadNamedFile(url, "CageMesh", prepared.input_resources);
+            owned->cage = CageParts(MeshOf(file, prepared.input_resources, alone), low.mesh, material->index);
         }
         BakeRequest request = RequestFromParameters(parameters, std::move(base)).request;
-        for (const BakeMesh& m : owned->low) request.low.push_back(&m);
-        for (const BakeMesh& m : owned->high) request.high.push_back(&m);
+        for (const BakeMesh& m : *owned->low) request.low.push_back(&m);
+        if (owned->high) {
+            for (const BakeMesh& m : *owned->high) request.high.push_back(&m);
+        }
         for (const BakeMesh& m : owned->cage) request.cage.push_back(&m);
         prepared.sets.push_back({std::move(request), std::move(owned)});
     }

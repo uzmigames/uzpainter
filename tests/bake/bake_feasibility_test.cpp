@@ -1839,6 +1839,8 @@ const std::vector<std::pair<std::string, std::function<void()>>>& Cases() {
         {"publication_atomic", CasePublicationAtomic},
         {"bake_job_success", CaseBakeJobSuccess},
         {"bake_input_resources", CaseBakeInputResources},
+        {"bake_inputs_shared", CaseBakeInputsShared},
+        {"map_file_kept", CaseMapFileKept},
         {"bake_job_cancel_before_publication", CaseBakeJobCancelBeforePublication},
         {"bake_job_cancel_after_publication", CaseBakeJobCancelAfterPublication},
         {"bake_job_failures", CaseBakeJobFailures},

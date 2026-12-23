@@ -30,6 +30,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -167,6 +168,11 @@ public:
 /// `core::ValueError` when the project has no mesh, a listed file is not stored, or the bytes do
 /// not give the stored hashes.
 ImportResult RederiveMesh(const core::Project& project, const ResourceReader& read, bool beside_origin = true);
+
+/// `RederiveMesh`, shared: the last mesh is kept, and a call for the same file and import report gets it
+/// without parsing and certifying it again. The stored bytes are read and checked at every call. A
+/// mesh read with files beside it is not kept.
+std::shared_ptr<const ImportResult> SharedMesh(const core::Project& project, const ResourceReader& read);
 
 /// The reload when the current mesh cannot be re-derived (`MeshFileMissing`, whose message is
 /// `reason`): with no old geometry to compare, every texture set keeps its material by name or

@@ -208,17 +208,22 @@ BakeReceipt BuildReceipt(const BakeRequest& request, const BakeResult& result, c
     }
 
     // A 4096 map takes seconds to encode, so each file is made once and on its own thread; the bytes
-    // depend on nothing but the map.
+    // depend on nothing but the map. The RAW map of a bake without dilation is the map itself.
     struct Encoded {
         std::optional<std::string> file;
         std::optional<std::string> sha256;
+        bool same = false;  // a RAW map with the map's own samples
     };
     const auto encode = [&result](MeshMapUsage usage, bool raw) {
         return std::async(std::launch::async, [&result, usage, raw] {
             const std::optional<MapImage> map = raw ? RawMap(result, usage) : CompatibleMap(result, usage);
             Encoded out;
             if (!map) return out;
-            std::string file = EncodeMapFile(*map);
+            if (raw && map->f32.empty() && CompatibleMap(result, usage) == map) {
+                out.same = true;
+                return out;
+            }
+            std::string file = EncodeMapFile(*map, !raw);
             out.sha256 = core::Sha256Hex(file);
             if (!raw) out.file = std::move(file);
             return out;
@@ -235,7 +240,8 @@ BakeReceipt BuildReceipt(const BakeRequest& request, const BakeResult& result, c
         entry.account = AccountUsage(request, result, usage);
         Encoded map = maps[u].get();
         entry.map_sha256 = std::move(map.sha256);
-        entry.raw_sha256 = raws[u].get().sha256;
+        const Encoded raw = raws[u].get();
+        entry.raw_sha256 = raw.same ? entry.map_sha256 : raw.sha256;
         if (files) files->maps.push_back(std::move(map.file).value_or(std::string()));
         if (result.production) {
             entry.effective_normalization = ProductionNormalizationJson(result, usage);

@@ -293,7 +293,7 @@ std::optional<MapImage> CompatibleMap(const BakeResult& result, MeshMapUsage usa
 
 std::optional<MapImage> RawMap(const BakeResult& result, MeshMapUsage usage) { return MapOf(result, usage, true); }
 
-std::string EncodeMapFile(const MapImage& image) {
+std::string EncodeMapFile(const MapImage& image, bool exported_next) {
     const std::size_t samples = static_cast<std::size_t>(image.width) * image.height * image.channels;
     if (!image.f32.empty()) {
         if (image.f32.size() != samples) throw ValueError("the float map has the wrong sample count");
@@ -316,7 +316,7 @@ std::string EncodeMapFile(const MapImage& image) {
         png.bitDepth = 8;
         png.samples.assign(image.u8.begin(), image.u8.end());
     }
-    return exporter::EncodePng(png);
+    return exported_next ? exporter::EncodePngKept(png) : exporter::EncodePng(png);
 }
 
 MapImage MissImage(const BakeResult& result) {

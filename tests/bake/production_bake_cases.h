@@ -436,6 +436,7 @@ void CaseProductionReceipt() {
     for (std::size_t u = 0; u < request.usages.size(); ++u) {
         CHECK(receipt.usages[u].map_sha256 == uzp::core::Sha256Hex(files.maps[u]));
         CHECK(files.maps[u] == EncodeMapFile(*CompatibleMap(r, request.usages[u])));
+        CHECK(receipt.usages[u].raw_sha256 == uzp::core::Sha256Hex(EncodeMapFile(*RawMap(r, request.usages[u]))));
         CHECK(receipt.uncertified[u].first == request.usages[u] && !receipt.uncertified[u].second.empty());
     }
     const std::string text = ReceiptBytes(receipt);

@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <mutex>
 #include <set>
 #include <utility>
 #include <variant>
@@ -549,6 +550,27 @@ ImportResult RederiveMesh(const core::Project& project, const ResourceReader& re
         throw core::ValueError("the mesh '" + file_name + "' no longer re-derives to the hashes its import report records");
     }
     return std::move(*current);
+}
+
+std::shared_ptr<const ImportResult> SharedMesh(const core::Project& project, const ResourceReader& read) {
+    static std::mutex mutex;
+    static std::string kept_key;
+    static std::shared_ptr<const ImportResult> kept;
+    std::string key;
+    std::shared_ptr<const ImportResult> found;
+    if (project.mesh) {
+        key = project.mesh->resource + json::WriteCanonical(json::Value(project.mesh->import_report));
+        std::lock_guard lock(mutex);
+        if (kept_key == key) found = kept;
+    }
+    if (found && core::Sha256Hex(read(project.mesh->resource)) == project.mesh->resource) return found;
+    auto made = std::make_shared<const ImportResult>(RederiveMesh(project, read));
+    if (made->external_files.empty()) {
+        std::lock_guard lock(mutex);
+        kept_key = std::move(key);
+        kept = made;
+    }
+    return made;
 }
 
 /// The texture set a material of the new mesh adds: named after it, the project's default

@@ -44,14 +44,8 @@ const BakerDetail& Detail(const BakeJobReport& report, MeshMapUsage usage) {
     throw Failure(std::string("no baker detail for ") + UsageName(usage));
 }
 
-}  // namespace job_cases
-
-void CaseBakeInputResources() {
-    const std::string gltf = R"({"asset":{"version":"2.0"},"buffers":[{"uri":"mesh.bin","byteLength":96}],"bufferViews":[{"buffer":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":36},{"buffer":0,"byteOffset":72,"byteLength":24}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},{"bufferView":2,"componentType":5126,"count":3,"type":"VEC2"}],"materials":[{"name":"fixture"}],"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2},"material":0}]}],"nodes":[{"mesh":0}],"scenes":[{"nodes":[0]}],"scene":0})";
-    const std::array<float, 24> data = {0,0,0, 1,0,0, 0,1,0, 0,0,1, 0,0,1, 0,0,1, 0,0, 1,0, 0,1};
-    const std::string bytes(reinterpret_cast<const char*>(data.data()), sizeof(data));
-    const auto imported = uzp::mesh::ImportMesh(gltf, "fixture.gltf", {},
-        [&](const std::string&, const std::filesystem::path&) { return bytes; });
+/// A project with the mesh `imported`, whose only set `fixture` bakes it as its own high mesh.
+uzp::core::Project LowAsHighProject(const uzp::mesh::ImportResult& imported) {
     auto project = receipt_cases::PublicationProject(128);
     project.mesh = uzp::core::MeshReference{imported.sha256, imported.report, {}, {}};
     auto session = LoadBakingSession(project);
@@ -62,6 +56,38 @@ void CaseBakeInputResources() {
                           {common.at("DilationWidth"), std::int64_t{0}},
                           {common.at("SubSampling"), EnumLabel{"None"}}});
     StoreBakingSession(session, project);
+    return project;
+}
+
+/// One triangle whose data is the 96 bytes of `mesh.bin`, a file beside it.
+const std::string kTriangleGltf = R"({"asset":{"version":"2.0"},"buffers":[{"uri":"mesh.bin","byteLength":96}],"bufferViews":[{"buffer":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":36},{"buffer":0,"byteOffset":72,"byteLength":24}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},{"bufferView":2,"componentType":5126,"count":3,"type":"VEC2"}],"materials":[{"name":"fixture"}],"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2},"material":0}]}],"nodes":[{"mesh":0}],"scenes":[{"nodes":[0]}],"scene":0})";
+constexpr std::array<float, 24> kTriangle = {0,0,0, 1,0,0, 0,1,0, 0,0,1, 0,0,1, 0,0,1, 0,0, 1,0, 0,1};
+
+/// The same triangle in one file, its corner on the x axis at `x`.
+std::string TriangleAlone(float x) {
+    std::array<float, 24> data = kTriangle;
+    data[3] = x;
+    const auto* bytes = reinterpret_cast<const unsigned char*>(data.data());
+    static constexpr char kDigits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string uri = "data:application/octet-stream;base64,";
+    for (std::size_t i = 0; i < sizeof(data); i += 3) {
+        const unsigned three = bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2];
+        for (int shift = 18; shift >= 0; shift -= 6) uri += kDigits[three >> shift & 63];
+    }
+    std::string gltf = kTriangleGltf;
+    return gltf.replace(gltf.find("mesh.bin"), 8, uri);
+}
+
+}  // namespace job_cases
+
+void CaseBakeInputResources() {
+    using namespace job_cases;
+    const std::string& gltf = kTriangleGltf;
+    const std::array<float, 24>& data = kTriangle;
+    const std::string bytes(reinterpret_cast<const char*>(data.data()), sizeof(data));
+    const auto imported = uzp::mesh::ImportMesh(gltf, "fixture.gltf", {},
+        [&](const std::string&, const std::filesystem::path&) { return bytes; });
+    const auto project = LowAsHighProject(imported);
     const std::string buffer_hash = uzp::core::Sha256Hex(bytes);
     std::map<std::string, std::string> resources{{imported.sha256, gltf}, {buffer_hash, bytes}};
     const auto read = [&](const std::string& hash) { return resources.at(hash); };
@@ -76,6 +102,57 @@ void CaseBakeInputResources() {
     CHECK(receipt.header.resource_hashes == prepared.input_resources);
     resources[buffer_hash][0] ^= 1;
     ExpectThrow<ValueError>([&] { PrepareBakes(project, 7, read, {}, {MeshMapUsage::Normal}); });
+}
+
+/// The next bake of a project gets the meshes of the last one; another mesh, or a stored file that
+/// is no longer what its name says, never does.
+void CaseBakeInputsShared() {
+    using namespace job_cases;
+    std::map<std::string, std::string> resources;
+    const auto read = [&](const std::string& hash) { return resources.at(hash); };
+    const auto store = [&](float x) {
+        const std::string gltf = TriangleAlone(x);
+        const auto imported = uzp::mesh::ImportMesh(gltf, "fixture.gltf", uzp::mesh::ImportSettings{});
+        resources[imported.sha256] = gltf;
+        return LowAsHighProject(imported);
+    };
+    const auto one = store(1.0f);
+    const auto two = store(2.0f);
+    const auto width = [](const PreparedBakes& prepared) {
+        float most = 0.0f;
+        for (const Float3& p : prepared.sets.at(0).request.low.at(0)->positions) most = std::max(most, p.x);
+        return most;
+    };
+    const auto first = PrepareBakes(one, 7, read, {}, {MeshMapUsage::Normal});
+    const auto again = PrepareBakes(one, 8, read, {}, {MeshMapUsage::Normal});
+    CHECK(again.sets.at(0).request.low.at(0) == first.sets.at(0).request.low.at(0));
+    CHECK(again.input_resources == first.input_resources);
+    const auto other = PrepareBakes(two, 7, read, {}, {MeshMapUsage::Normal});
+    CHECK(other.sets.at(0).request.low.at(0) != first.sets.at(0).request.low.at(0));
+    CHECK(width(first) == 1.0f && width(again) == 1.0f && width(other) == 2.0f);
+    resources[two.mesh->resource].back() = ' ';
+    ExpectThrow<ValueError>([&] { PrepareBakes(two, 7, read, {}, {MeshMapUsage::Normal}); });
+}
+
+/// A map kept for the export is the file it would be without being kept, and only for its own image.
+void CaseMapFileKept() {
+    MapImage image;
+    image.width = 48;
+    image.height = 32;
+    image.channels = 1;
+    for (std::uint32_t i = 0; i < 48 * 32; ++i) image.u16.push_back(static_cast<std::uint16_t>(i * i * 7));
+    MapImage changed = image;
+    changed.u16[700] ^= 1;
+    MapImage turned = image;
+    std::swap(turned.width, turned.height);
+    std::vector<std::string> plain;
+    for (const MapImage* m : {&image, &changed, &turned}) plain.push_back(EncodeMapFile(*m));
+    CHECK(plain[0] != plain[1] && plain[0] != plain[2]);
+    CHECK(EncodeMapFile(image, true) == plain[0]);
+    CHECK(EncodeMapFile(image, true) == plain[0]);
+    CHECK(EncodeMapFile(image) == plain[0]);
+    CHECK(EncodeMapFile(changed) == plain[1]);
+    CHECK(EncodeMapFile(turned) == plain[2]);
 }
 
 /// 2.5: a job bakes, reports progress, publishes at its one commit point and ends in `Success`,

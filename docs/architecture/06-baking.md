@@ -255,6 +255,15 @@ the ones UzPainter's masks and generators read (`src/procedural/generators.h`), 
   does not count on the card: below it single precision cannot tell a facet from the one the ray leaves,
   and `MinDistance` at its default darkened 10 % of a test creature's texels. AO and Curvature of a prop
   at 4096 went from 215 s of processor time to 36 s, and from 45 s of waiting to 20 s.
+- **What the next map does not repeat.** A script that bakes one map at a time and exports it asks for the
+  same inputs every time, so a session keeps the last ones. The low mesh as parsed and certified
+  (`mesh::SharedMesh`, shared with the export) and the parts and high meshes of the bake
+  (`src/bake/job_inputs.cpp`; the high up to 1 GiB) are used again when the files have the same bytes: they are read
+  and hashed at every bake, so a file changed on disk is baked as it is now. A mesh with files beside
+  it (a glTF's buffers) is read again every time. A map's PNG is compressed once: the RAW map of a bake
+  without dilation is the map itself, and the export that writes the map as it was baked takes the
+  file made for the project (`exporter::EncodePngKept`, 256 MiB at most). No byte of a map, a
+  receipt or an export changes.
 - **Misses.** A texel none of whose rays hit holds the value of the table, or the low surface's own
   (WorldSpaceNormal, Position), 0.5 (Curvature) or 0 (Thickness); it is never filled from its
   neighbours. It counts in `fallback_texels`, so the evidence says `contains_fallback`. The receipt's

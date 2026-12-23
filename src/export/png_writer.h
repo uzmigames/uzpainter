@@ -43,4 +43,9 @@ struct PngImage {
 /// or an 8-bit sample above 255.
 [[nodiscard]] std::string EncodePng(const PngImage& image);
 
+/// `EncodePng` for an image that a later step writes again as it is (a bake's map, which the export
+/// passes through): the file is also kept, and `EncodePng` of an equal image returns it without
+/// compressing it again. The newest files are kept, 256 MiB at most.
+[[nodiscard]] std::string EncodePngKept(const PngImage& image);
+
 }  // namespace uzp::exporter

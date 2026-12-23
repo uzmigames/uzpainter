@@ -1,5 +1,8 @@
 #include "uzp_core/manifest/sha256.h"
 
+#include <cpuid.h>
+#include <immintrin.h>
+
 #include <algorithm>
 #include <cstring>
 
@@ -20,6 +23,46 @@ constexpr std::array<std::uint32_t, 64> kRound = {
 
 constexpr std::uint32_t Rotr(std::uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
 
+/// Whether the processor has the SHA instructions, and the SSE4.1 and SSSE3 ones `BlockSha` also uses.
+bool HasSha() {
+    unsigned a = 0, b = 0, c = 0, d = 0;
+    if (__get_cpuid(1, &a, &b, &c, &d) == 0 || (c & bit_SSSE3) == 0 || (c & bit_SSE4_1) == 0) return false;
+    return __get_cpuid_count(7, 0, &a, &b, &c, &d) != 0 && (b & bit_SHA) != 0;
+}
+
+const bool kHasSha = HasSha();
+
+/// `Sha256::Block` with the SHA instructions, five to six times faster.
+__attribute__((target("sha,sse4.1,ssse3"))) void BlockSha(std::array<std::uint32_t, 8>& state, const std::uint8_t* block) {
+    const auto load = [](const void* from) __attribute__((target("sha,sse4.1,ssse3"))) {
+        return _mm_loadu_si128(static_cast<const __m128i*>(from));
+    };
+    const __m128i big_endian = _mm_set_epi64x(0x0c0d0e0f08090a0b, 0x0405060700010203);
+    // The instructions keep the state as (a, b, e, f) and (c, d, g, h).
+    const __m128i cdab = _mm_shuffle_epi32(load(&state[0]), 0xB1);
+    const __m128i efgh = _mm_shuffle_epi32(load(&state[4]), 0x1B);
+    const __m128i abef_before = _mm_alignr_epi8(cdab, efgh, 8);
+    const __m128i cdgh_before = _mm_blend_epi16(efgh, cdab, 0xF0);
+    __m128i abef = abef_before, cdgh = cdgh_before;
+    __m128i w[4];
+    for (int i = 0; i < 4; ++i) w[i] = _mm_shuffle_epi8(load(block + 16 * i), big_endian);
+    for (int r = 0; r < 16; ++r) {
+        __m128i& words = w[r & 3];
+        if (r >= 4) {
+            const __m128i last = w[(r + 3) & 3];
+            const __m128i sum = _mm_add_epi32(_mm_sha256msg1_epu32(words, w[(r + 1) & 3]), _mm_alignr_epi8(last, w[(r + 2) & 3], 4));
+            words = _mm_sha256msg2_epu32(sum, last);
+        }
+        const __m128i keyed = _mm_add_epi32(words, load(&kRound[static_cast<std::size_t>(4 * r)]));
+        cdgh = _mm_sha256rnds2_epu32(cdgh, abef, keyed);
+        abef = _mm_sha256rnds2_epu32(abef, cdgh, _mm_shuffle_epi32(keyed, 0x0E));
+    }
+    const __m128i feba = _mm_shuffle_epi32(_mm_add_epi32(abef, abef_before), 0x1B);
+    const __m128i dchg = _mm_shuffle_epi32(_mm_add_epi32(cdgh, cdgh_before), 0xB1);
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(&state[0]), _mm_blend_epi16(feba, dchg, 0xF0));
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(&state[4]), _mm_alignr_epi8(dchg, feba, 8));
+}
+
 }  // namespace
 
 Sha256::Sha256()
@@ -27,6 +70,10 @@ Sha256::Sha256()
              0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19} {}
 
 void Sha256::Block(const std::uint8_t* block) {
+    if (kHasSha) {
+        BlockSha(state_, block);
+        return;
+    }
     std::array<std::uint32_t, 64> w{};
     for (int i = 0; i < 16; ++i) {
         w[i] = (static_cast<std::uint32_t>(block[4 * i]) << 24) |

@@ -3,7 +3,7 @@
 // The inputs of a bake job read from a project (phase3.3_baker-evidence-publication items 2.6 and
 // 2.7; decision 355): one `SetBake` per texture set, built from the revision the job reads.
 //
-// - The low parts are the project mesh re-derived from its stored bytes (`mesh::RederiveMesh`),
+// - The low parts are the project mesh re-derived from its stored bytes (`mesh::SharedMesh`),
 //   split by the texture set's material (`LowParts`); its unit scale and scene bounds are the
 //   request's `scale_to_internal` and `project_bounds`.
 // - The high meshes are the files the common `HipolyMesh` parameter names (`file:///` URLs joined

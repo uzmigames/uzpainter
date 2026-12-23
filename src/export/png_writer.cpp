@@ -1,13 +1,17 @@
 #include "export/png_writer.h"
 
 #include "evaluator/parallel.h"
+#include "uzp_core/manifest/sha256.h"
 
 #include <zlib.h>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <deque>
 #include <limits>
+#include <memory>
+#include <mutex>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -122,9 +126,42 @@ std::string Deflate(const std::vector<uint8_t>& data, int strategy) {
     return out;
 }
 
-}  // namespace
+/// A file `EncodePngKept` made, with the layout and the hash of the image it was made from.
+struct KeptFile {
+    std::array<uint32_t, 4> layout;
+    std::string samples;
+    std::shared_ptr<const std::string> file;
+};
 
-std::string EncodePng(const PngImage& image) {
+constexpr size_t kKeptBytes = size_t{256} << 20;
+std::mutex g_keptMutex;
+std::deque<KeptFile> g_kept;  // the newest first
+
+std::array<uint32_t, 4> LayoutOf(const PngImage& image) {
+    return {image.width, image.height, image.channels, image.bitDepth};
+}
+
+std::string HashSamples(const PngImage& image) {
+    return core::Sha256Hex(std::string_view(reinterpret_cast<const char*>(image.samples.data()),
+                                            image.samples.size() * sizeof(uint16_t)));
+}
+
+/// The kept file of `image`, or null. The image is hashed only when a file of its layout is kept.
+std::shared_ptr<const std::string> FindKept(const PngImage& image) {
+    const std::array<uint32_t, 4> layout = LayoutOf(image);
+    {
+        std::lock_guard lock(g_keptMutex);
+        if (std::none_of(g_kept.begin(), g_kept.end(), [&](const KeptFile& k) { return k.layout == layout; })) return nullptr;
+    }
+    const std::string samples = HashSamples(image);
+    std::lock_guard lock(g_keptMutex);
+    for (const KeptFile& kept : g_kept) {
+        if (kept.layout == layout && kept.samples == samples) return kept.file;
+    }
+    return nullptr;
+}
+
+std::string Encode(const PngImage& image) {
     if (image.width == 0 || image.height == 0) throw std::invalid_argument("png: empty image");
     if (image.channels < 1 || image.channels > 4) {
         throw std::invalid_argument("png: only grey, grey and alpha, RGB and RGBA are written");
@@ -196,6 +233,30 @@ std::string EncodePng(const PngImage& image) {
     }
     PutChunk(out, "IEND", {});
     return out;
+}
+
+}  // namespace
+
+std::string EncodePng(const PngImage& image) {
+    if (const std::shared_ptr<const std::string> kept = FindKept(image)) return *kept;
+    return Encode(image);
+}
+
+std::string EncodePngKept(const PngImage& image) {
+    if (const std::shared_ptr<const std::string> kept = FindKept(image)) return *kept;
+    auto file = std::make_shared<const std::string>(Encode(image));
+    std::string samples = HashSamples(image);
+    std::lock_guard lock(g_keptMutex);
+    g_kept.push_front({LayoutOf(image), std::move(samples), file});
+    size_t bytes = 0;
+    for (auto kept = g_kept.begin(); kept != g_kept.end(); ++kept) {
+        bytes += kept->file->size();
+        if (bytes > kKeptBytes) {
+            g_kept.erase(kept, g_kept.end());
+            break;
+        }
+    }
+    return *file;
 }
 
 }  // namespace uzp::exporter

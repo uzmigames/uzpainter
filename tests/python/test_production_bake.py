@@ -344,3 +344,45 @@ result = {u.name: m for u, m in uzpainter.baking.misses(t.name()).items()}
     assert result["Position"]["texels"] == 64 * 256 and result["Curvature"]["texels"] == 0
     assert result["Position"]["receipt"] != result["Curvature"]["receipt"]
     assert json.dumps(result)  # plain values: a script may store them
+
+
+def test_a_model_changed_between_two_bakes_is_read_again(facade: Run, tmp_path: Path) -> None:
+    """One session that bakes again after the high file or the low mesh changed gives the maps of a
+    session that bakes only that pair."""
+    creature(tmp_path, 1.0)
+    (tmp_path / "high.fbx").rename(tmp_path / "high-1.fbx")
+    write_fbx(tmp_path / "low-1.fbx", {"Body": ([slope(-0.5, 0, 0.5, 0)], (200, 200, 200))}, 1.0)
+    write_fbx(tmp_path / "low-2.fbx", {"Body": ([slope(-0.3, 0, 0.5, 0)], (200, 200, 200))}, 1.0)
+    ridge = [slope(-0.6, 0, -0.1, 0), slope(-0.1, 0, 0, 0.002), slope(0, 0.002, 0.25, 0)]
+    write_fbx(tmp_path / "high-2.fbx", {"Shell": (ridge, (255, 0, 0))}, 1.0)
+    script = (
+        BAKE
+        + """
+import shutil
+def pair(low, high, folder):
+    if project.is_open():
+        project.close()
+    production(mesh=WORK + f"/low-{low}.fbx")
+    again(high, folder)
+
+def again(high, folder):
+    shutil.copyfile(WORK + f"/high-{high}.fbx", WORK + "/high.fbx")
+    t = ts.all_texture_sets()[0]
+    centimetres(t).set_enabled_bakers([M.Normal])
+    assert bake(t)["status"] == "Success"
+    write(folder, "meshMap", "normal_base", "RGB", "passthrough")
+
+result = None
+"""
+    )
+    for calls in (
+        'pair(1, 1, "a"); again(2, "b"); pair(2, 2, "c"); again(1, "d"); pair(1, 1, "e")',
+        'pair(2, 1, "alone-d")',
+        'pair(2, 2, "alone-c"); pair(1, 2, "alone-b")',
+    ):
+        ok(facade(script + calls))
+    maps = {n: (tmp_path / n / "map.png").read_bytes() for n in "abcde"}
+    assert len({maps[n] for n in "abcd"}) == 4
+    assert maps["e"] == maps["a"]
+    for name in "bcd":
+        assert maps[name] == (tmp_path / f"alone-{name}" / "map.png").read_bytes(), name

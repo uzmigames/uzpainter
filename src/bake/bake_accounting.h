@@ -113,6 +113,8 @@ struct MapImage {
     std::vector<std::uint8_t> u8;
     std::vector<std::uint16_t> u16;
     std::vector<float> f32;
+
+    bool operator==(const MapImage&) const = default;
 };
 
 /// The compatible map of `usage` (AO L16, Normal RGB16, WorldSpaceNormal xyz, Position 1 or 3
@@ -125,8 +127,9 @@ std::optional<MapImage> RawMap(const BakeResult& result, MeshMapUsage usage);
 
 /// The file of `image`: a PNG (UzPainter's export encoder) for 8- and 16-bit samples, and for
 /// float32 samples the evidence container `UZPF32\0\0` followed by the width, height and channel
-/// count (uint32 little-endian) and the samples' IEEE bits little-endian.
-std::string EncodeMapFile(const MapImage& image);
+/// count (uint32 little-endian) and the samples' IEEE bits little-endian. `exported_next`: the PNG is
+/// kept for the export that writes the same map (`exporter::EncodePngKept`).
+std::string EncodeMapFile(const MapImage& image, bool exported_next = false);
 
 /// The picture of the misses, 8-bit grey: 255 on the texels of the miss class
 /// (`UsedSurfaceCounts::miss` counts them), 0 elsewhere.

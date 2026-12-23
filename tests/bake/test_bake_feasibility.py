@@ -117,6 +117,8 @@ NATIVE_CASES = (
     "publication_atomic",  # 2.4: all usages bound with the receipt, or none (refusals, stale, sink)
     "bake_job_success",  # phase3.3 2.5: progress, unique ids, one commit point, all published
     "bake_input_resources",  # Every consumed glTF buffer contributes to receipt provenance.
+    "bake_inputs_shared",  # The next bake gets the last one's meshes, never another file's
+    "map_file_kept",  # A PNG kept for the export is the file it would be, for its own image only
     "bake_job_cancel_before_publication",  # 2.5, 3.3: acknowledged at once, at a tile boundary
     "bake_job_cancel_after_publication",  # 2.5, 3.3: committed bindings intact, after_publication
     "bake_job_failures",  # 2.5, 3.3: one usage's baker, a cast failure, a refusal: nothing bound
