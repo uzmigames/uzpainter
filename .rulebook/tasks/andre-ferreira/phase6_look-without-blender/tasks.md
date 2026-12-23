@@ -4,6 +4,7 @@
 - [ ] 1.3 Light and tone close to the common render standard of Assets3D: compared with Blender's pictures of one accepted creature, difference reported per view
 - [ ] 1.4 One sheet with all the views, the concept image beside them when given
 - [ ] 1.5 Time of a full set of views measured against `paint_look.py`
+- [ ] 1.6 A close view of each region of the ID map by itself, without a table: the refused eye of the Glutton showed only close up
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
 - [ ] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits)

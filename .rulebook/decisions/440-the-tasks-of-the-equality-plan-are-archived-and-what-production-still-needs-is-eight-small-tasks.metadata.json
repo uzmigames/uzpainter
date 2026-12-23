@@ -12,7 +12,9 @@
     "phase6_detail-in-the-review",
     "phase6_repaint-stays-local",
     "phase6_release-folder",
-    "phase6_uzengine-check"
+    "phase6_uzengine-check",
+    "phase6_update-accepted-paint",
+    "phase6_id-map-repair"
   ],
   "supersededBy": null
 }

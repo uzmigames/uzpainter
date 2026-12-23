@@ -2,7 +2,7 @@
 
 **Status**: accepted (owner, 2026-12-23)
 **Date**: 2026-12-23
-**Related Tasks**: phase6_vein-and-cell-masks, phase6_relief-and-cavity-masks, phase6_creature-bake, phase6_look-without-blender, phase6_detail-in-the-review, phase6_repaint-stays-local, phase6_release-folder, phase6_uzengine-check
+**Related Tasks**: phase6_vein-and-cell-masks, phase6_relief-and-cavity-masks, phase6_creature-bake, phase6_look-without-blender, phase6_detail-in-the-review, phase6_repaint-stays-local, phase6_release-folder, phase6_uzengine-check, phase6_update-accepted-paint, phase6_id-map-repair
 
 ## Context
 
@@ -32,3 +32,12 @@ What makes sense was read from what the creatures of Assets3D still do outside U
 
 - An archived task no longer means a finished one: read its section 0. The capability manifest and the refusal messages keep naming the archived tasks as the record of what is missing.
 - `phase5.5_clean-history` is archived with the others. Whether to do it stays the owner's decision.
+
+## Amendment (2026-12-23): asked the session that paints
+
+The owner ordered the painting session of Assets3D to be asked what else is worth implementing. Its answers were checked against its files and this program.
+
+- **Two tasks more.** `phase6_update-accepted-paint`: three accepted pieces were painted again from the start to get version 2 of the smart masks. `phase6_id-map-repair`: two creatures repaired their ID map with scripts of their own, during the paint.
+- **Four tasks grew by an item:** the eye in `phase6_vein-and-cell-masks`, a close view per region in `phase6_look-without-blender`, a texture set of any name in `phase6_detail-in-the-review`, before and after side by side in `phase6_repaint-stays-local`.
+- **Already done, and in the painters' copy:** 8-bit sets and `--negative-z` in `cook-uzengine`, and another try when a map to be renamed is held by another program (`phase6_cook-and-export-fixes`).
+- **Order:** update-accepted-paint, detail-in-the-review, repaint-stays-local, relief-and-cavity-masks and vein-and-cell-masks, look-without-blender, id-map-repair, creature-bake, release-folder. `phase6_uzengine-check` is last: no delivery loads its set in UzEngine yet.
