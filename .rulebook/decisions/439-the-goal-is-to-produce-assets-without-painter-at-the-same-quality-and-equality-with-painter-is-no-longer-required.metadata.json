@@ -1,0 +1,20 @@
+{
+  "id": 439,
+  "slug": "the-goal-is-to-produce-assets-without-painter-at-the-same-quality-and-equality-with-painter-is-no-longer-required",
+  "title": "The goal is to produce assets without Painter at the same quality; equality with Painter is no longer required",
+  "status": "accepted",
+  "date": "2026-12-23",
+  "relatedTasks": [
+    "phase3.1_assets3d-cutover",
+    "phase3.2_unreal-ue56-packed-preset",
+    "phase3.3_unreal-gltf-presets",
+    "phase6_cook-and-export-fixes",
+    "phase6_portable-materials",
+    "phase6_part-masks",
+    "phase6_texture-transfer",
+    "phase6_paint-review",
+    "phase6_color-variants",
+    "phase6_faster-export"
+  ],
+  "supersededBy": null
+}

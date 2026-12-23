@@ -1,5 +1,7 @@
 # Product Requirements Document — UzPainter v1
 
+> **2026-12-23 (decision 439):** the goal is production without Painter at the same quality. Requirements below that ask for output equal to Painter's (ACC-01, G-04, OWN-03's pilots) no longer decide acceptance of new work; G-01 is met by Assets3D's own rule change of 2026-12-22.
+
 Consolidated requirement list. Sources: the owner's requirements (`vision.md`), decision 001 (output parity), decision 002 (Apache-2.0, clean room), the owner's answers of 2026-10-10 (`open-questions.md`), `docs/analysis/assets3d-pipeline/08-requirements-for-uzpainter.md` (its IDs are kept; its rows carry the traces and evidence), and the architecture discussion (`docs/analysis/architecture-discussion/05-resolution.md`). The text of this document is the binding contract: an implementer does not need the source file to find a required behaviour. A row changed by the owner's answers carries its new text and names "owner 2026-10-10" with the question in its Source column; §19 lists every change. Priority: **MUST** = owner requirement, binding pipeline rule, or the pipeline cannot run without it; **SHOULD** = used today on some pieces or avoids a recorded failure; **COULD** = useful, not exercised. "Doc" names the architecture document that satisfies the requirement. Acceptance criteria name the parity tier or test that proves them (`architecture/14-parity-testing.md`).
 
 ## 1. Personas

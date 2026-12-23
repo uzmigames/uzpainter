@@ -1,0 +1,14 @@
+{
+  "status": "pending",
+  "createdAt": "2026-11-09T12:31:57.253Z",
+  "updatedAt": "2026-11-09T12:31:57.253Z",
+  "author": "waiting",
+  "createdBy": "andre-ferreira",
+  "reassigned": [
+    {
+      "from": "andre-ferreira",
+      "to": "waiting",
+      "at": "2026-12-23T03:21:52.833Z"
+    }
+  ]
+}

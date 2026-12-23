@@ -1,5 +1,7 @@
 # Roadmap
 
+> **2026-12-23 (decision 439):** the goal is now to produce assets without Painter at the same quality. This roadmap is the record of the earlier goal, equality with Painter. Open work is the `phase6_*` tasks under `.rulebook/tasks/`; the tasks of this plan that were still open wait in `.rulebook/tasks/waiting/`.
+
 Implements D14 (`docs/analysis/architecture-discussion/05-resolution.md`), updated by the owner's answers of 2026-10-10 (`docs/open-questions.md`; decisions 016–027). Phase names and gates are shared with `dag.md`, whose nodes map to the rulebook task ids (`task-index.md`). Durations are **Hypotheses** (owner Q14: shown as labelled Hypotheses and revised at each gate); every gate is defined by evidence, not by date.
 
 ## Pilot order (owner Q7)

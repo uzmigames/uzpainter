@@ -1,5 +1,7 @@
 # Work-package dependency graph
 
+> **2026-12-23 (decision 439):** the goal is now to produce assets without Painter at the same quality. This graph is the record of the earlier goal, equality with Painter. Open work is the `phase6_*` tasks under `.rulebook/tasks/`; the tasks of this plan that were still open wait in `.rulebook/tasks/waiting/`.
+
 Nodes are the work packages of `roadmap.md`; the `Rulebook task id` column is canonical (`phase<N>.<M>_<kebab-name>`, see Task decomposition rule); the short `P…`/`G…` labels are diagram aliases. The graph is acyclic, and so is the acceptance graph of the open rulebook tasks (their unchecked "Prerequisites accepted"/"Child accepted" lines and their notes that an open item waits on another task; `python -m tools.planning.acceptance_graph`, decision 221). Gate nodes `G0`–`G5` join every mandatory acceptance item of their phase, and each gate requires the previous gate, so `G5` (release) cannot be reached without every mandatory node; a work package carrying a gate's evidence cannot close the gate by itself. Critical-path nodes are marked `*`.
 
 Round-4 changes (owner answers of 2026-10-10 recorded in `docs/open-questions.md`; Astra findings F03, F06, F07, F08, F14, F17, F18, F19 in `docs/analysis/reviews/docs-set-astra-review.md`):
