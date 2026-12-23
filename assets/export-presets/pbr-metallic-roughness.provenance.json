@@ -1,9 +1,9 @@
 {
   "schema": "uzpainter/export-preset-provenance/1",
-  "version": 1,
+  "version": 2,
   "author": "UzmiGames",
   "licence": "Apache-2.0",
-  "date": "2026-10-12",
+  "date": "2026-12-22",
   "reviewer": null,
   "preset": "pbr-metallic-roughness",
   "answersTo": [
@@ -20,13 +20,13 @@
       "kind": "public-documentation",
       "page": "Adobe Substance 3D Painter Python API documentation, export.html (substance_painter.export)",
       "section": "Full json_config dict possibilities; Export path wildcards",
-      "facts": "The preset form {name, maps[].{fileName, channels[].{destChannel, srcChannel, srcMapType, srcMapName}, parameters}}; the documentMap and virtualMap names used here; the $textureSet and $colorSpace wildcards and ( ... ) optional groups."
+      "facts": "The preset form {name, maps[].{fileName, channels[].{destChannel, srcChannel, srcMapType, srcMapName}, parameters}}; the documentMap and virtualMap names used here; the $mesh, $textureSet, $colorSpace and $udim wildcards and ( ... ) optional groups."
     },
     {
       "kind": "consumer-specification",
       "page": "Khronos glTF 2.0 Specification",
       "section": "3.9.2 Metallic-Roughness Material; 3.9.3 Additional Textures (normal)",
-      "facts": "The metallic-roughness model's inputs: base colour, metalness, roughness; tangent-space normal textures with +Y up (the OpenGL convention)."
+      "facts": "The metallic-roughness model's inputs: base colour with alpha, metalness, roughness, emissive; tangent-space normal textures. glTF's normal is +Y up, and the recorded preset's is not: it writes Normal_DirectX."
     },
     {
       "kind": "uzmigames-observation",
@@ -36,60 +36,76 @@
       "sha256": "87122d57ba31454c081631cf49110bdbd9a17678c806f65baa48b6d6bb5e1132"
     }
   ],
-  "privateRecords": [],
+  "privateRecords": [
+    {
+      "golden_id": "tier0/semantics/export-presets-ocio",
+      "record_sha256": "18ca9d7dbf8a82ab3a74ce79cf76c82547d3bcce5267115aea5075dab825dbc0"
+    },
+    {
+      "golden_id": "tier0/semantics/export-presets-legacy",
+      "record_sha256": "4970d2b0c3619fba4bdca9538a8e04659c2c6d0c3256ad129185d7c245a98d98"
+    }
+  ],
   "packing": [
     {
-      "fileName": "$textureSet_BaseColor",
-      "decision": "RGB from documentMap basecolor",
-      "source": "map: MCP changelog observation; content: glTF 2.0 base colour",
-      "status": "hypothesis"
+      "fileName": "$mesh_$textureSet_BaseColor(_$colorSpace)(.$udim)",
+      "decision": "RGB from documentMap baseColor, A from L of documentMap opacity; PNG 8, no dithering",
+      "source": "R-095 readback: export-presets-ocio s30 and export-presets-legacy s33, r1 and r2; files: export-presets-ocio s33 <mesh>_<set>_BaseColor_sRGB (RGB: the stack has no opacity channel), export-presets-legacy s36 (RGBA)",
+      "status": "confirmed"
     },
     {
-      "fileName": "$textureSet_Roughness",
-      "decision": "L from documentMap roughness",
-      "source": "map: MCP changelog observation; content: glTF 2.0 roughness",
-      "status": "hypothesis"
+      "fileName": "$mesh_$textureSet_Roughness(_$colorSpace)(.$udim)",
+      "decision": "L from documentMap roughness; PNG 8, no dithering",
+      "source": "R-095 readback: export-presets-ocio s30 and export-presets-legacy s33, r1 and r2; files: export-presets-ocio s33 <mesh>_<set>_Roughness_Raw, export-presets-legacy s36",
+      "status": "confirmed"
     },
     {
-      "fileName": "$textureSet_Metallic",
-      "decision": "L from documentMap metallic",
-      "source": "map: MCP changelog observation; content: glTF 2.0 metalness",
-      "status": "hypothesis"
+      "fileName": "$mesh_$textureSet_Metallic(_$colorSpace)(.$udim)",
+      "decision": "L from documentMap metallic; PNG 8, no dithering",
+      "source": "R-095 readback: export-presets-ocio s30 and export-presets-legacy s33, r1 and r2; files: export-presets-ocio s33 <mesh>_<set>_Metallic_Raw, export-presets-legacy s36",
+      "status": "confirmed"
     },
     {
-      "fileName": "$textureSet_Normal",
-      "decision": "RGB from virtualMap Normal_OpenGL",
-      "source": "map: MCP changelog observation; convention: glTF 2.0 normal texture (+Y up)",
-      "status": "hypothesis"
+      "fileName": "$mesh_$textureSet_Normal(_$colorSpace)(.$udim)",
+      "decision": "RGB from virtualMap Normal_DirectX, whatever the project's own normal convention (both recorded projects are OpenGL); PNG 16, no dithering",
+      "source": "R-095 readback: export-presets-ocio s30 and export-presets-legacy s33, r1 and r2; files: export-presets-ocio s33 <mesh>_<set>_Normal_Raw, export-presets-legacy s36",
+      "status": "confirmed"
     },
     {
-      "fileName": "$textureSet_Height",
-      "decision": "L from documentMap height",
-      "source": "map: MCP changelog observation",
-      "status": "hypothesis"
+      "fileName": "$mesh_$textureSet_Height(_$colorSpace)(.$udim)",
+      "decision": "L from documentMap height; PNG 16, no dithering",
+      "source": "R-095 readback: export-presets-ocio s30 and export-presets-legacy s33, r1 and r2; files: export-presets-ocio s33 <mesh>_<set>_Height_Raw, export-presets-legacy s36",
+      "status": "confirmed"
+    },
+    {
+      "fileName": "$mesh_$textureSet_Emissive(_$colorSpace)(.$udim)",
+      "decision": "RGB from documentMap emissive; PNG 8, no dithering",
+      "source": "R-095 readback: export-presets-ocio s30 and export-presets-legacy s33, r1 and r2; files: export-presets-legacy s36 <mesh>_<set>_Emissive (present when the stack has an emissive channel)",
+      "status": "confirmed"
     },
     {
       "fileName": "(all)",
-      "decision": "Files named $textureSet_<map>, and no per-map parameters: file format, bit depth, padding and dithering come from exportParameters until the recording shows what the preset itself sets",
-      "source": "decision 095",
-      "status": "hypothesis"
+      "decision": "Six maps in this order, each name starting with the mesh's file name and ending in the optional (.$udim) (empty in the Default workflow). The preset sets fileFormat, bitDepth and dithering per map and no paddingAlgorithm or sizeLog2: through its own parameters Painter raises ValueError because the padding algorithm cannot be resolved, so padding must be supplied (exportParameters). Pipeline parameters override the map parameters. A map whose source channel the stack lacks is not written, and BaseColor loses its alpha without an opacity channel.",
+      "source": "R-095: export-presets-ocio s32 and export-presets-legacy s35 (ValueError, padding), export-presets-ocio s33 (five files) and export-presets-legacy s36 (six files) through a PNG 16 infinite rule",
+      "status": "confirmed"
     }
   ],
   "parity": {
-    "layout": "unconfirmed",
+    "layout": "confirmed",
     "status": "pending",
     "pending": [
       {
         "recording": "R-095",
-        "owner": "phase1.18_export-engine item 6.2",
-        "what": "Painter's files and dry run for resource://starter_assets/PBR Metallic Roughness on a UzmiGames fixture with every channel the preset reads filled distinctly (emissive and opacity too, to see whether the preset has maps for them), with and without an exportParameters rule: confirms or corrects every map, its channels, its name, the preset's own parameters and the URL's version."
+        "owner": "phase3.3_unreal-gltf-presets item 3.5",
+        "what": "Every covered texel of every file equals Painter's through the pipeline's PNG 16 rule, Legacy and OCIO, except the Normal's island edge (EXC-014); the padding is free (EXC-013). Still open: the preset's own PNG 8 depth has no recording of this preset, and the ?version= of its URL was not observed."
       }
     ],
     "tests": [
       "tests/export/test_export_presets.py::test_painter_names_resolve_to_shipped_presets",
-      "tests/export/test_export_presets.py::test_unconfirmed_presets_are_refused_naming_r095",
       "tests/export/test_export_presets.py::test_provenance_records_are_complete",
-      "tests/export/test_export_presets.py::test_shipped_presets_pass_the_guard"
+      "tests/export/test_export_presets.py::test_shipped_presets_pass_the_guard",
+      "tests/export/test_export_presets.py::test_pbr_layout_matches_private_r095_readback",
+      "tests/export/test_r095_production.py::test_shipped_presets_on_r095_equal_painter"
     ]
   }
 }

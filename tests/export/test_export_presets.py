@@ -5,8 +5,9 @@ decision 095).
 The CPU cases run `uzp-export-tests.exe` (`presets`, `aliases`, `plan`, `export`, `receipt`) on
 every lane, with the shipped presets installed beside it: the provenance record of every preset,
 the alias table, the refusal of presets whose layout no recording confirms (recording R-095),
-the Blender preset's layout as R-095's admitted readbacks record it (`export-presets-ocio` s31,
-`export-presets-legacy` s34) and the files it plans,
+the Blender and PBR presets' layouts as R-095's admitted readbacks record them
+(`export-presets-ocio` s30 and s31, `export-presets-legacy` s33 and s34), the files the Blender
+preset plans (their pixels: `test_r095_production.py`),
 the glTF preset's recorded layout and retained AO_Mixed refusal (R-314, decision 314),
 packing, and the Assets3D five-map preset planning what the pipeline's own inline configuration
 plans. The Tier 0 case reads the private oracle store and skips, saying so, on a machine without
@@ -50,7 +51,9 @@ from tools.parity.store.store import default_root, locate
 PRESETS = REPO_ROOT / "assets" / "export-presets"
 SCHEMA = REPO_ROOT / "src" / "export" / "preset-provenance.schema.json"
 FIVE_MAP = "assets3d-inline-five-map"
-UNCONFIRMED = {"PBR Metallic Roughness": "pbr-metallic-roughness"}
+PBR = "pbr-metallic-roughness"
+PBR_NAME = "PBR Metallic Roughness"
+PBR_URL = f"resource://starter_assets/{PBR_NAME}"
 BLENDER = "blender-principled-bsdf"
 BLENDER_URL = "resource://starter_assets/Blender (Principled BSDF)"
 BLENDER_VERSION = "13120355637414252359"
@@ -220,22 +223,22 @@ def test_painter_names_resolve_to_shipped_presets(export_tests: Path, tmp_path: 
 
 
 def test_unconfirmed_presets_are_refused_naming_r095(export_tests: Path, tmp_path: Path) -> None:
-    """Decision 095: a preset written from public sources whose layout no recording confirms
-    (`pbr-metallic-roughness`) is refused before anything is planned, whether named by
-    `defaultExportPreset` or by an `exportList` entry, by its Painter name, its URL or its id."""
+    """Decision 095: a preset whose layout no recording confirms is refused before anything is
+    planned, whether named by `defaultExportPreset` or by an `exportList` entry, by its Painter
+    name, its URL or its id. Every shipped layout is confirmed today, so a test-only copy marks
+    the PBR preset's record `unconfirmed`."""
+    presets = tmp_path / "presets"
+    shutil.copytree(PRESETS, presets)
+    record = json.loads((presets / f"{PBR}.provenance.json").read_text(encoding="utf-8"))
+    record["parity"]["layout"] = "unconfirmed"
+    (presets / f"{PBR}.provenance.json").write_text(json.dumps(record), encoding="utf-8")
     cases = []
-    for painter_name, preset_id in UNCONFIRMED.items():
-        for reference in (painter_name, f"resource://starter_assets/{painter_name}", preset_id):
-            cases.append((ONE_SET, shipped_config(reference)))
-            cases.append(
-                (
-                    ONE_SET,
-                    shipped_config(
-                        FIVE_MAP, exportList=[{"rootPath": "s0", "exportPreset": reference}]
-                    ),
-                )
-            )
-    for result in plan_many(export_tests, cases, tmp_path):
+    for reference in (PBR_NAME, PBR_URL, PBR):
+        entry = [{"rootPath": "s0", "exportPreset": reference}]
+        for config in (shipped_config(reference), shipped_config(FIVE_MAP, exportList=entry)):
+            cases.append({"project": ONE_SET, "config": config, "presets": str(presets)})
+    (tmp_path / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+    for result in run(export_tests, "plan", str(tmp_path / "cases.json")):
         refused(
             result,
             "NotYetSupported",
@@ -584,17 +587,14 @@ def test_blender_preset_is_painters_layout(export_tests: Path, tmp_path: Path) -
     """R-095 (decision 095): the shipped Blender preset is, map for map and field for field, the
     layout Painter's readbacks list: seven maps named with `(.$udim)`; Metallic, Roughness, Alpha
     and Displacement RGB from L; PNG without dithering, Normal 16-bit and the others 8-bit; no
-    padding. Its layout is confirmed, so it loads by its Painter name, URL and id; its pixel
-    parity stays pending; the PBR preset stays unconfirmed."""
+    padding. Its layout is confirmed, so it loads by its Painter name, URL and id."""
     preset = json.loads((PRESETS / f"{BLENDER}.json").read_text(encoding="utf-8"))
     assert preset == {"name": BLENDER, "maps": [blender_map(*m) for m in BLENDER_LAYOUT]}
     installed = export_tests.parent / "assets" / "export-presets"
-    references = ["Blender (Principled BSDF)", BLENDER_URL, BLENDER, "PBR Metallic Roughness"]
-    *blender, pbr = resolve(export_tests, installed, references, tmp_path)
-    for x in blender:
+    references = ["Blender (Principled BSDF)", BLENDER_URL, BLENDER]
+    for x in resolve(export_tests, installed, references, tmp_path):
         assert x["id"] == x["name"] == BLENDER and x["layout"] == "confirmed", x
         assert x["pending"] == ["R-095"] and x["maps"] == [m["fileName"] for m in preset["maps"]]
-    assert pbr["id"] == "pbr-metallic-roughness" and pbr["layout"] == "unconfirmed", pbr
     record = json.loads((PRESETS / f"{BLENDER}.provenance.json").read_text(encoding="utf-8"))
     assert {r["record_sha256"] for r in record["privateRecords"]} == BLENDER_RECORDS
     assert all(p["status"] == "confirmed" for p in record["packing"])
@@ -657,6 +657,40 @@ def test_blender_preset_plans_painters_files(export_tests: Path, tmp_path: Path)
     # Decision 422 (R-322's `Emissive_sRGB`): an sRGB8 EmissionColor's RGB is `sRGB` under OCIO,
     # the `_Emission_sRGB` Painter lists.
     assert f"{CUBE}_Emission_sRGB.png" in paths(r[6])
+
+
+def test_pbr_layout_matches_private_r095_readback(export_tests: Path, tmp_path: Path) -> None:
+    """R-095 confirms the PBR preset: in r1 and r2 of both sessions Painter's readback
+    (`export-presets-ocio` s30, `export-presets-legacy` s33) is the shipped preset, six maps named
+    `$mesh_$textureSet_<Map>(_$colorSpace)(.$udim)`, and its own parameters raise for want of a
+    padding algorithm. It loads as confirmed by its Painter name, URL and id."""
+    installed = export_tests.parent / "assets" / "export-presets"
+    preset = json.loads((PRESETS / f"{PBR}.json").read_text(encoding="utf-8"))
+    for x in resolve(export_tests, installed, [PBR_NAME, PBR_URL, PBR], tmp_path):
+        assert x["id"] == PBR and x["layout"] == "confirmed" and x["pending"] == ["R-095"], x
+        assert x["maps"] == [m["fileName"] for m in preset["maps"]]
+    needs_store()
+    record = json.loads((PRESETS / f"{PBR}.provenance.json").read_text(encoding="utf-8"))
+    cited = {r["record_sha256"] for r in record["privateRecords"]}
+    root = manifest_root(current_envelope()) / "tier0" / "semantics"
+    for name in ("export-presets-ocio", "export-presets-legacy"):
+        golden = load(locate(), root / f"{name}.json")
+        assert golden.record_sha256 in cited
+        for recording in golden.recordings.values():
+            [layout] = [
+                o
+                for o in recording.outputs.values()
+                if o.get("call", "").endswith("ResourceExportPreset.list_output_maps")
+                and o["args"].get("preset") == PBR_URL
+            ]
+            assert layout["value"] == preset["maps"], name
+            [own] = [
+                o
+                for o in recording.outputs.values()
+                if o.get("args", {}).get("config") == "probe-presets-bevelled-cube-pbr-mr-own"
+            ]
+            assert own["raised"]["type"] == "ValueError"
+            assert "padding algorithm could not be resolved" in own["raised"]["message"]
 
 
 def test_blender_layout_matches_private_r095_readback() -> None:

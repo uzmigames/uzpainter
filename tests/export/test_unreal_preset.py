@@ -38,6 +38,7 @@ from tests.export.test_export_publication import call, consumed
 from tests.export.test_uze_preset import authored_spec
 from tests.export.tier0 import needs_store
 from tools.parity.envelope.registry import current_envelope, manifest_root
+from tools.parity.fit.decode import decode
 from tools.parity.fit.oracle import load
 from tools.parity.store.store import locate
 
@@ -453,7 +454,7 @@ def test_shipped_preset_publishes_in_ao_mixed_scope(export_tests: Path, tmp_path
         if entry["path"].endswith(".dds"):
             stem = entry["path"].removeprefix("grid2x2_s0_").removesuffix(".dds")
             assert entry["dds"]["format"] == DDS_TARGETS[f"{P}_{stem}{S}"][0], entry
-            assert gaps(entry) == {"cook"}
+            assert gaps(entry) == {"import"}
 
 
 def test_dds_targets_are_checked(export_tests: Path, tmp_path: Path) -> None:
@@ -521,12 +522,13 @@ def published_dds(export_tests: Path, tmp_path_factory: pytest.TempPathFactory) 
     return {"generation": generation, "receipt": receipt, "selected": selected}
 
 
-def test_dds_variant_publishes_receipts_with_the_cook_gap(published_dds: dict[str, Any]) -> None:
+def test_dds_variant_publishes_receipts_with_the_import_gap(published_dds: dict[str, Any]) -> None:
     """2.6: on an authored set (every channel but SpecularWeight, full UV coverage) the DDS
     variant's copy publishes each PNG 16 and its DDS; every file's hash is the receipt's and the
     pinned consumer's. Each DDS states its BC format, transfer, mip chain and canonical source,
     is stored as its DXGI format with a full chain an independent decoder opens, and carries the
-    cook gap: UE 5.6 BC pass-through through cooking is undocumented (item 3.3)."""
+    import gap: UE 5.6 imports no block-compressed DDS, so Unreal takes the PNG or TGA files.
+    Decoded by that decoder, each DDS is its canonical file within BC's loss."""
     generation, receipt = published_dds["generation"], published_dds["receipt"]
     files = {f["path"]: f for f in receipt["files"]}
     for entry in receipt["files"]:
@@ -555,11 +557,18 @@ def test_dds_variant_publishes_receipts_with_the_cook_gap(published_dds: dict[st
         assert dds["srgb"] is (fmt == "BC7_SRGB") and dds["lossy"] is True
         assert dds["mips"] == 9  # 256 x 256 down to 1 x 1
         assert dds["stored_channels"] == (["R", "G"] if fmt == "BC5" else ["R", "G", "B", "A"])
-        assert dds_entry["colour_space"] == space and gaps(dds_entry) == {"cook"}, stem
-        assert "item 3.3" in dds_entry["consumer_gaps"][0]["gap"]
+        assert dds_entry["colour_space"] == space and gaps(dds_entry) == {"import"}, stem
+        gap = dds_entry["consumer_gaps"][0]["gap"]
+        assert "UE 5.6 imports no block-compressed DDS" in gap and "PNG or TGA" in gap
         data = (generation / "files" / dds_entry["path"]).read_bytes()
         assert data[:4] == b"DDS " and struct.unpack_from("<I", data, 128)[0] == DXGI[fmt]
         with Image.open(generation / "files" / dds_entry["path"]) as image:
             assert image.size == (256, 256)
-            image.load()
+            decoded = np.asarray(image.convert("RGBA"), np.float64) / 255.0
+        canonical = np.asarray(
+            decode((generation / "files" / png_entry["path"]).read_bytes()).values, np.float64
+        )
+        kept = min(canonical.shape[-1], len(dds["stored_channels"]))
+        loss = np.abs(decoded[..., :kept] - canonical[..., :kept] / 65535.0).mean() * 255.0
+        assert loss < 0.5, (stem, loss)  # mean 8-bit codes; 0.11 to 0.27 measured
     assert files["grid2x2_s0_BaseColor.png"]["layout"] == "RGBA"

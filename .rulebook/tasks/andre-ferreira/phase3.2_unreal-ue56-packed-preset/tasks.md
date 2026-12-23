@@ -31,6 +31,7 @@
   - Done (2026-11-10): Wand v1 PNG 16 and TGA 8, plus Sash v5 and Tunic v10 PNG 16. Emissive is checked on the authored set, since no pilot has one. See section "UE 5.6 consumer fixture".
 - [ ] 3.3 Consumer-matrix row 8 on wand v1, DDS BC7/BC5 variant: same bindings; whether UE re-encodes on cook is recorded
   - Open (2026-11-10): UE 5.6 imports no BC DDS (`DDS DXGIFormat not supported` for BC5, BC7 and BC7_SRGB, and for BC1/BC3), so the bindings cannot hold. The cook question is answered: no BC data enters UE. The outcome needs a decision; see section "UE 5.6 consumer fixture".
+  - 2026-12-22: each DDS receipt entry now states that fact (gap `import`, was `cook`: "UE 5.6 imports no block-compressed DDS") and tells the reader to give Unreal the PNG or TGA files. Decoded, each DDS is its PNG 16 within a mean loss of 0.11 to 0.27 8-bit codes (`test_dds_variant_publishes_receipts_with_the_import_gap`). The item's bindings still cannot hold in UE 5.6, so it stays open for the decision.
 - [x] 3.4 Defect detection: an ORM map with swapped G/B channels fails the packing check
   - Done (2026-11-10): `test_unreal_r322_production.py` swaps G and B of the shipped preset's ORM and the comparison with Painter's r1 and r2 fails on R-322's covered texels (PNG 8 and TGA 8; 2 passed).
 - [x] 3.5 Fixed-name interruption test: interrupting each fixed-name copy and immediately running the UE import through its adapter yields one complete generation or fails before consumption (EXP-06)

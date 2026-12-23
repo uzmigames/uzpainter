@@ -1,9 +1,9 @@
 {
   "schema": "uzpainter/export-preset-provenance/1",
-  "version": 2,
+  "version": 3,
   "author": "UzmiGames",
   "licence": "Apache-2.0",
-  "date": "2026-11-02",
+  "date": "2026-12-22",
   "reviewer": null,
   "preset": "blender-principled-bsdf",
   "answersTo": [
@@ -123,7 +123,7 @@
       {
         "recording": "R-095",
         "owner": "phase3.3_unreal-gltf-presets item 3.5",
-        "what": "Layout, names and per-map parameters confirmed by the admitted R-095 readbacks (export-presets-ocio s31, 12.2.0 and 12.1.5; export-presets-legacy s34) and corroborated by tunic-v10. Decoded pixel parity of every file against those goldens remains pending; $colorSpace under OCIO is admitted only for the cases src/export/plan.cpp names (an sRGB8 BaseColor, non-sRGB8 document channels, the PNG 16 Normal_OpenGL)."
+        "what": "Layout, names and per-map parameters confirmed by the admitted R-095 readbacks (export-presets-ocio s31, 12.2.0 and 12.1.5; export-presets-legacy s34) and corroborated by tunic-v10. Every covered texel of every file equals Painter's through the pipeline's PNG 16 rule, Legacy and OCIO, except the Normal's island edge (EXC-014); the padding is free (EXC-013). Still open: the preset's own PNG 8 depth has no recording of this preset."
       }
     ],
     "tests": [
@@ -132,7 +132,8 @@
       "tests/export/test_export_presets.py::test_shipped_presets_pass_the_guard",
       "tests/export/test_export_presets.py::test_blender_preset_is_painters_layout",
       "tests/export/test_export_presets.py::test_blender_preset_plans_painters_files",
-      "tests/export/test_export_presets.py::test_blender_layout_matches_private_r095_readback"
+      "tests/export/test_export_presets.py::test_blender_layout_matches_private_r095_readback",
+      "tests/export/test_r095_production.py::test_shipped_presets_on_r095_equal_painter"
     ]
   }
 }

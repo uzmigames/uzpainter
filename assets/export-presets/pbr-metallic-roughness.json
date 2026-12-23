@@ -2,30 +2,41 @@
   "name": "pbr-metallic-roughness",
   "maps": [
     {
-      "fileName": "$textureSet_BaseColor",
+      "fileName": "$mesh_$textureSet_BaseColor(_$colorSpace)(.$udim)",
       "channels": [
         {
           "destChannel": "R",
           "srcChannel": "R",
           "srcMapType": "documentMap",
-          "srcMapName": "basecolor"
+          "srcMapName": "baseColor"
         },
         {
           "destChannel": "G",
           "srcChannel": "G",
           "srcMapType": "documentMap",
-          "srcMapName": "basecolor"
+          "srcMapName": "baseColor"
         },
         {
           "destChannel": "B",
           "srcChannel": "B",
           "srcMapType": "documentMap",
-          "srcMapName": "basecolor"
+          "srcMapName": "baseColor"
+        },
+        {
+          "destChannel": "A",
+          "srcChannel": "L",
+          "srcMapType": "documentMap",
+          "srcMapName": "opacity"
         }
-      ]
+      ],
+      "parameters": {
+        "fileFormat": "png",
+        "bitDepth": "8",
+        "dithering": false
+      }
     },
     {
-      "fileName": "$textureSet_Roughness",
+      "fileName": "$mesh_$textureSet_Roughness(_$colorSpace)(.$udim)",
       "channels": [
         {
           "destChannel": "L",
@@ -33,10 +44,15 @@
           "srcMapType": "documentMap",
           "srcMapName": "roughness"
         }
-      ]
+      ],
+      "parameters": {
+        "fileFormat": "png",
+        "bitDepth": "8",
+        "dithering": false
+      }
     },
     {
-      "fileName": "$textureSet_Metallic",
+      "fileName": "$mesh_$textureSet_Metallic(_$colorSpace)(.$udim)",
       "channels": [
         {
           "destChannel": "L",
@@ -44,33 +60,43 @@
           "srcMapType": "documentMap",
           "srcMapName": "metallic"
         }
-      ]
+      ],
+      "parameters": {
+        "fileFormat": "png",
+        "bitDepth": "8",
+        "dithering": false
+      }
     },
     {
-      "fileName": "$textureSet_Normal",
+      "fileName": "$mesh_$textureSet_Normal(_$colorSpace)(.$udim)",
       "channels": [
         {
           "destChannel": "R",
           "srcChannel": "R",
           "srcMapType": "virtualMap",
-          "srcMapName": "Normal_OpenGL"
+          "srcMapName": "Normal_DirectX"
         },
         {
           "destChannel": "G",
           "srcChannel": "G",
           "srcMapType": "virtualMap",
-          "srcMapName": "Normal_OpenGL"
+          "srcMapName": "Normal_DirectX"
         },
         {
           "destChannel": "B",
           "srcChannel": "B",
           "srcMapType": "virtualMap",
-          "srcMapName": "Normal_OpenGL"
+          "srcMapName": "Normal_DirectX"
         }
-      ]
+      ],
+      "parameters": {
+        "fileFormat": "png",
+        "bitDepth": "16",
+        "dithering": false
+      }
     },
     {
-      "fileName": "$textureSet_Height",
+      "fileName": "$mesh_$textureSet_Height(_$colorSpace)(.$udim)",
       "channels": [
         {
           "destChannel": "L",
@@ -78,7 +104,40 @@
           "srcMapType": "documentMap",
           "srcMapName": "height"
         }
-      ]
+      ],
+      "parameters": {
+        "fileFormat": "png",
+        "bitDepth": "16",
+        "dithering": false
+      }
+    },
+    {
+      "fileName": "$mesh_$textureSet_Emissive(_$colorSpace)(.$udim)",
+      "channels": [
+        {
+          "destChannel": "R",
+          "srcChannel": "R",
+          "srcMapType": "documentMap",
+          "srcMapName": "emissive"
+        },
+        {
+          "destChannel": "G",
+          "srcChannel": "G",
+          "srcMapType": "documentMap",
+          "srcMapName": "emissive"
+        },
+        {
+          "destChannel": "B",
+          "srcChannel": "B",
+          "srcMapType": "documentMap",
+          "srcMapName": "emissive"
+        }
+      ],
+      "parameters": {
+        "fileFormat": "png",
+        "bitDepth": "8",
+        "dithering": false
+      }
     }
   ]
 }

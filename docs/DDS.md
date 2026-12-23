@@ -56,10 +56,11 @@ It does not establish UE 5.6 consumer acceptance.
 
 The shipped preset `unreal-engine-packed-dds` (decision 322) declares its
 targets in a preset-level `dds` block, and `CompilePlan` attaches each one
-through `RequestDds`. Every DDS receipt entry carries a `cook` consumer gap,
-because BC pass-through through UE 5.6 cooking is not documented. The preset
-stays refused until recording R-322 confirms the layout it shares with
-`unreal-engine-packed`.
+through `RequestDds`; recording R-322 confirms the layout it shares with
+`unreal-engine-packed`. Every DDS receipt entry carries an `import` consumer
+gap: UE 5.6 imports no block-compressed DDS
+(`parity/reports/phase3/unreal-consumer-wand-v1.md`), so give Unreal the PNG or
+TGA files. The DDS serves a consumer that reads BC data.
 
 ## Sources
 

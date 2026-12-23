@@ -30,6 +30,10 @@
     - `blender-principled-bsdf`: layout confirmed (`test_blender_layout_matches_private_r095_readback`).
     - `pbr-metallic-roughness`: Painter's `list_output_maps` readback in both sessions has 6 maps, and the shipped preset has 5. The 5 shared positions differ in file name and parameters, and two of them also in channels (a local comparison, counts only). The preset is still `unconfirmed` and refused naming R-095.
   - Not yet possible: correcting it from the readback, and the per-preset decoded-pixel tests. R-095 records only the PBR preset's layout, not its files, so the PBR pixel test needs a new recording of its export. The Blender pixel test needs its files compared under the export's padding and dithering rules (child 2.9). The item stays open.
+  - 2026-12-22, correction: R-095 does hold the PBR preset's files (`export-presets-ocio` s33, `export-presets-legacy` s36, PNG 16, `infinite`, no dithering), and no new recording was needed.
+    - `pbr-metallic-roughness` now is Painter's recorded layout, six maps, `confirmed`, and it exports by its Painter name, URL and id (`test_pbr_layout_matches_private_r095_readback`).
+    - `tests/export/test_r095_production.py` (6 passed, CPU) publishes the PBR, Blender and five-map presets on R-095's cube, Legacy and OCIO. File names are Painter's, and every covered texel equals r1 and r2 except the Normal's island edge (EXC-014); the padding is free (EXC-013).
+    - Left: the last clause. `parity.status` stays `pending` because the schema's `exact` means whole files, no recording holds the PBR and Blender presets at their own PNG 8 depth, and the five-map preset at half the set's size needs the resize (child 2.9).
 
 ## 4. Tests
 - [ ] 4.1 Consumer-matrix row 8 (`08-export.md` §5.1) passes on wand v1 for the PNG/TGA and the DDS variants

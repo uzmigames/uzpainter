@@ -103,7 +103,7 @@
       "tests/export/test_unreal_preset.py::test_unreal_presets_load_confirmed",
       "tests/export/test_unreal_preset.py::test_unreal_preset_packs_the_documented_layout",
       "tests/export/test_unreal_preset.py::test_dds_variant_lists_each_dds_after_its_png16",
-      "tests/export/test_unreal_preset.py::test_dds_variant_publishes_receipts_with_the_cook_gap",
+      "tests/export/test_unreal_preset.py::test_dds_variant_publishes_receipts_with_the_import_gap",
       "tests/export/test_unreal_preset.py::test_dds_targets_are_checked",
       "tests/export/test_unreal_preset.py::test_shipped_preset_publishes_in_ao_mixed_scope"
     ]

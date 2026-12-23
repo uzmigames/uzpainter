@@ -1,9 +1,9 @@
 {
   "schema": "uzpainter/export-preset-provenance/1",
-  "version": 1,
+  "version": 2,
   "author": "UzmiGames",
   "licence": "Apache-2.0",
-  "date": "2026-10-12",
+  "date": "2026-12-22",
   "reviewer": null,
   "preset": "assets3d-inline-five-map",
   "answersTo": [],
@@ -29,7 +29,16 @@
       "facts": "The preset form {name, maps[].{fileName, channels[].{destChannel, srcChannel, srcMapType, srcMapName}, parameters}}; the documentMap and virtualMap names used here; the $textureSet and $colorSpace wildcards and ( ... ) optional groups."
     }
   ],
-  "privateRecords": [],
+  "privateRecords": [
+    {
+      "golden_id": "tier0/semantics/export-presets-ocio",
+      "record_sha256": "18ca9d7dbf8a82ab3a74ce79cf76c82547d3bcce5267115aea5075dab825dbc0"
+    },
+    {
+      "golden_id": "tier0/semantics/export-presets-legacy",
+      "record_sha256": "4970d2b0c3619fba4bdca9538a8e04659c2c6d0c3256ad129185d7c245a98d98"
+    }
+  ],
   "packing": [
     {
       "fileName": "$textureSet_BaseColor",
@@ -74,8 +83,8 @@
     "pending": [
       {
         "recording": "R-095",
-        "owner": "phase1.18_export-engine item 6.2",
-        "what": "Painter's output for this preset's configuration on a UzmiGames fixture with all five maps present (basecolor, roughness, metallic, height and normal channels filled), PNG 16, so that every file is compared, not only the normal maps the earlier goldens hold."
+        "owner": "phase3.2_unreal-ue56-packed-preset item 2.9",
+        "what": "Every covered texel of the five files equals Painter's on the recorded cube, Legacy and OCIO, except the Normal's island edge (EXC-014); the padding is free (EXC-013). Still open: the same configuration at half the set's size (export-presets-ocio s37, export-presets-legacy s40), which needs the resize."
       }
     ],
     "tests": [
@@ -83,7 +92,8 @@
       "tests/export/test_export_presets.py::test_five_map_preset_writes_basecolor_srgb_encoded",
       "tests/export/test_export_presets.py::test_five_map_preset_normal_equals_painter_files",
       "tests/export/test_export_presets.py::test_provenance_records_are_complete",
-      "tests/export/test_export_presets.py::test_shipped_presets_pass_the_guard"
+      "tests/export/test_export_presets.py::test_shipped_presets_pass_the_guard",
+      "tests/export/test_r095_production.py::test_shipped_presets_on_r095_equal_painter"
     ]
   }
 }

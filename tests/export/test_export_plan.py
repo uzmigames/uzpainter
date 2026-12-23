@@ -787,7 +787,7 @@ def test_identifiers_are_checked(export_tests: Path, tmp_path: Path) -> None:
         (
             TWO_SETS,
             with_map(base)
-            | {"defaultExportPreset": "resource://starter_assets/PBR Metallic Roughness"},
+            | {"defaultExportPreset": "resource://starter_assets/PBR Metallic Roughness?version=1"},
         ),
         (TWO_SETS, with_map(base) | {"exportShaderParams": True}),
         (TWO_SETS, with_map(base) | {"exportPathh": "C:/x"}),
@@ -827,7 +827,7 @@ def test_identifiers_are_checked(export_tests: Path, tmp_path: Path) -> None:
     refused(r[12], "ValueError", 'unknown export preset "q"', "valid: p")
     refused(r[13], "ValueError", "defined twice")
     refused(r[14], "ValueError", "no exportPreset and no defaultExportPreset")
-    refused(r[15], "NotYetSupported", '"pbr-metallic-roughness"', "R-095")
+    refused(r[15], "NotYetSupported", "PBR Metallic Roughness?version=1", "R-095")
     refused(r[16], "NotYetSupported", "exportShaderParams")
     assert paths(r[17]) == ["s0_x.png"]
     assert paths(r[18]) == ["s0_x.png"]
