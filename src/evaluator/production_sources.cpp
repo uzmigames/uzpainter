@@ -71,20 +71,36 @@ struct Recipe {
     float tiles;
     /// The mask is the pattern's peaks on upright surfaces instead: runs of liquid.
     bool runs = false;
+    /// Weights in t of the occlusion and of the curvature as they were baked, not blurred: the one-texel
+    /// speckle of the map is what breaks the transition, wherever the shadow is neither open nor full.
+    float speckleOcclusion = 0.0f;
+    float speckleCurvature = 0.0f;
 };
 
 constexpr float kUncapped = std::numeric_limits<float>::infinity();
 
 /// Tuned on one production asset (its baked maps at 4096 and the masks its accepted paint shows).
-constexpr std::array<Recipe, 4> kRecipes{{
-    {{"occlusion-strong", "Occlusion Strong"}, 26.0f, -10.0f, -15.5f, -4.45f, kUncapped, 0.0f, 1.0f, "soil-breakup", 1.0f, 4.3f, 0.0f, 0.0f, 14.0f},
-    {{"edges-uber", "Edges Uber"}, -15.0f, 95.0f, 68.0f, -4.6f, 4.0f, 0.11f, 0.70f, "wear-breakup", 2.0f, 1.0f, 8.0f, 0.21f, 5.0f},
-    {{"dirt-cavities", "Dirt Cavities"}, 32.5f, -22.0f, -18.0f, -4.6f, kUncapped, 0.065f, 1.0f, "soil-breakup", -1.2f, 5.2f, 0.0f, 0.0f, 14.0f},
+/// Version 2 matches the lightness and the detail bands of that paint, by region and by depth of
+/// shadow (PRODUCTION.md section 4); version 1 stays for the projects that name it.
+constexpr std::array<Recipe, 7> kRecipes{{
+    {{"occlusion-strong", "Occlusion Strong", "2"}, -4.0f, -12.8f, -18.5f, -7.44f, kUncapped, 0.0f, 0.9f, "soil-breakup", 4.3f, 6.1f, 0.0f, 0.0f, 14.0f, false, 36.0f, -29.0f},
+    {{"edges-uber", "Edges Uber", "2"}, 0.0f, 4.4f, 0.0f, -3.07f, kUncapped, 0.0f, 1.0f, "wear-breakup", 12.0f, 5.8f, 0.0f, 0.0f, 5.0f, false, -6.0f, 18.7f},
+    {{"dirt-cavities", "Dirt Cavities", "2"}, 0.0f, -3.0f, -25.0f, -3.78f, kUncapped, 0.067f, 0.97f, "soil-breakup", 0.0f, 7.2f, 0.0f, 0.0f, 14.0f, false, 9.75f, -10.8f},
+    {{"occlusion-strong", "Occlusion Strong", "1", true}, 26.0f, -10.0f, -15.5f, -4.45f, kUncapped, 0.0f, 1.0f, "soil-breakup", 1.0f, 4.3f, 0.0f, 0.0f, 14.0f},
+    {{"edges-uber", "Edges Uber", "1", true}, -15.0f, 95.0f, 68.0f, -4.6f, 4.0f, 0.11f, 0.70f, "wear-breakup", 2.0f, 1.0f, 8.0f, 0.21f, 5.0f},
+    {{"dirt-cavities", "Dirt Cavities", "1", true}, 32.5f, -22.0f, -18.0f, -4.6f, kUncapped, 0.065f, 1.0f, "soil-breakup", -1.2f, 5.2f, 0.0f, 0.0f, 14.0f},
     {{"water-drips", "Water Drips"}, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.55f, "run-leaks", 0.0f, 0.0f, 0.0f, 0.0f, 4.0f, true},
 }};
 
-const Recipe* RecipeOf(std::string_view id) {
-    const auto it = std::find_if(kRecipes.begin(), kRecipes.end(), [&](const Recipe& r) { return r.mask.id == id; });
+/// What a `RasterSource` calls a mask: the bare id for version 1, so that stored results keep their keys.
+std::string KeyOf(const ProductionMask& mask) {
+    std::string key(mask.id);
+    if (mask.version != "1") key.append("@").append(mask.version);
+    return key;
+}
+
+const Recipe* RecipeOf(std::string_view key) {
+    const auto it = std::find_if(kRecipes.begin(), kRecipes.end(), [&](const Recipe& r) { return KeyOf(r.mask) == key; });
     return it == kRecipes.end() ? nullptr : &*it;
 }
 
@@ -101,11 +117,13 @@ struct ProductionCache::Mips {
     std::vector<Level> levels;
 };
 
-/// The mesh maps a mask reads, over the set: the occlusion and the two curvatures of `Recipe`.
+/// The mesh maps a mask reads, over the set: the occlusion and the curvatures of `Recipe`.
 struct ProductionCache::MaskInputs {
     std::vector<float> occlusion;
     std::vector<float> fine;
     std::vector<float> broad;
+    std::vector<float> speckleOcclusion;
+    std::vector<float> speckleCurvature;
 };
 
 namespace {
@@ -447,6 +465,8 @@ render::Result<std::shared_ptr<const MaskInputs>> MaskInputsOf(const RasterSourc
     inputs->occlusion = Blurred(*occlusion, cover, width, height, 2.0f * unit);
     inputs->fine = Blurred(*curvature, cover, width, height, 2.0f * unit);
     inputs->broad = Blurred(*curvature, cover, width, height, 8.0f * unit);
+    inputs->speckleOcclusion = std::move(*occlusion);
+    inputs->speckleCurvature = std::move(*curvature);
     made = std::move(inputs);
     return made;
 }
@@ -511,7 +531,9 @@ float MaskValue(const Recipe& recipe, const MaskInputs& inputs, const Mips& patt
     float dissolve = 0.0f;
     Triplanar(texelGrain, projection, 1.0f - static_cast<float>(kTriplanarHardness), point, &dissolve);
     const float shape = recipe.occlusion * inputs.occlusion[t] + recipe.fine * inputs.fine[t] +
-                        recipe.broad * inputs.broad[t] + recipe.offset;
+                        recipe.broad * inputs.broad[t] + recipe.offset +
+                        recipe.speckleOcclusion * inputs.speckleOcclusion[t] +
+                        recipe.speckleCurvature * inputs.speckleCurvature[t];
     const float select = std::min(shape, recipe.cap) + recipe.breakup * (grain - 0.5f) +
                          recipe.grain * (dissolve - 0.5f) -
                          recipe.bite * (1.0f - Smooth(recipe.rim, recipe.rim + 0.10f, grain));
@@ -582,6 +604,17 @@ std::string RasterSource::Describe() const {
     return {};
 }
 
+std::string ProductionMask::Asset() const {
+    return "uzasset://" + std::string(kProductionMaskFamily) + "/" + std::string(id) + "@" + std::string(version);
+}
+
+const ProductionMask* ProductionMaskFor(std::string_view referenceName) {
+    for (const ProductionMask& mask : ProductionMasks()) {
+        if (mask.replaces == referenceName && !mask.superseded) return &mask;
+    }
+    return nullptr;
+}
+
 const std::vector<ProductionMask>& ProductionMasks() {
     static const std::vector<ProductionMask> masks = [] {
         std::vector<ProductionMask> out;
@@ -608,6 +641,12 @@ std::string_view ProductionGrungeFor(std::string_view referenceName) {
 }
 
 std::optional<std::string> ProductionAssetId(std::string_view asset, std::string_view family) {
+    if (family == kProductionMaskFamily) {
+        for (const ProductionMask& mask : ProductionMasks()) {
+            if (mask.Asset() == asset) return KeyOf(mask);
+        }
+        return std::nullopt;
+    }
     constexpr std::string_view kScheme = "uzasset://";
     constexpr std::string_view kVersion = "@1";
     if (!asset.starts_with(kScheme) || !asset.ends_with(kVersion)) return std::nullopt;
@@ -615,9 +654,7 @@ std::optional<std::string> ProductionAssetId(std::string_view asset, std::string
     asset.remove_suffix(kVersion.size());
     if (!asset.starts_with(family) || asset.size() <= family.size() || asset[family.size()] != '/') return std::nullopt;
     const std::string_view id = asset.substr(family.size() + 1);
-    const bool known = family == kProductionMaskFamily ? RecipeOf(id) != nullptr
-                                                       : family == kProductionGrungeFamily && IsProductionPattern(id);
-    return known ? std::optional(std::string(id)) : std::nullopt;
+    return family == kProductionGrungeFamily && IsProductionPattern(id) ? std::optional(std::string(id)) : std::nullopt;
 }
 
 render::Result<void> SetTriplanar(RasterSource& source, const core::Projection& projection, const std::string& material,

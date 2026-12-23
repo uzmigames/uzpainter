@@ -33,7 +33,7 @@ this table is the summary.
 | A bitmap on Height in the `Raw` or `Data` colour space | Read as [0, 1]; only `DataSigned`, the default, spreads over [-1, 1]. The exact profiles still read all three as signed, which no recording covers | measured, section 4 |
 | `Triplanar` projection of a uniform colour, a bitmap or an own grunge | Three planes of the mesh's bounding box, one tile per longest side at scale 1, mixed by the vertex normal, hardness 0.8 when none is given | the six directions and the half-tile offsets are exact on that asset; the mix and the default hardness are the closest tried |
 | Colour selection | 1 where the ID map is within `tolerance` of a colour (largest component), then a ramp of `(1 - hardness) tolerance`. The colours are decoded from sRGB before they meet the map's codes | the decode is measured; the ramp is a hypothesis, unused at the default hardness 1 |
-| Smart masks `Dirt Cavities`, `Edges Uber`, `Occlusion Strong`, `Water Drips` | UzPainter's own recipes over the ambient occlusion and curvature maps, with a grain of one texel in the transitions | tuned until they select the same places on that asset; the breakup is another grunge |
+| Smart masks `Dirt Cavities`, `Edges Uber`, `Occlusion Strong`, `Water Drips` | UzPainter's own recipes over the ambient occlusion and curvature maps. The first three are at version 2, which reads the maps as baked, so that their one-texel speckle breaks a wide transition; a project that names version 1 (`uzasset://production-mask/<id>@1`) keeps its texels | tuned until they select the same places on that asset, version 2 also until lightness and detail agree (section 4); the breakup is another grunge |
 | Grunges `grunge_dirt_large`, `grunge_dust_small`, `grunge_humidity`, `grunge_leaks`, `veins`, `veiny` | UzPainter's own patterns `smear-dirt`, `fine-dust`, `fibre-damp`, `run-leaks`, `cell-veins`, `branch-veins` | written from scratch for the same purpose, with a similar value distribution; **another image** |
 | Grunges `noise_clouds_1`, `noise_clouds_2`, `noise_clouds_3` | UzPainter's own patterns `drift-mottle` (broad, soft), `curdle-mottle` (ragged, detailed), `ridge-mottle` (contrasted, bright ridges). Values normally distributed about 1/2, deviation 0.13, 0.15 and 0.25 | written from scratch, nothing compared with the reference's; the distribution is chosen so that levels just above 1/2 select 32 to 40 % of the tile (decision 435); **another image** |
 | Grunge `cracks_leather` | UzPainter's own pattern `crackle-net`: bright cracks between irregular cells about a tenth of the tile wide, finer ones in patches. A fifth of the tile lies above 1/2. Levels from 0.5 select the cracks; levels whose output runs from 1 to 0 select the cells | written from scratch, nothing compared with the reference's; the distribution is chosen for the levels of the materials that use it; **another image** |
@@ -102,6 +102,27 @@ on it. It met three refusals, all of the Opacity channel, which are now rows of 
 What differs is the breakup of the masks and the grunges: other images, by construction, so a texel
 comparison of BaseColor and Roughness cannot be exact there. Fine contrast is the weakest point:
 UzPainter's masks and grunges are softer than the reference's, most in the bone region.
+
+Version 2 of `Occlusion Strong`, `Edges Uber` and `Dirt Cavities` answers that. Two creatures were painted twice with
+nearly the same layers, once in each program, and the detail of the lightness L* measured as the RMS between two
+Gaussian blurs. The finest band (0 to 1 texel) against the reference's:
+
+| Region | Abyssal Cinder Tick, version 1 | version 2 | Abyssal Gnawer, version 1 | version 2 |
+|---|---|---|---|---|
+| Carapace | -15 % | +2 % | -37 % | -7 % |
+| Skin | -22 % | +1 % | -33 % | -12 % |
+| Muscle | -31 % | +4 % | -42 % | -7 % |
+| Bone | -31 % | -8 % | | |
+| Core | -50 % | -4 % | | |
+| Gum | | | -38 % | -10 % |
+| Lining | | | -49 % | -23 % |
+| Tail ring | | | -22 % | -5 % |
+
+The curves were fitted to windows of the Cinder Tick and checked on others; nothing was tuned on the Gnawer, whose
+second paint has three corrections more (chin, gum, lining). Inside the shadow the masks of the reference never close: they
+follow the speckle of the occlusion map at any depth and spare the ridges, which is what version 1 lost.
+Left over: the finest roughness band is within 5 % on the Cinder Tick but for the bone (-40 %), and 5 to 26 % below on the
+Gnawer (gum -44 %, lining -60 %); the copper patches of the carapace lie in other places, since the breakup is another grunge.
 
 Outside the islands the reference holds two rules. A mesh map is written as it is bound (every texel past
 the bake's own dilation equal). The combined normal there is the paint's alone, over a flat mesh: 79 % of

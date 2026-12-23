@@ -650,11 +650,7 @@ SmartMaskSpec ReadSmartMask(const Object& given, const std::string& where) {
     mask.name = Need<std::string>(given, "name", where);
     const std::string& type = Need<std::string>(given, "type", where);
     if (type == "smart_mask") {
-        for (const evaluator::ProductionMask& own : evaluator::ProductionMasks()) {
-            if (own.replaces == mask.name) {
-                mask.asset = core::FormatAssetUrl({std::string(evaluator::kProductionMaskFamily), std::string(own.id), "1"});
-            }
-        }
+        if (const evaluator::ProductionMask* own = evaluator::ProductionMaskFor(mask.name)) mask.asset = own->Asset();
     } else if (type == "grunge") {
         mask.grunge = true;
         if (const std::string_view own = evaluator::ProductionGrungeFor(mask.name); !own.empty()) {

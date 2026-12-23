@@ -49,7 +49,7 @@
 
 namespace uzp::evaluator {
 
-/// `uzasset://production-grunge/<pattern id>@1` and `uzasset://production-mask/<mask id>@1`.
+/// `uzasset://production-grunge/<pattern id>@1` and `uzasset://production-mask/<mask id>@<version>`.
 inline constexpr std::string_view kProductionGrungeFamily = "production-grunge";
 inline constexpr std::string_view kProductionMaskFamily = "production-mask";
 /// The hardness of a triplanar projection that states none.
@@ -96,21 +96,33 @@ struct RasterSource {
     [[nodiscard]] std::string Describe() const;
 };
 
-/// A production mask: an own recipe over the mesh maps.
+/// A production mask: an own recipe over the mesh maps. A recipe never changes once a project may name
+/// it: a better one is a new version beside it.
 struct ProductionMask {
     std::string_view id;
     /// The reference smart mask it stands in for, by name.
     std::string_view replaces;
+    std::string_view version = "1";
+    /// Whether a newer version has taken over the reference name.
+    bool superseded = false;
+
+    /// `uzasset://production-mask/<id>@<version>`.
+    [[nodiscard]] std::string Asset() const;
 };
 
+/// Every mask this build evaluates, the superseded ones too.
 [[nodiscard]] const std::vector<ProductionMask>& ProductionMasks();
+
+/// The mask that stands in for the reference smart mask `referenceName` today, or null.
+[[nodiscard]] const ProductionMask* ProductionMaskFor(std::string_view referenceName);
 
 /// The production pattern id of a reference grunge name, or empty.
 [[nodiscard]] std::string_view ProductionGrungeFor(std::string_view referenceName);
 /// Every (reference name, pattern id) pair `ProductionGrungeFor` knows.
 [[nodiscard]] const std::vector<std::pair<std::string_view, std::string_view>>& ProductionGrunges();
 
-/// The id of `asset`, a `uzasset://<family>/<id>@1` URL of `family`, when this build has it.
+/// The id of `asset`, a `uzasset://<family>/<id>@<version>` URL of `family`, when this build has it;
+/// `<id>@<version>` for a version other than 1.
 [[nodiscard]] std::optional<std::string> ProductionAssetId(std::string_view asset, std::string_view family);
 
 /// Sets `source` to sample through `projection`, a `Triplanar` one: its UV transformation and filter,

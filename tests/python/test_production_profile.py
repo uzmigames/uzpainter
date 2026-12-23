@@ -180,6 +180,45 @@ result = {{"type": str(found[0].type()), "found": len(found), "nodes": len(nodes
 
 
 @pytest.mark.parametrize(
+    ("name", "first_version"),
+    [
+        ("Dirt Cavities", "6eeca55fa5656a9fc6ccf9030514ecaf9bf725ba6dc1584f2bd8ca94ea67274b"),
+        ("Edges Uber", "4b7e47203be8b21cee2ad465757b0700ff135d63daa6212b85a9bb4b5d1bd299"),
+        ("Occlusion Strong", "6e8af8df7b354c836592532558e98904dd49759851baa2a851ea93ad0f49aa8d"),
+    ],
+)
+def test_a_mask_name_gives_the_newest_version_and_an_older_one_paints_as_before(
+    facade: Run, tmp_path: Path, name: str, first_version: str
+) -> None:
+    """A project painted with version 1 keeps its texels: `first_version` is their SHA-256."""
+    shape_maps(tmp_path)
+    mask_id = name.lower().replace(" ", "-")
+    result = ok(
+        facade(
+            SETUP
+            + f"""
+stack = production()
+bind("AO", "ao.png")
+bind("Curvature", "curvature.png")
+fill, at = white_over_black(stack)
+found = resource.search({name!r})[0]
+newest = ls.insert_smart_mask(at, found.identifier())[0]
+write("newest")
+ls.delete_node(newest)
+old = "uzasset://production-mask/{mask_id}@1"
+uzpainter.layerstack.insert_production_mask(at._native(), old)
+write("first")
+result = {{"url": found.asset_url()}}
+"""
+        )
+    )
+    assert result["url"] == f"uzasset://production-mask/{mask_id}@2"
+    newest, first = (pixels(tmp_path / folder / "map.png") for folder in ("newest", "first"))
+    assert hashlib.sha256(first.tobytes()).hexdigest() == first_version
+    assert (newest != first).any()
+
+
+@pytest.mark.parametrize(
     "name", ["grunge_dirt_large", "grunge_humidity", "grunge_leaks", "veins", "veiny"]
 )
 def test_a_grunge_name_paints_the_own_pattern_in_triplanar(

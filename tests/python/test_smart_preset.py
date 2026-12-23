@@ -200,7 +200,7 @@ result = {"first": first, "second": second, "written": written, "again": again, 
     assert document["requires"] == {
         "assets": [
             "uzasset://production-grunge/cell-veins@1",
-            "uzasset://production-mask/dirt-cavities@1",
+            "uzasset://production-mask/dirt-cavities@2",
         ],
         "channels": ["BaseColor", "Height", "SpecularRoughness"],
         "color_management": "legacy",

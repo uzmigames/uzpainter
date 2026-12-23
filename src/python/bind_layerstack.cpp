@@ -1958,12 +1958,11 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
     m.def(
         "insert_production_mask",
         [](const core::InsertPosition& position, const std::string& asset, std::optional<std::string> name) {
-            const std::optional<std::string> id = evaluator::ProductionAssetId(asset, evaluator::kProductionMaskFamily);
-            if (!id) throw core::ValueError("no own mask '" + asset + "' (resource._production_assets())");
             std::string replaces;
             for (const evaluator::ProductionMask& mask : evaluator::ProductionMasks()) {
-                if (mask.id == *id) replaces = mask.replaces;
+                if (mask.Asset() == asset) replaces = mask.replaces;
             }
+            if (replaces.empty()) throw core::ValueError("no own mask '" + asset + "' (resource._production_assets())");
             return Insert("layerstack.insert_production_mask", position, core::NodeType::GeneratorEffect, name,
                           core::kNoId, [&](core::Edit& edit, Id uid) {
                               core::Effect& effect = EditEffect(edit, uid);

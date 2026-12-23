@@ -266,17 +266,20 @@ void BindResource(py::module_& m) {
             // Only a production project may stand an own asset in for a reference name (decision 433).
             py::list out;
             if (!evaluator::IsProductionProfile(Read()->versions.evaluator_profile)) return out;
-            const auto add = [&out](std::string_view name, std::string_view family, std::string_view id, const char* type,
-                                    const char* usage) {
+            const auto list = [&out](std::string_view name, std::string url, const char* type, const char* usage) {
                 py::dict entry;
                 entry["name"] = std::string(name);
-                entry["url"] = "uzasset://" + std::string(family) + "/" + std::string(id) + "@1";
+                entry["url"] = std::move(url);
                 entry["type"] = type;
                 entry["usage"] = usage;
                 out.append(std::move(entry));
             };
+            const auto add = [&list](std::string_view name, std::string_view family, std::string_view id, const char* type,
+                                     const char* usage) {
+                list(name, "uzasset://" + std::string(family) + "/" + std::string(id) + "@1", type, usage);
+            };
             for (const evaluator::ProductionMask& mask : evaluator::ProductionMasks()) {
-                add(mask.replaces, evaluator::kProductionMaskFamily, mask.id, "SMART_MASK", "smartmask");
+                if (!mask.superseded) list(mask.replaces, mask.Asset(), "SMART_MASK", "smartmask");
             }
             for (const auto& [name, id] : evaluator::ProductionGrunges()) {
                 add(name, evaluator::kProductionGrungeFamily, id, "SUBSTANCE", "procedural");
