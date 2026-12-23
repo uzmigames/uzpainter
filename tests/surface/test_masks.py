@@ -344,6 +344,176 @@ def test_the_masks_go_on_beyond_the_islands(masks: Run) -> None:
     assert (row[quarter - 4 : quarter] == row[quarter]).all() and row[quarter - 5] == 0
 
 
+def sheet() -> Mesh:
+    """10 x 10 cm of the plane z = 0 over the whole sheet: x = 10 U, y = 10 V."""
+    mesh = Mesh()
+    mesh.quad("sheet", [(0, 0, 0), (10, 0, 0), (10, 10, 0), (0, 10, 0)], (0.0, 0.0, 1.0, 1.0))
+    return mesh
+
+
+def waves(path: Path, height: Callable[[float, float], float], steps: int = 180) -> str:
+    """The same plane and 6 cm more on every side, with a height, without UVs, its points closer
+    together at one side."""
+    at = [22 * (0.6 * i / steps + 0.4 * (i / steps) ** 2) - 6 for i in range(steps + 1)]
+    lines = [f"v {x!r} {y!r} {height(x, y)!r}" for y in at for x in at]
+    for row in range(steps):
+        for column in range(steps):
+            a = row * (steps + 1) + column + 1
+            b = a + steps + 1
+            lines += [f"f {a} {a + 1} {b + 1}", f"f {a} {b + 1} {b}"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
+
+
+def test_relief_is_the_height_over_the_smoothed_high(masks: Run, tmp_path: Path) -> None:
+    """One implicit step of diffusion by t = size^2 / 2 divides a wave of wave number k by
+    1 + k^2 t, whatever the triangles: what is left of 0.05 cm of height is the rest."""
+    k, height = 0.5 * math.pi, 0.05
+    high = waves(tmp_path / "high.obj", lambda x, y: height * math.cos(k * x))
+    recipe: list[dict[str, Any]] = [
+        {"name": f"cm_{size}", "relief": [-0.05, 0.05], "size_cm": size, "linear": True}
+        for size in (1, 2)
+    ]
+    recipe += [
+        {"name": "furrow", "relief": ["p40", "p5"], "size_cm": 1, "linear": True},
+        {"name": "ridge", "relief": ["p60", "p95"], "size_cm": 1, "linear": True},
+    ]
+    got = masks(sheet(), recipe, "--high", high)
+    x, y = 10 * U, 10 * V
+    inside = (np.minimum(x, 10 - x) > 1) & (np.minimum(y, 10 - y) > 1)  # off the high's open rim
+    wave = np.cos(k * x)
+    for size in (1, 2):
+        t = k * k * size * size / 2
+        relief = (got[f"cm_{size}"] - 0.5) * 0.1
+        np.testing.assert_allclose(relief[inside], (height * wave * t / (1 + t))[inside], atol=1e-3)
+    assert got["furrow"][inside & (wave < -0.95)].min() > 0.8
+    assert got["furrow"][wave > 0].max() == 0 and got["ridge"][wave < 0].max() == 0
+    [_, _, furrow, ridge] = got["report"]["masks"]
+    all_of_it = (got["cm_1"] - 0.5) * 0.1
+    assert furrow["between"] == pytest.approx(np.percentile(all_of_it, [40, 5]), abs=2e-4)
+    assert ridge["between"] == pytest.approx(np.percentile(all_of_it, [60, 95]), abs=2e-4)
+
+
+def test_a_baked_map_between_two_values_or_two_shares(masks: Run, tmp_path: Path) -> None:
+    maps = tmp_path / "maps"
+    maps.mkdir()
+    ramp = np.tile(np.arange(64) * 4, (64, 1))
+    png.write(maps / "T_Sheet_AO.png", np.repeat(ramp[..., None], 3, axis=2), 8)
+    png.write(maps / "T_Sheet_Thickness.png", np.full((64, 64, 3), 90), 8)
+    one = [{"name": "a", "map": [0, 1], "from": "Curvature"}]
+    assert "no PNG file" in masks(sheet(), one, "--maps", str(maps), fails=1)["error"]
+    got = masks(
+        sheet(),
+        [
+            {"name": "ao", "map": [0, 1], "from": "AO", "linear": True},
+            {"name": "crevice", "map": [0.6, 0.2], "from": "ao"},
+            {"name": "shares", "map": ["p10", "p90"], "from": "AO", "linear": True},
+            {"name": "flat", "map": ["p10", "p90"], "from": "Thickness"},
+        ],
+        *("--maps", str(maps)),
+    )
+    ao = np.clip((64 * U - 0.5), 0, 63) * 4 / 255
+    np.testing.assert_allclose(got["ao"], ao, atol=2 * HALF_A_CODE)
+    crevice = np.clip((0.6 - ao) / 0.4, 0, 1)
+    np.testing.assert_allclose(got["crevice"], crevice**2 * (3 - 2 * crevice), atol=1e-4)
+    low, high = got["report"]["masks"][2]["between"]
+    assert [low, high] == pytest.approx(np.percentile(ao, [10, 90]), abs=2e-3)
+    np.testing.assert_allclose(got["shares"], np.clip((ao - low) / (high - low), 0, 1), atol=3e-4)
+    assert got["flat"].max() == 0
+
+
+def test_masks_joined_by_the_largest(masks: Run) -> None:
+    way = {"to": ["wall"], "linear": True}
+    got = masks(
+        square(),
+        [
+            {"name": "near", "on": ["floor"], "near": [4, 0], **way},
+            {"name": "weak", "on": ["floor"], "near": [8, 0], "strength": 0.5, **way},
+            {"name": "rim", "on": ["wall"], "rim": [1, 0], "linear": True, "or": ["near", "weak"]},
+        ],
+    )
+    x = 20 * U
+    near, weak = (np.clip(1 - x / far, 0, 1) * (U < 0.5) for far in (4, 8))
+    np.testing.assert_allclose(got["weak"], weak / 2, atol=HALF_A_CODE)
+    floor = U < 0.5
+    np.testing.assert_allclose(
+        got["rim"][floor], np.maximum(near, weak / 2)[floor], atol=HALF_A_CODE
+    )
+    edge = np.minimum(np.minimum(10 * V, 10 - 10 * V), np.minimum(20 * U - 10, 20 - 20 * U))
+    np.testing.assert_allclose(got["rim"][~floor], np.clip(1 - edge, 0, 1)[~floor], atol=1e-4)
+
+
+def test_speckle_breaks_the_whole_way_and_keeps_its_ends(masks: Run) -> None:
+    way = {"near": [9, 1], "to": ["left"], "linear": True}
+    grain = {"cm": 0.25, "octaves": 1, "seed": 3}
+    mesh = sheet()
+    mesh.quad("left", [(0, 0, 0), (0, 10, 0), (0, 10, -1), (0, 0, -1)], (0.0, 0.0, 0.0, 0.0))
+    got = masks(
+        mesh,
+        [
+            {"name": "plain", **way},
+            {"name": "spots", **way, "speckle": grain},
+            {"name": "half", **way, "speckle": {**grain, "by": 0.5}},
+        ],
+    )
+    plain, spots = got["plain"], got["spots"]
+    for end in (0, 1):
+        assert (spots[plain == end] == end).all() and (plain == end).any()
+    # As many spots as the mask is high, all along the way.
+    np.testing.assert_allclose(
+        spots.reshape(SIZE, 4, -1).mean(axis=(0, 2)),
+        plain.reshape(SIZE, 4, -1).mean(axis=(0, 2)),
+        atol=0.06,
+    )
+    middle = (plain > 0.3) & (plain < 0.7)
+    assert np.abs(spots - 0.5)[middle].mean() > 0.35 > 0.12 > np.abs(plain - 0.5)[middle].mean()
+    np.testing.assert_allclose(got["half"], (plain + spots) / 2, atol=1e-4)
+
+
+def test_a_grain_runs_along_the_folds_of_the_high(masks: Run, tmp_path: Path) -> None:
+    """Folds along the diagonal x = y: the grain changes little on it and much across it. Without
+    folds it runs no way."""
+
+    def runs(high: str) -> float:
+        grain = {"folds_cm": 1, "across_cm": 0.4, "along_cm": 5, "octaves": 1}
+        recipe = [{"name": "grain", "noise": [0, 1], "grain": grain, "linear": True}]
+        noise = masks(sheet(), recipe, "--high", high)["grain"][24:-24, 24:-24]
+        along = np.abs(noise[6:, :-6] - noise[:-6, 6:]).mean()  # up is towards row 0
+        across = np.abs(noise[6:, 6:] - noise[:-6, :-6]).mean()
+        return float(across / along)
+
+    folds = waves(tmp_path / "folds.obj", lambda x, y: 0.05 * math.cos(3 * (x - y) / math.sqrt(2)))
+    assert runs(folds) > 3
+    assert 0.8 < runs(waves(tmp_path / "flat.obj", lambda x, y: 0.0, steps=8)) < 1.25
+
+
+GRAIN = {
+    "even": [41076, 28635, 25954, 31660, 45265],
+    "axes": [17618, 38321, 32186, 39452, 21299],
+    "ridge": [42448, 26470, 48561, 57385, 62873],
+    "part": [49161, 22702, 17720, 35172, 17855],
+}
+
+
+def test_the_grain_of_a_recipe_never_changes(masks: Run) -> None:
+    """Accepted paints are repainted from their recipes: these numbers are what the first version
+    of the tool gave."""
+    noise = {"noise": [0, 1], "linear": True, "on": ["sheet"]}
+    got = masks(
+        sheet(),
+        [
+            {"name": "even", **noise, "grain": {"cm": 2.5, "octaves": 4, "seed": 11}},
+            {"name": "axes", **noise, "grain": {"cm": [1, 4, 2], "octaves": 2, "seed": -3}},
+            {"name": "ridge", **noise, "grain": {"cm": 3, "ridge": True}},
+            {"name": "part", **noise, "grain": {"across_cm": 0.7, "along_cm": 5, "seed": 2}},
+        ],
+    )
+    places = [(3, 5), (40, 100), (64, 64), (90, 17), (120, 121)]
+    codes = {name: [round(got[name][at] * 65535) for at in places] for name in GRAIN}
+    for name, known in GRAIN.items():
+        np.testing.assert_allclose(codes[name], known, atol=1, err_msg=str(codes))
+
+
 @pytest.mark.parametrize(
     ("mask", "says"),
     [
@@ -358,6 +528,14 @@ def test_the_masks_go_on_beyond_the_islands(masks: Run) -> None:
         ({"name": "a/b", "rim": [0, 1]}, "more than letters"),
         ({"name": "a", "on": ["#12"], "rim": [0, 1]}, "no ID map is given"),
         ({"name": "a", "rim": [0, 1], "colour": 3}, "masks[0].colour is not known"),
+        ({"name": "a", "rim": [0, "p5"]}, "which only relief, map and noise take"),
+        ({"name": "a", "relief": [0, "5%"], "size_cm": 1}, 'a percentage like "p5"'),
+        ({"name": "a", "relief": [0, 1]}, "needs relief and size_cm together"),
+        ({"name": "a", "relief": [0, 1], "size_cm": 1}, "none is given (--high)"),
+        ({"name": "a", "map": [0, 1]}, "needs map and from together"),
+        ({"name": "a", "map": [0, 1], "from": "AO"}, "no folder of maps is given (--maps)"),
+        ({"name": "a", "noise": [0, 1], "grain": {"cm": 1, "folds_cm": 2}}, "along the folds"),
+        ({"name": "a", "rim": [0, 1], "speckle": {"cm": 1, "by": 2}}, "must be from 0 to 1"),
     ],
 )
 def test_what_a_recipe_may_not_say(masks: Run, mask: dict[str, Any], says: str) -> None:

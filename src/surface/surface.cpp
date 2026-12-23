@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <tuple>
+#include <unordered_map>
 
 #include "mesh/fbx_import.h"
 #include "mesh/gltf_import.h"
@@ -18,6 +20,31 @@ namespace {
 std::size_t U(std::int32_t i) { return static_cast<std::size_t>(i); }
 Vec3 Wide(const mesh::Float3& v) { return {v.x, v.y, v.z}; }
 
+/// Centimetres per unit of `mesh`.
+double ScaleOf(const mesh::TexturingMesh& mesh, const std::optional<double>& unit_cm) {
+    const double metres = mesh.units.source_meters_per_unit;
+    return unit_cm.value_or(metres > 0.0 ? metres * 100.0 : 1.0);
+}
+
+mesh::TexturingMesh ReadMesh(const std::filesystem::path& path) {
+    std::string extension = uv::Utf8(path.extension());
+    std::ranges::transform(extension, extension.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+    mesh::TexturingMesh mesh;
+    const std::string bytes = uv::ReadFile(path);
+    if (extension == ".fbx") {
+        mesh::ImportFbx(bytes, mesh);
+    } else if (extension == ".glb" || extension == ".gltf") {
+        std::vector<mesh::ExternalFile> external;
+        mesh::ImportGltf(bytes, [&](const std::string&, const std::filesystem::path& file) { return uv::ReadFile(path.parent_path() / file); },
+                         mesh, external);
+    } else if (extension == ".obj") {
+        mesh::ParseObj(bytes, mesh);
+    } else {
+        throw SurfaceError("the mesh must be an FBX, glTF or OBJ file");
+    }
+    return mesh;
+}
+
 }  // namespace
 
 std::array<Vec3, 3> Surface::Corners(std::size_t triangle) const {
@@ -29,8 +56,7 @@ Surface SurfaceOf(mesh::TexturingMesh mesh, std::optional<double> unit_cm) {
     mesh::ComputeTangents(mesh);
     Surface out;
     for (const mesh::Material& material : mesh.materials) out.materials.push_back(material.name);
-    const double metres = mesh.units.source_meters_per_unit;
-    const double scale = unit_cm.value_or(metres > 0.0 ? metres * 100.0 : 1.0);
+    const double scale = ScaleOf(mesh, unit_cm);
     std::map<std::tuple<float, float, float>, std::int32_t> places;
     for (const mesh::Object& object : mesh.objects) {
         const auto index = static_cast<std::int32_t>(out.objects.size());
@@ -77,23 +103,50 @@ Surface SurfaceOf(mesh::TexturingMesh mesh, std::optional<double> unit_cm) {
 }
 
 Surface ReadSurface(const std::filesystem::path& path, std::optional<double> unit_cm) {
-    std::string extension = uv::Utf8(path.extension());
-    std::ranges::transform(extension, extension.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
-    mesh::TexturingMesh mesh;
-    const std::string bytes = uv::ReadFile(path);
-    if (extension == ".fbx") {
-        mesh::ImportFbx(bytes, mesh);
-    } else if (extension == ".glb" || extension == ".gltf") {
-        std::vector<mesh::ExternalFile> external;
-        mesh::ImportGltf(bytes, [&](const std::string&, const std::filesystem::path& file) { return uv::ReadFile(path.parent_path() / file); },
-                         mesh, external);
-    } else if (extension == ".obj") {
-        mesh::ParseObj(bytes, mesh);
-    } else {
-        throw SurfaceError("the mesh must be an FBX, glTF or OBJ file");
-    }
+    mesh::TexturingMesh mesh = ReadMesh(path);
     if (mesh.flags.corners_without_uv > 0) throw SurfaceError("the mesh has faces without a UV");
     return SurfaceOf(std::move(mesh), unit_cm);
+}
+
+Shell ReadShell(const std::filesystem::path& path, std::optional<double> unit_cm) {
+    const mesh::TexturingMesh mesh = ReadMesh(path);
+    const double scale = ScaleOf(mesh, unit_cm);
+    struct Hash {
+        std::size_t operator()(const std::array<float, 3>& p) const {
+            std::size_t out = 0;
+            for (const float v : p) out = (out ^ std::hash<float>{}(v)) * 0x9e3779b97f4a7c15u;
+            return out ^ (out >> 32);
+        }
+    };
+    std::unordered_map<std::array<float, 3>, std::int32_t, Hash> places;
+    places.reserve(mesh.positions.size());
+    Shell out;
+    std::vector<std::int32_t> point(mesh.positions.size());
+    for (const mesh::Object& object : mesh.objects) {
+        const mesh::Matrix4& m = object.transform;
+        const Vec3 x{m[0], m[1], m[2]}, y{m[4], m[5], m[6]}, z{m[8], m[9], m[10]}, origin{m[12], m[13], m[14]};
+        const bool mirrored = Dot(x, Cross(y, z)) < 0.0;
+        std::ranges::fill(point, -1);
+        for (const mesh::Triangle& triangle : object.triangles) {
+            Tri t{};
+            for (std::size_t k = 0; k < 3; ++k) {
+                const std::size_t position = mesh.corners[triangle.corners[k]].position;
+                if (point[position] < 0) {
+                    const Vec3 p = Wide(mesh.positions[position]), at = (origin + x * p.x + y * p.y + z * p.z) * scale;
+                    if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) throw SurfaceError("a position is not a number");
+                    const std::array<float, 3> key{static_cast<float>(at.x) + 0.0f, static_cast<float>(at.y) + 0.0f, static_cast<float>(at.z) + 0.0f};
+                    const auto [place, added] = places.try_emplace(key, static_cast<std::int32_t>(out.points.size()));
+                    if (added) out.points.push_back(at);
+                    point[position] = place->second;
+                }
+                t[k] = point[position];
+            }
+            if (mirrored) std::swap(t[1], t[2]);
+            out.triangles.push_back(t);
+        }
+    }
+    if (out.triangles.empty()) throw SurfaceError("the mesh has no triangles");
+    return out;
 }
 
 std::int32_t MaterialIndex(const Surface& surface, const std::optional<std::string>& name) {

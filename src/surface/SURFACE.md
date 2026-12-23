@@ -5,7 +5,8 @@ Painter. Distances are centimetres on every mesh, whatever its unit.
 
 ```
 UzPainter.exe masks low.fbx --recipe masks.json --out folder [--parts parts.json] [--id id.png]
-                    [--material name] [--size 4096] [--padding 16] [--unit-cm 1]
+                    [--high high.fbx] [--maps folder] [--material name] [--size 4096] [--padding 16]
+                    [--unit-cm 1] [--high-unit-cm 1]
 UzPainter.exe transfer lod2.fbx --from low.fbx --maps folder --out other-folder [--normal-format opengl|directx]
                     [--within 1.0] [--size 2048] [--padding 16] [--material name] [--from-material name]
                     [--unit-cm 1] [--from-unit-cm 1]
@@ -28,6 +29,11 @@ object of the mesh is a part.
 
 **The ID map**, for masks that name a colour: any size, sampled at the texel's place.
 
+**The high mesh** (`--high`), for `relief` and for a grain along the folds: the detailed mesh the low was made
+from, in the same place. It needs no UVs. A texel takes the nearest point of the high that faces its way.
+
+**The baked maps** (`--maps`), for `map`: a folder of PNG files on the UVs of the low, of any size.
+
 ## 2. Part masks
 
 The recipe, `uzpainter/part-masks/1`, is a list. Every mask is one 16-bit grey PNG, `<name>.png`.
@@ -40,7 +46,10 @@ The recipe, `uzpainter/part-masks/1`, is a list. Every mask is one 16-bit grey P
    "break": {"by": 0.5, "cm": 0.9}},
   {"name": "worn_rim", "on": ["plate*"], "rim": [0.35, 0.05], "crease_deg": 40},
   {"name": "mottle", "on": ["body"], "noise": [0.46, 0.62], "grain": {"cm": 5.5, "octaves": 4}},
-  {"name": "bruise", "on": ["body"], "near": [9, 2], "to": ["horn*"], "times": ["mottle"], "minus": ["raw_skin"]}
+  {"name": "bruise", "on": ["body"], "near": [9, 2], "to": ["horn*"], "times": ["mottle"], "minus": ["raw_skin"]},
+  {"name": "furrow", "on": ["body"], "relief": ["p24", "p3"], "size_cm": 5},
+  {"name": "crevice", "on": ["body"], "map": [0.5, 0.06], "from": "AO",
+   "speckle": {"cm": 0.6, "octaves": 2, "by": 0.7}}
 ]}
 ```
 
@@ -53,13 +62,22 @@ Between them it eases in and out; `"linear": true` makes it straight.
 | `near` | The distance to the parts or colours in `to`, in centimetres, straight through space |
 | `rim` | The distance to the edge of what is in `on`, taken together: where its surface ends or another part begins. `crease_deg` adds the edges that turn by more than that |
 | `noise` | The value of `grain`, from 0 to 1 around 0.5 |
+| `relief` | How far the high stands out of itself smoothed over `size_cm`, in centimetres: above zero on a ridge, below in a furrow. A small size shows wrinkles, a large one the folds of the body. The smoothing is one implicit step of diffusion over the surface (cotangent weights, Pinkall and Polthier 1993), so it does not depend on how dense the triangles are |
+| `map` | The baked map whose file name ends in the word `from` (`AO`, `Curvature`, `Thickness`; its red channel), from 0 to 1 |
+
+An end of `relief`, `map` or `noise` may be a percentage in quotes: `"p5"` is the value that 5 % of what the mask
+is on lies below. The report says in `between` which two values that gave. A measure that is the same everywhere
+gives a mask of 0.
 
 | Key | What it says |
 |---|---|
 | `on` | Where the mask is painted, 0 elsewhere: part names, with `*` for any text, or colours `#RRGGBB` of the ID map. Everywhere without it. `along`, `rim` and a grain that runs with the part need names |
-| `grain` | The noise that `noise` measures: `cm`, the size of its largest patches, one number or `[x, y, z]` in the file's axes; or `across_cm` and `along_cm`, which follow each part whatever way it bends. `octaves` (3), `seed` (0). `ridge` gives the thin lines where the noise crosses its middle, for veins, cords and cracks |
+| `grain` | The noise that `noise` measures: `cm`, the size of its largest patches, one number or `[x, y, z]` in the file's axes; or `across_cm` and `along_cm`, which follow each part whatever way it bends. With `folds_cm` as well, they follow the folds of the high of that size instead, and where it has none the grain is round. `octaves` (3), `seed` (0). `ridge` gives the thin lines where the noise crosses its middle, for veins, cords and cracks |
 | `break` | A grain that moves the edge of another measure, by up to `by` in its own unit |
+| `speckle` | A grain that breaks the whole way from 0 to 1 into spots, as many as the mask is high, for a transition that is not a soft fade. `by`, from 0 to 1 (1), says how much of it. Where the mask is 0 or 1 it stays so |
+| `strength` | How high the mask is where its measure says 1 (1) |
 | `times`, `minus` | Masks above this one in the list: it is multiplied by them, or cut by them |
+| `or` | Masks above this one: the result is the largest of them and this one, also where `on` leaves this one out. So furrows of three sizes, or of regions with their own percentages, are one mask |
 
 The way along is the shortest path over the surface, so a hooked claw is measured along its bend: fast
 marching on the part's triangles, each divided until the part has some 20,000 (Kimmel and Sethian 1998).

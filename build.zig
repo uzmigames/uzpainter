@@ -342,6 +342,8 @@ const surface_sources = [_][]const u8{
     "surface/surface.cpp",
     "surface/nearest.cpp",
     "surface/strand.cpp",
+    "surface/grain.cpp",
+    "surface/relief.cpp",
     "surface/masks.cpp",
     "surface/pairs.cpp",
     "surface/transfer.cpp",

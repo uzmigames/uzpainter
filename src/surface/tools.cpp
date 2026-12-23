@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <vector>
 
 #include "surface/masks.h"
@@ -61,6 +62,31 @@ double Diagonal(const Surface& surface) {
     return Length(high - low);
 }
 
+/// The baked maps `recipe` reads: the one file of the folder whose name ends in the word each mask gives.
+std::map<std::string, mesh::ImageRgba16> BakedMaps(const std::vector<MaskSpec>& recipe, const std::optional<fs::path>& folder) {
+    std::map<std::string, mesh::ImageRgba16> out;
+    const auto small = [](std::string text) {
+        std::ranges::transform(text, text.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+        return text;
+    };
+    for (const MaskSpec& spec : recipe) {
+        if (spec.from.empty() || out.contains(spec.from)) continue;
+        const std::string reads = "mask '" + spec.name + "' reads the map " + spec.from;
+        if (!folder) throw SurfaceError(reads + " and no folder of maps is given (--maps)");
+        if (!fs::is_directory(*folder)) throw SurfaceError("there is no folder " + uv::Utf8(*folder));
+        std::vector<fs::path> found;
+        for (const fs::directory_entry& entry : fs::directory_iterator(*folder)) {
+            const std::string stem = uv::Utf8(entry.path().stem());
+            if (entry.path().extension() == ".png" && small(stem.substr(stem.find_last_of("_- ") + 1)) == small(spec.from)) found.push_back(entry.path());
+        }
+        if (found.size() != 1) {
+            throw SurfaceError(reads + ", and " + (found.empty() ? "no" : "more than one") + " PNG file of " + uv::Utf8(*folder) + " has a name that ends in it");
+        }
+        out.emplace(spec.from, mesh::DecodePng(uv::ReadFile(found.front())));
+    }
+    return out;
+}
+
 std::vector<SourceMap> ReadMaps(const fs::path& folder) {
     if (!fs::is_directory(folder)) throw SurfaceError("there is no folder " + uv::Utf8(folder));
     std::vector<fs::path> files;
@@ -81,13 +107,18 @@ std::vector<SourceMap> ReadMaps(const fs::path& folder) {
 core::json::Object MakeMasks(const MaskFiles& files) {
     CheckSheet(files.size, files.padding);
     CheckUnit(files.unit_cm);
+    CheckUnit(files.high_unit_cm);
     const std::vector<MaskSpec> masks = ReadMaskRecipe(files.recipe);
+    const std::map<std::string, mesh::ImageRgba16> maps = BakedMaps(masks, files.maps);
     const Surface surface = ReadSurface(files.mesh, files.unit_cm);
     const Parts parts = PartsOf(surface, files.parts);
     std::optional<mesh::ImageRgba16> id;
     if (files.id) id = mesh::DecodePng(uv::ReadFile(*files.id));
     const std::int32_t material = MaterialIndex(surface, files.material);
-    const std::vector<MaskImage> images = ComputeMasks({surface, parts, material, files.size, files.padding, id ? &*id : nullptr}, masks);
+    std::optional<High> high;
+    if (files.high) high.emplace(ReadShell(*files.high, files.high_unit_cm));
+    const std::vector<MaskImage> images =
+        ComputeMasks({surface, parts, material, files.size, files.padding, id ? &*id : nullptr, high ? &*high : nullptr, &maps}, masks);
 
     fs::create_directories(files.out);
     Array list;

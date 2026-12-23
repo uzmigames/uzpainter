@@ -1,45 +1,51 @@
 #pragma once
 
 // The part masks (`SURFACE.md` §2): 16-bit images computed from a mesh and the names of its parts.
-// Each is one measure of the surface (the way along a part, the distance to another part or to a
-// rim, noise), with the two values between which it goes from 0 to 1.
+// Each is one measure of the surface (the way along a part, the distance to another part or to a rim, how far
+// the high stands out, a baked map, noise), with the two values between which it goes from 0 to 1.
 
 #include <array>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "mesh/mask_image.h"
+#include "surface/grain.h"
+#include "surface/relief.h"
 #include "surface/surface.h"
 #include "uzp_core/manifest/json.h"
 
 namespace uzp::surface {
 
-enum class Measure { along, near, rim, noise };
+enum class Measure { along, near, rim, noise, relief, map };
 
-/// Value noise in space: `cell` is the size of its largest patches, in centimetres.
-struct Grain {
-    std::array<double, 3> cell{};  ///< along the axes of the file's scene; {across, across, along} a part
-    bool with_part = false;
-    int octaves = 3;
-    std::int64_t seed = 0;
-    bool ridge = false;  ///< the thin lines where the noise crosses its middle
+/// A value of the measure; or how many percent of what the mask is on lie below it.
+struct End {
+    double value = 0.0;
+    bool percent = false;
 };
 
 struct MaskSpec {
     std::string name;
     Measure measure = Measure::along;
-    double zero = 0.0, one = 1.0;       ///< the values of the measure where the mask is 0 and 1
+    End zero{0.0}, one{1.0};            ///< the values of the measure where the mask is 0 and 1
     bool linear = false;                ///< else eased at both ends
     std::vector<std::string> on;        ///< where it is painted: part names, `*`, `#RRGGBB`; empty: everywhere
     std::vector<std::string> to;        ///< `near`: what the distance is to
     std::vector<std::string> root;      ///< `along`: the parts a piece grows from; empty: its open rim
     std::optional<double> crease;       ///< `rim`: also the edges that turn by this many degrees
+    double size = 0.0;                  ///< `relief`: of the smoothing, in centimetres
+    std::string from;                   ///< `map`: the last word of the map's name
     std::optional<Grain> grain;         ///< what `noise` measures, or what moves another measure
     double by = 0.0;                    ///< how far the grain moves it, in its unit, up and down
+    std::optional<Grain> speckle;       ///< breaks the whole way from 0 to 1 into spots
+    double speckled = 1.0;              ///< how much of it, 0 to 1
+    double strength = 1.0;              ///< the mask where the measure says 1
     std::vector<std::string> times, minus;  ///< masks above it in the file that multiply it, or cut it
+    std::vector<std::string> either;    ///< masks above: the largest of them and this one, also beyond `on`
 };
 
 /// Reads a recipe, `uzpainter/part-masks/1`. Throws `SurfaceError` naming the key at fault.
@@ -64,13 +70,11 @@ struct MaskInputs {
     std::uint32_t size = 4096;
     std::uint32_t padding = 16;           ///< texels the masks go on beyond the islands
     const mesh::ImageRgba16* id = nullptr;  ///< the ID map `#RRGGBB` names colours of
+    High* high = nullptr;                   ///< for `relief` and for a grain along the folds
+    const std::map<std::string, mesh::ImageRgba16>* maps = nullptr;  ///< for `map`, by `MaskSpec::from`
 };
 
 /// The masks of `recipe`, in its order. Throws `SurfaceError` naming the mask at fault.
 std::vector<MaskImage> ComputeMasks(const MaskInputs& inputs, const std::vector<MaskSpec>& recipe);
-
-/// The noise at `p`, from 0 to 1 around 0.5: octaves of value noise, each half as large and as
-/// strong as the one before. The same everywhere for the same numbers.
-double NoiseAt(Vec3 p, const Grain& grain);
 
 }  // namespace uzp::surface

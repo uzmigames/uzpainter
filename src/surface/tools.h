@@ -22,6 +22,9 @@ struct MaskFiles {
     std::optional<std::filesystem::path> id;     ///< the ID map colours are named of
     std::optional<std::string> material;         ///< needed when the mesh has several
     std::optional<double> unit_cm;               ///< centimetres of the file's unit, instead of what it says
+    std::optional<std::filesystem::path> high;   ///< the high mesh `relief` measures, in the place of the low
+    std::optional<double> high_unit_cm;
+    std::optional<std::filesystem::path> maps;   ///< the folder of the baked maps `map` reads
     std::uint32_t size = 4096;
     std::uint32_t padding = 16;
 };

@@ -13,7 +13,8 @@ namespace {
 
 constexpr const char* kMasksUsage =
     "usage: UzPainter.exe masks <mesh.fbx|glb|obj> --recipe <masks.json> --out <dir> [--parts <parts.json>] [--id <id.png>]\n"
-    "                     [--material <name>] [--size <texels>] [--padding <texels>] [--unit-cm <centimetres>]\n";
+    "                     [--high <mesh.fbx|glb|obj>] [--maps <dir>] [--material <name>] [--size <texels>] [--padding <texels>]\n"
+    "                     [--unit-cm <centimetres>] [--high-unit-cm <centimetres>]\n";
 constexpr const char* kTransferUsage =
     "usage: UzPainter.exe transfer <mesh.fbx|glb|obj> --from <painted mesh> --maps <dir> --out <dir>\n"
     "                     [--normal-format opengl|directx] [--within <centimetres>] [--size <texels>] [--padding <texels>]\n"
@@ -46,15 +47,19 @@ std::optional<Number> NumberOf(const uv::Arguments& given, const char* name) {
 }
 
 core::json::Object Masks(const std::vector<std::string>& args) {
-    const uv::Arguments given = uv::ParseArguments(args, 1, {"--recipe", "--out", "--parts", "--id", "--material", "--size", "--padding", "--unit-cm"});
+    const uv::Arguments given = uv::ParseArguments(args, 1, {"--recipe", "--out", "--parts", "--id", "--high", "--maps", "--material", "--size", "--padding",
+                                                             "--unit-cm", "--high-unit-cm"});
     MaskFiles files;
     files.mesh = given.input;
     const std::filesystem::path recipe = uv::FromUtf8(Needed(given, "--recipe"));
     files.out = uv::FromUtf8(Needed(given, "--out"));
     files.parts = File(given, "--parts");
     files.id = File(given, "--id");
+    files.high = File(given, "--high");
+    files.maps = File(given, "--maps");
     files.material = Given(given, "--material");
     files.unit_cm = NumberOf<double>(given, "--unit-cm");
+    files.high_unit_cm = NumberOf<double>(given, "--high-unit-cm");
     files.size = NumberOf<std::uint32_t>(given, "--size").value_or(files.size);
     files.padding = NumberOf<std::uint32_t>(given, "--padding").value_or(files.padding);
     files.recipe = uv::ReadFile(recipe);

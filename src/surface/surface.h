@@ -45,6 +45,14 @@ Surface SurfaceOf(mesh::TexturingMesh mesh, std::optional<double> unit_cm);
 /// An FBX, glTF or OBJ file. Throws `SurfaceError` for another format.
 Surface ReadSurface(const std::filesystem::path& path, std::optional<double> unit_cm);
 
+/// The points and triangles of a mesh alone, in centimetres: equal places are one point.
+struct Shell {
+    std::vector<Vec3> points;
+    std::vector<Tri> triangles;  ///< counter-clockwise from outside
+};
+/// The same files as `ReadSurface`, with UVs or without.
+Shell ReadShell(const std::filesystem::path& path, std::optional<double> unit_cm);
+
 /// The index of the material called `name`; without a name, the only one. Throws `SurfaceError`
 /// listing the materials.
 std::int32_t MaterialIndex(const Surface& surface, const std::optional<std::string>& name);

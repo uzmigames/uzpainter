@@ -40,12 +40,16 @@ void BindSurface(py::module_& m) {
         "part_masks",
         [](const std::string& mesh, const py::object& recipe, const std::string& out, const std::optional<std::string>& parts,
            const std::optional<std::string>& id_map, const std::optional<std::string>& material, std::uint32_t size, std::uint32_t padding,
-           const std::optional<double>& unit_cm) {
+           const std::optional<double>& unit_cm, const std::optional<std::string>& high, const std::optional<std::string>& maps,
+           const std::optional<double>& high_unit_cm) {
             surface::MaskFiles files;
             files.mesh = PathFromUtf8(mesh);
             files.out = PathFromUtf8(out);
             files.parts = File(parts);
             files.id = File(id_map);
+            files.high = File(high);
+            files.maps = File(maps);
+            files.high_unit_cm = high_unit_cm;
             files.material = material;
             files.unit_cm = unit_cm;
             files.size = size;
@@ -59,7 +63,9 @@ void BindSurface(py::module_& m) {
         },
         py::arg("mesh"), py::arg("recipe"), py::arg("out"), py::kw_only(), py::arg("parts") = py::none(), py::arg("id_map") = py::none(),
         py::arg("material") = py::none(), py::arg("size") = 4096, py::arg("padding") = 16, py::arg("unit_cm") = py::none(),
-        "Computes the masks of `recipe` (a dict, or the path of its file) from the mesh file and the names of its parts, "
+        py::arg("high") = py::none(), py::arg("maps") = py::none(), py::arg("high_unit_cm") = py::none(),
+        "Computes the masks of `recipe` (a dict, or the path of its file) from the mesh file, the names of its parts, "
+        "the `high` mesh it was made from and the folder `maps` of its baked maps, "
         "writes `<name>.png` each and `masks-report.json` in the folder `out`, and returns the report. "
         "`layerstack.sync_stack` takes the folder as `masks_dir`.");
     m.def(

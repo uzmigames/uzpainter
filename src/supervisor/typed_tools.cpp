@@ -2052,7 +2052,7 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
     tools.push_back(DefineJob(
         {"mesh_part_masks",
          "Computes 16-bit masks from a mesh file and the names of its parts (src/surface/SURFACE.md): the way along a horn, the "
-         "distance to another part or to a rim in centimetres, noise in space. Writes `<name>.png` each and masks-report.json; "
+         "distance to another part or to a rim in centimetres, the furrows and ridges of the high mesh, a baked map, noise in space. Writes `<name>.png` each and masks-report.json; "
          "sync_stack takes the folder as masks_dir. It needs no project and changes none (a long job).",
          Schema({{"mesh", PathProperty("The mesh file: FBX, glTF or OBJ.", "mesh")},
                  {"recipe", json::Object{{"type", json::Array{"object", "string"}},
@@ -2061,10 +2061,13 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                  {"path", PathProperty("The folder to write.", "export")},
                  {"parts", PathProperty("The parts file `uv unwrap` reads; each object of the mesh is a part without it.", "resource")},
                  {"id_map", PathProperty("The ID map the recipe names colours of.", "resource")},
+                 {"high", PathProperty("The high mesh, in the place of `mesh`: `relief` measures its furrows and ridges.", "mesh")},
+                 {"maps", PathProperty("The folder of the baked maps `map` reads.", "resource")},
                  {"material", StringProperty("The material whose sheet is painted, when the mesh has several.")},
                  {"size", size},
                  {"padding", padding},
-                 {"unit_cm", unit("Centimetres in a unit of the file, instead of what it says.")}},
+                 {"unit_cm", unit("Centimetres in a unit of the file, instead of what it says.")},
+                 {"high_unit_cm", unit("The same for `high`.")}},
                 {"mesh", "recipe", "path"}),
          false, false, true, Operation("uzpainter.surface.part_masks")},
         std::nullopt, [context](const json::Object& arguments) -> python::JobBody {
@@ -2074,8 +2077,11 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
             files.out = context.output_path(Text(*Given(arguments, "path"), "path"));
             files.parts = FileField(arguments, "parts");
             files.id = FileField(arguments, "id_map");
+            files.high = FileField(arguments, "high");
+            files.maps = FileField(arguments, "maps");
             files.material = StringField(arguments, "material");
             files.unit_cm = NumberField(arguments, "unit_cm");
+            files.high_unit_cm = NumberField(arguments, "high_unit_cm");
             files.size = TexelsField(arguments, "size", files.size);
             files.padding = TexelsField(arguments, "padding", files.padding);
             return SurfaceJob("computing the part masks", [files] { return surface::MakeMasks(files); });
