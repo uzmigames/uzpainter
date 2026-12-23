@@ -1,5 +1,6 @@
 ## 1. Prerequisites
-- [ ] 1.1 Prerequisites accepted: phase0.9_render-reference-capture, phase1.4_render-core-layer, phase2.10_pilot-tunic-recovery, phase3.3_vulkan-backend-ray-tracing
+- [x] 1.1 Prerequisites accepted: phase0.9_render-reference-capture, phase1.4_render-core-layer, phase2.10_pilot-tunic-recovery, phase3.3_vulkan-backend-ray-tracing
+  - 2026-12-22: archived with no open item: `.rulebook/archive/2026-10-13-phase0.9_render-reference-capture/`, `.rulebook/archive/2026-10-10-phase1.4_render-core-layer/`, `.rulebook/archive/2026-11-05-phase2.10_pilot-tunic-recovery/`, `.rulebook/archive/2026-11-10-phase3.3_vulkan-backend-ray-tracing/`.
 
 ## 2. Child tasks (mandatory)
 - [ ] 2.1 phase3.4_path-tracer-transport accepted

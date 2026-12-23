@@ -1,5 +1,6 @@
 ## 1. Prerequisites
-- [ ] 1.1 Prerequisites accepted: `phase2.10_pilot-tunic-recovery` (parent input); `phase1.14_compositor-core`, `phase1.24_python-api-facade` and `phase2.8_mcp-server` delivered
+- [x] 1.1 Prerequisites accepted: `phase2.10_pilot-tunic-recovery` (parent input); `phase1.14_compositor-core`, `phase1.24_python-api-facade` and `phase2.8_mcp-server` delivered
+  - 2026-12-22: archived with no open item: `.rulebook/archive/2026-11-05-phase2.10_pilot-tunic-recovery/`, `.rulebook/archive/2026-10-12-phase1.14_compositor-core/`, `.rulebook/archive/2026-10-21-phase1.24_python-api-facade/`, `.rulebook/archive/2026-10-20-phase2.8_mcp-server/`.
 
 ## 2. Implementation
 - [ ] 2.1 `compare_mask` and `color_selection` effect kinds with their documented parameters; insertion only in mask stacks, the documented error elsewhere
@@ -24,3 +25,9 @@
 - [ ] 5.1 Update or create documentation covering the implementation
 - [ ] 5.2 Write tests covering the new behavior
 - [ ] 5.3 Run tests and confirm they pass
+
+## 6. Production profile (2026-12-22, decision 433)
+- A project of the production profile (`uzp-production-1`, never the default) evaluates the colour selection by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- What runs: `insert_color_selection_effect`, `ColorSelectionEffectNode`, `ColorSelectionEffectParams` with readback, and the kernel over the ID map: 1 within `tolerance`, a ramp set by `hardness`, `output_value` and the background. The sRGB decode of the colours is measured; the ramp is a hypothesis.
+- Towards 2.4 and 3.5: without an ID map the evaluation fails and names the texture set (`src/evaluator/production_sources.cpp`); no test asserts it yet. MCP `effect_insert` creates the node, but no typed tool sets its parameters (2.5).
+- Evidence: `test_a_colour_selection_paints_its_region_only`.

@@ -23,3 +23,8 @@
 - [ ] 5.1 Update or create documentation covering the implementation
 - [ ] 5.2 Write tests covering the new behavior
 - [ ] 5.3 Run tests and confirm they pass
+
+## 6. Production profile (2026-12-22, decision 433)
+- A project of the production profile (`uzp-production-1`, never the default) paints four smart masks by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- `insert_smart_mask` takes `Dirt Cavities`, `Edges Uber`, `Occlusion Strong` and `Water Drips` and inserts one own effect over the AO and Curvature maps. That is not 2.1 and 2.2: there is no detached expansion into editable effects, no `preset_ref`, no provenance record per recipe, and no edge-crack, ground-dirt or dust role.
+- Evidence: `test_a_smart_mask_name_paints_the_own_mask` (four names).

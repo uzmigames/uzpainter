@@ -34,3 +34,8 @@
 - Coverage: plane and sphere equal before and after (65536, 241782).
 - Bevelled cube: Painter writes 129024 texels. Painter texels outside the native hits fall from 22968 to 20832, and the 20832 are exactly the native `CentreMiss` texels: Painter writes a value on covered texels whose ray misses. The native covered set (129024) is equal to Painter's before and after. No golden regressed.
 - The native world normal on the sphere depends on the box-size metric (as Normal's does), before and after. Maps are not compared, because no channel format or value mapping is established (2.2). No item is ticked.
+
+## 9. Production profile (2026-12-22, decisions 433 and 434)
+- A project of the production profile (`uzp-production-1`, never the default) bakes and binds this map by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- 0.5 n + 0.5 in scene axes, RGB16. Painter's channel format and mapping are still not established (2.2).
+- Evidence: native cases `production_*` (`tests/bake/production_bake_cases.h`), `tests/python/test_production_bake.py`; compared with `bake.maps` of the UzmiGames Toolbox on one creature at 4096 (`src/evaluator/PRODUCTION.md` §4, 8-bit codes): mean 0.003, correlation 1.000.

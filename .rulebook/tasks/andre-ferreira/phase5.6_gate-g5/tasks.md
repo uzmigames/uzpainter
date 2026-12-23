@@ -35,3 +35,6 @@
 - [ ] 6.1 Update or create documentation covering the implementation
 - [ ] 6.2 Write tests covering the new behavior
 - [ ] 6.3 Run tests and confirm they pass
+
+## 7. The repository is already public (2026-12-22)
+- Fact: `uzmigames/uzpainter` is public (`gh repo view`, 2026-12-22; public since 2026-10-21). Items 4.4 and 4.5 put that step after the signed gate. The authorisation, the verified tree and the release they ask for do not exist, so both stay open; see `phase5.5_clean-history`.

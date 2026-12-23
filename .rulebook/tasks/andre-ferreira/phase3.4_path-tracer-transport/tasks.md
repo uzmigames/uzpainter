@@ -1,5 +1,6 @@
 ## 1. Prerequisites
-- [ ] 1.1 Prerequisites accepted: phase0.9_render-reference-capture, phase1.4_render-core-layer, phase2.10_pilot-tunic-recovery, phase3.3_vulkan-backend-ray-tracing
+- [x] 1.1 Prerequisites accepted: phase0.9_render-reference-capture, phase1.4_render-core-layer, phase2.10_pilot-tunic-recovery, phase3.3_vulkan-backend-ray-tracing
+  - 2026-12-22: archived with no open item: `.rulebook/archive/2026-10-13-phase0.9_render-reference-capture/`, `.rulebook/archive/2026-10-10-phase1.4_render-core-layer/`, `.rulebook/archive/2026-11-05-phase2.10_pilot-tunic-recovery/`, `.rulebook/archive/2026-11-10-phase3.3_vulkan-backend-ray-tracing/`.
 
 ## 2. Implementation
 - [x] 2.1 Confirm Kajiya 1986, Veach 1997, PBRT 4th ed. and Burley 2020 are entries of the approved-source index; cite the entry for each transport formula in code comments and in `parity/semantics/iray.json`

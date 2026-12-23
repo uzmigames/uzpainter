@@ -26,3 +26,7 @@
 - [ ] 5.1 Update or create documentation covering the implementation
 - [ ] 5.2 Write tests covering the new behavior
 - [ ] 5.3 Run tests and confirm they pass
+
+## 6. State on 2026-12-22
+- Nothing of this task is implemented: `insert_smart_material` raises `NotYetSupported` in every profile, and a material cannot go from one project into another (2.3, 2.5).
+- What it can start from: Assets3D keeps a library of materials painted in UzPainter (`SmartMaterials/<Name>/material.json` and `.uzp`), and every mask, grunge, generator and filter they name runs in the production profile (decisions 433 and 435). Its README names the missing portable folder (2.5) as the gap.

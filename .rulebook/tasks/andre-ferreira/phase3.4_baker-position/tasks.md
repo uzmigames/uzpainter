@@ -37,3 +37,8 @@
 - Painter texels outside the native hits: 0 on every plane and sphere golden, before and after.
 - Bevelled cube: 22968 before and 20832 after (19140 to 17360 for One axis Z; 20097 to 18228 for All axis None). Painter writes on covered texels whose ray misses, as WorldSpaceNormal does, and no Painter texel falls outside the native covered set (`test_coverage_against_painter`, All axis None on each scene). No golden regressed.
 - `BBox` and `BSphere` are refused (2.2), so for those goldens the classes come from the same sequence without them. The All axis None sphere map depends on the box-size metric, before and after. Maps are not compared. No item is ticked.
+
+## 9. Production profile (2026-12-22, decisions 433 and 434)
+- A project of the production profile (`uzp-production-1`, never the default) bakes and binds this map by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- BBox and BSphere over the box of `NormalizationScale` (Full Scene or Per Material), 16-bit files, the effective normalisation in the binding and the receipt. Which bounds Painter uses is still not recorded, so 2.2 stays open; None is refused in production (a distance has no 16-bit code).
+- Evidence: native cases `production_*` (`tests/bake/production_bake_cases.h`), `tests/python/test_production_bake.py`; compared with `bake.maps` of the UzmiGames Toolbox on one creature at 4096 (`src/evaluator/PRODUCTION.md` §4, 8-bit codes): mean 0.0001, correlation 1.000.

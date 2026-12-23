@@ -32,3 +32,6 @@
 - [ ] 7.1 Update or create documentation covering the implementation
 - [ ] 7.2 Write tests covering the new behavior
 - [ ] 7.3 Run tests and confirm they pass
+
+## 8. The repository is already public (2026-12-22)
+- Fact: `uzmigames/uzpainter` is public (`gh repo view`, 2026-12-22; public since 2026-10-21). Items 3.7, 4.1 and 6.1 assume it stays private until the verified history is pushed. None of them is met, and the order they describe can no longer hold: the owner has to say whether the history is still recreated, and these items need new wording. Nothing was changed.

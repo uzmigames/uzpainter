@@ -37,3 +37,9 @@
 - `python -m tools.bake.usage_tier2b` bakes each admitted golden (admitted 2026-11-02, b0f751e2) from its own sequence with `bake-files` and compares Painter's nonzero texels with the native hits and covered texels (counts only; `tests/bake/test_usage_tier2b.py`). The core before 5bcb3c03 and HEAD (decision 408 samples, `SmoothNormals`) were both run through the same driver; r1 = r2 in every golden.
 - Coverage: plane and sphere equal before and after for every generator (65536, 241782 hits). Bevelled cube: 2136 Painter-only texels before, equal after (108192). No golden regressed.
 - Maps not compared: every recorded `ColorGenerator` (Grayscale, Hue shift, Random) is refused, and so is the default `ColorSource 'Material color'`, so the label partition is not scored. No item is ticked.
+
+## 9. Production profile (2026-12-22, decisions 433 and 434)
+- A project of the production profile (`uzp-production-1`, never the default) bakes and binds this map by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- `ColorSource` Material color writes the diffuse colour of the high material, read from FBX only; no `ColorGenerator` runs. With `DilationWidth` the gutter is a mean of its neighbours, so it can hold a colour no material has.
+- Open in 2.1 and 2.2 in both kinds of profile: Vertex color, File ID, Submesh, and Painter's palette for every generator.
+- Evidence: native cases `production_*` (`tests/bake/production_bake_cases.h`), `tests/python/test_production_bake.py`; compared with `bake.maps` of the UzmiGames Toolbox on one creature at 4096 (`src/evaluator/PRODUCTION.md` §4, 8-bit codes): the regions agree on 99.999 % of the texels; the palettes differ by design.

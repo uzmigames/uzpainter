@@ -73,3 +73,8 @@
   - Curvature is not baked natively.
   - Counts per usage are in each `phase3.4_baker-*` task.
 - Tests: `tests/bake/test_usage_tier2b.py` (19), with `test_normal_tier2b.py::test_bake_arguments_replay_each_golden_sequence` and `::test_normal_equals_painter`: 22 passed.
+
+## 13. Production profile (2026-12-22, decisions 433 and 434)
+- A project of the production profile (`uzp-production-1`, never the default) bakes and binds this map by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- Beyond the exact baker: `SubSampling`, `DilationWidth`, distances in centimetres, a low whose objects are turned (item 2.1's identity-transform boundary, lifted for production only), and the flat normal on misses.
+- Evidence: native cases `production_*` (`tests/bake/production_bake_cases.h`), `tests/python/test_production_bake.py`; compared with `bake.maps` of the UzmiGames Toolbox on one creature at 4096 (`src/evaluator/PRODUCTION.md` §4, 8-bit codes): mean 0.003 with `TangentSpace.PerFragment`, 0.37 with the project's default per vertex (the Toolbox computes the bitangent per fragment).

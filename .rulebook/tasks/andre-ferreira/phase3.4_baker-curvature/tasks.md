@@ -28,3 +28,9 @@
 ## 7. Shared-core comparison (2026-11-09, decision 415)
 - `python -m tools.bake.usage_tier2b` bakes each admitted golden (admitted 2026-11-02, b0f751e2) from its own sequence with `bake-files` and compares Painter's nonzero texels with the native hits and covered texels (counts only; `tests/bake/test_usage_tier2b.py`). The core before 5bcb3c03 and HEAD (decision 408 samples, `SmoothNormals`) were both run through the same driver; r1 = r2 in every golden.
 - Not compared: the CPU baker does not bake Curvature, so the shared-core change does not reach these goldens. In `curvature-sphere-from-mesh`, Painter writes a value on 262143 of 262144 texels, so a hit-set comparison would not apply anyway. No item is ticked.
+
+## 8. Production profile (2026-12-22, decisions 433 and 434)
+- A project of the production profile (`uzp-production-1`, never the default) bakes and binds this map by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- The first Curvature baker: probes on the circle of `SamplingRadius`, 0.5 flat, above it convex; `AutoMinMax` or symmetric `TonemappingBounds`, the effective bounds in the binding (`src/bake/production_maps.h`). Asymmetric bounds are refused.
+- It is a rule of ours, not Painter's `FromMesh` or `FromNormalMap` (2.1, 2.2). Reusing recorded bounds on a re-bake or across a linked set (2.4) is not implemented.
+- Evidence: native cases `production_*` (`tests/bake/production_bake_cases.h`), `tests/python/test_production_bake.py`; compared with `bake.maps` of the UzmiGames Toolbox on one creature at 4096 (`src/evaluator/PRODUCTION.md` §4, 8-bit codes): mean 0.008, correlation 1.000.

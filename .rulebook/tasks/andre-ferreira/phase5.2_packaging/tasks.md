@@ -25,3 +25,6 @@
 - [ ] 5.1 Update or create documentation covering the implementation
 - [ ] 5.2 Write tests covering the new behavior
 - [ ] 5.3 Run tests and confirm they pass
+
+## 6. Dependency change (2026-12-22)
+- Towards 2.4 (`ddc4a3c0`): `opentelemetry-api` in the shipped wheels goes from 1.45.1 to 1.45.2 (CVE-2026-126360), same licence; the manifest, origin record and inventory follow. The release lock itself is not started.

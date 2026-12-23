@@ -36,3 +36,8 @@
 - Coverage, `None` and `Relative to min/max (per UV tile)`: slab and sphere equal before and after (65536, 241782 hits). Bevelled cube: 2136 Painter-only texels before, equal after (108192).
 - `Relative to ray distances`: Painter writes a value on all 262144 texels, so the hit set does not apply. Its Painter-only counts (slab 196608, sphere 20362) are unchanged, and the bevelled cube's goes from 156088 to 153952 (the 2136 hits). No golden regressed.
 - Maps not compared: every `MaximizeRange` is refused (no thickness value, decision 341). No item is ticked.
+
+## 9. Production profile (2026-12-22, decisions 433 and 434)
+- A project of the production profile (`uzp-production-1`, never the default) bakes and binds this map by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- It has a value per texel: the mean ray distance over `MaxDistance` ("Relative to ray distances") or stretched over the set ("Relative to min/max"), with any `Spread`. The rays are reduced as they are cast, so the 2^26-ray limit does not apply. How Painter reduces its rays is still not recorded (2.1, 2.2).
+- Evidence: native cases `production_*` (`tests/bake/production_bake_cases.h`), `tests/python/test_production_bake.py`; compared with `bake.maps` of the UzmiGames Toolbox on one creature at 4096 (`src/evaluator/PRODUCTION.md` §4, 8-bit codes): mean 1.8 per texel, the noise of 16 rays; 0.3 over blocks of 16 x 16 texels.

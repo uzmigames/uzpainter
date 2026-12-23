@@ -1,5 +1,6 @@
 ## 1. Prerequisites
-- [ ] 1.1 Prerequisites accepted: `phase2.10_pilot-tunic-recovery`
+- [x] 1.1 Prerequisites accepted: `phase2.10_pilot-tunic-recovery`
+  - 2026-12-22: archived with no open item: `.rulebook/archive/2026-11-05-phase2.10_pilot-tunic-recovery/`.
 
 ## 2. Children (mandatory; independent of each other)
 - [ ] 2.1 Child accepted: `phase4.1_nodes-instances-anchors`

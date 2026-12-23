@@ -1,5 +1,6 @@
 ## 1. Prerequisites
-- [ ] 1.1 Prerequisites accepted: `phase2.10_pilot-tunic-recovery` (parent input); `phase1.14_compositor-core`, `phase1.24_python-api-facade` and `phase2.8_mcp-server` delivered
+- [x] 1.1 Prerequisites accepted: `phase2.10_pilot-tunic-recovery` (parent input); `phase1.14_compositor-core`, `phase1.24_python-api-facade` and `phase2.8_mcp-server` delivered
+  - 2026-12-22: archived with no open item: `.rulebook/archive/2026-11-05-phase2.10_pilot-tunic-recovery/`, `.rulebook/archive/2026-10-12-phase1.14_compositor-core/`, `.rulebook/archive/2026-10-21-phase1.24_python-api-facade/`, `.rulebook/archive/2026-10-20-phase2.8_mcp-server/`.
 
 ## 2. Implementation
 - [ ] 2.1 Vendor the vector and font rasteriser libraries from upstream with confirmed Apache-2.0-compatible licences, `ORIGIN.md`, `NOTICE`, `LICENSES/` and dependency-inventory entries (LIC-02)

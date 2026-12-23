@@ -27,3 +27,9 @@
 - [ ] 5.1 Update or create documentation covering the implementation
 - [ ] 5.2 Write tests covering the new behavior
 - [ ] 5.3 Run tests and confirm they pass
+
+## 6. Production profile (2026-12-22, decision 433)
+- A project of the production profile (`uzp-production-1`, never the default) evaluates `Triplanar` by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- What runs: a uniform colour, a bitmap or an own grunge on every channel but Normal, in fills and masks, with scale, rotation, offset and hardness; `TriplanarProjectionParams` and `Projection3DParams` read back through the facade (part of 2.1 and 2.8). The blend and the default hardness 0.8 are the closest of the forms tried on one asset, not a fit (2.3, 2.4).
+- Not started: a moved, turned or scaled box, culling and crop; `Planar`, `Spherical` and `Cylindrical`; symmetry; the physical sizes; MCP `fill_set`.
+- Evidence: `tests/python/test_production_profile.py`, `test_production_paint.py`; `src/evaluator/PRODUCTION.md` §2 and §4.

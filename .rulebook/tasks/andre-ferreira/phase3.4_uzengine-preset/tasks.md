@@ -1,5 +1,6 @@
 ## 1. Prerequisites
-- [ ] 1.1 Prerequisites accepted: `phase2.10_pilot-tunic-recovery`
+- [x] 1.1 Prerequisites accepted: `phase2.10_pilot-tunic-recovery`
+  - 2026-12-22: archived with no open item: `.rulebook/archive/2026-11-05-phase2.10_pilot-tunic-recovery/`.
 
 ## 2. Children (mandatory, in dependency order)
 - [x] 2.1 Child accepted: `phase3.1_uze-uztexture-writer`. Accepted and archived 2026-10-21 (decision 343). Its deterministic BC encoders and mips, layout-correct `.uztexture` (read back through the test reader), negative-Z normal guard and lossy-derivative report are evidenced by its items 3.1 to 3.7, and the green full suite at `1103f00c`. The equality items of this task, such as 4.2, stay open here.
