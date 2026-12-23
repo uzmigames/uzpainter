@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "evaluator/arith.h"
+#include "evaluator/parallel.h"
 #include "zlib.h"
 
 namespace uzp::evaluator::tu {
@@ -159,22 +160,28 @@ const std::vector<uint32_t>& GeometryTable() {
     return table;
 }
 
-Chain BuildChain(uint32_t size, std::vector<float> level0) {
+Chain BuildChain(uint32_t size, std::vector<float> level0, uint32_t planes) {
     Chain chain;
     chain.size = size;
+    chain.planes = planes;
     chain.texels = std::move(level0);
-    chain.offsets.push_back(0);
-    uint32_t side = size;
-    while (side > 1) {
-        const uint32_t above = chain.offsets.back();
+    uint32_t total = 0;
+    for (uint32_t side = size; side >= 1; side /= 2) {
+        chain.offsets.push_back(total);
+        total += side * side;
+    }
+    chain.texels.resize(size_t{total} * planes);
+    for (size_t level = 1; level < chain.offsets.size(); ++level) {
+        const uint32_t side = size >> (level - 1);
         const uint32_t half = side / 2;
-        chain.offsets.push_back(static_cast<uint32_t>(chain.texels.size() / 3));
-        for (uint32_t y = 0; y < half; ++y) {
+        const float* const above = &chain.texels[size_t{chain.offsets[level - 1]} * planes];
+        float* const below = &chain.texels[size_t{chain.offsets[level]} * planes];
+        const auto row = [&](uint32_t y) {
             for (uint32_t x = 0; x < half; ++x) {
-                for (uint32_t c = 0; c < 3; ++c) {
+                for (uint32_t c = 0; c < planes; ++c) {
                     std::array<float, 4> quad{};
                     for (uint32_t k = 0; k < 4; ++k) {
-                        quad[k] = chain.texels[(above + (2 * y + (k >> 1)) * side + 2 * x + (k & 1u)) * 3 + c];
+                        quad[k] = above[(size_t{2 * y + (k >> 1)} * side + 2 * x + (k & 1u)) * planes + c];
                     }
                     // The GPU's linear filter at the block's centre: weights 64/256 each, operands
                     // floor(t 2^(28 - E)) below the largest texel's exponent, ties up.
@@ -189,11 +196,13 @@ Chain BuildChain(uint32_t size, std::vector<float> level0) {
                         }
                         value = TiesUp({operands * 64u, e - 36});
                     }
-                    chain.texels.push_back(value);
+                    below[(size_t{y} * half + x) * planes + c] = value;
                 }
             }
-        }
-        side = half;
+        };
+        ForEachRange(half, [&](size_t first, size_t last) {
+            for (auto y = static_cast<uint32_t>(first); y < last; ++y) row(y);
+        });
     }
     return chain;
 }
@@ -451,13 +460,13 @@ std::array<float, 3> SampleAt(const Chain& chain, const Footprint& fp, float u, 
         for (uint32_t c = 0; c < 3; ++c) result[c] = Srgb8Filter(chain.codes, probes, group, count, c);
         return result;
     }
-    for (uint32_t c = 0; c < 3; ++c) {
+    for (uint32_t c = 0; c < chain.planes; ++c) {
         std::array<int, 8> exponent{};
         std::array<uint64_t, 8> sum{};
         for (uint32_t k = 0; k < count; ++k) {
             float largest = 0.0f;
             for (uint32_t q = 0; q < probes[k].count; ++q) {
-                largest = std::fmax(largest, chain.texels[probes[k].texel[q] * 3 + c]);
+                largest = std::fmax(largest, chain.texels[size_t{probes[k].texel[q]} * chain.planes + c]);
             }
             if (largest == 0.0f) continue;
             int e = 0;
@@ -465,7 +474,7 @@ std::array<float, 3> SampleAt(const Chain& chain, const Footprint& fp, float u, 
             exponent[k] = e;
             for (uint32_t q = 0; q < probes[k].count; ++q) {
                 const double scaled =
-                    std::ldexp(static_cast<double>(chain.texels[probes[k].texel[q] * 3 + c]), 28 - e);
+                    std::ldexp(static_cast<double>(chain.texels[size_t{probes[k].texel[q]} * chain.planes + c]), 28 - e);
                 sum[k] += uint64_t{probes[k].weight[q]} * static_cast<uint64_t>(scaled);
             }
         }
@@ -489,6 +498,7 @@ std::array<float, 3> SampleAt(const Chain& chain, const Footprint& fp, float u, 
         }
         result[c] = TiesUp(acc);
     }
+    if (chain.planes == 1) result.fill(result[0]);
     return result;
 }
 

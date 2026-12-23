@@ -87,7 +87,7 @@ double TotalArea(const Piece& piece);
 /// is thrown after all of them end.
 void ParallelFor(std::size_t count, unsigned workers, const std::function<void(std::size_t)>& body);
 
-/// Threads for CPU work: the hardware's, at least one.
+/// Threads for CPU work: the hardware's, or the ones the process was given (uzp_core/types/host_share.h).
 unsigned Workers();
 
 }  // namespace uzp::uv

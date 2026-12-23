@@ -49,8 +49,17 @@ private:
     const Tile* Find(TileHandle tile) const;
 
     std::unordered_map<TileHandle, Tile> m_tiles;
-    /// The mip chains of minified bitmaps (projection_uv.h `BitmapChain`), by image key.
-    std::unordered_map<std::string, std::shared_ptr<const tu::Chain>> m_chains;
+    /// A minified bitmap's mip chain (projection_uv.h `BitmapChain`) and when it was last read.
+    struct KeptChain {
+        tu::Chain chain;
+        uint64_t read = 0;
+    };
+    /// The chain of `op`'s bitmap, made on its first use. The least recently read ones are dropped above a
+    /// bound: a set of one tile reads most of them once, one of several tiles reads each again on every tile.
+    const tu::Chain& ChainOf(const ProjectOp& op);
+    std::unordered_map<std::string, KeptChain> m_chains;  ///< By image key.
+    uint64_t m_chainBytes = 0;
+    uint64_t m_chainReads = 0;
     TileHandle m_next = 1;
     uint64_t m_bytes = 0;
     /// Buffers of released tiles for the next ones: the first write to new memory costs as much as a

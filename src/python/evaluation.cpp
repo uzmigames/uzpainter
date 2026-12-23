@@ -16,6 +16,7 @@
 #include "mesh/reload.h"
 #include "procedural/snapshot_source.h"
 #include "store/container.h"
+#include "uzp_core/types/host_share.h"
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -43,11 +44,14 @@ std::uint32_t FloatControl() { return _mm_getcsr() & ~std::uint32_t{0x3F}; }
 
 /// Whether the machine affords keeping `evaluation`: the memory its tiles hold (a 32-bit word per
 /// stored value, of which the cache accounts at least a byte) is at most the physical memory still
-/// available, so keeping it never takes more than half of what would otherwise be free.
+/// available, so keeping it never takes more than half of what would otherwise be free, nor more than
+/// half of the share the process was given.
 bool Affordable(RevisionEvaluation& evaluation) {
     MEMORYSTATUSEX status{};
     status.dwLength = sizeof(status);
-    return GlobalMemoryStatusEx(&status) && 4 * evaluation.cpu.store().AllocatedBytes() <= status.ullAvailPhys;
+    const std::uint64_t held = 4 * evaluation.cpu.store().AllocatedBytes();
+    if (const auto given = core::HostMemory(); given && held > *given / 2) return false;
+    return GlobalMemoryStatusEx(&status) && held <= status.ullAvailPhys;
 }
 
 /// The evaluation of `snapshot` read from `open`'s store, with an empty cache.

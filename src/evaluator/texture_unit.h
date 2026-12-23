@@ -89,10 +89,11 @@ inline constexpr uint32_t kUnmeasured = 0xFFu;
 [[nodiscard]] std::span<const unsigned char> CompressedLod();
 [[nodiscard]] std::span<const unsigned char> CompressedGeometry();
 
-/// One RGB float32 mip chain, rows bottom up: level k (side W >> k) starts at `offsets[k]`
-/// texels into `texels` (three floats per texel).
+/// One float32 mip chain, rows bottom up: level k (side W >> k) starts at `offsets[k]` texels into
+/// `texels` (`planes` floats per texel: 3, or 1 for a grey bitmap, which feeds every channel).
 struct Chain {
     uint32_t size = 0;
+    uint32_t planes = 3;
     std::vector<uint32_t> offsets;
     std::vector<float> texels;
     /// An sRGB8 texture (decisions 209, 213, 219): the sRGB8 code of each stored texel channel,
@@ -101,11 +102,11 @@ struct Chain {
     std::vector<uint8_t> codes;
 };
 
-/// Painter's mip chain of level-0 texels (rows bottom up, three per texel; decisions 060, 084):
+/// Painter's mip chain of level-0 texels (rows bottom up, `planes` values per texel; decisions 060, 084):
 /// each texel of a level is the GPU's linear filter of the 2 x 2 block above it at the block's
 /// centre, the four weights 64/256 (operands floor(t 2^(28 - E)) below the largest texel's
 /// exponent E, the sum rounded to float32 ties up).
-[[nodiscard]] Chain BuildChain(uint32_t size, std::vector<float> level0);
+[[nodiscard]] Chain BuildChain(uint32_t size, std::vector<float> level0, uint32_t planes = 3);
 
 /// An sRGB8 bitmap's chain (`Chain::codes`): level 0's codes (rows bottom up, three per texel)
 /// and the level offsets of its full mip chain. Painter's sRGB8 mip levels are not measured

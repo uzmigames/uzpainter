@@ -12,8 +12,9 @@
 // from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
 // prints it on stderr (exit status 2). The persistent caches (src/render/disk_cache.h, decision 253)
 // are on for every verb unless `--no-cache` (anywhere before a `--`) or `UZP_NO_CACHE` turns them
-// off; `cache` reports and clears them. A leading `--headless` (decision 252) sets `UZP_HEADLESS=1`
-// for the process and its children before the command runs.
+// off; `cache` reports and clears them. Three options stand before the command and hold for the process
+// and its children: `--headless` (decision 252) sets `UZP_HEADLESS=1`, `--threads` and `--memory-gb`
+// set the share of the machine (`uzp_core/types/host_share.h`).
 
 #include "export/cli.h"
 #include "preview/cli.h"
@@ -31,6 +32,7 @@
 #include "supervisor/worker.h"
 #include "surface/cli.h"
 #include "uv/cli.h"
+#include "uzp_core/types/host_share.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -107,6 +109,8 @@ constexpr const char* kUsage =
     "                              [--crash-dir <dir>] [--connect-timeout-ms <ms>] [--test-faults]\n"
     "                              [--test-gpu-unavailable] [--preview]\n"
     "       UzPainter.exe --headless <command> ...  (no window: sets UZP_HEADLESS=1, which refuses --preview)\n"
+    "       UzPainter.exe [--threads <n>] [--memory-gb <n>] <command> ...  (its share of the machine, so that\n"
+    "                              several run side by side; also UZP_THREADS and UZP_MEMORY_GB)\n"
     "       UzPainter.exe --help\n"
     "Any verb also takes --no-cache (before a --): no persistent cache is read or written, here or in\n"
     "the processes it starts; UZP_NO_CACHE=1 does the same.\n";
@@ -149,6 +153,36 @@ bool TakeNoCache(std::vector<std::string>& args) {
     return found;
 }
 
+/// Takes the options before the command: `--headless`, `--threads <n>` and `--memory-gb <n>`. The last
+/// two are set in the environment, which carries them to the processes this one starts. False, with a
+/// message, when one of them, given here or in the environment, is not a share.
+bool TakeLeadingOptions(std::vector<std::string>& args) {
+    while (!args.empty()) {
+        if (args.front() == uzp::preview::kHeadlessOption) {
+            uzp::preview::SetHeadless();
+            args.erase(args.begin());
+            continue;
+        }
+        const wchar_t* variable = args.front() == "--threads"     ? uzp::core::kThreadsVariable
+                                  : args.front() == "--memory-gb" ? uzp::core::kMemoryVariable
+                                                                  : nullptr;
+        if (variable == nullptr) break;
+        const std::string value = args.size() > 1 ? args[1] : "";
+        if (value.empty() || _wputenv_s(variable, std::wstring(value.begin(), value.end()).c_str()) != 0 ||
+            !uzp::core::ShareIsValid(variable)) {
+            std::fprintf(stderr, "%s takes a whole number from 1 to %u\n", args.front().c_str(), uzp::core::kMaxShare);
+            return false;
+        }
+        args.erase(args.begin(), args.begin() + 2);
+    }
+    for (const wchar_t* variable : {uzp::core::kThreadsVariable, uzp::core::kMemoryVariable}) {
+        if (uzp::core::ShareIsValid(variable)) continue;
+        std::fprintf(stderr, "%ls must be a whole number from 1 to %u\n", variable, uzp::core::kMaxShare);
+        return false;
+    }
+    return true;
+}
+
 }  // namespace
 
 int main() {
@@ -162,10 +196,7 @@ int main() {
     // The variable carries `--no-cache` to the processes this one starts (the MCP worker).
     if (TakeNoCache(args)) _wputenv(L"UZP_NO_CACHE=1");
     if (!uzp::render::CachesDisabledByEnvironment()) uzp::render::EnableCaches(uzp::render::DefaultCacheRoot());
-    if (!args.empty() && args.front() == uzp::preview::kHeadlessOption) {
-        uzp::preview::SetHeadless();
-        args.erase(args.begin());
-    }
+    if (!TakeLeadingOptions(args)) return uzp::selftest::kExitUsage;
     if (args.size() == 1 && args.front() == "--help") {
         std::fputs(kUsage, stdout);
         return 0;

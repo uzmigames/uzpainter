@@ -533,7 +533,12 @@ private:
         for (auto it = m_pinned.begin(); it != m_pinned.end(); ++it) {
             if (*it == operand.tile) {
                 m_pinned.erase(it);
-                m_deferred.push_back(operand.tile);
+                // Soft limits are the CPU store's, which has run the operation by now.
+                if (m_env.cache.limits().soft) {
+                    m_env.cache.Unpin(operand.tile);
+                } else {
+                    m_deferred.push_back(operand.tile);
+                }
                 return;
             }
         }

@@ -16,6 +16,7 @@
 #include <map>
 #include <optional>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 #include <xmmintrin.h>
@@ -233,8 +234,10 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
     }
     // 1. Every file's processing and padding, before any evaluation.
     std::map<core::Id, Coverage> coverages;
-    // A resized file's coverage at its own size, by file index (resize.h, decision 349).
-    std::map<size_t, Coverage> resizedCoverages;
+    // A resized file's coverage at its own size (resize.h, decision 349): one for the files of a set
+    // resized alike, so that its ring is made once; `resizedCoverages` finds it by file index.
+    std::map<std::tuple<core::Id, uint32_t, uint32_t, Resize>, Coverage> sizedCoverages;
+    std::map<size_t, Coverage*> resizedCoverages;
     std::vector<Resize> resizes(plan.files.size(), Resize::none);
     std::vector<std::vector<std::string>> bypassed(plan.files.size());
     // The files whose combined virtual normal is written under EXC-014 (padding.h, decision 417).
@@ -261,21 +264,28 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
         }
         resizes[i] = ResizeOf(project, *set, file);
         if (resizes[i] != Resize::none) {
-            std::optional<Coverage> target = CoverageAt(*set, inputs, file.width, file.height);
-            if (!target) {
-                return ExportFail("the padding of " + file.relativePath + " needs the UV coverage of the texture set \"" +
-                                  set->name + "\" at its size, and no texturing mesh provides it");
+            const std::tuple key{set->id, file.width, file.height, resizes[i]};
+            auto sized = sizedCoverages.find(key);
+            if (sized == sizedCoverages.end()) {
+                std::optional<Coverage> target = CoverageAt(*set, inputs, file.width, file.height);
+                if (!target) {
+                    return ExportFail("the padding of " + file.relativePath + " needs the UV coverage of the texture set \"" +
+                                      set->name + "\" at its size, and no texturing mesh provides it");
+                }
+                if (resizes[i] == Resize::evaluated && islands != nullptr) {
+                    IslandTriangles(*target, *islands, set->material_id);
+                }
+                sized = sizedCoverages.emplace(key, std::move(*target)).first;
             }
-            if (resizes[i] == Resize::evaluated) {
-                if (islands != nullptr) IslandTriangles(*target, *islands, set->material_id);
-            } else if (std::optional<std::string> refusal =
-                           ResizeCoverageRefusal(file, coverages.at(set->id), *target)) {
-                throw core::NotYetSupported(*refusal);
+            if (resizes[i] != Resize::evaluated) {
+                if (std::optional<std::string> refusal = ResizeCoverageRefusal(file, coverages.at(set->id), sized->second)) {
+                    throw core::NotYetSupported(*refusal);
+                }
             }
-            resizedCoverages.emplace(i, std::move(*target));
+            resizedCoverages.emplace(i, &sized->second);
         }
         const Coverage& coverage =
-            resizes[i] != Resize::none ? resizedCoverages.at(i) : coverages.at(set->id);
+            resizes[i] != Resize::none ? *resizedCoverages.at(i) : coverages.at(set->id);
         if (diagnostic == nullptr) {
             CheckIslandNormal(file, coverage);
         } else {
@@ -370,11 +380,11 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
         if ((diagnostic != nullptr && file.layout != FileLayout::Statistics) || islandNormals[i] != 0) {
             measured = inputs;
             measured.islandNormal =
-                resizes[i] != Resize::none ? &resizedCoverages.at(i) : &coverages.at(file.textureSetId);
+                resizes[i] != Resize::none ? resizedCoverages.at(i) : &coverages.at(file.textureSetId);
         }
         const SourceInputs& sourceInputs = measured.islandNormal != nullptr ? measured : inputs;
         if (file.layout != FileLayout::Statistics) {
-            Coverage& islands = resizes[i] != Resize::none ? resizedCoverages.at(i) : coverages.at(file.textureSetId);
+            Coverage& islands = resizes[i] != Resize::none ? *resizedCoverages.at(i) : coverages.at(file.textureSetId);
             try {
                 if (PadsIslands(file, islands) && !islands.ring) {
                     if (render::Result<void> before = finish(); !before) return render::Unexpected(before.error());
@@ -399,7 +409,7 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
         injected = fault::Fails(fault::Point::fail_encode, i);
 #endif
         const Coverage* coverage = file.layout == FileLayout::Statistics ? nullptr
-                                   : resizes[i] != Resize::none   ? &resizedCoverages.at(i)
+                                   : resizes[i] != Resize::none   ? resizedCoverages.at(i)
                                                                   : &coverages.at(file.textureSetId);
         const auto canonical = canonicals.find(i);
         CanonicalSamples* const samples = canonical != canonicals.end() ? &canonical->second : nullptr;

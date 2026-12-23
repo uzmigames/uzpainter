@@ -76,8 +76,8 @@ public:
 /// The etcpak 2.1 backend (with bundled bc7enc).
 [[nodiscard]] const BcEncoder& EtcpakEncoder();
 
-/// The worker count `threads` resolves to: `threads`, or the hardware's thread count when 0
-/// (at least 1).
+/// The worker count `threads` resolves to: `threads`, or the process's when 0
+/// (`core::HostThreads`, uzp_core/types/host_share.h).
 [[nodiscard]] uint32_t ResolveBcThreads(uint32_t threads);
 
 /// The BC blocks of `image` in `format`: `BcEncodedSize(format, width, height)` bytes. `threads`

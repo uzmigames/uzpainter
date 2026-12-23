@@ -9,6 +9,7 @@
 
 #include "evaluator/arith.h"
 #include "evaluator/error.h"
+#include "evaluator/parallel.h"
 
 namespace uzp::evaluator {
 
@@ -208,16 +209,25 @@ tu::Chain BitmapChain(const DecodedImage& image) {
         }
         return tu::BuildSrgb8Chain(image.width, std::move(codes));
     }
-    std::vector<float> level0(size_t{image.width} * image.height * 3);
-    for (uint32_t row = 0; row < image.height; ++row) {
-        const uint32_t y = image.height - 1 - row;  // the GPU's rows go bottom up
-        for (uint32_t x = 0; x < image.width; ++x) {
-            for (uint32_t c = 0; c < 3; ++c) {
-                level0[(size_t{row} * image.width + x) * 3 + c] = TexelValue(image, x, y, c);
+    const uint32_t planes = image.channels == 1 ? 1 : 3;
+    std::vector<float> level0(size_t{image.width} * image.height * planes);
+    // The value of every code (`TexelValue`), read from a table.
+    const float* const operands = image.encoding == render::TexelEncoding::Unorm16  ? arith::Unorm16OperandTable().data()
+                                  : image.encoding == render::TexelEncoding::Unorm8 ? arith::Unorm8OperandTable().data()
+                                                                                    : nullptr;
+    ForEachRange(image.height, [&](size_t first, size_t last) {
+        for (size_t row = first; row < last; ++row) {
+            const size_t y = image.height - 1 - row;  // the GPU's rows go bottom up
+            const uint32_t* from = &image.values[y * image.width * image.channels];
+            float* to = &level0[row * image.width * planes];
+            for (uint32_t x = 0; x < image.width; ++x, from += image.channels, to += planes) {
+                for (uint32_t c = 0; c < planes; ++c) {
+                    to[c] = operands != nullptr ? operands[from[c]] : std::bit_cast<float>(from[c]);
+                }
             }
         }
-    }
-    return tu::BuildChain(image.width, std::move(level0));
+    });
+    return tu::BuildChain(image.width, std::move(level0), planes);
 }
 
 bool ReadsMipLevels(const UvProjection& projection, uint32_t setWidth, uint32_t setHeight,

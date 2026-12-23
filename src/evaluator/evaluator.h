@@ -103,8 +103,9 @@ private:
 /// The bound of a CPU evaluation on this machine as it is now: the tiles take at most half of the
 /// memory still free (the CPU store holds a 32-bit word per stored value, of which the cache
 /// accounts at least a byte), so evaluating a large project leaves the rest of the machine running.
-/// Never under 4 GiB, which any texture set fits. The bound changes what is computed again, never
-/// a result.
+/// Never under 4 GiB, which any texture set fits. A process given a share of the memory
+/// (uzp_core/types/host_share.h) plans with half of that share instead, which it passes when
+/// the tiles in use need more. The bound changes what is computed again, never a result.
 [[nodiscard]] AdmissionLimits HostLimits();
 
 class CpuEvaluator {

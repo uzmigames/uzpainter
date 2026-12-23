@@ -329,8 +329,10 @@ std::array<uint32_t, kBlendParamsStride> EncodeProjectParams(const ProjectOp& op
 
 std::vector<uint32_t> ChainWords(const tu::Chain& chain) {
     if (!chain.codes.empty()) return {chain.codes.begin(), chain.codes.end()};
-    std::vector<uint32_t> words(chain.texels.size());
-    for (size_t i = 0; i < words.size(); ++i) words[i] = std::bit_cast<uint32_t>(chain.texels[i]);
+    std::vector<uint32_t> words(chain.texels.size() / chain.planes * 3);
+    for (size_t i = 0; i < words.size(); ++i) {
+        words[i] = std::bit_cast<uint32_t>(chain.texels[chain.planes == 3 ? i : i / 3]);
+    }
     return words;
 }
 

@@ -9,6 +9,8 @@
 #include <thread>
 #include <tuple>
 
+#include "uzp_core/types/host_share.h"
+
 namespace uzp::uv {
 
 namespace {
@@ -178,6 +180,6 @@ void ParallelFor(std::size_t count, unsigned workers, const std::function<void(s
     }
 }
 
-unsigned Workers() { return std::max(1u, std::thread::hardware_concurrency()); }
+unsigned Workers() { return core::HostThreads(); }
 
 }  // namespace uzp::uv

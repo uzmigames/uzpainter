@@ -4,12 +4,14 @@
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 #include <string>
 
 #include "evaluator/dag.h"
 #include "evaluator/error.h"
 #include "evaluator/gpu_store.h"
 #include "evaluator/result_cache.h"
+#include "uzp_core/types/host_share.h"
 
 namespace uzp::evaluator {
 
@@ -274,10 +276,12 @@ void Evaluator::Shutdown() {
 // ── CpuEvaluator ─────────────────────────────────────────────────────────────
 
 AdmissionLimits HostLimits() {
+    constexpr uint64_t kAnyTiles = std::numeric_limits<uint64_t>::max();
+    if (const std::optional<uint64_t> given = core::HostMemory()) return {*given / 8, kAnyTiles, true};
     MEMORYSTATUSEX status{};
     status.dwLength = sizeof(status);
     const uint64_t available = GlobalMemoryStatusEx(&status) ? std::min(status.ullAvailPhys, status.ullAvailPageFile) : 0;
-    return {std::max(available / 8, uint64_t{4} << 30), std::numeric_limits<uint64_t>::max()};
+    return {std::max(available / 8, uint64_t{4} << 30), kAnyTiles};
 }
 
 CpuEvaluator::CpuEvaluator(std::shared_ptr<const TemplateLibrary> templates, AdmissionLimits limits)

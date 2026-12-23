@@ -29,6 +29,7 @@
 #include "bake/world_normal_baker.h"
 #include "mesh/tangents.h"
 #include "uzp_core/types/errors.h"
+#include "uzp_core/types/host_share.h"
 
 namespace uzp::bake {
 
@@ -1261,7 +1262,7 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
     const Context ctx{api, scene.get(), request, high, candidates, matching, result, inputs.ray_normals};
 
     std::uint32_t threads = request.threads;
-    if (threads == 0) threads = std::max(1u, std::thread::hardware_concurrency());
+    if (threads == 0) threads = core::HostThreads();
     threads = std::min(threads, tile_count);
     result.threads_used = threads;
     // Embree keeps its error code per thread and device, so each worker reads its own.

@@ -2023,6 +2023,21 @@ int RunAdmission(const fs::path& assets) {
         render::Result<ChannelResult> result = EvaluateOn(builder.project, request, *templates, small, smallCache);
         Check(!result && KindName(result.error()) == "texture_set_over_budget",
               "a set that does not fit is refused before any tile is evaluated", Describe(result));
+
+        // A soft budget (the memory a process was given) is passed instead, and gives the same texels.
+        AdmissionLimits given = tiny;
+        given.maxTiles = limits.maxTiles;
+        given.soft = true;
+        CountingStore plenty;
+        TileCache givenCache(given), wideCache(limits);
+        const auto soft = EvaluateOn(builder.project, request, *templates, small, givenCache);
+        const auto wide = EvaluateOn(builder.project, request, *templates, plenty, wideCache);
+        Check(soft && wide, "a soft budget refuses nothing", Describe(soft));
+        Check(givenCache.stats().evictions > 0 && givenCache.stats().peakBytes < wideCache.stats().peakBytes,
+              "a soft budget still evicts the tiles no operation needs");
+        Check(soft && wide && std::ranges::equal(soft->tiles, wide->tiles, [](const TileResult& l, const TileResult& r) {
+                  return l.texels == r.texels && l.constant == r.constant;
+              }), "a soft budget gives the same texels");
     }
     const render::AdmissionBudget budget{1ull << 30, 500};
     const AdmissionLimits derived = LimitsOf(budget);

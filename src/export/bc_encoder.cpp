@@ -8,6 +8,7 @@
 
 #include "ProcessDxtc.hpp"
 #include "bc7enc.h"
+#include "uzp_core/types/host_share.h"
 
 namespace uzp::exporter {
 
@@ -134,7 +135,7 @@ const BcEncoder& EtcpakEncoder() {
 
 uint32_t ResolveBcThreads(uint32_t threads) {
     if (threads != 0) return threads;
-    return std::max(1u, std::thread::hardware_concurrency());
+    return core::HostThreads();
 }
 
 std::vector<uint8_t> EncodeBc(const BcEncoder& encoder, const Rgba8Image& image,

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "evaluator/error.h"
+#include "evaluator/parallel.h"
 #include "spng.h"
 #include "uzp_core/manifest/sha256.h"
 
@@ -176,19 +177,21 @@ render::Result<DecodedImage> DecodeBitmap(std::string_view bytes) {
     image.encoding = shape.encoding;
     const size_t texels = size_t{image.width} * image.height;
     image.values.resize(texels * image.channels);
-    for (size_t t = 0; t < texels; ++t) {
-        for (uint32_t c = 0; c < image.channels; ++c) {
-            uint32_t sample = 0;
-            if (sixteen) {
-                uint16_t value = 0;
-                std::memcpy(&value, rgba.data() + (t * 4 + c) * 2, 2);
-                sample = value;
-            } else {
-                sample = rgba[t * 4 + c];
+    ForEachRange(texels, [&](size_t first, size_t last) {
+        for (size_t t = first; t < last; ++t) {
+            for (uint32_t c = 0; c < image.channels; ++c) {
+                uint32_t sample = 0;
+                if (sixteen) {
+                    uint16_t value = 0;
+                    std::memcpy(&value, rgba.data() + (t * 4 + c) * 2, 2);
+                    sample = value;
+                } else {
+                    sample = rgba[t * 4 + c];
+                }
+                image.values[t * image.channels + c] = sample;
             }
-            image.values[t * image.channels + c] = sample;
         }
-    }
+    });
     return image;
 }
 

@@ -777,6 +777,69 @@ def test_cache_command_reports_and_clears(painter: Path, tmp_path: Path) -> None
     assert "UzPainter.exe cache info | clear" in usage and "--no-cache" in usage
 
 
+# The export of CACHE_EXPORT, then the share the process was given and the threads it holds.
+SHARE_EXPORT = (
+    CACHE_EXPORT
+    + """
+import ctypes, os
+from ctypes import wintypes
+class Entry(ctypes.Structure):
+    _fields_ = [(name, wintypes.DWORD) for name in
+                ("size", "usage", "thread", "owner", "priority", "delta", "flags")]
+kernel = ctypes.WinDLL("kernel32")
+kernel.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+snapshot = wintypes.HANDLE(kernel.CreateToolhelp32Snapshot(4, 0))
+entry, threads = Entry(size=ctypes.sizeof(Entry)), 0
+found = kernel.Thread32First(snapshot, ctypes.byref(entry))
+while found:
+    threads += entry.owner == os.getpid()
+    found = kernel.Thread32Next(snapshot, ctypes.byref(entry))
+kernel.CloseHandle(snapshot)
+result = {"files": result, "threads": threads,
+          "share": [os.environ.get("UZP_THREADS"), os.environ.get("UZP_MEMORY_GB")]}
+"""
+)
+
+
+def test_a_process_takes_the_share_of_the_machine_it_is_given(
+    painter: Path, tmp_path: Path
+) -> None:
+    """`--threads` and `--memory-gb` before the command, or `UZP_THREADS` and `UZP_MEMORY_GB`,
+    bound the threads and the memory of the process and reach its children through the
+    environment. The files keep their bytes. A value that is no share is a usage error."""
+    make = script(tmp_path, CACHE_PROJECT)
+    export = tmp_path / "export.py"
+    export.write_text(SHARE_EXPORT, encoding="utf-8")
+    base = {k: v for k, v in os.environ.items() if k not in ("UZP_THREADS", "UZP_MEMORY_GB")}
+    status, documents, _, err = cache_cli(
+        painter, base, "run", make, str(tmp_path), str(PLANE), str(PROBE_IMAGES)
+    )
+    assert status == 0 and documents[0]["status"] == "ok", (err, documents)
+
+    def shared(folder: str, env: dict[str, str], *flags: str) -> dict[str, Any]:
+        command = (*flags, "run", str(export), "--test-gpu-unavailable", str(tmp_path), folder)
+        status, documents, _, err = cache_cli(painter, base | env, *command)
+        assert status == 0 and documents[0]["status"] == "ok", (err, documents)
+        result: dict[str, Any] = documents[0]["result"]
+        return result
+
+    alone = shared("alone", {}, "--threads", "1", "--memory-gb", "1")
+    nine = shared("nine", {"UZP_THREADS": "9", "UZP_MEMORY_GB": "2"}, "--headless")
+    assert alone["share"] == ["1", "1"] and nine["share"] == ["9", "2"]
+    assert nine["threads"] - alone["threads"] == 8
+    assert shared("whole", {})["files"] == alone["files"] == nine["files"]
+
+    for args, env, option in (
+        (("--threads", "0", "cache", "info"), {}, "--threads"),
+        (("--memory-gb", "4.5", "cache", "info"), {}, "--memory-gb"),
+        (("--threads",), {}, "--threads"),
+        (("cache", "info"), {"UZP_THREADS": "many"}, "UZP_THREADS"),
+    ):
+        status, _, printed, err = cache_cli(painter, base | env, *args)
+        assert (status, printed) == (2, "") and err.startswith(option), (args, err)
+        assert "a whole number from 1 to 1024" in err
+
+
 def test_persistent_results_serve_a_later_process_byte_for_byte(
     painter: Path, tmp_path: Path
 ) -> None:

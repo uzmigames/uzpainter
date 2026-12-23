@@ -1,6 +1,7 @@
 #pragma once
 
-// One loop over a range of elements on every hardware thread (cpu_store.cpp and the production
+// One loop over a range of elements on the process's threads, the hardware's unless it was given
+// fewer (uzp_core/types/host_share.h) (cpu_store.cpp and the production
 // rasters, production_sources.h; the export's padding and encoding).
 
 #include <algorithm>
@@ -16,15 +17,17 @@
 
 #include <immintrin.h>
 
+#include "uzp_core/types/host_share.h"
+
 namespace uzp::evaluator {
 
-/// The threads of `ForEachRange`, one less than the hardware's: started by the first loop and kept
+/// The threads of `ForEachRange`, one less than `core::HostThreads()`: started by the first loop and kept
 /// until the process ends, since a loop is often shorter than the start of a thread.
 class RangeWorkers {
 public:
     /// Never destroyed: the process ends with its threads waiting.
     static RangeWorkers& Instance() {
-        static auto* const workers = new RangeWorkers(std::max(std::thread::hardware_concurrency(), 1u) - 1);
+        static auto* const workers = new RangeWorkers(core::HostThreads() - 1);
         return *workers;
     }
 
@@ -99,7 +102,7 @@ private:
     size_t m_count = 0;
 };
 
-/// Runs `body(first, last)` over [0, count) split into contiguous ranges, a few per hardware thread
+/// Runs `body(first, last)` over [0, count) split into contiguous ranges, a few per thread
 /// (B19, decision 246). Every element is computed by the same code from the same inputs and written by
 /// exactly one thread, so the result is the single-threaded one bit for bit; each range first takes
 /// the caller's MXCSR (rounding, flush-to-zero, denormals-are-zero), the state the arithmetic runs

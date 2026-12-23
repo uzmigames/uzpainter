@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <cstring>
+#include <limits>
 #include <vector>
 
 #include "evaluator/arith.h"
@@ -11,6 +12,7 @@
 #include "evaluator/parallel.h"
 #include "evaluator/projection_uv.h"
 #include "evaluator/tile_area.h"
+#include "uzp_core/types/host_share.h"
 
 namespace uzp::evaluator {
 
@@ -22,6 +24,10 @@ bool IsCoverage(const TileFormat& format, uint32_t plane) { return format.alpha 
 
 /// Buffers kept for the next tiles: at most 1 GiB of 1024 x 1024 tiles of four planes.
 constexpr size_t kFreeBuffers = 64;
+
+/// The memory the mip chains of minified bitmaps may hold: on a set of one tile, and on a larger one.
+constexpr uint64_t kOneTileChainBytes = uint64_t{512} << 20;
+constexpr uint64_t kChainBytes = uint64_t{4} << 30;
 
 }  // namespace
 
@@ -138,6 +144,29 @@ render::Result<void> CpuTileStore::Upload(TileHandle handle, const DecodedImage&
     return {};
 }
 
+const tu::Chain& CpuTileStore::ChainOf(const ProjectOp& op) {
+    const auto bytes = [](const tu::Chain& chain) { return chain.texels.size() * sizeof(float) + chain.codes.size(); };
+    const std::string key = op.imageKey + (op.image->encoding == render::TexelEncoding::Unorm16 ? "/16" : "/8");
+    auto kept = m_chains.find(key);
+    if (kept == m_chains.end()) {
+        kept = m_chains.emplace(key, KeptChain{BitmapChain(*op.image), 0}).first;
+        m_chainBytes += bytes(kept->second.chain);
+        const bool oneTile = op.setWidth <= kTileSize && op.setHeight <= kTileSize;
+        const uint64_t bound = std::min(oneTile ? kOneTileChainBytes : kChainBytes,
+                                        core::HostMemory().value_or(std::numeric_limits<uint64_t>::max()) / 4);
+        while (m_chainBytes > bound && m_chains.size() > 1) {
+            auto oldest = m_chains.end();
+            for (auto it = m_chains.begin(); it != m_chains.end(); ++it) {
+                if (it != kept && (oldest == m_chains.end() || it->second.read < oldest->second.read)) oldest = it;
+            }
+            m_chainBytes -= bytes(oldest->second.chain);
+            m_chains.erase(oldest);
+        }
+    }
+    kept->second.read = ++m_chainReads;
+    return kept->second.chain;
+}
+
 render::Result<void> CpuTileStore::Project(const ProjectOp& op) {
     const auto it = m_tiles.find(op.dst);
     if (it == m_tiles.end() || !op.image) {
@@ -151,10 +180,7 @@ render::Result<void> CpuTileStore::Project(const ProjectOp& op) {
     const uint32_t stored = tile.format.StoredChannels();
     const tu::Chain* chain = nullptr;
     if (Minifies(op.projection, op.setWidth, op.setHeight, image)) {
-        std::shared_ptr<const tu::Chain>& made =
-            m_chains[op.imageKey + (image.encoding == render::TexelEncoding::Unorm16 ? "/16" : "/8")];
-        if (!made) made = std::make_shared<const tu::Chain>(BitmapChain(image));
-        chain = made.get();
+        chain = &ChainOf(op);
     }
     ForEachRange(tile.height, [&](size_t first, size_t last) {
         for (auto y = static_cast<uint32_t>(first); y < last; ++y) {

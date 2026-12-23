@@ -35,6 +35,9 @@ namespace uzp::evaluator {
 struct AdmissionLimits {
     uint64_t bytes = 0;
     uint64_t maxTiles = 0;
+    /// `bytes` is kept by evicting tiles, and passed when every tile left is in use: nothing is refused
+    /// for them. The share of the memory a CPU evaluation was given (`HostLimits`), not a device's budget.
+    bool soft = false;
 
     friend bool operator==(const AdmissionLimits&, const AdmissionLimits&) = default;
 };
@@ -114,7 +117,8 @@ public:
     [[nodiscard]] std::optional<TileHandle> Lookup(const CacheKey& key);
 
     /// A new tile for `key`, pinned, evicting unpinned tiles from the least recently used until
-    /// it fits; `evaluator:tile_budget_exceeded` when the pinned tiles alone leave no room.
+    /// it fits; `evaluator:tile_budget_exceeded` when the pinned tiles alone leave no room, unless the
+    /// limits are soft.
     [[nodiscard]] render::Result<TileHandle> Allocate(const CacheKey& key, const TileFormat& format,
                                                       uint32_t width, uint32_t height,
                                                       ITileStore& store);

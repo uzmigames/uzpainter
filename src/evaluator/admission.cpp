@@ -63,7 +63,7 @@ render::Result<void> CheckTextureSet(const AdmissionLimits& limits, uint32_t wid
     const uint64_t live = StackLiveBytes(width, height, formats);
     const uint64_t working = WorkingSetBytes(width, height, formats);
     const uint64_t tiles = StackLiveTiles(width, height, formats.size()) + kWorkingSetTiles;
-    if (live + working > limits.bytes) {
+    if (live + working > limits.bytes && !limits.soft) {
         return EvalFail(EvalErrorKind::TextureSetOverBudget,
                         "a " + std::to_string(width) + "x" + std::to_string(height) + " set with " +
                             std::to_string(formats.size()) + " channels needs " +
@@ -138,6 +138,7 @@ render::Result<TileHandle> TileCache::Allocate(const CacheKey& key, const TileFo
     const uint64_t bytes = TileBytes(format, width, height);
     while (stats_.liveBytes + bytes > limits_.bytes || stats_.liveTiles + 1 > limits_.maxTiles) {
         if (!EvictOne(store)) {
+            if (limits_.soft) break;
             return EvalFail(EvalErrorKind::TileBudgetExceeded,
                             "a " + std::to_string(width) + "x" + std::to_string(height) +
                                 " tile of " + Mebibytes(bytes) + " does not fit: " +
