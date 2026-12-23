@@ -650,6 +650,52 @@ def test_the_same_input_gives_the_same_bytes(exe: Path, tmp_path: Path) -> None:
     assert outputs[0] == outputs[1]
 
 
+def many() -> Shape:
+    """The solids, and 14 tubes and plates of many sizes between them."""
+    shape = solids()
+    for i in range(7):
+        side = tube(0.02 + 0.01 * i, 0.30 - 0.03 * i, along=4)
+        shape.add(f"tube_{i}", side, wrap_u=True, wrap_v=False, at=1.5 + 0.3 * i)
+        plate = sheet(0.05 + 0.03 * i, cells=3) * (1.0, 0.4, 1.0)
+        shape.add(f"plate_{i}", plate, wrap_u=False, wrap_v=False, at=3.6 + 0.3 * i)
+    return shape
+
+
+# Where the islands lie, low u and low v, as the first version of the command placed them.
+PLACES = {
+    "ball": [0.0049, 0.2705],
+    "tube": [0.3018, 0.5693],
+    "claw": [0.5713, 0.0049],
+    "ring": [0.0049, 0.0049],
+    "plate": [0.5986, 0.5684],
+    "tube_0": [0.8203, 0.1406],
+    "plate_0": [0.0049, 0.0557],
+    "tube_1": [0.792, 0.5684],
+    "plate_1": [0.0049, 0.2246],
+    "tube_2": [0.0049, 0.7598],
+    "plate_2": [0.0049, 0.0049],
+    "tube_3": [0.0049, 0.5576],
+    "plate_3": [0.6553, 0.9395],
+    "tube_4": [0.4668, 0.2734],
+    "plate_4": [0.2227, 0.209],
+    "tube_5": [0.2441, 0.8535],
+    "plate_5": [0.5986, 0.7617],
+    "tube_6": [0.4639, 0.4482],
+    "plate_6": [0.6553, 0.8447],
+}
+
+
+def test_the_islands_lie_where_they_always_did(exe: Path, tmp_path: Path) -> None:
+    """The packing may be made faster and not different: a mesh unwrapped again keeps its UVs, and
+    the maps painted on them. On any number of threads."""
+    shape = many()
+    low = write_shape(tmp_path / "low.glb", shape)
+    code, report, errors = unwrap(exe, low, shape.parts_file(), tmp_path / "out")
+    assert code == 0, errors
+    places = {part["name"]: part["box"][:2] for part in report["parts"]}
+    assert places == PLACES
+
+
 # ---------------------------------------------------------------------------------------------
 # Refusals
 

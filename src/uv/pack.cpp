@@ -39,19 +39,12 @@ void Set(Row& row, int first, int last) {
     }
 }
 
-/// out |= row, moved `by` cells towards 0.
-void OrShifted(Row& out, const Row& row, int by) {
-    const auto words = static_cast<std::size_t>(by / 64);
+/// Word `w` of `row` moved `by` cells towards 0.
+std::uint64_t Shifted(const Row& row, std::size_t w, int by) {
+    const std::size_t from = w + static_cast<std::size_t>(by / 64);
     const int bits = by % 64;
-    if (bits == 0) {
-        for (std::size_t w = 0; w + words < kWords; ++w) out[w] |= row[w + words];
-        return;
-    }
-    for (std::size_t w = 0; w + words < kWords; ++w) {
-        std::uint64_t v = row[w + words] >> bits;
-        if (w + words + 1 < kWords) v |= row[w + words + 1] << (64 - bits);
-        out[w] |= v;
-    }
+    const std::uint64_t low = from < kWords ? row[from] >> bits : 0;
+    return bits != 0 && from + 1 < kWords ? low | row[from + 1] << (64 - bits) : low;
 }
 
 /// Every cell the island touches at `scale` cells per unit, from its lower left corner.
@@ -107,6 +100,8 @@ Mask Rasterize(const std::vector<UvTri>& uv, Vec2 low, double scale) {
             out.runs.push_back({y, first, x - 1});
         }
     }
+    // The longest first: they rule out the most places.
+    std::ranges::stable_sort(out.runs, [](const Run& a, const Run& b) { return a.last - a.first > b.last - b.first; });
     return out;
 }
 
@@ -117,7 +112,7 @@ struct Place {
 
 class Sheet {
 public:
-    Sheet(double gap, int border) : border_(border), taken_(static_cast<std::size_t>(kGrid), Row{}) {
+    Sheet(double gap, int border) : border_(border), near_(static_cast<std::size_t>(kGrid)) {
         // Two cells `d` apart hold points nearer than the gap when max(d - 1, 0), per axis, is.
         for (int dy = 0; std::max(dy - 1, 0) < gap; ++dy) {
             const double y = std::max(dy - 1, 0);
@@ -127,48 +122,48 @@ public:
         }
     }
 
-    std::optional<Place> Find(const Mask& mask, int rule) const {
+    /// The free place of the least cost, the lowest of equals. A rule's cost never falls with x or y, so a row is
+    /// looked at only up to where it could still win, and no further once no cell of it is left.
+    std::optional<Place> Find(Mask& mask, int rule) const {
         const int most_x = kGrid - border_ - mask.width, most_y = kGrid - border_ - mask.height;
         if (most_x < border_ || most_y < border_) return std::nullopt;
-        std::vector<Row> blocked(static_cast<std::size_t>(most_y - border_ + 1), Row{});
-        for (const Run& run : mask.runs) {
-            const int length = run.last - run.first + 1;
-            for (int y = border_; y <= most_y; ++y) {
-                const std::size_t at = static_cast<std::size_t>(y + run.row);
-                if (!used_[at]) continue;
-                Row smear = taken_[at];
-                int have = 1;
-                while (have * 2 <= length) {
-                    OrShifted(smear, Row(smear), have);
-                    have *= 2;
-                }
-                if (have < length) OrShifted(smear, Row(smear), length - have);
-                OrShifted(blocked[static_cast<std::size_t>(y - border_)], smear, run.first);
-            }
-        }
+        const auto cost = [&](int x, int y) {
+            const double right = x + mask.width, top = y + mask.height;
+            return rule == 0   ? y * 1.0 * kGrid + x
+                   : rule == 1 ? x * 1.0 * kGrid + y
+                   : rule == 2 ? std::max(right, top) * kGrid + x + y
+                               : top + 0.3 * right;
+        };
         std::optional<Place> best;
         double least = std::numeric_limits<double>::infinity();
+        int end = most_x;  // the last x that could win; it only goes down
         for (int y = border_; y <= most_y; ++y) {
-            const Row& row = blocked[static_cast<std::size_t>(y - border_)];
-            int x = border_;
-            while (x <= most_x) {
-                const std::uint64_t open = ~row[static_cast<std::size_t>(x / 64)] >> (x % 64);
-                if (open != 0) {
-                    x += std::countr_zero(open);
-                    break;
-                }
-                x = (x | 63) + 1;
+            while (end >= border_ && !(cost(end, y) < least)) --end;
+            if (end < border_) break;
+            const std::size_t first = static_cast<std::size_t>(border_ / 64), last = static_cast<std::size_t>(end / 64);
+            Row open{};
+            Set(open, border_, end);
+            bool any = true;
+            for (std::size_t r = 0; r < mask.runs.size() && any; ++r) {
+                const Run run = mask.runs[r];
+                const auto at = static_cast<std::size_t>(y + run.row);
+                if (!used_[at]) continue;
+                // Two spans of a power of two cover the run.
+                const int length = run.last - run.first + 1, level = std::bit_width(static_cast<unsigned>(length)) - 1;
+                const Row& near = near_[at][static_cast<std::size_t>(level)];
+                const int second = run.last + 1 - (1 << level);
+                std::uint64_t left = 0;
+                for (std::size_t w = first; w <= last; ++w) left |= open[w] &= ~(Shifted(near, w, run.first) | Shifted(near, w, second));
+                any = left != 0;
+                // The run that closed this row is likely to close the next one.
+                if (!any && r > 0) std::swap(mask.runs[r], mask.runs[r / 2]);
             }
-            if (x > most_x) continue;
-            const double right = x + mask.width, top = y + mask.height;
-            const double cost = rule == 0   ? y * 1.0 * kGrid + x
-                                : rule == 1 ? x * 1.0 * kGrid + y
-                                : rule == 2 ? std::max(right, top) * kGrid + x + y
-                                            : top + 0.3 * right;
-            if (cost < least) {
-                least = cost;
-                best = Place{x, y};
-            }
+            if (!any) continue;
+            std::size_t w = first;
+            while (open[w] == 0) ++w;
+            const int x = static_cast<int>(w) * 64 + std::countr_zero(open[w]);
+            least = cost(x, y);
+            best = Place{x, y};
         }
         return best;
     }
@@ -179,8 +174,15 @@ public:
                 const int y = place.y + run.row + dy;
                 if (y < 0 || y >= kGrid) continue;
                 const int by = grow_[static_cast<std::size_t>(std::abs(dy))];
-                Set(taken_[static_cast<std::size_t>(y)], place.x + run.first - by, place.x + run.last + by);
+                Set(near_[static_cast<std::size_t>(y)][0], place.x + run.first - by, place.x + run.last + by);
                 used_[static_cast<std::size_t>(y)] = true;
+            }
+        }
+        const int reach = static_cast<int>(grow_.size()) - 1;
+        for (int y = std::max(place.y - reach, 0); y < std::min(place.y + mask.height + reach, kGrid); ++y) {
+            std::array<Row, kLevels>& near = near_[static_cast<std::size_t>(y)];
+            for (std::size_t level = 1; level < kLevels; ++level) {
+                for (std::size_t w = 0; w < kWords; ++w) near[level][w] = near[level - 1][w] | Shifted(near[level - 1], w, 1 << (level - 1));
             }
         }
     }
@@ -188,7 +190,8 @@ public:
 private:
     int border_;
     std::vector<int> grow_;  // by row distance, the cells kept free on each side
-    std::vector<Row> taken_;
+    static constexpr std::size_t kLevels = std::bit_width(static_cast<unsigned>(kGrid));
+    std::vector<std::array<Row, kLevels>> near_;  // per row, by level: the cells with a taken one among the 2^level from them on
     std::array<bool, kGrid> used_{};
 };
 
@@ -240,7 +243,7 @@ Packing Pack(const std::vector<Island>& islands, const PackOptions& options, uns
         Sheet sheet(options.gap / cell, border);
         Result out{scale, std::vector<Place>(count)};
         for (const std::size_t i : order) {
-            const Mask mask = Rasterize(islands[i].uv, low[i], scale);
+            Mask mask = Rasterize(islands[i].uv, low[i], scale);
             const std::optional<Place> place = sheet.Find(mask, rule);
             if (!place) return std::nullopt;
             sheet.Take(mask, *place);
