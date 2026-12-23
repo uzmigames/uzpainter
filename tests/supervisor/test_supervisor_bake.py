@@ -3,8 +3,9 @@
 
 CPU only: the supervisors use `--test-gpu-unavailable` without `--allow-python`, so the worker has
 no GPU device (`gpu_backend_unavailable` for GPU tools) while the CPU baker still bakes. Every
-usage's parity is `pending-evidence`, so a bake that runs to its end is refused at its publication
-(decision 001) and binds nothing; the receipts are in the job's error.
+usage's parity is `pending-evidence`, so in an exact project a bake that runs to its end is refused
+at its publication (decision 001) and binds nothing; the receipts are in the job's error. A
+production project publishes it, `uncertified` (decision 434).
 """
 
 from __future__ import annotations
@@ -13,17 +14,38 @@ import time
 from pathlib import Path
 from typing import Any
 
-from tests.supervisor.conftest import BACKEND, Mcp, kill_pid, make_project, wait_until_gone
+from tests.supervisor.conftest import (
+    BACKEND,
+    Mcp,
+    kill_pid,
+    make_project,
+    run_script,
+    wait_until_gone,
+)
 
 ARGS = ("--test-gpu-unavailable", "--gpu-backend", BACKEND)
 TERMINAL = ("succeeded", "failed", "cancelled", "interrupted")
 
 
-def opened(painter: Path, tmp_path: Path, sessions: list[Mcp], log2: int) -> tuple[Mcp, int]:
+def opened(
+    painter: Path, tmp_path: Path, sessions: list[Mcp], log2: int, production: bool = False
+) -> tuple[Mcp, int]:
     """A session (Python disabled) on the plane project, its bake set to `log2` (OutputSize) with
     the low mesh as its high mesh and absolute distances and no AO attenuation (the values the CPU
     baker implements); the revision after that."""
     project = make_project(painter, tmp_path)
+    if production:
+        run_script(
+            painter,
+            tmp_path,
+            f"""
+            from uzpainter import project
+            project.open({str(project.as_posix())!r})
+            project.set_evaluator_profile("uzp-production-1")
+            project.save()
+            result = True
+            """,
+        )
     session = Mcp(painter, tmp_path, *ARGS)
     sessions.append(session)
     session.call("project_open", {"path": str(project), "wait": True})
@@ -100,6 +122,39 @@ def test_bake_start_refusals_and_a_bake_refused_at_publication(
     assert baked["receipt"]["status"] == "failed"
     assert baked["receipt"]["job"]["committed"] is None
     assert revision_of(session) == revision
+    assert session.close() == 0
+
+
+def test_a_production_bake_is_published_without_a_gpu(
+    painter: Path, tmp_path: Path, sessions: list[Mcp]
+) -> None:
+    """3.6: on the worker without a device a GPU tool fails `gpu_backend_unavailable`, while an AO
+    bake of a production project runs on Embree and is published: one revision more, the map bound
+    and, after the same worker saves and reopens the project, still bound."""
+    session, revision = opened(painter, tmp_path, sessions, 8, production=True)
+    assert session.status()["gpu_status"] != "ready", "the CPU lane's backend has a device here"
+    gpu = session.call("evaluate_channel", {"channel": "BaseColor"})
+    assert gpu["error"]["code"] == "gpu_backend_unavailable", gpu
+    assert gpu["error"]["details"]["backend"] == BACKEND
+
+    baked = session.call("bake_start", {"usages": ["AO"], "wait": True})
+    assert "error" not in baked, baked
+    assert baked["receipt"]["status"] == "succeeded", baked
+    assert baked["receipt"]["job"]["committed"] is not None
+    assert revision_of(session) == revision + 1
+
+    def bound() -> list[str]:
+        sets = session.call("set_list")["result"]["texture_sets"]
+        return [usage for s in sets for usage in s.get("mesh_maps") or ()]
+
+    assert bound() == ["AO"]
+    again = session.call("evaluate_channel", {"channel": "BaseColor"})
+    assert again["error"]["code"] == "gpu_backend_unavailable", again
+    assert "error" not in session.call("project_save", {"mode": "full"})
+    assert "error" not in session.call("project_close")
+    path = str(tmp_path / "plane.uzp")
+    assert "error" not in session.call("project_open", {"path": path, "wait": True})
+    assert bound() == ["AO"]
     assert session.close() == 0
 
 
