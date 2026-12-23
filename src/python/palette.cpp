@@ -22,14 +22,7 @@ using core::ChannelType;
 
 constexpr double kFullChroma = 0.32;  // the largest OKLab chroma of an sRGB colour, rounded down
 
-const json::Value* Member(const json::Object& object, const std::string& key) {
-    const auto found = object.find(key);
-    return found == object.end() || found->second.IsNull() ? nullptr : &found->second;
-}
-
-double Real(const json::Value& value) {
-    return value.IsInt() ? static_cast<double>(std::get<std::int64_t>(value.data)) : std::get<double>(value.data);
-}
+constexpr auto* Member = &PlanReader::Member;
 
 // ── Colours ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -121,57 +114,7 @@ struct Scope {
     std::map<std::string, Entry> layers;
 };
 
-/// Reads a palette, keeping what is wrong with it.
-struct Reader {
-    std::filesystem::path folder;
-    std::vector<std::string> problems;
-
-    void Problem(const std::string& where, const std::string& what) { problems.push_back(where + ": " + what); }
-
-    const json::Object* ObjectAt(const json::Value& value, const std::string& where, std::initializer_list<std::string_view> known) {
-        if (!value.IsObject()) {
-            Problem(where, "must be an object");
-            return nullptr;
-        }
-        const json::Object& object = std::get<json::Object>(value.data);
-        for (const auto& [key, ignored] : object) {
-            if (known.size() != 0 && std::ranges::find(known, key) == known.end()) Problem(where, "unknown key '" + key + "'");
-        }
-        return &object;
-    }
-
-    std::optional<double> NumberAt(const json::Value& value, const std::string& where, int least, int greatest) {
-        const double number = value.IsNumber() ? Real(value) : std::nan("");
-        if (!(number >= least && number <= greatest)) {
-            Problem(where, "must be a number from " + std::to_string(least) + " to " + std::to_string(greatest));
-            return std::nullopt;
-        }
-        return number;
-    }
-
-    std::optional<Rgb> ColourAt(const json::Value& value, const std::string& where) {
-        Rgb out{};
-        if (value.IsString()) {
-            const std::string& text = std::get<std::string>(value.data);
-            const bool hex = text.size() == 7 && text[0] == '#' && std::all_of(text.begin() + 1, text.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
-            if (hex) {
-                for (std::size_t i = 0; i < 3; ++i) out[i] = std::stoi(text.substr(1 + 2 * i, 2), nullptr, 16) / 255.0;
-                return out;
-            }
-        } else if (value.IsArray() && std::get<json::Array>(value.data).size() == 3) {
-            const json::Array& codes = std::get<json::Array>(value.data);
-            bool good = true;
-            for (std::size_t i = 0; i < 3; ++i) {
-                const double code = codes[i].IsNumber() ? Real(codes[i]) : -1.0;
-                good = good && code >= 0.0 && code <= 255.0;
-                out[i] = code / 255.0;
-            }
-            if (good) return out;
-        }
-        Problem(where, "a colour is \"#RRGGBB\" or three codes from 0 to 255");
-        return std::nullopt;
-    }
-
+struct Reader : PlanReader {
     std::optional<PaletteShift> ShiftAt(const json::Value& value, const std::string& where) {
         const json::Object* object = ObjectAt(value, where, {"hue", "chroma", "lightness"});
         if (!object) return std::nullopt;
@@ -494,15 +437,10 @@ Rgb Recoloured(const PaletteRule& rule, const Rgb& colour) {
 
 PalettePlan PlanPalette(const json::Value& palette, const std::filesystem::path& folder, const core::Project& project, store::ProjectStore& store) {
     if (OcioColourProfile(project)) throw core::NotYetSupported("a palette needs a project of the legacy colour management");
-    Reader reader{folder, {}};
+    Reader reader{{folder, {}}};
     std::vector<std::pair<const core::TextureSet*, Scope>> scopes;
     std::string name;
-    const auto finish = [&reader] {
-        if (reader.problems.empty()) return;
-        std::string text = "the palette does not fit the project";
-        for (const std::string& problem : reader.problems) text += "\n  " + problem;
-        throw core::ValueError(text);
-    };
+    const auto finish = [&reader] { reader.Finish("the palette does not fit the project"); };
     if (const json::Object* object = reader.ObjectAt(palette, "the palette", {"schema", "name", "texture_sets", "shift", "groups", "layers"})) {
         const json::Value* schema = Member(*object, "schema");
         if (schema == nullptr || !schema->IsString() || std::get<std::string>(schema->data) != kPaletteSchema) {

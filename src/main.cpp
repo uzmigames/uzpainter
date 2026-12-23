@@ -6,8 +6,8 @@
 // (src/python/run.h) and `capabilities` (src/python/capabilities.h), the supervisor and worker
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
 // the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h),
-// the part masks `masks` and the maps' `transfer` (src/surface/cli.h), the paint review `review`
-// and the colour variants `recolor` (src/python/project_cli.h);
+// the part masks `masks` and the maps' `transfer` (src/surface/cli.h), the paint plan `paint`, the
+// paint review `review` and the colour variants `recolor` (src/python/project_cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
 // from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
 // prints it on stderr (exit status 2). The persistent caches (src/render/disk_cache.h, decision 253)
@@ -92,6 +92,7 @@ constexpr const char* kUsage =
     "       UzPainter.exe transfer <mesh.fbx|glb|obj> --from <painted mesh> --maps <dir> --out <dir>\n"
     "                              [--normal-format opengl|directx] [--within <centimetres>] [--size <texels>] [--padding <texels>]\n"
     "                              [--material <name>] [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]\n"
+    "       UzPainter.exe paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]\n"
     "       UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
     "                            [--texture-set <name>]\n"
     "       UzPainter.exe recolor <file.uzp> --palette <palette.json> --out <new.uzp>\n"

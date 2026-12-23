@@ -36,6 +36,7 @@
 // UV-tile names of one model) and references to nodes outside the preset. The mesh maps a mask
 // reads are the target's own.
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -111,6 +112,10 @@ core::json::Object ExportSmartPreset(const core::Project& project, store::Projec
 /// for an image whose bytes are not the ones the recipe names.
 SmartPreset ReadSmartPreset(const std::filesystem::path& folder);
 
+/// The longest side of the project's mesh, in centimetres. Re-derives the mesh: call it before the
+/// transaction.
+double ExtentCm(const core::Project& project, store::ProjectStore& store);
+
 /// What the Triplanar scales of `preset` are multiplied by to keep the size of its details on the
 /// mesh of `project`: the longest side of that mesh over the one the preset was made on, and 1 when
 /// it has no such projection. Re-derives the mesh: call it before the transaction.
@@ -136,6 +141,23 @@ using SlotImages = std::map<std::string, ResourceFile>;
 void InsertSmartPreset(core::Edit& edit, store::ProjectStore& store, const core::InsertPosition& position,
                        const SmartPreset& preset, const std::optional<std::string>& name, double triplanar_scale,
                        const SlotImages& slots);
+
+/// One of UzPainter's own smart masks or grunges as the mask of a layer.
+struct SmartMaskSpec {
+    std::string name;
+    std::string asset;
+    bool grunge = false;
+    double tiling = 4.0;  ///< tiles along the mesh's longest side, of a grunge
+    core::json::Object params;
+    std::optional<std::array<double, 3>> levels;  ///< in_min, in_max, gamma
+};
+
+/// Reads `{"type": "smart_mask" | "grunge", "name", "tiling"?, "params"?, "levels"?}` (`ApplySmart`):
+/// `ValueError` for one that is malformed, `UnsupportedProcedural` for a name UzPainter has no own asset for.
+SmartMaskSpec ReadSmartMask(const core::json::Object& given, const std::string& where);
+
+/// Gives the layer `uid` a black mask with the nodes of `mask`; returns their ids.
+std::vector<core::Id> InsertSmartMask(core::Edit& edit, core::Id uid, const SmartMaskSpec& mask);
 
 /// `painter_layer_stack.py smart`: rebuilds the root fills whose names start with "SM " from
 ///

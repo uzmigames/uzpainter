@@ -1,10 +1,13 @@
 #include "python/project_cli.h"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <exception>
 #include <filesystem>
 #include <optional>
 
+#include "python/paint_plan.h"
 #include "python/palette.h"
 #include "python/review.h"
 #include "python/session.h"
@@ -20,6 +23,8 @@ namespace json = core::json;
 constexpr const char* kReviewUsage =
     "usage: UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
     "                     [--texture-set <name>]\n";
+constexpr const char* kPaintUsage =
+    "usage: UzPainter.exe paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]\n";
 constexpr const char* kRecolorUsage = "usage: UzPainter.exe recolor <file.uzp> --palette <palette.json> --out <new.uzp>\n";
 
 std::optional<std::string> Given(const uv::Arguments& given, const char* name) {
@@ -98,19 +103,53 @@ json::Object Recolor(const uv::Arguments& given) {
     return report;
 }
 
+json::Object PaintPlanOf(const uv::Arguments& given) {
+    PaintRequest request;
+    request.plan = given.input;
+    request.project = Needed(given, "--out");
+    request.maps = File(given, "--maps");
+    if (const std::optional<std::string> names = Given(given, "--only")) {
+        for (std::size_t at = 0; at <= names->size();) {
+            const std::size_t end = std::min(names->find(',', at), names->size());
+            if (end == at) throw uv::UsageError{"--only names regions or glows of the plan, separated by commas"};
+            request.only.push_back(names->substr(at, end - at));
+            at = end + 1;
+        }
+    }
+    if (const std::optional<std::string> size = Given(given, "--size")) {
+        const auto [end, error] = std::from_chars(size->data(), size->data() + size->size(), request.size.emplace());
+        if (error != std::errc() || end != size->data() + size->size()) throw uv::UsageError{"--size is a number of texels"};
+        if (!request.maps) throw uv::UsageError{"--size is the size of the --maps"};
+    }
+    return Paint(request);
+}
+
+struct Verb {
+    const char* name;
+    std::vector<std::string> options;
+    const char* usage;
+    json::Object (*run)(const uv::Arguments&);
+};
+const std::array<Verb, 3>& Verbs() {
+    static const std::array<Verb, 3> kVerbs{Verb{"paint", {"--out", "--only", "--maps", "--size"}, kPaintUsage, &PaintPlanOf},
+                                            Verb{"review", {"--out", "--maps", "--id-map", "--names", "--texture-set"}, kReviewUsage, &Review},
+                                            Verb{"recolor", {"--palette", "--out"}, kRecolorUsage, &Recolor}};
+    return kVerbs;
+}
+
 }  // namespace
 
-bool IsProjectCommand(std::string_view verb) { return verb == "review" || verb == "recolor"; }
+bool IsProjectCommand(std::string_view verb) {
+    return std::ranges::any_of(Verbs(), [verb](const Verb& known) { return verb == known.name; });
+}
 
 int RunProjectCommand(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
-    const bool review = args[0] == "review";
+    const Verb& verb = *std::ranges::find_if(Verbs(), [&args](const Verb& known) { return args[0] == known.name; });
     try {
-        const uv::Arguments given = review ? uv::ParseArguments(args, 1, {"--out", "--maps", "--id-map", "--names", "--texture-set"})
-                                           : uv::ParseArguments(args, 1, {"--palette", "--out"});
-        std::fprintf(out, "%s\n", json::WriteCanonical(review ? Review(given) : Recolor(given)).c_str());
+        std::fprintf(out, "%s\n", json::WriteCanonical(verb.run(uv::ParseArguments(args, 1, verb.options))).c_str());
         return 0;
     } catch (const uv::UsageError& e) {
-        std::fprintf(err, "%s\n%s", e.message.c_str(), review ? kReviewUsage : kRecolorUsage);
+        std::fprintf(err, "%s\n%s", e.message.c_str(), verb.usage);
         return 2;
     } catch (const std::exception& e) {
         std::fprintf(err, "%s: %s\n", args[0].c_str(), e.what());

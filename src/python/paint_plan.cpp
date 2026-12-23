@@ -1,0 +1,689 @@
+#include "python/paint_plan.h"
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <set>
+#include <utility>
+#include <variant>
+
+#include "evaluator/production_sources.h"
+#include "evaluator/profile.h"
+#include "export/fixed_names.h"
+#include "export/project_export.h"
+#include "python/bindings.h"
+#include "python/edits.h"
+#include "python/errors.h"
+#include "python/plan_reader.h"
+#include "python/session.h"
+#include "python/smart_preset.h"
+#include "python/stack_sync.h"
+#include "uv/files.h"
+#include "uzp_core/document/nodes.h"
+#include "uzp_core/manifest/sha256.h"
+#include "uzp_core/transaction/transaction.h"
+#include "uzp_core/types/errors.h"
+
+#ifndef UZP_BUILD_MODE
+#error "UZP_BUILD_MODE is defined by build.zig"
+#endif
+
+namespace uzp::python {
+
+namespace {
+
+namespace fs = std::filesystem;
+namespace json = core::json;
+using core::ChannelType;
+
+constexpr const char* kBaseName = "Base";
+
+// ── The plan ────────────────────────────────────────────────────────────────────────────────────
+
+/// What a layer writes to one channel: an sRGB colour, a grey, or the image of a path.
+using PaintSource = std::variant<Rgb, double, std::string>;
+struct Write {
+    ChannelType channel = ChannelType::BaseColor;  ///< `EmissionColor` is the stack's emissive channel
+    PaintSource source;
+    double opacity = 1.0;
+};
+struct PaintLayer {
+    std::string name;
+    std::vector<Write> writes;
+    std::optional<double> tile_cm;  ///< of images laid on the three planes; none: in the UV
+    double rotation = 0.0;
+    std::optional<SmartMaskSpec> own_mask;
+    std::optional<std::string> mask_image;
+    bool light = false;  ///< its emissive adds to the ones below
+};
+struct PaintRegion {
+    std::string name;
+    Rgb id{};
+    std::vector<PaintLayer> layers;
+};
+struct PaintPlan {
+    std::string name;
+    fs::path mesh;
+    std::optional<std::string> texture_set;
+    int size = 4096;
+    core::NormalMapFormat normal_format = core::NormalMapFormat::OpenGL;
+    std::optional<double> extent_cm;
+    double tolerance = 0.05;
+    std::map<core::MeshMapUsage, std::string> mesh_maps;
+    PaintLayer base;
+    std::vector<PaintRegion> regions;  ///< bottom to top
+    std::vector<PaintLayer> glow;      ///< bottom to top, above the regions
+};
+
+bool IsSide(double size) {
+    return size >= 128 && size <= 8192 && std::floor(size) == size && std::has_single_bit(static_cast<unsigned>(size));
+}
+
+/// Reads a plan; every image it names is read once, on demand.
+struct Reader : PlanReader {
+    fs::path swatches, masks;
+    std::map<std::string, ResourceFile> images;  ///< by path
+
+    const json::Value* Required(const json::Object& object, const std::string& key, const std::string& where) {
+        const json::Value* value = Member(object, key);
+        if (value == nullptr) Problem(where, "'" + key + "' is missing");
+        return value;
+    }
+    std::string TextAt(const json::Object& object, const std::string& key, const std::string& where) {
+        const json::Value* value = Required(object, key, where);
+        if (value == nullptr) return {};
+        if (!value->IsString() || std::get<std::string>(value->data).empty()) {
+            Problem(where, "'" + key + "' must be a text");
+            return {};
+        }
+        return std::get<std::string>(value->data);
+    }
+    double Or(const json::Object& object, const std::string& key, const std::string& where, double otherwise, int least, int greatest) {
+        const json::Value* value = Member(object, key);
+        return value == nullptr ? otherwise : NumberAt(*value, where + ": '" + key + "'", least, greatest).value_or(otherwise);
+    }
+    const json::Array& ListAt(const json::Object& object, const std::string& key, const std::string& where) {
+        static const json::Array kNone;
+        const json::Value* value = Member(object, key);
+        if (value == nullptr) return kNone;
+        if (value->IsArray()) return std::get<json::Array>(value->data);
+        Problem(where, "'" + key + "' must be a list");
+        return kNone;
+    }
+
+    fs::path PathAt(const fs::path& from, const std::string& text) const { return (from / uv::FromUtf8(text)).lexically_normal(); }
+
+    /// The image `path`, read and kept; returns the key it is kept by.
+    std::string Image(const fs::path& path, const std::string& where) {
+        const std::string key = uv::Utf8(path);
+        if (images.contains(key)) return key;
+        try {
+            images.emplace(key, ReadResourceFile(key, ResourceUsage::TEXTURE, std::nullopt));
+        } catch (const std::exception& e) {
+            Problem(where, e.what());
+        }
+        return key;
+    }
+
+    /// The channels `channels` lists; none when it is absent.
+    std::optional<std::set<ChannelType>> ChannelsAt(const json::Object& object, const std::string& where) {
+        static const std::map<std::string, ChannelType> kNames{{"BaseColor", ChannelType::BaseColor},
+                                                               {"Roughness", ChannelType::SpecularRoughness},
+                                                               {"Metallic", ChannelType::BaseMetalness},
+                                                               {"Height", ChannelType::Height},
+                                                               {"Emissive", ChannelType::EmissionColor}};
+        if (Member(object, "channels") == nullptr) return std::nullopt;
+        std::set<ChannelType> out;
+        for (const json::Value& item : ListAt(object, "channels", where)) {
+            const auto name = item.IsString() ? kNames.find(std::get<std::string>(item.data)) : kNames.end();
+            if (name == kNames.end()) Problem(where, "'channels' lists BaseColor, Roughness, Metallic, Height or Emissive");
+            else out.insert(name->second);
+        }
+        return out;
+    }
+
+    void MaskAt(const json::Object& given, const std::string& where, PaintLayer& layer) {
+        const json::Value* mask = Member(given, "mask");
+        if (mask == nullptr) return;
+        const std::string at = where + ".mask";
+        const json::Object* object = ObjectAt(*mask, at, {"type", "name", "tiling", "params", "levels"});
+        if (object == nullptr) return;
+        if (const json::Value* type = Member(*object, "type"); type != nullptr && type->IsString() && std::get<std::string>(type->data) == "map") {
+            const std::string name = TextAt(*object, "name", at);
+            if (!name.empty()) layer.mask_image = Image(PathAt(masks, name), at);
+            return;
+        }
+        try {
+            layer.own_mask = ReadSmartMask(*object, at);
+        } catch (const std::exception& e) {
+            Problem(at, e.what());
+        }
+    }
+
+    /// The uniform values `color`, `rough`, `metal` and `emissive` of a layer.
+    void Uniforms(const json::Object& given, const std::string& where, double opacity, PaintLayer& layer) {
+        const auto colour = [&](const char* key, ChannelType channel) {
+            const json::Value* value = Member(given, key);
+            if (value == nullptr) return;
+            if (const std::optional<Rgb> rgb = ColourAt(*value, where + ": '" + key + "'")) layer.writes.push_back({channel, *rgb, opacity});
+        };
+        const auto grey = [&](const char* key, ChannelType channel) {
+            const json::Value* value = Member(given, key);
+            if (value == nullptr) return;
+            if (const std::optional<double> v = NumberAt(*value, where + ": '" + key + "'", 0, 1)) layer.writes.push_back({channel, *v, opacity});
+        };
+        colour("color", ChannelType::BaseColor);
+        grey("rough", ChannelType::SpecularRoughness);
+        grey("metal", ChannelType::BaseMetalness);
+        colour("emissive", ChannelType::EmissionColor);
+    }
+
+    PaintLayer LayerAt(const json::Value& value, const std::string& list) {
+        PaintLayer layer;
+        const json::Object* given = ObjectAt(value, list, {});
+        if (given == nullptr) return layer;
+        layer.name = TextAt(*given, "label", list);
+        const std::string where = list + " \"" + layer.name + "\"";
+        const std::string type = TextAt(*given, "type", where);
+        const double opacity = Or(*given, "op", where, 1.0, 0, 1);
+        const std::optional<std::set<ChannelType>> listed = ChannelsAt(*given, where);
+        if (type == "fill") {
+            ObjectAt(value, where, {"type", "label", "comment", "op", "color", "rough", "metal", "emissive", "channels", "mask"});
+            Uniforms(*given, where, opacity, layer);
+        } else if (type == "relief") {
+            ObjectAt(value, where, {"type", "label", "comment", "op", "map", "mask"});
+            const std::string map = TextAt(*given, "map", where);
+            if (!map.empty()) layer.writes.push_back({ChannelType::Height, Image(PathAt(masks, map), where), opacity});
+        } else if (type == "swatch") {
+            ObjectAt(value, where, {"type", "label", "comment", "op", "swatch", "tile_cm", "rot", "height_op", "channels", "base_darken", "emissive", "mask"});
+            Swatch(*given, where, opacity, listed, layer);
+        } else if (!type.empty()) {
+            Problem(where, "the type '" + type + "' is none of swatch, fill and relief");
+        }
+        if (listed) {
+            for (const ChannelType channel : *listed) {
+                if (std::ranges::find(layer.writes, channel, &Write::channel) == layer.writes.end()) {
+                    Problem(where, "it lists a channel it gives no value for: " + std::string(core::ToString(channel)));
+                }
+            }
+            std::erase_if(layer.writes, [&](const Write& write) { return !listed->contains(write.channel); });
+        }
+        if (layer.writes.empty() && !type.empty()) Problem(where, "it writes no channel");
+        MaskAt(*given, where, layer);
+        return layer;
+    }
+
+    /// `<name>_tile.png`, `_rough.png` and `_height.png`, laid on the three planes.
+    void Swatch(const json::Object& given, const std::string& where, double opacity, const std::optional<std::set<ChannelType>>& listed,
+                PaintLayer& layer) {
+        const std::string name = TextAt(given, "swatch", where);
+        if (const json::Value* tile = Required(given, "tile_cm", where)) {
+            const double centimetres = tile->IsNumber() ? Real(*tile) : 0.0;
+            if (centimetres > 0.0) layer.tile_cm = centimetres;
+            else Problem(where, "'tile_cm' must be a number of centimetres above 0");
+        }
+        layer.rotation = Or(given, "rot", where, 0.0, -360, 360);
+        if (name.empty()) return;
+        const auto wanted = [&](ChannelType channel) { return !listed || listed->contains(channel); };
+        const auto image = [&](const char* ending) { return Image(PathAt(swatches, name + ending), where); };
+        const json::Value* darken = Member(given, "base_darken");
+        const json::Value* lit = Member(given, "emissive");
+        const bool emissive = lit != nullptr && lit->IsBool() && std::get<bool>(lit->data);
+        if (wanted(ChannelType::BaseColor)) {
+            if (darken == nullptr) layer.writes.push_back({ChannelType::BaseColor, image("_tile.png"), opacity});
+            else if (const std::optional<Rgb> rgb = ColourAt(*darken, where + ": 'base_darken'")) layer.writes.push_back({ChannelType::BaseColor, *rgb, opacity});
+        }
+        if (emissive && wanted(ChannelType::EmissionColor)) layer.writes.push_back({ChannelType::EmissionColor, image("_tile.png"), opacity});
+        if (wanted(ChannelType::SpecularRoughness)) layer.writes.push_back({ChannelType::SpecularRoughness, image("_rough.png"), opacity});
+        if (wanted(ChannelType::BaseMetalness)) layer.writes.push_back({ChannelType::BaseMetalness, 0.0, opacity});
+        if (wanted(ChannelType::Height)) layer.writes.push_back({ChannelType::Height, image("_height.png"), Or(given, "height_op", where, 0.3, 0, 1)});
+    }
+
+    PaintLayer GlowAt(const json::Value& value, const std::string& list, const std::vector<std::string>& only) {
+        PaintLayer layer;
+        layer.light = true;
+        const json::Object* given = ObjectAt(value, list, {"name", "comment", "emissive", "op", "mask"});
+        if (given == nullptr) return layer;
+        layer.name = TextAt(*given, "name", list);
+        if (!Painted(only, layer.name)) return layer;
+        const std::string where = list + " \"" + layer.name + "\"";
+        const double opacity = Or(*given, "op", where, 1.0, 0, 1);
+        if (const json::Value* colour = Required(*given, "emissive", where)) {
+            if (const std::optional<Rgb> rgb = ColourAt(*colour, where + ": 'emissive'")) layer.writes.push_back({ChannelType::EmissionColor, *rgb, opacity});
+        }
+        const std::string mask = TextAt(*given, "mask", where);
+        if (!mask.empty()) layer.mask_image = Image(PathAt(masks, mask), where);
+        return layer;
+    }
+
+    /// Whether `wanted` has a region of that name, or no region at all.
+    static bool Painted(const std::vector<std::string>& wanted, const std::string& name) {
+        return wanted.empty() || std::ranges::find(wanted, name) != wanted.end();
+    }
+
+    PaintPlan PlanAt(const json::Value& document, const std::vector<std::string>& only) {
+        PaintPlan plan;
+        const json::Object* given = ObjectAt(document, "the plan", {"schema", "comment", "name", "mesh", "texture_set", "size", "normal_format", "extent_cm", "mesh_maps",
+                                                                    "swatches", "masks", "ids", "tolerance", "base", "regions", "glow"});
+        if (given == nullptr) return plan;
+        if (const std::string schema = TextAt(*given, "schema", "the plan"); !schema.empty() && schema != kPaintPlanSchema) {
+            Problem("schema", std::string("must be \"") + kPaintPlanSchema + "\"");
+        }
+        plan.name = TextAt(*given, "name", "the plan");
+        plan.mesh = PathAt(folder, TextAt(*given, "mesh", "the plan"));
+        if (Member(*given, "texture_set") != nullptr) plan.texture_set = TextAt(*given, "texture_set", "the plan");
+        if (const json::Value* size = Member(*given, "size")) {
+            if (size->IsNumber() && IsSide(Real(*size))) plan.size = static_cast<int>(Real(*size));
+            else Problem("size", "must be a power of two from 128 to 8192");
+        }
+        if (Member(*given, "normal_format") != nullptr) {
+            const std::string format = TextAt(*given, "normal_format", "the plan");
+            if (format == "directx") plan.normal_format = core::NormalMapFormat::DirectX;
+            else if (!format.empty() && format != "opengl") Problem("normal_format", "is opengl or directx");
+        }
+        if (const json::Value* extent = Member(*given, "extent_cm")) {
+            if (extent->IsNumber() && Real(*extent) > 0.0) plan.extent_cm = Real(*extent);
+            else Problem("extent_cm", "must be a number of centimetres above 0");
+        }
+        plan.tolerance = Or(*given, "tolerance", "the plan", plan.tolerance, 0, 1);
+        const auto inside = [&](const char* key) {
+            return Member(*given, key) == nullptr ? folder : PathAt(folder, TextAt(*given, key, "the plan"));
+        };
+        swatches = inside("swatches");
+        masks = inside("masks");
+
+        if (const json::Value* maps = Required(*given, "mesh_maps", "the plan")) {
+            if (const json::Object* named = ObjectAt(*maps, "mesh_maps", {})) {
+                for (const auto& [name, file] : *named) {
+                    const std::optional<core::MeshMapUsage> usage = core::FromString<core::MeshMapUsage>(name);
+                    if (!usage) Problem("mesh_maps", "'" + name + "' is not a mesh map");
+                    else if (!file.IsString()) Problem("mesh_maps", "'" + name + "' must be a file");
+                    else plan.mesh_maps[*usage] = Image(PathAt(folder, std::get<std::string>(file.data)), "mesh_maps");
+                }
+                for (const core::MeshMapUsage usage : {core::MeshMapUsage::ID, core::MeshMapUsage::AO}) {
+                    if (!plan.mesh_maps.contains(usage)) Problem("mesh_maps", "'" + std::string(core::ToString(usage)) + "' is missing");
+                }
+            }
+        }
+
+        std::map<std::string, Rgb> ids;
+        if (const json::Value* table = Member(*given, "ids")) {
+            if (const json::Object* named = ObjectAt(*table, "ids", {})) {
+                for (const auto& [name, value] : *named) {
+                    if (const std::optional<Rgb> colour = ColourAt(value, "ids: '" + name + "'")) ids[name] = *colour;
+                }
+            }
+        }
+
+        plan.base.name = kBaseName;
+        if (const json::Value* base = Member(*given, "base")) {
+            if (const json::Object* values = ObjectAt(*base, "base", {"color", "rough", "metal", "emissive"})) Uniforms(*values, "base", 1.0, plan.base);
+        }
+        const std::array<Write, 4> defaults{Write{ChannelType::BaseColor, Rgb{0.5, 0.5, 0.5}}, Write{ChannelType::SpecularRoughness, 0.7},
+                                            Write{ChannelType::BaseMetalness, 0.0}, Write{ChannelType::EmissionColor, Rgb{0.0, 0.0, 0.0}}};
+        for (const Write& write : defaults) {
+            if (std::ranges::find(plan.base.writes, write.channel, &Write::channel) == plan.base.writes.end()) plan.base.writes.push_back(write);
+        }
+
+        std::set<std::string> names{kBaseName};
+        const auto unique = [&](const std::string& name, const std::string& where) {
+            if (!name.empty() && !names.insert(name).second) Problem(where, "the name '" + name + "' is taken: every region and glow has its own");
+        };
+        for (const json::Value& item : ListAt(*given, "regions", "the plan")) {
+            const std::string at = "regions[" + std::to_string(plan.regions.size()) + "]";
+            PaintRegion& region = plan.regions.emplace_back();
+            const json::Object* object = ObjectAt(item, at, {"name", "id", "layers", "comment", "reference_piece"});
+            if (object == nullptr) continue;
+            region.name = TextAt(*object, "name", at);
+            unique(region.name, at);
+            const std::string where = region.name.empty() ? at : region.name;
+            if (const json::Value* id = Required(*object, "id", where)) {
+                const auto named = id->IsString() ? ids.find(std::get<std::string>(id->data)) : ids.end();
+                if (named != ids.end()) region.id = named->second;
+                else if (id->IsString() && !std::get<std::string>(id->data).starts_with("#")) Problem(where, "'ids' has no colour named '" + std::get<std::string>(id->data) + "'");
+                else region.id = ColourAt(*id, where + ": 'id'").value_or(Rgb{});
+            }
+            if (!Painted(only, region.name)) continue;  // its layers are not read: their images may not exist yet
+            const json::Array& layers = ListAt(*object, "layers", where);
+            if (layers.empty()) Problem(where, "it has no layers");
+            for (const json::Value& layer : layers) region.layers.push_back(LayerAt(layer, where));
+        }
+        if (plan.regions.empty()) Problem("the plan", "it has no regions");
+        for (const json::Value& item : ListAt(*given, "glow", "the plan")) {
+            plan.glow.push_back(GlowAt(item, "glow[" + std::to_string(plan.glow.size()) + "]", only));
+            unique(plan.glow.back().name, "glow");
+        }
+        for (const std::string& name : only) {
+            if (name == kBaseName || !names.contains(name)) Problem("--only", "the plan has no region or glow '" + name + "'");
+        }
+        return plan;
+    }
+};
+
+// ── Painting ────────────────────────────────────────────────────────────────────────────────────
+
+/// Builds the nodes of a plan in one transaction.
+class Painter {
+public:
+    Painter(core::Edit& edit, store::ProjectStore& store, const PaintPlan& plan, const std::map<std::string, ResourceFile>& images,
+            const StackHandle& stack, double extent_cm)
+        : edit_(edit), store_(store), plan_(plan), images_(images), stack_(stack), extent_cm_(extent_cm) {}
+
+    /// `fresh`: the project was just made, so its layers are the template's and not the user's.
+    void Setup(bool fresh) {
+        while (fresh && !Roots().empty()) RemoveNode(edit_.project(), Roots().front().uid);
+        core::TextureSet& set = EditSet(edit_, stack_.texture_set);
+        set.resolution.width = plan_.size;
+        set.resolution.height = plan_.size;
+        for (const auto& [usage, path] : plan_.mesh_maps) {
+            const std::string sha256 = Imported(path, "mesh_maps");
+            const auto bound = EditSet(edit_, stack_.texture_set).mesh_maps.find(usage);
+            if (bound != EditSet(edit_, stack_.texture_set).mesh_maps.end() && bound->second.resource == sha256) continue;
+            SetMeshMapResource(edit_, stack_.texture_set, usage, ResourceIdHandle{"project", images_.at(path).entry, sha256});
+        }
+        std::map<ChannelType, core::Channel>& channels = EditStack(edit_, stack_).channels;
+        if (!channels.contains(ChannelType::Emissive) && !channels.contains(ChannelType::EmissionColor)) {
+            channels[ChannelType::Emissive] = core::Channel{core::ChannelFormat::sRGB8, "", {}};
+        }
+        channels_ = channels;
+        if (!Root(kBaseName)) {
+            const std::vector<core::Layer>& roots = Roots();
+            Fill(roots.empty() ? Top() : core::InsertPosition::Below(roots.back().uid), plan_.base);
+        }
+    }
+
+    /// Paints `region` where the one of its name was, else above the regions before it.
+    void Region(const PaintRegion& region) {
+        const core::InsertPosition at = Taken(region.name, [&] { return AboveRegionsBefore(region.name); });
+        const core::Id group = edit_.Insert(at, core::NodeType::GroupLayer, region.name);
+        InsertDefaults(edit_, group, true);
+        EditLayer(edit_, group).mask = core::Mask{core::MaskBackground::Black, true, {}, {}, {}};
+        const core::NodeType type = core::NodeType::ColorSelectionEffect;
+        const core::Id selector = edit_.Insert(core::InsertPosition::Inside(group, core::NodeStack::Mask), type, DefaultName(type));
+        evaluator::ColourSelection selection;
+        std::array<double, 3> encoded{};  // a selection decodes its colour from sRGB before it meets the map (PRODUCTION.md section 2)
+        for (std::size_t c = 0; c < 3; ++c) {
+            const double v = region.id[c];
+            encoded[c] = F32(v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055);
+        }
+        selection.colors = {encoded};
+        selection.tolerance = plan_.tolerance;
+        EditEffect(edit_, selector).color_selection = selection.Write();
+        core::InsertPosition next = core::InsertPosition::Inside(group, core::NodeStack::Substack);
+        for (const PaintLayer& layer : region.layers) next = core::InsertPosition::Above(Fill(next, layer));
+    }
+
+    void Glow(const PaintLayer& glow) { Fill(Taken(glow.name, [&] { return Top(); }), glow); }
+
+    [[nodiscard]] std::int64_t Layers() const { return layers_; }
+
+private:
+    const std::vector<core::Layer>& Roots() { return EditStack(edit_, stack_).root_layers; }
+    core::InsertPosition Top() const { return core::InsertPosition::FromStack(stack_.texture_set, stack_.stack); }
+
+    std::optional<core::Id> Root(const std::string& name) {
+        const std::vector<core::Layer>& roots = Roots();
+        const auto found = std::ranges::find(roots, name, &core::Layer::name);
+        return found == roots.end() ? std::nullopt : std::optional(found->uid);
+    }
+
+    /// Removes the root layer `name` and gives its place; `otherwise()` when there is none.
+    template <typename Otherwise>
+    core::InsertPosition Taken(const std::string& name, const Otherwise& otherwise) {
+        const std::vector<core::Layer>& roots = Roots();
+        const auto old = std::ranges::find(roots, name, &core::Layer::name);
+        if (old == roots.end()) return otherwise();
+        core::InsertPosition at = Top();
+        if (old + 1 != roots.end()) at = core::InsertPosition::Above((old + 1)->uid);
+        else if (old != roots.begin()) at = core::InsertPosition::Below((old - 1)->uid);
+        RemoveNode(edit_.project(), old->uid);
+        return at;
+    }
+
+    core::InsertPosition AboveRegionsBefore(const std::string& name) {
+        core::Id below = *Root(kBaseName);
+        for (const PaintRegion& region : plan_.regions) {
+            if (region.name == name) break;
+            if (const std::optional<core::Id> uid = Root(region.name)) below = *uid;
+        }
+        return core::InsertPosition::Above(below);
+    }
+
+    std::string Imported(const std::string& path, const std::string& group) {
+        const auto found = imported_.find(path);
+        if (found != imported_.end()) return found->second;
+        return imported_[path] = ImportResourceFile(edit_, store_, images_.at(path), group);
+    }
+
+    core::Id Fill(const core::InsertPosition& at, const PaintLayer& layer) {
+        const core::Id uid = edit_.Insert(at, core::NodeType::FillLayer, layer.name);
+        InsertDefaults(edit_, uid, true);
+        bool image = false;
+        for (const Write& write : layer.writes) {
+            const bool emissive = write.channel == ChannelType::EmissionColor;
+            const ChannelType channel = emissive && !channels_.contains(ChannelType::EmissionColor) ? ChannelType::Emissive : write.channel;
+            if (!channels_.contains(channel)) {
+                throw core::ValueError("'" + layer.name + "' writes " + std::string(core::ToString(channel)) + ", which the project lacks");
+            }
+            core::Source source;
+            if (const auto* colour = std::get_if<Rgb>(&write.source)) {
+                source.value = StoredUniformColour(edit_.project(), uid, channel, *colour, "sRGB");
+            } else if (const auto* grey = std::get_if<double>(&write.source)) {
+                source.value = StoredUniformColour(edit_.project(), uid, channel, {*grey, *grey, *grey}, "Raw");
+            } else {
+                image = true;
+                const std::string sha256 = Imported(std::get<std::string>(write.source), plan_.name);
+                const bool coloured = emissive || channel == ChannelType::BaseColor;
+                source.value = core::BitmapSource{core::ResourceBinding{sha256, std::nullopt, {}}, coloured ? "sRGB" : "Raw", {}};
+            }
+            core::Layer& target = EditLayer(edit_, uid);
+            target.fill->active_channels.insert(channel);
+            target.fill->sources[channel] = std::move(source);
+            target.blending[channel].opacity = F32(write.opacity);
+            if (layer.light) target.blending[channel].mode = core::BlendingMode::LinearDodge;
+        }
+        core::Projection& projection = EditLayer(edit_, uid).fill->projection;
+        if (layer.tile_cm) {
+            const double scale = F32(extent_cm_ / *layer.tile_cm);
+            projection.mode = core::ProjectionMode::Triplanar;
+            projection.uv.uv_transformation.scale = {scale, scale};
+            projection.uv.uv_transformation.rotation = F32(layer.rotation);
+        } else if (image) {
+            projection.mode = core::ProjectionMode::UV;
+        }
+        if (layer.own_mask) InsertSmartMask(edit_, uid, *layer.own_mask);
+        if (layer.mask_image) {
+            const std::string sha256 = Imported(*layer.mask_image, plan_.name);
+            core::Mask mask = ImageMask(edit_, images_.at(*layer.mask_image).entry, sha256);
+            EditLayer(edit_, uid).mask = std::move(mask);
+        }
+        ++layers_;
+        return uid;
+    }
+
+    core::Edit& edit_;
+    store::ProjectStore& store_;
+    const PaintPlan& plan_;
+    const std::map<std::string, ResourceFile>& images_;
+    StackHandle stack_;
+    double extent_cm_;
+    std::map<ChannelType, core::Channel> channels_;
+    std::map<std::string, std::string> imported_;  ///< SHA-256 by path
+    std::int64_t layers_ = 0;
+};
+
+// ── The maps ────────────────────────────────────────────────────────────────────────────────────
+
+/// BaseColor, Normal, ORM, AO and Emissive, 8-bit PNG, the islands padded: the maps a game asset is delivered with.
+json::Object MapsConfig(const PaintPlan& plan, const std::string& set, bool emission, const fs::path& folder, int size) {
+    const auto channel = [](const char* to, const char* type, const char* map, const char* from) {
+        return json::Object{{"destChannel", to}, {"srcChannel", from}, {"srcMapType", type}, {"srcMapName", map}};
+    };
+    const auto colour = [&](const char* type, const char* map) {
+        return json::Array{channel("R", type, map, "R"), channel("G", type, map, "G"), channel("B", type, map, "B")};
+    };
+    const auto map = [](const char* name, json::Array channels) {
+        return json::Object{{"fileName", std::string("$textureSet_") + name}, {"channels", std::move(channels)}};
+    };
+    const bool opengl = plan.normal_format == core::NormalMapFormat::OpenGL;
+    json::Array maps{map("BaseColor", colour("documentMap", "baseColor")), map("Normal", colour("virtualMap", opengl ? "Normal_OpenGL" : "Normal_DirectX")),
+                     map("ORM", {channel("R", "meshMap", "ambient_occlusion", "L"), channel("G", "documentMap", "specularRoughness", "L"),
+                                 channel("B", "documentMap", "baseMetalness", "L")}),
+                     map("AO", {channel("R", "meshMap", "ambient_occlusion", "L"), channel("G", "meshMap", "ambient_occlusion", "L"),
+                                channel("B", "meshMap", "ambient_occlusion", "L")}),
+                     map("Emissive", colour("documentMap", emission ? "emissionColor" : "emissive"))};
+    const json::Object parameters{{"fileFormat", "png"},
+                                  {"bitDepth", "8"},
+                                  {"sizeLog2", static_cast<std::int64_t>(std::countr_zero(static_cast<unsigned>(size)))},
+                                  {"paddingAlgorithm", "infinite"},
+                                  {"dithering", false}};
+    return {{"exportShaderParams", false},
+            {"exportPath", uv::Utf8(folder)},
+            {"defaultExportPreset", "paint"},
+            {"exportPresets", json::Array{json::Object{{"name", "paint"}, {"maps", std::move(maps)}}}},
+            {"exportList", json::Array{json::Object{{"rootPath", set}}}},
+            {"exportParameters", json::Array{json::Object{{"parameters", parameters}}}}};
+}
+
+json::Object ExportMaps(const fs::path& project, const json::Object& config, const fs::path& folder, int size) {
+    std::error_code ignored;
+    fs::create_directories(folder, ignored);
+    exporter::ProjectExportRequest request;
+    request.project = project;
+    request.config = json::WriteCanonical(config);
+    request.identity = {kAppVersion, std::string("uzpainter-") + UZP_BUILD_MODE};
+    const auto published = exporter::ExportProject(request);
+    if (!published) throw ApiError("RuntimeError", published.error().reason);
+    const auto copied = exporter::CopyFixedNames(folder, folder);
+    if (!copied) throw ApiError("RuntimeError", copied.error().reason);
+    json::Array files;
+    for (const exporter::WrittenFile& file : published->files) files.push_back(file.relativePath);
+    return {{"folder", uv::Utf8(folder)}, {"generation", published->generation}, {"size", size}, {"files", std::move(files)}};
+}
+
+// ── The project ─────────────────────────────────────────────────────────────────────────────────
+
+/// Closes the session's project at the end of a scope.
+struct Closing {
+    Closing() = default;
+    Closing(const Closing&) = delete;
+    Closing& operator=(const Closing&) = delete;
+    ~Closing() {
+        try {
+            Session::Get().Close();
+        } catch (const std::exception&) {  // The process ends: nothing is left to do with it.
+        }
+    }
+};
+
+const core::TextureSet& SetOf(const core::Project& project, const PaintPlan& plan) {
+    if (!plan.texture_set && project.texture_sets.size() == 1) return project.texture_sets.front();
+    std::string names;
+    for (const core::TextureSet& set : project.texture_sets) {
+        if (plan.texture_set == set.name) return set;
+        names += (names.empty() ? "" : ", ") + set.name;
+    }
+    throw core::ValueError((plan.texture_set ? "the mesh has no texture set '" + *plan.texture_set + "'" : std::string("'texture_set' must name one")) + ": it has " + names);
+}
+
+}  // namespace
+
+json::Object Paint(const PaintRequest& request) {
+    const json::Value document = json::Parse(uv::ReadFile(request.plan));
+    Reader reader;
+    reader.folder = fs::absolute(request.plan).parent_path();
+    const PaintPlan plan = reader.PlanAt(document, request.only);
+    if (!plan.mesh.empty() && !fs::is_regular_file(plan.mesh)) reader.Problem("mesh", "no file " + uv::Utf8(plan.mesh));
+    if (request.size && !IsSide(*request.size)) reader.Problem("--size", "must be a power of two from 128 to 8192");
+    reader.Finish("the paint plan cannot be used");
+
+    const fs::path file = fs::absolute(request.project);
+    const bool fresh = !fs::exists(file);
+    Session& session = Session::Get();
+    json::Object report{{"schema", "uzpainter/paint-report/1"}, {"project", uv::Utf8(file)}, {"created", fresh}};
+    std::string set_name;
+    bool emission = false;
+    {
+        if (fresh) {
+            CreateSettings settings;
+            settings.normal_map_format = plan.normal_format;
+            settings.tangent_space = core::TangentSpace::PerFragment;
+            settings.default_texture_resolution = plan.size;
+            settings.import_cameras = false;
+            settings.evaluator_profile = std::string(evaluator::kProfileProduction);
+            session.Create(plan.mesh, settings);
+        } else {
+            session.Open(file);
+        }
+        const Closing closing;
+        const std::shared_ptr<OpenProject> open = session.Current();
+        const std::shared_ptr<const core::Project> project = session.ReadProjectOf(open);
+        if (project->versions.evaluator_profile != evaluator::kProfileProduction) {
+            throw core::ValueError(uv::Utf8(file) + " is a project of the profile " + project->versions.evaluator_profile + ": a paint plan needs " +
+                                   std::string(evaluator::kProfileProduction));
+        }
+        if (!project->mesh || project->mesh->resource != core::Sha256Hex(uv::ReadFile(plan.mesh))) {
+            throw core::ValueError(uv::Utf8(file) + " was made from another mesh than " + uv::Utf8(plan.mesh) + ": paint a new project");
+        }
+        if (project->settings.normal_map_format != plan.normal_format) {
+            throw core::ValueError(uv::Utf8(file) + " reads " + std::string(core::ToString(project->settings.normal_map_format)) + " normal maps, not the plan's");
+        }
+        const core::TextureSet& set = SetOf(*project, plan);
+        const StackHandle stack{set.id, set.stacks.front().id};
+        set_name = set.name;
+        const double extent = plan.extent_cm ? *plan.extent_cm : ExtentCm(*project, *open->store);
+        json::Object arguments{{"plan", document}};
+        if (!request.only.empty()) {
+            json::Array only;
+            for (const std::string& name : request.only) only.push_back(name);
+            arguments["only"] = std::move(only);
+        }
+        json::Array painted;
+        std::int64_t layers = 0;
+        session.Mutate("layerstack.paint_plan", std::move(arguments), [&](core::Edit& edit) {
+            Painter painter(edit, *open->store, plan, reader.images, stack, extent);
+            painter.Setup(fresh);
+            for (const PaintRegion& region : plan.regions) {
+                if (!Reader::Painted(request.only, region.name)) continue;
+                painter.Region(region);
+                painted.push_back(region.name);
+            }
+            for (const PaintLayer& glow : plan.glow) {
+                if (!Reader::Painted(request.only, glow.name)) continue;
+                painter.Glow(glow);
+                painted.push_back(glow.name);
+            }
+            layers = painter.Layers();
+        });
+        if (fresh) session.SaveAs(file, store::SaveMode::full);
+        else session.Save(store::SaveMode::incremental);
+
+        std::set<std::string> named{kBaseName};
+        for (const PaintRegion& region : plan.regions) named.insert(region.name);
+        for (const PaintLayer& glow : plan.glow) named.insert(glow.name);
+        json::Array kept;
+        const std::shared_ptr<const core::Project> after = session.ReadProjectOf(open);
+        const core::Stack& result = ResolveStack(*after, stack);
+        for (const core::Layer& layer : result.root_layers) {
+            if (!named.contains(layer.name)) kept.push_back(layer.name);
+        }
+        emission = result.channels.contains(ChannelType::EmissionColor);
+        report["painted"] = std::move(painted);
+        report["layers"] = layers;
+        report["kept"] = std::move(kept);
+    }
+    if (request.maps) {
+        const int size = request.size.value_or(plan.size);
+        const fs::path folder = fs::absolute(*request.maps);
+        report["maps"] = ExportMaps(file, MapsConfig(plan, set_name, emission, folder, size), folder, size);
+    }
+    return report;
+}
+
+}  // namespace uzp::python

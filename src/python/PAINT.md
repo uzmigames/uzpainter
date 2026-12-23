@@ -1,0 +1,119 @@
+# Paint plans: a creature painted from one file
+
+A paint plan is one JSON file with the whole paint of a texture set: the mesh, the baked maps, the regions by the
+colour of the ID map, and the layers and masks of each. One command makes the project from it and exports its maps.
+
+```
+UzPainter.exe paint gnawer.json --out Gnawer.uzp --maps maps
+UzPainter.exe paint gnawer.json --out Gnawer.uzp --only "Skin,Horn" --maps look --size 1024
+```
+
+- The first call makes `Gnawer.uzp`. When the file exists, the same call repaints it.
+- `--only` paints the named regions and glows and leaves the others. The files of the others are not read, so a plan
+  can name swatches that do not exist yet.
+- `--maps` exports the maps to a folder; `--size` makes them smaller than the plan's, for a quick look.
+
+The plan and every file it needs are read and checked first, and one message names everything that is wrong. Painting
+is one transaction: the project is changed whole or not at all. The report goes to the standard output as JSON. Exit
+status: 0 done, 1 failed, 2 usage error.
+
+The project uses the production profile `uzp-production-1` (`src/evaluator/PRODUCTION.md`).
+
+The command has no guard of its own against painting a model that is not ready. A pipeline that has such a guard, as
+Assets3D does, calls it before this command.
+
+## 1. The file
+
+```json
+{
+  "schema": "uzpainter/paint/1",
+  "name": "Gnawer",
+  "mesh": "../export/Gnawer_Low.fbx",
+  "size": 4096,
+  "mesh_maps": {"ID": "../maps/Gnawer_ID.png", "AO": "../maps/Gnawer_AO.png", "Normal": "../maps/Gnawer_Normal.png"},
+  "swatches": "swatches",
+  "masks": "work",
+  "ids": {"skin": [255, 0, 0], "horn": "#0000FF"},
+  "base": {"color": [62, 46, 44], "rough": 0.7},
+  "regions": [
+    {"name": "Skin", "id": "skin", "layers": [
+      {"type": "swatch", "label": "Flesh", "swatch": "flesh", "tile_cm": 24, "rot": 15},
+      {"type": "fill", "label": "Blood", "color": [120, 20, 24], "rough": 0.25, "op": 0.8,
+       "mask": {"type": "grunge", "name": "Grunge Leaks", "tiling": 3, "levels": [0.4, 0.7]}},
+      {"type": "relief", "label": "Veins", "map": "H_veins.png", "op": 0.4}
+    ]}
+  ],
+  "glow": [{"name": "Ember", "emissive": "#FF6010", "mask": "M_ember.png", "op": 0.9}]
+}
+```
+
+Paths are relative to the plan; `map` and mask images are in the `masks` folder. A colour is `"#RRGGBB"` or three sRGB
+codes from 0 to 255. An unknown key is an error; `comment` is allowed in the plan, a region, a layer and a glow.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `mesh` | the low poly | needed |
+| `mesh_maps` | the baked maps by usage: `ID`, `AO`, `Normal`, `WorldSpaceNormal`, `Position`, `Curvature`, `Thickness` | `ID` and `AO` are needed |
+| `texture_set` | its name, when the mesh has several | the only one |
+| `size` | side of the maps, a power of two from 128 to 8192 | 4096 |
+| `normal_format` | `opengl` or `directx` | `opengl` |
+| `extent_cm` | the longest side of the model in centimetres, which `tile_cm` is measured against | measured on the mesh |
+| `ids` | names for the colours of the ID map | |
+| `tolerance` | how far from its colour a texel of the ID map may be, 0 to 1 | 0.05 |
+| `base` | `color`, `rough`, `metal`, `emissive` under every region | grey, 0.7, 0, black |
+
+Give `extent_cm` when the mesh has no trusted unit: an OBJ has none, and one written in metres measures 100 times
+smaller.
+
+`regions` and their `layers` go from bottom to top. A region is a group whose mask is its `id`, a name of `ids` or a
+colour. `reference_piece` is allowed in it and not used. Every region and glow has its own name.
+
+## 2. Layers
+
+Every layer has a `type`, a `label` and, when wanted, `op` (opacity, 1), `mask` and `channels`. The channels are
+`BaseColor`, `Roughness`, `Metallic`, `Height` and `Emissive`; the list says which of the values given count.
+
+| Type | What it paints |
+|---|---|
+| `swatch` | `<swatch>_tile.png`, `_rough.png` and `_height.png` of the `swatches` folder, one tile every `tile_cm` centimetres, turned `rot` degrees, laid on the three planes. Metallic is 0. `height_op` (0.3) is the opacity of the height, `base_darken` a colour in place of the tile image, `"emissive": true` lights it with the tile image |
+| `fill` | `color`, `rough`, `metal`, `emissive`: the ones given |
+| `relief` | the image `map` in the UV, added to the height |
+
+| Mask | What it is |
+|---|---|
+| `{"type": "map", "name": "M_rim.png"}` | an image in the UV |
+| `{"type": "smart_mask", "name": "Dirt Cavities"}` | UzPainter's own mask of that name |
+| `{"type": "grunge", "name": "Grunge Leaks", "tiling": 4}` | UzPainter's own grunge, with `params` when wanted |
+
+The last two take `"levels": [in_min, in_max, gamma]`.
+
+A `glow` adds its light to the emissive colour above all regions, where its mask image is white.
+
+## 3. Repainting
+
+A region is found by its name. Its group is replaced where it stands, so the order of the project stays; a new region
+goes above the ones before it in the plan. The mesh maps that changed and the size are updated. A root layer the plan
+does not name stays as it is, and the report lists it in `kept`: a region renamed in the plan leaves its old group
+there.
+
+The plan must fit the project: the same mesh file, the same normal format and the production profile. After a new
+export of the mesh, paint a new project.
+
+## 4. The maps
+
+8-bit PNG, padded over the whole tile, without dithering, `<texture set>_<map>.png`:
+
+| Map | Channels |
+|---|---|
+| `BaseColor` | sRGB |
+| `Normal` | in the plan's `normal_format`, with the mesh normal and the height |
+| `ORM` | ambient occlusion, roughness, metallic |
+| `AO` | the baked ambient occlusion |
+| `Emissive` | sRGB |
+
+The folder also keeps the publication they were copied from, with its receipt (`src/export/EXPORT.md`).
+
+## 5. The report
+
+`schema` (`uzpainter/paint-report/1`), `project`, `created`, `painted` (names), `layers` (how many were made), `kept`,
+and with `--maps`, `maps`: `folder`, `generation`, `size` and `files`.

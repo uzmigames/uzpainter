@@ -195,13 +195,6 @@ std::set<std::string> Assets(SmartPreset& preset) {
     return assets;
 }
 
-/// The longest side of the project's mesh, in centimetres.
-double ExtentCm(const core::Project& project, store::ProjectStore& store) {
-    const mesh::ImportResult imported =
-        mesh::RederiveMesh(project, [&store](const std::string& sha256) { return store.ReadResource(sha256); });
-    return evaluator::LongestSide(imported.mesh) * imported.mesh.units.scale_to_internal;
-}
-
 // ── Files ───────────────────────────────────────────────────────────────────────────────────────
 
 void Written(const render::Result<void>& result) {
@@ -631,18 +624,15 @@ void InsertSmartPreset(core::Edit& edit, store::ProjectStore& store, const core:
     if (triplanar_scale != 1.0) edit.returned()["detail_scale"] = triplanar_scale;
 }
 
+double ExtentCm(const core::Project& project, store::ProjectStore& store) {
+    const mesh::ImportResult imported =
+        mesh::RederiveMesh(project, [&store](const std::string& sha256) { return store.ReadResource(sha256); });
+    return evaluator::LongestSide(imported.mesh) * imported.mesh.units.scale_to_internal;
+}
+
 // ── apply_smart ─────────────────────────────────────────────────────────────────────────────────
 
 namespace {
-
-struct SmartMaskSpec {
-    std::string name;
-    std::string asset;
-    bool grunge = false;
-    double tiling = 4.0;
-    Object params;
-    std::optional<std::array<double, 3>> levels;
-};
 
 struct SmartLayerSpec {
     std::string name;
@@ -653,7 +643,9 @@ struct SmartLayerSpec {
     std::optional<SmartMaskSpec> mask;
 };
 
-SmartMaskSpec ReadMask(const Object& given, const std::string& where) {
+}  // namespace
+
+SmartMaskSpec ReadSmartMask(const Object& given, const std::string& where) {
     SmartMaskSpec mask;
     mask.name = Need<std::string>(given, "name", where);
     const std::string& type = Need<std::string>(given, "type", where);
@@ -685,6 +677,38 @@ SmartMaskSpec ReadMask(const Object& given, const std::string& where) {
     return mask;
 }
 
+std::vector<core::Id> InsertSmartMask(core::Edit& edit, core::Id uid, const SmartMaskSpec& mask) {
+    std::vector<core::Id> created;
+    EditLayer(edit, uid).mask = core::Mask{core::MaskBackground::Black, true, {}, {}, {}};
+    const core::InsertPosition top = core::InsertPosition::Inside(uid, core::NodeStack::Mask);
+    core::ProceduralRef ref;
+    ref.asset = mask.asset;
+    ref.params = mask.params;
+    const core::NodeType type = mask.grunge ? core::NodeType::FillEffect : core::NodeType::GeneratorEffect;
+    const core::Id source = edit.Insert(top, type, mask.grunge ? DefaultName(type) : mask.name);
+    created.push_back(source);
+    core::Effect& effect = EditEffect(edit, source);
+    if (mask.grunge) {
+        effect.fill->mono_source = core::Source{core::ProceduralSource{ref}};
+        effect.fill->projection.mode = core::ProjectionMode::Triplanar;
+        effect.fill->projection.uv.uv_transformation.scale = {F32(mask.tiling), F32(mask.tiling)};
+    } else {
+        effect.procedural = ref;
+        effect.preset_ref = core::PresetRef{core::PresetKind::smart_mask, ref.asset, {}};
+    }
+    if (mask.levels) {
+        const auto [low, high, gamma] = *mask.levels;
+        const core::Id levels = edit.Insert(top, core::NodeType::LevelsEffect, DefaultName(core::NodeType::LevelsEffect));
+        created.push_back(levels);
+        core::LevelsParams params;
+        params.components = {Component(low, high, gamma, 0.0, 1.0, true)};
+        EditEffect(edit, levels).levels = std::move(params);
+    }
+    return created;
+}
+
+namespace {
+
 std::vector<SmartLayerSpec> ReadConfig(const Object& config) {
     std::vector<SmartLayerSpec> layers;
     for (const Value& item : Need<Array>(config, "layers", "apply_smart")) {
@@ -703,7 +727,7 @@ std::vector<SmartLayerSpec> ReadConfig(const Object& config) {
         layer.height = OptionalNumber(given, "height", where);
         layer.op = OptionalNumber(given, "op", where).value_or(1.0);
         if (Member(given, "blend") != nullptr) layer.blend = Named<core::BlendingMode>(Need<std::string>(given, "blend", where), where);
-        if (Member(given, "mask") != nullptr) layer.mask = ReadMask(Need<Object>(given, "mask", where), where + ".mask");
+        if (Member(given, "mask") != nullptr) layer.mask = ReadSmartMask(Need<Object>(given, "mask", where), where + ".mask");
         layers.push_back(std::move(layer));
     }
     return layers;
@@ -751,32 +775,9 @@ Object ApplySmart(core::Edit& edit, store::ProjectStore& store, const Object& co
         if (spec.blend && spec.color) EditLayer(edit, uid).blending[ChannelType::BaseColor].mode = *spec.blend;
         Object entry{{"name", "SM " + spec.name}, {"uid", uid_of(uid)}};
         if (spec.mask) {
-            EditLayer(edit, uid).mask = core::Mask{core::MaskBackground::Black, true, {}, {}, {}};
-            const core::InsertPosition top = core::InsertPosition::Inside(uid, core::NodeStack::Mask);
-            core::ProceduralRef ref;
-            ref.asset = spec.mask->asset;
-            ref.params = spec.mask->params;
-            const core::NodeType type = spec.mask->grunge ? core::NodeType::FillEffect : core::NodeType::GeneratorEffect;
-            const core::Id source = edit.Insert(top, type, spec.mask->grunge ? DefaultName(type) : spec.mask->name);
-            created.push_back(source);
-            core::Effect& effect = EditEffect(edit, source);
-            if (spec.mask->grunge) {
-                effect.fill->mono_source = core::Source{core::ProceduralSource{ref}};
-                effect.fill->projection.mode = core::ProjectionMode::Triplanar;
-                effect.fill->projection.uv.uv_transformation.scale = {F32(spec.mask->tiling), F32(spec.mask->tiling)};
-            } else {
-                effect.procedural = ref;
-                effect.preset_ref = core::PresetRef{core::PresetKind::smart_mask, ref.asset, {}};
-            }
+            const std::vector<core::Id> nodes = InsertSmartMask(edit, uid, *spec.mask);
+            created.insert(created.end(), nodes.begin(), nodes.end());
             entry[spec.mask->grunge ? "grunge" : "smart_mask"] = spec.mask->name;
-            if (spec.mask->levels) {
-                const auto [low, high, gamma] = *spec.mask->levels;
-                const core::Id levels = edit.Insert(top, core::NodeType::LevelsEffect, DefaultName(core::NodeType::LevelsEffect));
-                created.push_back(levels);
-                core::LevelsParams params;
-                params.components = {Component(low, high, gamma, 0.0, 1.0, true)};
-                EditEffect(edit, levels).levels = std::move(params);
-            }
         }
         report.push_back(std::move(entry));
     }

@@ -7,7 +7,6 @@
 // A palette is read and checked against the project before the transaction, with every wrong name in
 // one message; applying it is one transaction.
 
-#include <array>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -16,6 +15,7 @@
 #include <vector>
 
 #include "python/edits.h"
+#include "python/plan_reader.h"
 #include "store/project_store.h"
 #include "uzp_core/manifest/json.h"
 #include "uzp_core/transaction/transaction.h"
@@ -26,8 +26,6 @@
 namespace uzp::python {
 
 inline constexpr const char* kPaletteSchema = "uzpainter/palette/1";
-
-using Rgb = std::array<double, 3>;  ///< sRGB as stored, 0 to 1
 
 /// Turns a colour in OKLCh: `hue` degrees are added, `chroma` and `lightness` multiply.
 struct PaletteShift {
