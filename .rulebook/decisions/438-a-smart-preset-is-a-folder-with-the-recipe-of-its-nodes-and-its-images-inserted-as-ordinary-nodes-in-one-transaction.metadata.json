@@ -1,0 +1,13 @@
+{
+  "id": 438,
+  "slug": "a-smart-preset-is-a-folder-with-the-recipe-of-its-nodes-and-its-images-inserted-as-ordinary-nodes-in-one-transaction",
+  "title": "A smart preset is a folder with the recipe of its nodes and its images, inserted as ordinary nodes in one transaction",
+  "status": "accepted",
+  "date": "2026-12-23",
+  "relatedTasks": [
+    "phase3.5_smart-material-recipes",
+    "phase3.4_smart-mask-recipes",
+    "phase3.6_smart-presets-projections"
+  ],
+  "supersededBy": null
+}

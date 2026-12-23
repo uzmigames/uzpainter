@@ -124,7 +124,7 @@ SMART_TEMPLATE = {
     "layers": [
         {
             "name": "<layer name>",
-            "color": [0.5, 0.5, 0.5],
+            "color": [128, 128, 128],
             "rough": 0.6,
             "height": 0.0,
             "op": 1.0,
@@ -194,14 +194,18 @@ PROMPTS = (
     ),
     Prompt(
         "smart_json_template",
-        "The smart-material configuration apply_smart takes (a release gap of this build).",
+        "The smart-material configuration apply_smart takes.",
         _prompt(
             "Write the smart-material configuration for `apply_smart` (the `painter_layer_stack.py "
             "smart` format).",
             SMART_TEMPLATE,
-            "`mask.type` is `smart_mask` or `grunge`; `levels` is [in_min, in_max, gamma]. Smart "
-            "materials and masks are a release gap of this build (phase3.6_smart-presets-"
-            "projections): `apply_smart` answers capability_gap until they land.",
+            "Layers are listed bottom to top; each is a fill named `SM <name>`, and every call "
+            "replaces the ones the last call made. `color` is sRGB 0-255, `op` the opacity of its "
+            "channels, `blend` the blending mode of BaseColor; `color`, `rough` and `height` are "
+            "optional. `mask.type` is `smart_mask` or `grunge` (tiled `tiling` times), named as in "
+            "Painter; `levels` is [in_min, in_max, gamma]. The names are served by UzPainter's own "
+            "masks and grunges in a project of the production profile; any other project or name "
+            "answers UnsupportedProcedural before anything changes.",
         ),
     ),
     Prompt(

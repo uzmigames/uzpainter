@@ -16,6 +16,7 @@
 #include "python/edits.h"
 #include "python/errors.h"
 #include "python/recipe.h"
+#include "python/smart_preset.h"
 #include "python/stack_sync.h"
 #include "uzp_core/document/layer_tree.h"
 #include "uzp_core/naming/naming.h"
@@ -163,6 +164,11 @@ json::Object FillFields() {
     json::Object pair = ArrayProperty(json::Object{{"type", "number"}}, "[u, v].");
     pair["minItems"] = 2;
     pair["maxItems"] = 2;
+    json::Object source_mode = CapabilityByValue(EnumProperty<core::SourceMode>("Split (one source per channel) or Material."),
+                                                 {{"Split", "uzpainter.source.SourceMode.Split"}});
+    // The Python call takes a material source and the tools do not: their own context, which has no entry, is a gap.
+    std::get<json::Object>(source_mode["x-uzpainter-capability"].data)["Material"] =
+        json::Array{json::Object{{"symbol", "substance_painter.layerstack.FillLayerNode.set_material_source"}, {"context", "mcp:fill_set"}}};
     return {
         {"active_channels", ChannelsProperty("The channels the fill writes; assigning them changes no source (LAY-01).")},
         {"projection_mode", CapabilityByValue(EnumProperty<core::ProjectionMode>("The projection mode."), modes)},
@@ -175,10 +181,7 @@ json::Object FillFields() {
                          {"offset", pair}},
                         {}, "UV projection parameters (the UV and Fill projection modes).")},
         {"symmetry", BoolProperty("Whether the fill's symmetry is enabled.")},
-        {"source_mode",
-         CapabilityByValue(EnumProperty<core::SourceMode>("Split (one source per channel) or Material."),
-                           {{"Split", "uzpainter.source.SourceMode.Split"},
-                            {"Material", "substance_painter.layerstack.FillLayerNode.set_material_source"}})},
+        {"source_mode", std::move(source_mode)},
     };
 }
 
@@ -298,6 +301,21 @@ json::Array UidList(const std::vector<core::Id>& ids) {
     json::Array list;
     for (const core::Id id : ids) list.push_back(static_cast<std::int64_t>(id));
     return list;
+}
+
+/// The JSON of the argument `key`, given as itself or as the path of its file, and what names it in a
+/// message.
+std::pair<json::Value, std::string> JsonArgument(const json::Object& arguments, const std::string& key) {
+    const json::Value& given = *Given(arguments, key);
+    if (!given.IsString()) return {given, "<object>"};
+    const std::string& path = std::get<std::string>(given.data);
+    std::ifstream file(python::PathFromUtf8(path), std::ios::binary);
+    if (!file) Invalid(key + ": cannot read " + path);
+    try {
+        return {json::Parse(std::string{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()}), path};
+    } catch (const json::ParseError& error) {
+        Invalid(key + ": " + path + " is not JSON: " + error.what());
+    }
 }
 
 /// The open project (`project_error` when none, from the session).
@@ -545,6 +563,24 @@ json::Object InsertCall(const ToolContext& context, const core::InsertPosition& 
     });
 }
 
+/// Inserts the smart preset of `path` at `position`; `returned` names its nodes.
+json::Object InsertSmart(const ToolContext& context, const json::Object& arguments, const core::InsertPosition& position) {
+    const std::shared_ptr<python::OpenProject> open = Open();
+    const python::SmartPreset preset = python::ReadSmartPreset(python::PathFromUtf8(Text(*Given(arguments, "path"), "path")));
+    double scale = 1.0;
+    if (const json::Value* keep = Given(arguments, "keep_size"); keep && Flag(*keep, "keep_size")) {
+        scale = python::SmartPresetScale(preset, *open->document->snapshot().project, *open->store);
+    }
+    python::SlotImages slots;
+    if (const json::Value* given = Given(arguments, "slots")) {
+        for (const auto& [key, path] : ObjectOf(*given, "slots")) {
+            slots.emplace(key, python::ReadResourceFile(Text(path, "slots." + key), python::ResourceUsage::TEXTURE, std::nullopt));
+        }
+    }
+    return context.submit([&](core::Edit& edit) {
+        python::InsertSmartPreset(edit, *open->store, position, preset, StringField(arguments, "name"), scale, slots);
+    });
+}
 // ── Families ────────────────────────────────────────────────────────────────────────────────────
 
 void ProjectFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) {
@@ -1303,30 +1339,64 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
          Schema({{"texture_set", TextureSetProperty()}, {"stack", StackProperty()}}, {}), false, false, true,
          Operation("substance_painter.layerstack.AnchorPointEffectNode")},
         "anchor points are a release gap (phase4.1_nodes-instances-anchors)"));
-    json::Object smart_properties{{"asset", StringProperty("The smart material: a pinned uzasset:// URL or a project resource.")},
-                                  {"name", StringProperty("The inserted group's name.")}};
+    json::Object smart_properties{
+        {"path", PathProperty("The folder of the smart material (smart_export).", "resource")},
+        {"name", StringProperty("The inserted group's name; the smart material's own when omitted.")},
+        {"keep_size", BoolProperty("Keep the size of its Triplanar details on this project's mesh.")},
+        {"slots", json::Object{{"type", "object"},
+                               {"additionalProperties", PathProperty("The PNG file of the mask.", "resource")},
+                               {"description", "A mask for each slot the material leaves open, {key: path}. `returned.slots` lists "
+                                               "those filled and those still open, whose layers paint nothing."}}}};
     AddLayerPosition(smart_properties);
-    tools.push_back(GapTool({"smart_material_insert", "Inserts a smart material (a group) at a layer position.",
-                             Schema(smart_properties, {"asset"}), true, false, true,
-                             Operation("substance_painter.layerstack.insert_smart_material")},
-                            "smart materials are a release gap (phase3.6_smart-presets-projections)"));
-    tools.push_back(GapTool({"smart_mask_insert", "Inserts a smart mask into a layer's mask stack.",
-                             Schema({{"uid", UidProperty("The layer.")},
-                                     {"asset", StringProperty("The smart mask: a pinned uzasset:// URL or a project resource.")},
-                                     {"name", StringProperty("The inserted effect's name.")}},
-                                    {"uid", "asset"}),
-                             true, false, true, Operation("substance_painter.layerstack.insert_smart_mask")},
-                            "smart masks are a release gap (phase3.6_smart-presets-projections)"));
-    tools.push_back(GapTool(
-        {"smart_export", "Exports a group as a smart material, or a mask stack as a smart mask, to a file.",
+    tools.push_back(Define({"smart_material_insert",
+                            "Inserts a smart material, from the folder smart_export wrote in any project, at a layer position: one "
+                            "group of ordinary layers, its images imported, in one transaction. `returned.node` is the group.",
+                            Schema(smart_properties, {"path"}), true, false, true,
+                            Operation("uzpainter.layerstack.insert_smart_preset")},
+                           [context](const json::Object& arguments) {
+                               return InsertSmart(context, arguments, LayerPosition(arguments));
+                           }));
+    tools.push_back(Define(
+        {"smart_mask_insert",
+         "Inserts a smart mask, from the folder smart_export wrote in any project, at the top of a layer's mask stack: "
+         "ordinary effects, in one transaction. The layer needs a mask (mask_set). `returned.nodes` lists the effects, lowest first.",
+         Schema({{"uid", UidProperty("The layer.")},
+                 {"path", PathProperty("The folder of the smart mask (smart_export).", "resource")},
+                 {"keep_size", BoolProperty("Keep the size of its Triplanar details on this project's mesh.")}},
+                {"uid", "path"}),
+         true, false, true, Operation("uzpainter.layerstack.insert_smart_preset")},
+        [context](const json::Object& arguments) {
+            return InsertSmart(context, arguments, core::InsertPosition::Inside(RequiredUid(arguments, "uid"), core::NodeStack::Mask));
+        }));
+    tools.push_back(Define(
+        {"smart_export",
+         "Writes a group as a smart material, or a layer's mask as a smart mask, to a folder inside the output root that "
+         "smart_material_insert and smart_mask_insert read in any project: the recipe and the images it binds. Changes nothing in this one.",
          Schema({{"uid", UidProperty("The group or layer.")},
-                 {"kind", CapabilityByValue(Strings({"material", "mask"}, "material or mask."),
-                                            {{"material", "substance_painter.layerstack.export_as_smart_material"},
-                                             {"mask", "substance_painter.layerstack.export_as_smart_mask"}})},
-                 {"path", PathProperty("The file to write.", "export")}},
+                 {"kind", Strings({"material", "mask"}, "material or mask.")},
+                 {"path", PathProperty("The folder to write.", "export")},
+                 {"name", StringProperty("The preset's name; the group's or layer's when omitted.")},
+                 {"version", StringProperty("The preset's version; \"1\" when omitted.")},
+                 {"overwrite", BoolProperty("Replace the preset the folder already holds.")},
+                 {"extent_cm", NumberProperty("The longest side of the painted mesh in centimetres, for a file that does not say its "
+                                              "unit (OBJ). keep_size needs the right one.",
+                                              0.0)}},
                 {"uid", "kind", "path"}),
-         false, false, true, Operation("substance_painter.layerstack.export_as_smart_material")},
-        "smart presets are a release gap (phase3.6_smart-presets-projections)"));
+         false, false, true, Operation("uzpainter.layerstack.export_smart_preset")},
+        [context](const json::Object& arguments) {
+            const std::shared_ptr<python::OpenProject> open = Open();
+            const core::Snapshot snapshot = open->document->snapshot();
+            python::SmartExportOptions options;
+            options.kind = *StringField(arguments, "kind") == "mask" ? core::PresetKind::smart_mask : core::PresetKind::smart_material;
+            options.name = StringField(arguments, "name");
+            options.version = StringField(arguments, "version").value_or(options.version);
+            if (const json::Value* overwrite = Given(arguments, "overwrite")) options.overwrite = Flag(*overwrite, "overwrite");
+            if (const json::Value* extent = Given(arguments, "extent_cm")) options.extent_cm = Number(*extent, "extent_cm");
+            json::Object result = python::ExportSmartPreset(*snapshot.project, *open->store, RequiredUid(arguments, "uid"),
+                                                            context.output_path(Text(*Given(arguments, "path"), "path")), options);
+            result["revision"] = snapshot.revision;
+            return result;
+        }));
 }
 
 void RecipeFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) {
@@ -1349,19 +1419,7 @@ void RecipeFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                 {"stack_json", "masks_dir"}),
          true, false, true, Operation("uzpainter.layerstack.sync_stack")},
         [context](const json::Object& arguments) {
-            const json::Value& given = *Given(arguments, "stack_json");
-            json::Value document = given;
-            std::string source_name = "<object>";
-            if (given.IsString()) {
-                source_name = std::get<std::string>(given.data);
-                std::ifstream file(python::PathFromUtf8(source_name), std::ios::binary);
-                if (!file) Invalid("stack_json: cannot read " + source_name);
-                try {
-                    document = json::Parse(std::string{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()});
-                } catch (const json::ParseError& error) {
-                    Invalid("stack_json: " + source_name + " is not JSON: " + error.what());
-                }
-            }
+            auto [document, source_name] = JsonArgument(arguments, "stack_json");
             if (const std::optional<std::string> key = StringField(arguments, "stack_key")) {
                 std::string rest = *key;
                 while (!rest.empty()) {
@@ -1390,16 +1448,33 @@ void RecipeFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
             });
         }));
 
-    tools.push_back(GapTool(
+    tools.push_back(Define(
         {"apply_smart",
-         "Applies a smart-material configuration (painter_layer_stack.py smart semantics) to a texture set.",
+         "Applies a smart-material configuration (painter_layer_stack.py smart semantics) to a texture set, in one "
+         "transaction: the root fills named \"SM ...\" are rebuilt below every other root layer. `returned.smart` lists "
+         "the layers, the root names and the deleted nodes.",
          Schema({{"config_json", json::Object{{"type", json::Array{"object", "string"}},
                                               {"description", "The configuration, as an object or as the path of its file."},
                                               {"x-uzpainter-root", "resource"}}},
                  {"texture_set", TextureSetProperty()}},
                 {"config_json"}),
-         true, false, true, Operation("substance_painter.layerstack.insert_smart_material")},
-        "smart materials are a release gap (phase3.6_smart-presets-projections)"));
+         true, false, true, Operation("uzpainter.layerstack.apply_smart")},
+        [context](const json::Object& arguments) {
+            const json::Value document = JsonArgument(arguments, "config_json").first;
+            const json::Object& config = ObjectOf(document, "config_json");
+            const std::shared_ptr<python::OpenProject> open = Open();
+            json::Object target = arguments;
+            if (!Given(target, "texture_set")) {
+                if (const std::optional<std::string> named = StringField(config, "texture_set")) target["texture_set"] = *named;
+            }
+            const core::Snapshot snapshot = open->document->snapshot();
+            const auto [set, stack] = NamedStack(*snapshot.project, *open, target);
+            const core::Id set_id = set->id;
+            const core::Id stack_id = stack->id;
+            return context.submit([&](core::Edit& edit) {
+                edit.returned()["smart"] = python::ApplySmart(edit, *open->store, config, set_id, stack_id);
+            });
+        }));
 }
 
 // ── Baking parameters (phase3.1_baker-request-model item 2.11, decision 323) ────────────────────
@@ -1802,17 +1877,7 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                 {"preset"}),
          true, false},
         [context](const json::Object& arguments) {
-            json::Value document = *Given(arguments, "preset");
-            if (document.IsString()) {
-                const std::string source = std::get<std::string>(document.data);
-                std::ifstream file(python::PathFromUtf8(source), std::ios::binary);
-                if (!file) Invalid("preset: cannot read " + source);
-                try {
-                    document = json::Parse(std::string{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()});
-                } catch (const json::ParseError& error) {
-                    Invalid("preset: " + source + " is not JSON: " + error.what());
-                }
-            }
+            const json::Value document = JsonArgument(arguments, "preset").first;
             const core::BakeSettings settings = SettingsOfPreset(document);
             std::vector<std::string> names;
             if (const json::Value* given = Given(arguments, "texture_sets")) {

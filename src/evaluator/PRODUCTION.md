@@ -53,7 +53,7 @@ this table is the summary.
 A name `resource.search` does not know answers as it does in an exact project. What stays refused:
 paint strokes, anchors, compare masks, `Triplanar` with a moved, turned or scaled box or a shape crop,
 `Triplanar` images on the Normal channel (use Height), the other 3D projections, a generator or a filter
-in a layer's content, and any smart material, smart mask, generator, filter or grunge outside the table.
+in a layer's content, and any smart material, smart mask, generator, filter or grunge outside the table. The nodes of a portable smart preset (decision 438) follow these same rules.
 
 ## 3. The receipt
 

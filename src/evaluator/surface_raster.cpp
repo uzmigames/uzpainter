@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <utility>
 
 #include "evaluator/geometry_mask.h"
 #include "evaluator/parallel.h"
@@ -64,20 +65,8 @@ struct Frame {
     }
 };
 
-}  // namespace
-
-std::shared_ptr<const SurfaceRaster> SurfaceRaster::Rasterize(const mesh::TexturingMesh& mesh,
-                                                              const std::string& material, uint32_t width,
-                                                              uint32_t height) {
-    auto raster = std::make_shared<SurfaceRaster>();
-    raster->m_width = width;
-    raster->m_height = height;
-    raster->m_owner.assign(size_t{width} * height, kNearest);
-    uint32_t materialIndex = UINT32_MAX;
-    for (const mesh::Material& candidate : mesh.materials) {
-        if (candidate.name == material) materialIndex = candidate.index;
-    }
-    const bool zUp = ZUp(mesh);
+/// The lowest and the highest corner of the bounding box of every object of the mesh.
+std::pair<D3, D3> BoundsOf(const mesh::TexturingMesh& mesh, bool zUp) {
     D3 lo;
     D3 hi;
     lo.fill(std::numeric_limits<double>::infinity());
@@ -94,7 +83,32 @@ std::shared_ptr<const SurfaceRaster> SurfaceRaster::Rasterize(const mesh::Textur
             }
         }
     }
-    const double extent = std::max({hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]});
+    return {lo, hi};
+}
+
+double Longest(const D3& lo, const D3& hi) { return std::max({hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]}); }
+
+}  // namespace
+
+double LongestSide(const mesh::TexturingMesh& mesh) {
+    const auto [lo, hi] = BoundsOf(mesh, ZUp(mesh));
+    return Longest(lo, hi);
+}
+
+std::shared_ptr<const SurfaceRaster> SurfaceRaster::Rasterize(const mesh::TexturingMesh& mesh,
+                                                              const std::string& material, uint32_t width,
+                                                              uint32_t height) {
+    auto raster = std::make_shared<SurfaceRaster>();
+    raster->m_width = width;
+    raster->m_height = height;
+    raster->m_owner.assign(size_t{width} * height, kNearest);
+    uint32_t materialIndex = UINT32_MAX;
+    for (const mesh::Material& candidate : mesh.materials) {
+        if (candidate.name == material) materialIndex = candidate.index;
+    }
+    const bool zUp = ZUp(mesh);
+    const auto [lo, hi] = BoundsOf(mesh, zUp);
+    const double extent = Longest(lo, hi);
     if (materialIndex == UINT32_MAX || !(extent > 0.0)) return raster;
 
     double surfaceArea = 0.0;

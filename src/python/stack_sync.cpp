@@ -69,24 +69,6 @@ core::Source Bitmap(const std::string& sha256, const std::string& colour_space) 
     return core::Source{core::BitmapSource{core::ResourceBinding{sha256, std::nullopt, {}}, colour_space, {}}};
 }
 
-/// A black mask holding one fill effect whose source is the image `sha256` in UV projection, in
-/// the Data colour space Painter gives a bitmap bound in a mask.
-core::Mask ImageMask(core::Edit& edit, const std::string& name, const std::string& sha256) {
-    core::Effect effect;
-    effect.uid = edit.AllocateId();
-    effect.kind = core::EffectKind::fill;
-    effect.name = name;
-    effect.mono_blending = core::Blending{};
-    core::FillContent fill;
-    fill.mono_source = Bitmap(sha256, "Data");
-    fill.projection.mode = core::ProjectionMode::UV;
-    effect.fill = std::move(fill);
-    core::Mask mask;
-    mask.background = core::MaskBackground::Black;
-    mask.effects.push_back(std::move(effect));
-    return mask;
-}
-
 /// Erases `uid` from `layers` (any depth, effects included); true when found.
 bool Erase(std::vector<core::Layer>& layers, core::Id uid) {
     for (auto it = layers.begin(); it != layers.end(); ++it) {
@@ -110,6 +92,22 @@ bool Erase(std::vector<core::Layer>& layers, core::Id uid) {
 }
 
 }  // namespace
+
+core::Mask ImageMask(core::Edit& edit, const std::string& name, const std::string& sha256) {
+    core::Effect effect;
+    effect.uid = edit.AllocateId();
+    effect.kind = core::EffectKind::fill;
+    effect.name = name;
+    effect.mono_blending = core::Blending{};
+    core::FillContent fill;
+    fill.mono_source = Bitmap(sha256, "Data");
+    fill.projection.mode = core::ProjectionMode::UV;
+    effect.fill = std::move(fill);
+    core::Mask mask;
+    mask.background = core::MaskBackground::Black;
+    mask.effects.push_back(std::move(effect));
+    return mask;
+}
 
 void ApplyDefaultSources(core::FillContent& fill, const std::map<core::ChannelType, core::Channel>& channels) {
     const auto set = [&](core::ChannelType channel, double value) {

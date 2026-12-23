@@ -242,6 +242,7 @@ const pyapi_sources = [_][]const u8{
     "python/run.cpp",
     "python/script.cpp",
     "python/session.cpp",
+    "python/smart_preset.cpp",
     "python/stack_sync.cpp",
 };
 

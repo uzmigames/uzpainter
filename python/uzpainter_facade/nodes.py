@@ -41,6 +41,7 @@ from __future__ import annotations
 import dataclasses
 import enum
 import functools
+import os
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -1579,15 +1580,33 @@ def insert_filter_effect(position: Any, filter: Any) -> Any:
     return _ls.insert_filter_effect(position, filter)
 
 
+def _smart_folder(preset: Any) -> str | None:
+    """The folder of a portable smart preset, given as a path; None for a resource."""
+    return os.fspath(preset) if isinstance(preset, str | os.PathLike) else None
+
+
+@edits
+@structural
 def insert_smart_material(position: Any, smart_material: Any) -> Any:
-    return _ls.insert_smart_material(position, smart_material)
+    """Inserts a smart material and returns its group. Besides Painter's resource, a release gap,
+    UzPainter takes the path of a folder `uzpainter.layerstack.export_smart_preset` wrote."""
+    folder = _smart_folder(smart_material)
+    if folder is None:
+        return _ls.insert_smart_material(position, smart_material)
+    check_position(position, Kind.LAYER)
+    return wrap(_ls.insert_smart_preset(position._native(), folder))
 
 
 @edits
 @structural
 def insert_smart_mask(position: Any, smart_mask: Any) -> list[Any]:
     """Inserts a smart mask in a mask stack; returns the inserted effects. A project of the
-    production profile takes the own masks `resource.search` offers it (decision 433)."""
+    production profile takes the own masks `resource.search` offers it (decision 433). Any project
+    takes the path of a folder `uzpainter.layerstack.export_smart_preset` wrote."""
+    folder = _smart_folder(smart_mask)
+    if folder is not None:
+        check_position(position, Kind.EFFECT, "smart")
+        return [wrap(node) for node in _ls.insert_smart_preset(position._native(), folder)]
     if isinstance(smart_mask, resource.Resource):
         smart_mask = smart_mask.identifier()
     own = resource.production_url(smart_mask, "smartmask")

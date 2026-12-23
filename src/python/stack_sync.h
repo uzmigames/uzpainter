@@ -79,6 +79,10 @@ using ImageReader = std::function<std::optional<std::string>(const std::string& 
 std::string ImportResource(core::Edit& edit, store::ProjectStore& store, std::string bytes, const std::string& name,
                            const std::string& mime, const std::string& usage, const std::string& origin);
 
+/// A black mask holding one fill effect whose source is the image `sha256` in UV projection, in
+/// the Data colour space Painter gives a bitmap bound in a mask.
+core::Mask ImageMask(core::Edit& edit, const std::string& name, const std::string& sha256);
+
 struct SyncOptions {
     core::Id texture_set = core::kNoId;
     core::Id stack = core::kNoId;

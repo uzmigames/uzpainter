@@ -66,10 +66,6 @@ GAP_TOOLS = {
     "layer_instantiate",
     "procedural_set",
     "anchor_list",
-    "smart_material_insert",
-    "smart_mask_insert",
-    "smart_export",
-    "apply_smart",
 }
 
 

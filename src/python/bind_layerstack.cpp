@@ -21,6 +21,7 @@
 #include "procedural/snapshot_source.h"
 #include "python/errors.h"
 #include "python/session.h"
+#include "python/smart_preset.h"
 #include "python/stack_sync.h"
 #include "store/filter_observations.h"
 #include "uzp_core/manifest/manifest.h"
@@ -1994,6 +1995,111 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
         "Inserts UzPainter's own generator (`uzasset://production-generator/...`) or filter "
         "(`uzasset://production-filter/...`) in a mask stack, which only a production project evaluates "
         "(decision 435).");
+    m.def(
+        "insert_smart_preset",
+        [](const core::InsertPosition& position, const std::string& path, const std::optional<std::string>& name,
+           bool keep_size, const std::map<std::string, std::string>& slots) -> py::object {
+            const std::shared_ptr<OpenProject> open = Session::Get().Current();
+            SmartPreset preset;
+            SlotImages images;
+            double scale = 1.0;
+            {
+                py::gil_scoped_release release;
+                preset = ReadSmartPreset(PathFromUtf8(path));
+                for (const auto& [key, file] : slots) images.emplace(key, ReadResourceFile(file, ResourceUsage::TEXTURE, std::nullopt));
+                if (keep_size) scale = SmartPresetScale(preset, *Session::Get().ReadProjectOf(open), *open->store);
+            }
+            core::json::Object args = PositionArgs(position);
+            args["asset"] = preset.Asset();
+            args["digest"] = preset.Digest();
+            args["triplanar_scale"] = scale;
+            if (name) args["name"] = *name;
+            if (!slots.empty()) {
+                core::json::Object given;
+                for (const auto& [key, file] : slots) given[key] = file;
+                args["slots"] = std::move(given);
+            }
+            std::vector<Id> nodes;
+            Mutate("layerstack.insert_smart_preset", args, [&](core::Edit& edit) {
+                InsertSmartPreset(edit, *open->store, position, preset, name, scale, images);
+                for (const core::json::Value& uid : std::get<core::json::Array>(edit.returned().at("nodes").data)) {
+                    nodes.push_back(static_cast<Id>(std::get<std::int64_t>(uid.data)));
+                }
+            });
+            const auto project = Read();
+            if (preset.group) return MakeNode(*project, nodes.front());
+            return Handles(*project, nodes);
+        },
+        py::arg("position"), py::arg("path"), py::arg("name") = py::none(), py::arg("keep_size") = false,
+        py::arg("slots") = std::map<std::string, std::string>{},
+        "Inserts the smart preset of a folder `export_smart_preset` wrote, in one transaction: a smart material as a "
+        "group of ordinary layers, which it returns; a smart mask as the effects of a mask stack, returned lowest "
+        "first. `keep_size` keeps the size of its Triplanar details on this project's mesh. `slots`: a PNG file for each "
+        "mask the material leaves open, {key: path}; `open_slots` says which are still open.");
+    m.def(
+        "open_slots",
+        [](const LayerNode& layer) {
+            const auto project = Read();
+            const core::Layer* found = nullptr;
+            core::ForEachNode(*project, [&](const core::NodeVisit& visit) {
+                if (visit.layer && visit.layer->uid == layer.uid) found = visit.layer;
+            });
+            if (!found) throw core::ValueError("node " + std::to_string(layer.uid) + " is not a layer of the project");
+            return OpenSlots(*found);
+        },
+        py::arg("layer"),
+        "The slots of a layer and of the layers inside it that are still open, {key: [layer names]}: layers named "
+        "`[slot <key>] ...` whose black mask has no effect, so they paint nothing.");
+    m.def(
+        "export_smart_preset",
+        [](const LayerNode& layer, const std::string& path, const std::string& kind, const std::optional<std::string>& name,
+           const std::string& version, bool overwrite, std::optional<double> extent_cm) {
+            const std::optional<core::PresetKind> preset_kind = core::FromString<core::PresetKind>(kind);
+            if (!preset_kind) throw core::ValueError("kind is smart_material or smart_mask, not '" + kind + "'");
+            const std::shared_ptr<OpenProject> open = Session::Get().Current();
+            core::json::Object report;
+            {
+                py::gil_scoped_release release;
+                report = ExportSmartPreset(*Session::Get().ReadProjectOf(open), *open->store, layer.uid, PathFromUtf8(path),
+                                           {*preset_kind, name, version, overwrite, extent_cm});
+            }
+            return FromJson(report);
+        },
+        py::arg("layer"), py::arg("path"), py::arg("kind") = "smart_material", py::arg("name") = py::none(),
+        py::arg("version") = "1", py::arg("overwrite") = false, py::arg("extent_cm") = py::none(),
+        "Writes a group (`smart_material`) or the mask effects of a layer (`smart_mask`) as a folder "
+        "`insert_smart_preset` reads in any project: the recipe and the images it binds. Changes nothing in this one. "
+        "`extent_cm`: the longest side of the painted mesh, for a file that does not say its unit (OBJ).");
+    m.def(
+        "apply_smart",
+        [](const py::dict& config, const std::optional<StackHandle>& stack) {
+            const core::json::Object given = std::get<core::json::Object>(ToJson(config).data);
+            StackHandle target = StackOrActive(stack);
+            const auto named = given.find("texture_set");
+            if (!stack && named != given.end() && named->second.IsString()) {
+                const std::string& name = std::get<std::string>(named->second.data);
+                const auto project = Read();
+                const auto set = std::find_if(project->texture_sets.begin(), project->texture_sets.end(),
+                                              [&name](const core::TextureSet& t) { return t.name == name; });
+                if (set == project->texture_sets.end()) throw core::ValueError("no texture set named '" + name + "'");
+                target = {set->id, set->stacks.front().id};
+            }
+            const std::shared_ptr<OpenProject> open = Session::Get().Current();
+            const core::json::Object args{{"config", given},
+                                          {"texture_set", static_cast<std::int64_t>(target.texture_set)},
+                                          {"stack_id", static_cast<std::int64_t>(target.stack)}};
+            core::json::Object report;
+            CallResult result = Mutate("layerstack.apply_smart", args, [&](core::Edit& edit) {
+                report = ApplySmart(edit, *open->store, given, target.texture_set, target.stack);
+                edit.returned()["smart"] = report;
+            });
+            result.returned["smart"] = report;
+            return result;
+        },
+        py::arg("config"), py::arg("stack") = py::none(),
+        "Rebuilds the root fills named \"SM ...\" of a stack (the one given, else that of the configuration's "
+        "`texture_set`, else the active one) from a smart configuration (`painter_layer_stack.py smart`), in one "
+        "transaction. The Result's `returned['smart']` lists the layers, the root names and the deleted nodes.");
     for (const char* name : {"insert_generator_effect", "insert_filter_effect", "insert_smart_material", "insert_smart_mask"}) {
         m.def(name, [name](const py::args&, const py::kwargs&) -> py::object {
             throw ApiError("UnsupportedProcedural", std::string(name) +

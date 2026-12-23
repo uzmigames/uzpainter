@@ -104,10 +104,6 @@ GAP_CALLS: dict[str, dict[str, Any]] = {
     "layer_instantiate": {"source": 1},
     "procedural_set": {"uid": 1},
     "anchor_list": {},
-    "smart_material_insert": {"asset": "uzasset://smart/rust@1"},
-    "smart_mask_insert": {"uid": 1, "asset": "uzasset://smart/edges@1"},
-    "smart_export": {"uid": 1, "kind": "material", "path": "smart.spsm"},
-    "apply_smart": {"config_json": {"layers": []}},
 }
 
 
@@ -643,6 +639,214 @@ def test_sync_stack_rebuilds_only_the_named_group(
     assert (
         len([n for n in nodes(session).values() if n["name"] == "B" and n["parent"] is None]) == 1
     )
+
+
+# ── Smart presets (decision 438) ────────────────────────────────────────────────────────────────
+
+
+def recreated(session: Mcp) -> None:
+    """The open project closed without saving and an untitled one of the same plane in its place."""
+    assert "error" not in session.call("project_close", {"discard": True})
+    created = session.call(
+        "project_create",
+        {"mesh": str(PLANE), "settings": {"default_texture_resolution": 256}, "wait": True},
+    )
+    assert created["result"]["status"] == "committed", created
+
+
+def shape(session: Mcp, root: int) -> list[Any]:
+    """Name, type, active channels, sources and opacities of the subtree of `root`, top first."""
+    listed = nodes(session)
+    keep, out = {root}, []
+    for uid, node in listed.items():
+        if uid in keep or node["parent"] in keep:
+            keep.add(uid)
+            fields = ("active_channels", "sources", "blending", "projection")
+            params = node["params"]
+            out.append((node["name"], node["kind"], {k: params.get(k) for k in fields}))
+    return out
+
+
+def test_a_smart_material_goes_from_one_project_to_another(
+    painter: Path, tmp_path: Path, sessions: list[Mcp]
+) -> None:
+    """phase3.5_smart-material-recipes 2.1, 2.3, 3.6 and phase6_portable-materials 1.3:
+    `smart_export` writes a group and its image inside the output root without a commit;
+    `smart_material_insert` puts the same group in a new project in one, image included, says which
+    slots are open and fills those it is given. Exporting it again gives the same bytes. Python
+    disabled. What is not a preset or does not fit commits nothing."""
+    session, _ = opened(painter, tmp_path, sessions)
+    image = tmp_path / "checker.png"
+    shutil.copy(PROBE_IMAGES / "checker-16.png", image)
+    session.call("resource_import", {"path": str(image), "usage": "TEXTURE", "name": "checker"})
+    group = inserted(session.call("layer_insert", {"kind": "group", "name": "Painted Wood"}))
+    inside = {"kind": "fill", "inside": group}
+    base = inserted(
+        session.call(
+            "layer_insert",
+            {**inside, "name": "Grain", "params": {"active_channels": ["BaseColor"]}},
+        )
+    )
+    session.call(
+        "source_set",
+        {"uid": base, "channel": "BaseColor", "source": {"kind": "bitmap", "resource": "checker"}},
+    )
+    coat = inserted(
+        session.call(
+            "layer_insert",
+            {
+                **inside,
+                "name": "[slot rim] Coat",
+                "params": {"active_channels": ["SpecularRoughness"]},
+            },
+        )
+    )
+    assert "error" not in session.call(
+        "mask_set", {"uid": coat, "present": True, "background": "Black"}
+    )
+    grey = {"kind": "uniform_color", "color": [0.3, 0.3, 0.3], "color_space": "Raw"}
+    session.call("source_set", {"uid": coat, "channel": "SpecularRoughness", "source": grey})
+    revision = revision_of(session)
+    made = shape(session, group)
+    export = {"uid": group, "kind": "material"}
+    written = session.call("smart_export", {**export, "path": "wood"})["result"]
+    assert written["revision"] == revision == revision_of(session)
+    again = session.call("smart_export", {**export, "path": "wood"})
+    assert again["error"]["code"] == "call_failed" and "exists" in again["error"]["message"], again
+    outside = session.call("smart_export", {**export, "path": str(tmp_path / "elsewhere")})
+    assert "error" in outside and not (tmp_path / "elsewhere").exists(), outside
+
+    recreated(session)
+    revision = revision_of(session)
+    folder = tmp_path / "out" / "wood"
+    reply = session.call("smart_material_insert", {"path": str(folder)})
+    root = inserted(reply)
+    assert reply["committed_revision"] == revision + 1 and len(reply["created"]) == 3
+    assert shape(session, root) == made
+    assert reply["result"]["returned"]["slots"] == {"filled": [], "open": ["rim"]}
+    listed = session.call("resource_list")["result"]["resources"]
+    [stored] = [resource for resource in listed if resource["name"] == "checker"]
+    assert stored["used"] is True
+    second = session.call("smart_export", {"uid": root, "kind": "material", "path": "wood-again"})[
+        "result"
+    ]
+    assert second["digest"] == written["digest"]
+    files = [
+        {f.relative_to(d).as_posix(): f.read_bytes() for f in d.rglob("*") if f.is_file()}
+        for d in (folder, tmp_path / "out" / "wood-again")
+    ]
+    assert files[0] == files[1] and len(files[0]) == 2
+
+    slots = {"path": str(folder), "name": "Rimmed", "slots": {"rim": str(image)}}
+    filled = session.call("smart_material_insert", slots)
+    assert filled["result"]["returned"]["slots"] == {"filled": ["rim"], "open": []}
+    assert len(filled["created"]) == 4, filled
+
+    revision = revision_of(session)
+    before = nodes(session)
+    named = session.call("smart_material_insert", {"path": str(tmp_path / "nowhere")})
+    in_mask = session.call("smart_mask_insert", {"uid": root, "path": str(folder)})
+    no_slot = session.call(
+        "smart_material_insert",
+        {"path": str(folder), "name": "Other", "slots": {"gum": str(image)}},
+    )
+    for refused in (named, in_mask, no_slot):
+        assert refused["error"]["code"] in ("call_failed", "invalid_arguments"), refused
+    assert revision_of(session) == revision and nodes(session) == before
+
+
+def test_a_smart_mask_goes_into_another_layer(
+    painter: Path, tmp_path: Path, sessions: list[Mcp]
+) -> None:
+    """phase3.4_smart-mask-recipes 2.1: the effects of a mask written by `smart_export` and put in
+    another layer's mask, in their order; a layer without a mask is refused."""
+    session, _ = opened(painter, tmp_path, sessions)
+    source = inserted(session.call("layer_insert", {"kind": "fill", "name": "Source"}))
+    assert "error" not in session.call("mask_set", {"uid": source, "present": True})
+    for name in ("Half", "Cut"):
+        effect = {"uid": source, "stack": "mask", "kind": "fill", "name": name}
+        assert "error" not in session.call("effect_insert", effect)
+    half = next(uid for uid, node in nodes(session).items() if node["name"] == "Half")
+    grey = {"kind": "uniform_color", "color": [0.5, 0.5, 0.5], "color_space": "Raw"}
+    assert "error" not in session.call("source_set", {"uid": half, "source": grey})
+    export = {"uid": source, "kind": "mask", "path": "half", "name": "Half cut"}
+    written = session.call("smart_export", export)["result"]
+    assert written["asset"] == "uzasset://smart-mask/half_cut@1"
+
+    target = inserted(session.call("layer_insert", {"kind": "fill", "name": "Target"}))
+    insert = {"uid": target, "path": str(tmp_path / "out" / "half")}
+    revision = revision_of(session)
+    refused = session.call("smart_mask_insert", insert)
+    assert "error" in refused and revision_of(session) == revision, refused
+    assert "error" not in session.call("mask_set", {"uid": target, "present": True})
+    reply = session.call("smart_mask_insert", insert)
+    listed = nodes(session)
+    assert [node["name"] for node in listed.values() if node["parent"] == target] == ["Cut", "Half"]
+    placed = [listed[uid] for uid in reply["result"]["returned"]["nodes"]]
+    assert len(placed) == 2
+    for node in placed:
+        assert node["parent"] == target and node["params"]["preset_ref"] == {
+            "kind": "smart_mask",
+            "asset": written["asset"],
+            "digest": written["digest"],
+        }
+
+
+def test_apply_smart_rebuilds_its_own_layers(
+    painter: Path, tmp_path: Path, sessions: list[Mcp]
+) -> None:
+    """phase3.5_smart-material-recipes 2.4, 3.6: `apply_smart` on a production project, from an
+    object and from a file, replaces its own `SM ...` fills below the other root layers in one
+    transaction; a mask an exact project does not serve changes nothing there."""
+    config = {
+        "layers": [
+            {"name": "Iron", "color": [96, 92, 90], "rough": 0.45},
+            {
+                "name": "Rust",
+                "color": [110, 52, 24],
+                "op": 0.8,
+                "blend": "Multiply",
+                "mask": {"type": "grunge", "name": "veins", "tiling": 3, "levels": [0.2, 0.7]},
+            },
+        ]
+    }
+    session, revision = opened(painter, tmp_path, sessions)
+    refused = session.call("apply_smart", {"config_json": config})
+    assert refused["error"]["code"] == "capability_gap", refused
+    assert revision_of(session) == revision
+    assert "error" not in session.call("project_close")
+    path = tmp_path / "plane.uzp"
+    run_script(
+        painter,
+        tmp_path,
+        f"""
+        from uzpainter import project
+        project.open({path.as_posix()!r})
+        project.set_evaluator_profile("uzp-production-1")
+        project.save()
+        result = True
+        """,
+    )
+    session.call("project_open", {"path": str(path), "wait": True})
+    inserted(session.call("layer_insert", {"kind": "group", "name": "Detail"}))
+    revision = revision_of(session)
+    first = session.call("apply_smart", {"config_json": config})
+    assert first["result"]["status"] == "committed", first
+    assert first["committed_revision"] == revision + 1
+    smart = first["result"]["returned"]["smart"]
+    assert smart["roots"] == ["Detail", "SM Rust", "SM Iron"] and len(smart["deleted"]) == 1
+    iron, rust = (layer["uid"] for layer in smart["layers"])
+    placed = nodes(session)
+    assert placed[rust]["params"]["blending"]["BaseColor"]["mode"] == "Multiply"
+    assert len(placed[rust]["params"]["mask"]["effects"]) == 2
+
+    (tmp_path / "smart.json").write_text(
+        json.dumps({**config, "texture_set": "uzp_plane"}), encoding="utf-8"
+    )
+    second = session.call("apply_smart", {"config_json": str(tmp_path / "smart.json")})
+    smart = second["result"]["returned"]["smart"]
+    assert smart["roots"] == ["Detail", "SM Rust", "SM Iron"]
+    assert sorted(smart["deleted"]) == sorted([iron, rust])
 
 
 # ── 3.4 batch, long tools, busy ─────────────────────────────────────────────────────────────────

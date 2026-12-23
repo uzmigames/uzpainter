@@ -26,6 +26,10 @@ namespace uzp::evaluator {
 
 inline constexpr float kSurfaceReach = 4.0f;
 
+/// The longest side of the mesh's bounding box, in file units: what one tile of a triplanar
+/// projection of scale 1 covers.
+[[nodiscard]] double LongestSide(const mesh::TexturingMesh& mesh);
+
 struct SurfacePoint {
     std::array<float, 3> position{};
     std::array<float, 3> normal{};  ///< unit length
