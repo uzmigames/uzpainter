@@ -62,3 +62,18 @@ say otherwise.
 - Existing worktrees and temporary folders are removed only with the owner's OK, via
   `git worktree remove` for worktrees.
 <!-- OVERRIDE:END -->
+
+## Updating a copy of the program that others use (owner, 2026-12-23)
+
+Other projects run their own copy of `UzPainter.exe` (Assets3D: `Tools/uzpainter` and `Tools/uzpainter-fast`), and
+their sessions may be painting, baking or unwrapping with it.
+
+- **Warn every open session before replacing it**, idle ones too: one message each, which says what is corrected,
+  when it will be replaced, what changes in their results, and that they can answer to make it wait. Replace it
+  about ten minutes later, or when those who use it have answered. Tell them again when it is done.
+- **Prove first that nothing they use changed.** Run the new build on real inputs of theirs (exports, masks, maps,
+  UVs) and compare the files with those of the copy in use: the same bytes, or a difference that is explained in
+  the warning.
+- **Keep the version it replaces next to it**, as `UzPainter-<first 8 of its sha256>.exe`, by renaming it: what is
+  running goes on with it until it ends. Never stop a process of another session for an update.
+- What goes into the copy is a commit of `main`, never a build with changes that are not committed.
