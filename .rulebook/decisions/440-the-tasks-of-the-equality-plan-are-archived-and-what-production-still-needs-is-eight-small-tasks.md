@@ -49,3 +49,5 @@ Their session answered from the design, before any bake or paint. One task more,
 ## Amendment (2026-12-23): the review is slow
 
 `phase6_repaint-stays-local` found both causes and gave two items away: before and after side by side to `phase6_look-without-blender`, and the 2 to 2.5 minutes of a review to a small task of its own, `phase6_quick-review`, after id-map-repair.
+
+The owner put two more in front on 2026-12-23, because the program took the processor from the asset sessions: `phase6_uv-pack-cpu`, done the same day (issue #1), and `phase6_bake-on-gpu`, which comes next, before the rest of `phase6_relief-and-cavity-masks`.

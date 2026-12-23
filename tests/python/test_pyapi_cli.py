@@ -795,7 +795,10 @@ while found:
     threads += entry.owner == os.getpid()
     found = kernel.Thread32Next(snapshot, ctypes.byref(entry))
 kernel.CloseHandle(snapshot)
+kernel.GetCurrentProcess.restype = ctypes.c_void_p
+kernel.GetPriorityClass.argtypes = [ctypes.c_void_p]
 result = {"files": result, "threads": threads,
+          "priority": kernel.GetPriorityClass(kernel.GetCurrentProcess()),
           "share": [os.environ.get("UZP_THREADS"), os.environ.get("UZP_MEMORY_GB")]}
 """
 )
@@ -806,7 +809,8 @@ def test_a_process_takes_the_share_of_the_machine_it_is_given(
 ) -> None:
     """`--threads` and `--memory-gb` before the command, or `UZP_THREADS` and `UZP_MEMORY_GB`,
     bound the threads and the memory of the process and reach its children through the
-    environment. The files keep their bytes. A value that is no share is a usage error."""
+    environment; without them it takes half of the machine's threads. It runs below normal priority.
+    The files keep their bytes. A value that is no share is a usage error."""
     make = script(tmp_path, CACHE_PROJECT)
     export = tmp_path / "export.py"
     export.write_text(SHARE_EXPORT, encoding="utf-8")
@@ -827,7 +831,11 @@ def test_a_process_takes_the_share_of_the_machine_it_is_given(
     nine = shared("nine", {"UZP_THREADS": "9", "UZP_MEMORY_GB": "2"}, "--headless")
     assert alone["share"] == ["1", "1"] and nine["share"] == ["9", "2"]
     assert nine["threads"] - alone["threads"] == 8
-    assert shared("whole", {})["files"] == alone["files"] == nine["files"]
+    whole = shared("whole", {})
+    assert whole["files"] == alone["files"] == nine["files"]
+    assert whole["threads"] - alone["threads"] == (os.cpu_count() or 2) // 2 - 1
+    below_normal = 0x4000
+    assert alone["priority"] == nine["priority"] == whole["priority"] == below_normal
 
     for args, env, option in (
         (("--threads", "0", "cache", "info"), {}, "--threads"),

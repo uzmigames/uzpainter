@@ -216,11 +216,12 @@ GPU and oracle checks run locally on a qualified machine; see [Parity Testing](#
 |--------|-------------|
 | `--headless` (or `UZP_HEADLESS=1`) | Refuse any window; a requested preview is a usage error. Set it for agents |
 | `--no-cache` (or `UZP_NO_CACHE=1`) | Disable the render caches for this process and its workers |
-| `--threads <n>` (or `UZP_THREADS`) | Before the command: the threads this process and its workers use, so that several run side by side. The results keep their bytes |
+| `--threads <n>` (or `UZP_THREADS`) | Before the command: the threads this process and its workers use, so that several run side by side; half of the machine's by default. The results keep their bytes |
 | `--memory-gb <n>` (or `UZP_MEMORY_GB`) | Before the command: the memory they plan with. Less of it computes more again, and never changes a result |
 | `--gpu-backend dx12\|vulkan` | One backend per process, fixed for its life; no silent fallback (default DX12) |
 
-No command opens a window unless `--preview` asks for one; captures render offscreen.
+No command opens a window unless `--preview` asks for one; captures render offscreen. Every other command
+runs below normal priority, so the programs in use stay quick while it works.
 
 ## Projects and File Formats
 

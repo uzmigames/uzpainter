@@ -157,6 +157,17 @@ double TotalArea(const Piece& piece) {
     return sum;
 }
 
+namespace {
+
+/// How many more threads the process may start: a loop inside a loop shares them, so all of them
+/// together stay within `Workers`.
+std::atomic<int>& Spare() {
+    static std::atomic<int> spare{static_cast<int>(Workers()) - 1};
+    return spare;
+}
+
+}  // namespace
+
 void ParallelFor(std::size_t count, unsigned workers, const std::function<void(std::size_t)>& body) {
     std::vector<std::exception_ptr> errors(count);
     std::atomic<std::size_t> next{0};
@@ -172,7 +183,16 @@ void ParallelFor(std::size_t count, unsigned workers, const std::function<void(s
     {
         std::vector<std::jthread> threads;
         const std::size_t extra = std::min<std::size_t>(workers > 0 ? workers - 1 : 0, count > 0 ? count - 1 : 0);
-        for (std::size_t i = 0; i < extra; ++i) threads.emplace_back(run);
+        for (std::size_t i = 0; i < extra; ++i) {
+            if (Spare().fetch_sub(1) <= 0) {
+                Spare().fetch_add(1);
+                break;
+            }
+            threads.emplace_back([&run] {
+                run();
+                Spare().fetch_add(1);
+            });
+        }
         run();
     }
     for (const std::exception_ptr& error : errors) {

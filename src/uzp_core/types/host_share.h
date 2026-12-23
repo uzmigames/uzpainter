@@ -3,6 +3,7 @@
 // How much of the machine one process takes: `UZP_THREADS` and `UZP_MEMORY_GB`, which
 // `UzPainter.exe` sets from `--threads` and `--memory-gb` (src/main.cpp) and the processes it starts
 // inherit. Several exports then run side by side without taking each other's processors and memory.
+// Without them a process takes half of the threads: the machine is also somebody's desk.
 // Neither changes a result: every loop gives the same bits on any number of threads, and a tile the
 // memory has no room for is computed again.
 
@@ -42,9 +43,9 @@ inline constexpr const wchar_t* kMemoryVariable = L"UZP_MEMORY_GB";
     return value == nullptr || *value == L'\0' || ParseShare(value).has_value();
 }
 
-/// The threads of one loop of CPU work, the calling one included: `UZP_THREADS`, or the hardware's.
+/// The threads of one loop of CPU work, the calling one included: `UZP_THREADS`, or half of the hardware's.
 [[nodiscard]] inline unsigned HostThreads() {
-    static const unsigned threads = ShareOf(kThreadsVariable).value_or(std::max(1u, std::thread::hardware_concurrency()));
+    static const unsigned threads = ShareOf(kThreadsVariable).value_or(std::max(1u, std::thread::hardware_concurrency() / 2));
     return threads;
 }
 

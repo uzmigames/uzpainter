@@ -83,8 +83,8 @@ double Area(const Piece& piece, std::size_t triangle);
 Vec3 Normal(const Piece& piece, std::size_t triangle);
 double TotalArea(const Piece& piece);
 
-/// Runs `body(i)` for every i in [0, count) on up to `workers` threads. The first exception by index
-/// is thrown after all of them end.
+/// Runs `body(i)` for every i in [0, count) on up to `workers` threads; loops inside loops share the
+/// process's `Workers()`. The first exception by index is thrown after all of them end.
 void ParallelFor(std::size_t count, unsigned workers, const std::function<void(std::size_t)>& body);
 
 /// Threads for CPU work: the hardware's, or the ones the process was given (uzp_core/types/host_share.h).

@@ -200,7 +200,7 @@ public:
         // Every border edge starts at one vertex: the sweep of a vertex to the end of its edge is the edge.
         std::vector<Vec2> along(x.size());
         for (const Border& e : border_) along[U(e.a)] = (x[U(e.b)] - x[U(e.a)]) * kMargin;
-        ForNearby(x, &along, 1.0 / kMargin, 0.0, true, [&](std::int32_t p, const Border& edge) {
+        ForNearby(x, &along, 1.0 / kMargin, kTouch, true, [&](std::int32_t p, const Border& edge) {
             if (crossed) return;
             for (const std::size_t i : from[U(p)]) {
                 const std::int32_t q = border_[i].b;
@@ -232,17 +232,18 @@ public:
             const double norm = f[0] * f[0] + f[1] * f[1] + f[2] * f[2] + f[3] * f[3];
             sum += e.area * norm * (1.0 + 1.0 / (det * det));
         }
-        for (const Contact& c : Contacts(x)) {
+        Meet(x);
+        for (const Contact& c : contacts_) {
             const double q = c.reach / c.distance - 1.0;
             sum += Weight(c) * q * q;
         }
         return sum;
     }
 
-    /// The Newton direction at `x`, and the gradient along it (negative).
+    /// The Newton direction at `x`, which the last `Value` was of, and the gradient along it (negative).
     double Direction(const std::vector<Vec2>& x, std::vector<Vec2>& step) {
         const std::size_t n = x.size();
-        const std::vector<Contact> contacts = Contacts(x);
+        const std::vector<Contact>& contacts = contacts_;
         std::vector<Pair> pairs = edges_;
         std::unordered_map<std::uint64_t, std::size_t> added;
         const auto pair_of = [&](std::int32_t a, std::int32_t b) {
@@ -335,7 +336,7 @@ public:
             most = std::min(most, Zeros(Cross(a, b), Cross(a, db) + Cross(da, b), Cross(da, db))[0]);
         }
         if (guard_ == 0.0) return std::min(1.0, most * kMargin);
-        ForNearby(x, &step, most, 0.0, false, [&](std::int32_t p, const Border& edge) {
+        ForNearby(x, &step, most, kTouch, false, [&](std::int32_t p, const Border& edge) {
             const Vec2 a = x[U(edge.a)] - x[U(p)], b = x[U(edge.b)] - x[U(p)];
             const Vec2 da = step[U(edge.a)] - step[U(p)], db = step[U(edge.b)] - step[U(p)];
             double c0 = Cross(a, b), c1 = Cross(a, db) + Cross(da, b), c2 = Cross(da, db);
@@ -366,6 +367,8 @@ private:
         double length;
     };
 
+    static constexpr auto kTouch = [](const Border&) { return 0.0; };  // only what meets
+
     static std::uint64_t Key(std::int32_t a, std::int32_t b) {
         return static_cast<std::uint64_t>(std::min(a, b)) << 32 | static_cast<std::uint64_t>(std::max(a, b));
     }
@@ -375,27 +378,27 @@ private:
         return kBarrier * edge * edge;
     }
 
-    std::vector<Contact> Contacts(const std::vector<Vec2>& x) {
-        std::vector<Contact> out;
-        if (guard_ == 0.0) return out;
-        double longest = 0.0;
-        for (const Border& e : border_) longest = std::max(longest, e.length);
-        ForNearby(x, nullptr, 0.0, guard_ * longest, false, [&](std::int32_t p, const Border& edge) {
+    /// Finds the contacts of the border at `x`.
+    void Meet(const std::vector<Vec2>& x) {
+        contacts_.clear();
+        if (guard_ == 0.0) return;
+        // No vertex counts further from an edge than its own reach; the last digits are for the rounding.
+        const auto most = [&](const Border& edge) { return guard_ * edge.length * (1.0 + 1e-9); };
+        ForNearby(x, nullptr, 0.0, most, false, [&](std::int32_t p, const Border& edge) {
             const double reach = guard_ * std::min(edge.length, spacing_[U(p)]);
             const Vec2 a = x[U(edge.a)], along = x[U(edge.b)] - a, to = x[U(p)] - a;
             const double t = std::clamp(Dot(to, along) / std::max(Dot(along, along), 1e-300), 0.0, 1.0);
             const Vec2 gap = to - along * t;
             const double d = Length(gap);
-            if (d < reach && d > 0.0) out.push_back({p, edge.a, edge.b, t, d, reach, gap * (1.0 / d)});
+            if (d < reach && d > 0.0) contacts_.push_back({p, edge.a, edge.b, t, d, reach, gap * (1.0 / d)});
         });
-        return out;
     }
 
     /// Calls `body` for the border vertices and edges whose boxes, swept along `step` up to `most`
-    /// and grown by `reach`, meet (`still`: only the vertices sweep). An edge is never paired with its
-    /// own ends.
-    template <typename Body>
-    void ForNearby(const std::vector<Vec2>& x, const std::vector<Vec2>* step, double most, double reach, bool still,
+    /// and grown by the edge's `reach`, meet (`still`: only the vertices sweep). An edge is never paired
+    /// with its own ends.
+    template <typename Reach, typename Body>
+    void ForNearby(const std::vector<Vec2>& x, const std::vector<Vec2>* step, double most, Reach grown, bool still,
                    Body body) {
         const double far = std::min(most, 1.0 / kMargin);
         const auto low = [&](std::int32_t v) {
@@ -426,6 +429,7 @@ private:
         const auto box = [&](const Border& e) {
             const Vec2 al = still ? x[U(e.a)] : low(e.a), bl = still ? x[U(e.b)] : low(e.b);
             const Vec2 ah = still ? x[U(e.a)] : high(e.a), bh = still ? x[U(e.b)] : high(e.b);
+            const double reach = grown(e);
             return std::pair{Vec2{std::min(al.x, bl.x) - reach, std::min(al.y, bl.y) - reach},
                              Vec2{std::max(ah.x, bh.x) + reach, std::max(ah.y, bh.y) + reach}};
         };
@@ -468,6 +472,7 @@ private:
     std::vector<std::int32_t> points_;   // the border's vertices
     std::vector<std::size_t> grid_begin_;
     std::vector<std::int32_t> grid_, seen_;
+    std::vector<Contact> contacts_;  // where the last `Value` was
     double total_ = 0.0;
     double guard_ = 0.0;
 };

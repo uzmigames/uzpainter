@@ -14,7 +14,8 @@
 // are on for every verb unless `--no-cache` (anywhere before a `--`) or `UZP_NO_CACHE` turns them
 // off; `cache` reports and clears them. Three options stand before the command and hold for the process
 // and its children: `--headless` (decision 252) sets `UZP_HEADLESS=1`, `--threads` and `--memory-gb`
-// set the share of the machine (`uzp_core/types/host_share.h`).
+// set the share of the machine (`uzp_core/types/host_share.h`). Every command but the preview window
+// runs below normal priority, as do the processes it starts: what the person does comes first.
 
 #include "export/cli.h"
 #include "preview/cli.h"
@@ -61,6 +62,13 @@ void SuppressErrorDialogs() {
     SetErrorMode(GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     WerSetFlags(WER_FAULT_REPORTING_NO_UI);
     _set_abort_behavior(0, _CALL_REPORTFAULT);
+}
+
+/// Leaves the processor to the programs in use. A priority somebody chose for this process stays.
+void YieldToThePerson() {
+    if (GetPriorityClass(GetCurrentProcess()) == NORMAL_PRIORITY_CLASS) {
+        SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
+    }
 }
 
 constexpr const char* kUsage =
@@ -203,6 +211,7 @@ int main() {
         std::fputs(kUsage, stdout);
         return 0;
     }
+    if (args.empty() || args.front() != "--preview") YieldToThePerson();
     if (!args.empty() && uzp::supervisor::IsWorkerCommand(args.front())) {
         const int status = uzp::supervisor::RunWorkerCommand(args, stderr);
         std::fflush(stderr);
