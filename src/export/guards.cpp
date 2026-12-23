@@ -131,7 +131,7 @@ std::optional<std::string> ProcessingRefusal(const core::Project& project, const
     const ResolvedParameters& p = *file.parameters;
     const auto width = static_cast<uint32_t>(set.resolution.width);
     const auto height = static_cast<uint32_t>(set.resolution.height);
-    const Resize resize = ResizeOf(width, height, file);
+    const Resize resize = ResizeOf(project, set, file);
     if (p.fileFormat == FileFormat::tga) {
         if (file.layout != FileLayout::RGB && file.layout != FileLayout::RGBA) {
             return Refused(file, "a TGA file laid out " + std::string(FileLayoutName(file.layout)) + " is not recorded",
@@ -179,17 +179,19 @@ std::optional<std::string> ProcessingRefusal(const core::Project& project, const
             return Refused(file, what + " is not recorded: only halving sides or enlarging them by powers of two is",
                            kResizeNotFitted);
         }
+        const bool evaluated = resize == Resize::evaluated;  // a production project's: any format and channel
         const bool upscale = resize == Resize::upscale;
         const bool recordedFormat = (p.fileFormat == FileFormat::png && p.bitDepth == BitDepth::u16) ||
                                     (p.fileFormat == FileFormat::exr && p.bitDepth == BitDepth::f32) ||
                                     (!upscale && p.fileFormat == FileFormat::png && p.bitDepth == BitDepth::u8);
-        if (!recordedFormat) {
+        if (!evaluated && !recordedFormat) {
             return Refused(file, what + " is recorded at PNG 16 and OpenEXR 32f, and downscaled at PNG 8, only",
                            kResizeNotFitted);
         }
         for (const PlannedChannel& channel : file.channels) {
             const std::optional<core::ChannelFormat> format = DocumentFormat(set, file, channel);
-            bool admitted = format == core::ChannelFormat::RGB16 || format == core::ChannelFormat::L16F;
+            bool admitted =
+                evaluated || format == core::ChannelFormat::RGB16 || format == core::ChannelFormat::L16F;
             if (upscale) {
                 const std::optional<VirtualMap> map = channel.source.virtualMap;
                 admitted = admitted ||
@@ -385,8 +387,7 @@ ExportPreflight PreflightExport(const core::Project& project, const ExportPlan& 
         }
         const Coverage* checked = &*coverage;
         std::optional<Coverage> target;
-        if (ResizeOf(static_cast<uint32_t>(set.resolution.width), static_cast<uint32_t>(set.resolution.height),
-                     file) != Resize::none) {
+        if (const Resize resize = ResizeOf(project, set, file); resize != Resize::none) {
             // A resized file: its coverage at its own size (resize.h, decision 349).
             target = CoverageAt(set, inputs, file.width, file.height);
             if (!target) {
@@ -396,7 +397,7 @@ ExportPreflight PreflightExport(const core::Project& project, const ExportPlan& 
                                " is not available: the island normal and padding checks did not run";
                 continue;
             }
-            if (blocked(ResizeCoverageRefusal(file, *coverage, *target))) continue;
+            if (resize != Resize::evaluated && blocked(ResizeCoverageRefusal(file, *coverage, *target))) continue;
             checked = &*target;
         }
         if (blocked(IslandNormalFileRefusal(file, *checked))) continue;

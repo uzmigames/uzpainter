@@ -19,6 +19,9 @@ using render::TexelEncoding;
 
 bool IsCoverage(const TileFormat& format, uint32_t plane) { return format.alpha && plane == 3; }
 
+/// Buffers kept for the next tiles: at most 1 GiB of 1024 x 1024 tiles of four planes.
+constexpr size_t kFreeBuffers = 64;
+
 }  // namespace
 
 float OperandOf(uint32_t stored, const TileFormat& format, uint32_t plane) {
@@ -64,7 +67,15 @@ render::Result<TileHandle> CpuTileStore::Allocate(const TileFormat& format, uint
     tile.format = format;
     tile.width = width;
     tile.height = height;
-    tile.values.assign(size_t{width} * height * format.StoredChannels(), 0);
+    const size_t values = size_t{width} * height * format.StoredChannels();
+    const auto free = std::find_if(m_free.begin(), m_free.end(), [&](const auto& buffer) { return buffer.size() == values; });
+    if (free != m_free.end()) {
+        tile.values = std::move(*free);
+        *free = std::move(m_free.back());
+        m_free.pop_back();
+    } else {
+        tile.values.resize(values);
+    }
     const TileHandle handle = m_next++;
     m_bytes += TileBytes(format, width, height);
     m_tiles.emplace(handle, std::move(tile));
@@ -75,6 +86,7 @@ void CpuTileStore::Release(TileHandle tile) {
     const auto it = m_tiles.find(tile);
     if (it == m_tiles.end()) return;
     m_bytes -= TileBytes(it->second.format, it->second.width, it->second.height);
+    if (m_free.size() < kFreeBuffers) m_free.push_back(std::move(it->second.values));
     m_tiles.erase(it);
 }
 
@@ -357,18 +369,20 @@ render::Result<TileImage> CpuTileStore::Read(TileHandle handle) {
     const uint32_t stored = tile->format.StoredChannels();
     const uint32_t bytesPerChannel = tile->format.BytesPerChannel();
     image.texels.resize(size_t{tile->width} * tile->height * tile->format.channels * bytesPerChannel);
-    std::byte* out = image.texels.data();
-    for (size_t texel = 0; texel < size_t{tile->width} * tile->height; ++texel) {
-        const uint32_t* values = &tile->values[texel * stored];
-        for (uint32_t c = 0; c < tile->format.channels; ++c) {
-            uint32_t bits = values[c];
-            if (tile->format.encoding == TexelEncoding::Float16) {
-                bits = arith::HalfTowardZero(std::bit_cast<float>(bits));
+    ForEachRange(size_t{tile->width} * tile->height, [&](size_t first, size_t last) {
+        std::byte* out = image.texels.data() + first * tile->format.channels * bytesPerChannel;
+        for (size_t texel = first; texel < last; ++texel) {
+            const uint32_t* values = &tile->values[texel * stored];
+            for (uint32_t c = 0; c < tile->format.channels; ++c) {
+                uint32_t bits = values[c];
+                if (tile->format.encoding == TexelEncoding::Float16) {
+                    bits = arith::HalfTowardZero(std::bit_cast<float>(bits));
+                }
+                std::memcpy(out, &bits, bytesPerChannel);
+                out += bytesPerChannel;
             }
-            std::memcpy(out, &bits, bytesPerChannel);
-            out += bytesPerChannel;
         }
-    }
+    });
     return image;
 }
 

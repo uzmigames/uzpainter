@@ -104,6 +104,7 @@ def test_arithmetic_rules(evaluator_tests: Path) -> None:
         "127/255 rounds toward zero to the half below (0x37F7)",
         "every finite half converts to float and back to its own bits",
         "every sRGB8 code decodes and encodes back to itself",
+        "an sRGB8 store writes the last code whose threshold the value reaches",
         "Fma is the float32 rounding of the exact product plus addend",
         "Normal over an opaque backdrop is a (1 - alpha) + r alpha",
         "Multiply over a transparent backdrop passes the source through",
@@ -237,11 +238,12 @@ def test_template_file_structure(path: Path) -> None:
     assert document["id"] == path.stem
     assert document["kind"] in {"project", "channel-defaults"}
     assert document["provenance"]["author"] == "UzmiGames"
-    # A channel default may repeat its type with distinct formats (decision 204).
-    types = [(c["type"], c.get("format")) for c in document["channels"]]
+    # A channel default may repeat its type with distinct formats (decision 204) or colour
+    # managements (decision 422).
+    types = [(c["type"], c.get("format"), c.get("colour_management")) for c in document["channels"]]
     assert len(types) == len(set(types)), "a channel type repeats"
-    for kind, fmt in types:
-        assert fmt is not None or [t for t, _ in types].count(kind) == 1, "a channel type repeats"
+    for kind, fmt, _ in types:
+        assert fmt is not None or [t for t, *_ in types].count(kind) == 1, "a channel type repeats"
     for channel in document["channels"]:
         if document["kind"] == "project":
             assert channel["format"] in FORMATS

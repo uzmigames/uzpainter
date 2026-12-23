@@ -14,6 +14,7 @@
 
 #include "evaluator/error.h"
 #include "evaluator/evaluator.h"
+#include "evaluator/parallel.h"
 #include "evaluator/sources.h"
 #include "uzp_core/document/nodes.h"
 #include "uzp_core/manifest/sha256.h"
@@ -1595,16 +1596,20 @@ render::Result<FileRaster> EvaluateFileOn(const core::Project& project, std::int
         if (channel.luma) {
             // Rec. 601 luma of the linear components, Painter 12.1.5's order of operations (probe
             // P5): the green product, then fused into red, then into blue.
-            for (size_t t = 0; t < texels; ++t) {
-                const float* rgb = &map.values[t * map.components];
-                raster.values[t * raster.channels + c] =
-                    std::fma(0.114f, rgb[2], std::fma(0.299f, rgb[0], 0.587f * rgb[1]));
-            }
+            evaluator::ForEachRange(texels, [&](size_t first, size_t last) {
+                for (size_t t = first; t < last; ++t) {
+                    const float* rgb = &map.values[t * map.components];
+                    raster.values[t * raster.channels + c] =
+                        std::fma(0.114f, rgb[2], std::fma(0.299f, rgb[0], 0.587f * rgb[1]));
+                }
+            });
             continue;
         }
-        for (size_t t = 0; t < texels; ++t) {
-            raster.values[t * raster.channels + c] = map.values[t * map.components + channel.component];
-        }
+        evaluator::ForEachRange(texels, [&](size_t first, size_t last) {
+            for (size_t t = first; t < last; ++t) {
+                raster.values[t * raster.channels + c] = map.values[t * map.components + channel.component];
+            }
+        });
     }
     // The measured `infinite` padding pads a 32-bit float documentMap channel's values before its
     // read-out (decision 409); every other channel pads its values.

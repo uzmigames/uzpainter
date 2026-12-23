@@ -14,6 +14,8 @@
 //   format (`Downscale`): RGB16 the nearest 16-bit code (a 2-texel tie rounds up), L16F the
 //   nearest half (ties away from zero). A 4-texel RGB16 mean halfway between two codes is not
 //   recorded and is refused. Not reproduced: sRGB8 channels and virtual normals.
+// - A production project (evaluator/profile.h): every size, larger or smaller, is the texture set
+//   evaluated at it, UV islands and their padding included.
 //
 // The recorded domain the guard (guards.cpp `ProcessingRefusal`) admits is narrower than this:
 // see there. A side below 128 is not written at its planned size by Painter (sizeLog2 6 on a 256
@@ -34,13 +36,15 @@ enum class Resize : uint8_t {
     none,       ///< The set's size.
     downscale,  ///< Each side the set's or half of it, one side halved.
     upscale,    ///< Each side the set's times a power of two, one side larger.
+    evaluated,  ///< A production project's, at any size but the set's: the set evaluated at it.
     other,      ///< Any other pair of sizes (a mixed or a non-power-of-two resize): not recorded.
 };
 
-/// The resize of `file` from a `setWidth` x `setHeight` texture set.
-[[nodiscard]] Resize ResizeOf(uint32_t setWidth, uint32_t setHeight, const PlannedFile& file);
+/// The resize of `file` from its texture set `set`, of `project`.
+[[nodiscard]] Resize ResizeOf(const core::Project& project, const core::TextureSet& set, const PlannedFile& file);
 
-/// `project` with the texture set of `file` at `file`'s size: an upscaled file is evaluated on it.
+/// `project` with the texture set of `file` at `file`'s size: an upscaled file, and a production
+/// project's of any other size, is evaluated on it.
 [[nodiscard]] core::Project AtFileSize(const core::Project& project, const PlannedFile& file);
 
 /// The UV coverage of `set` at `width` x `height` (write.h `CoverageOf` at another size), or

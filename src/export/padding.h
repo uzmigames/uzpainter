@@ -165,6 +165,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -184,6 +185,8 @@ struct IslandTriangle {
     std::array<std::array<float, 3>, 3> position{};
 };
 
+struct RingTexel;
+
 /// A texture set's texel-centre UV coverage, rows top first: non-zero where a triangle covers the
 /// texel's centre.
 struct Coverage {
@@ -196,6 +199,9 @@ struct Coverage {
     std::vector<IslandTriangle> triangles{};
     std::array<float, 3> boxMin{};
     std::array<float, 3> boxMax{};
+    /// The ring of these islands (`KeepRing`), which every file padded on them reads; computed anew by
+    /// each padding when null. The members above do not change once it is set.
+    std::shared_ptr<const std::vector<RingTexel>> ring{};
 
     [[nodiscard]] bool Complete() const;
 };
@@ -260,6 +266,8 @@ struct RingTexel {
 /// The ring of the measured `infinite` padding over `coverage` (which needs its triangles), rows
 /// top first. Throws std::invalid_argument when the coverage has no triangles or is not theirs.
 [[nodiscard]] std::vector<RingTexel> MeasuredRing(const Coverage& coverage);
+/// Computes `coverage.ring` unless it is there: the ring takes longer than the rest of a padding.
+void KeepRing(Coverage& coverage);
 
 /// The owner's exception an `infinite` padding on incomplete coverage relies on (above): its id,
 /// version and decision, as the export receipt lists them (`exceptions_relied_on`).

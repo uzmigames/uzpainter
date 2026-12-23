@@ -1,5 +1,7 @@
 #include "export/png_writer.h"
 
+#include "evaluator/parallel.h"
+
 #include <zlib.h>
 
 #include <algorithm>
@@ -56,11 +58,11 @@ uint8_t Paeth(int a, int b, int c) {
     return static_cast<uint8_t>(c);
 }
 
-/// Appends the filter byte and the filtered `row` (above: the previous raw row, zero for the first):
+/// Writes to `out` the filter byte and the filtered `row` (above: the previous raw row, zero for the first):
 /// the filter among `filters` (in increasing filter type) whose filtered bytes cost least, ties to
 /// the earlier.
 void FilterRow(const uint8_t* row, const uint8_t* above, size_t stride, size_t bpp, std::span<const Filter> filters,
-               std::array<std::vector<uint8_t>, 5>& scratch, std::vector<uint8_t>& out) {
+               std::array<std::vector<uint8_t>, 5>& scratch, uint8_t* out) {
     Filter best = filters.front();
     uint64_t bestCost = std::numeric_limits<uint64_t>::max();
     for (const Filter filter : filters) {
@@ -86,8 +88,8 @@ void FilterRow(const uint8_t* row, const uint8_t* above, size_t stride, size_t b
             bestCost = cost;
         }
     }
-    out.push_back(best);
-    out.insert(out.end(), scratch[best].begin(), scratch[best].begin() + static_cast<std::ptrdiff_t>(stride));
+    *out = best;
+    std::copy_n(scratch[best].begin(), stride, out + 1);
 }
 
 /// One zlib stream of `data` (level 6, window bits 15, memory level 8, `strategy`).
@@ -140,8 +142,6 @@ std::string EncodePng(const PngImage& image) {
     const size_t bytesPerSample = image.bitDepth / 8;
     const size_t bpp = size_t{image.channels} * bytesPerSample;
     const size_t stride = samplesPerRow * bytesPerSample;
-    std::vector<uint8_t> raw(stride);
-    std::vector<uint8_t> above(stride, 0);
     // 8-bit grey: all five filters and the default strategy; every other layout: None, Sub and
     // Paeth with Z_FILTERED (decision 103).
     const bool grey8 = image.channels == 1 && image.bitDepth == 8;
@@ -149,12 +149,8 @@ std::string EncodePng(const PngImage& image) {
     static constexpr std::array<Filter, 3> kThreeFilters{kNone, kSub, kPaeth};
     const std::span<const Filter> filters =
         grey8 ? std::span<const Filter>(kAllFilters) : std::span<const Filter>(kThreeFilters);
-    std::array<std::vector<uint8_t>, 5> scratch;
-    for (const Filter filter : filters) scratch[filter].resize(stride);
-    std::vector<uint8_t> filtered;
-    filtered.reserve((stride + 1) * image.height);
-    for (uint32_t y = 0; y < image.height; ++y) {
-        const uint16_t* samples = image.samples.data() + size_t{y} * samplesPerRow;
+    const auto rawRow = [&](size_t y, std::vector<uint8_t>& raw) {
+        const uint16_t* samples = image.samples.data() + y * samplesPerRow;
         for (size_t i = 0; i < samplesPerRow; ++i) {
             if (image.bitDepth == 8) {
                 if (samples[i] > 0xFF) throw std::invalid_argument("png: an 8-bit sample above 255");
@@ -164,9 +160,20 @@ std::string EncodePng(const PngImage& image) {
                 raw[2 * i + 1] = static_cast<uint8_t>(samples[i] & 0xFF);
             }
         }
-        FilterRow(raw.data(), above.data(), stride, bpp, filters, scratch, filtered);
-        std::swap(raw, above);
-    }
+    };
+    std::vector<uint8_t> filtered((stride + 1) * image.height);
+    evaluator::ForEachRange(image.height, [&](size_t first, size_t last) {
+        std::array<std::vector<uint8_t>, 5> scratch;
+        for (const Filter filter : filters) scratch[filter].resize(stride);
+        std::vector<uint8_t> raw(stride);
+        std::vector<uint8_t> above(stride, 0);
+        if (first > 0) rawRow(first - 1, above);
+        for (size_t y = first; y < last; ++y) {
+            rawRow(y, raw);
+            FilterRow(raw.data(), above.data(), stride, bpp, filters, scratch, &filtered[y * (stride + 1)]);
+            std::swap(raw, above);
+        }
+    });
     const std::string compressed = Deflate(filtered, grey8 ? Z_DEFAULT_STRATEGY : Z_FILTERED);
 
     std::string out(kSignature);

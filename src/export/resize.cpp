@@ -3,6 +3,7 @@
 #include "evaluator/arith.h"
 #include "evaluator/error.h"
 #include "evaluator/geometry_mask.h"
+#include "evaluator/profile.h"
 
 #include <array>
 #include <bit>
@@ -44,9 +45,12 @@ float HalfNearestAwayOf(double mean) {
 
 }  // namespace
 
-Resize ResizeOf(uint32_t setWidth, uint32_t setHeight, const PlannedFile& file) {
-    const Resize x = SideResize(setWidth, file.width);
-    const Resize y = SideResize(setHeight, file.height);
+Resize ResizeOf(const core::Project& project, const core::TextureSet& set, const PlannedFile& file) {
+    const Resize x = SideResize(static_cast<uint32_t>(set.resolution.width), file.width);
+    const Resize y = SideResize(static_cast<uint32_t>(set.resolution.height), file.height);
+    if (evaluator::IsProductionProfile(project.versions.evaluator_profile)) {
+        return x == Resize::none && y == Resize::none ? Resize::none : Resize::evaluated;
+    }
     if (x == Resize::other || y == Resize::other) return Resize::other;
     if (x == Resize::none) return y;
     if (y == Resize::none || y == x) return x;

@@ -12,9 +12,13 @@
 
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <map>
 #include <optional>
 #include <stdexcept>
+#include <utility>
+
+#include <xmmintrin.h>
 
 #if defined(UZP_EXPORT_FAULT_HOOKS)
 #include "export/fault.h"
@@ -244,6 +248,7 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
         // texels, and without a texturing mesh there are no UV islands.
         const bool statistics = file.layout == FileLayout::Statistics;
         if (statistics && (!ReadsCombinedNormal(file) || !inputs.geometry)) continue;
+        const mesh::TexturingMesh* islands = diagnostic != nullptr ? diagnostic->mesh.get() : inputs.mesh.get();
         if (!coverages.contains(set->id)) {
             std::optional<Coverage> coverage = CoverageOf(*set, inputs);
             if (!coverage) {
@@ -251,19 +256,20 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
                                   set->name + "\", and no texturing mesh provides it");
             }
             // The `infinite` padding on the set's islands reads its triangles (padding.h, EXC-013).
-            const mesh::TexturingMesh* islands = diagnostic != nullptr ? diagnostic->mesh.get() : inputs.mesh.get();
             if (islands != nullptr) IslandTriangles(*coverage, *islands, set->material_id);
             coverages.emplace(set->id, std::move(*coverage));
         }
-        resizes[i] = ResizeOf(static_cast<uint32_t>(set->resolution.width),
-                              static_cast<uint32_t>(set->resolution.height), file);
+        resizes[i] = ResizeOf(project, *set, file);
         if (resizes[i] != Resize::none) {
             std::optional<Coverage> target = CoverageAt(*set, inputs, file.width, file.height);
             if (!target) {
                 return ExportFail("the padding of " + file.relativePath + " needs the UV coverage of the texture set \"" +
                                   set->name + "\" at its size, and no texturing mesh provides it");
             }
-            if (std::optional<std::string> refusal = ResizeCoverageRefusal(file, coverages.at(set->id), *target)) {
+            if (resizes[i] == Resize::evaluated) {
+                if (islands != nullptr) IslandTriangles(*target, *islands, set->material_id);
+            } else if (std::optional<std::string> refusal =
+                           ResizeCoverageRefusal(file, coverages.at(set->id), *target)) {
                 throw core::NotYetSupported(*refusal);
             }
             resizedCoverages.emplace(i, std::move(*target));
@@ -298,6 +304,20 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
                               "\" needs the texturing mesh's triangles, and none is given");
         }
     }
+    // The channels are read once, by files that share their masks: the cache keeps those only, and the
+    // read-outs alone when the export ends.
+    struct OnePass {
+        evaluator::ITileStore& store;
+        evaluator::TileCache& cache;
+        OnePass(evaluator::ITileStore& s, evaluator::TileCache& c) : store(s), cache(c) { cache.SetOnePass(true); }
+        ~OnePass() {
+            cache.SetOnePass(false);
+            cache.Sweep(store, [](const evaluator::CacheKey& key) { return key.kind == evaluator::CacheKind::Readout; });
+        }
+        OnePass(const OnePass&) = delete;
+        OnePass& operator=(const OnePass&) = delete;
+    };
+    const OnePass onePass(store, cache);
     // 2. Every file evaluated, padded and encoded in memory. Every check passed in step 1, so a
     // padding or an encoder that throws here is a failure of this export, returned as such: the
     // host keeps running (EXP-06).
@@ -323,9 +343,24 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
         }
         canonicals.emplace(it->second, CanonicalSamples{});
     }
+    // A file is padded and encoded while the next one is evaluated, one file at a time: its result
+    // depends on its own raster alone. `finish` waits for it, and its failure comes before any of the
+    // file after it. Declared after everything the encoding reads: leaving this scope waits for it.
+    std::future<EncodedFile> encoding;
+    const auto finish = [&]() -> render::Result<void> {
+        if (!encoding.valid()) return {};
+        const std::string& path = plan.files[encoded.size()].relativePath;
+        try {
+            encoded.push_back(encoding.get());
+        } catch (const std::exception& e) {
+            return ExportFail("encoding " + path + " failed: " + e.what());
+        }
+        return {};
+    };
     for (size_t i = 0; i < plan.files.size(); ++i) {
         const PlannedFile& file = plan.files[i];
         if (inputs.beforeFile && !inputs.beforeFile(i, plan.files.size())) {
+            if (render::Result<void> before = finish(); !before) return render::Unexpected(before.error());
             return ExportFail("stopped before " + file.relativePath);
         }
         // The diagnostic measure export, and production under EXC-014 (decision 417), compute a
@@ -338,33 +373,54 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
                 resizes[i] != Resize::none ? &resizedCoverages.at(i) : &coverages.at(file.textureSetId);
         }
         const SourceInputs& sourceInputs = measured.islandNormal != nullptr ? measured : inputs;
-        // An upscaled file is its texture set evaluated at the file's size; a downscaled one the
-        // mean of the set's evaluation (resize.h, decision 349).
+        if (file.layout != FileLayout::Statistics) {
+            Coverage& islands = resizes[i] != Resize::none ? resizedCoverages.at(i) : coverages.at(file.textureSetId);
+            try {
+                if (PadsIslands(file, islands) && !islands.ring) {
+                    if (render::Result<void> before = finish(); !before) return render::Unexpected(before.error());
+                    KeepRing(islands);
+                }
+            } catch (const std::exception& e) {
+                return ExportFail("encoding " + file.relativePath + " failed: " + e.what());
+            }
+        }
+        // An upscaled file, and a production project's at any size but its set's, is its texture set
+        // evaluated at the file's size; a downscaled one the mean of the set's evaluation (resize.h,
+        // decision 349).
         render::Result<FileRaster> raster =
-            resizes[i] == Resize::upscale
+            resizes[i] == Resize::upscale || resizes[i] == Resize::evaluated
                 ? EvaluateFileOn(AtFileSize(project, file), revision, file, sourceInputs, templates, store, cache)
                 : EvaluateFileOn(project, revision, file, sourceInputs, templates, store, cache);
         if (raster && resizes[i] == Resize::downscale) raster = Downscale(file, *raster);
+        if (render::Result<void> before = finish(); !before) return render::Unexpected(before.error());
         if (!raster) return render::Unexpected(raster.error());
-        try {
+        bool injected = false;
 #if defined(UZP_EXPORT_FAULT_HOOKS)
-            if (fault::Fails(fault::Point::fail_encode, i)) throw std::runtime_error("injected encoder failure");
+        injected = fault::Fails(fault::Point::fail_encode, i);
 #endif
-            const Coverage* coverage = file.layout == FileLayout::Statistics ? nullptr
-                                       : resizes[i] != Resize::none   ? &resizedCoverages.at(i)
-                                                                      : &coverages.at(file.textureSetId);
-            const auto canonical = canonicals.find(i);
-            EncodedImage image = EncodeFile(file, *raster, coverage,
-                                            canonical != canonicals.end() ? &canonical->second.samples : nullptr);
-            if (canonical != canonicals.end()) canonical->second.layout = image.layout;
-            encoded.push_back({std::move(image.bytes), raster->normalTag, image.layout, diagnostic != nullptr,
-                               std::move(bypassed[i]), raster->undecided, std::nullopt});
-            encoded.back().islandPadding = image.padded;
-            encoded.back().islandNormal = islandNormals[i] != 0;
+        const Coverage* coverage = file.layout == FileLayout::Statistics ? nullptr
+                                   : resizes[i] != Resize::none   ? &resizedCoverages.at(i)
+                                                                  : &coverages.at(file.textureSetId);
+        const auto canonical = canonicals.find(i);
+        CanonicalSamples* const samples = canonical != canonicals.end() ? &canonical->second : nullptr;
+        auto encode = [&, i, injected, coverage, samples, control = _mm_getcsr(), values = std::move(*raster)] {
+            _mm_setcsr(control);  // the arithmetic of this thread
+            if (injected) throw std::runtime_error("injected encoder failure");
+            EncodedImage image = EncodeFile(plan.files[i], values, coverage, samples != nullptr ? &samples->samples : nullptr);
+            if (samples != nullptr) samples->layout = image.layout;
+            EncodedFile done{std::move(image.bytes), values.normalTag, image.layout, diagnostic != nullptr,
+                             std::move(bypassed[i]), values.undecided, std::nullopt};
+            done.islandPadding = image.padded;
+            done.islandNormal = islandNormals[i] != 0;
+            return done;
+        };
+        try {
+            encoding = std::async(std::launch::async, std::move(encode));
         } catch (const std::exception& e) {
             return ExportFail("encoding " + file.relativePath + " failed: " + e.what());
         }
     }
+    if (render::Result<void> last = finish(); !last) return render::Unexpected(last.error());
     // The derivatives, each from its canonical file's samples, then the materials that bind them.
     for (size_t i = 0; i < plan.files.size(); ++i) {
         const PlannedFile& file = plan.files[i];

@@ -2,6 +2,7 @@
 
 #include "evaluator/hwmath.h"
 
+#include <algorithm>
 #include <bit>
 #include <cfenv>
 #include <cmath>
@@ -473,11 +474,8 @@ uint32_t Srgb8Store(float v) {
     c = c <= 1.0f ? c : 1.0f;
     const double value = static_cast<double>(c);
     const std::array<double, 256>& thresholds = Srgb8Thresholds();
-    uint32_t code = 0;
-    for (uint32_t k = 1; k < 256; ++k) {
-        if (value >= thresholds[k]) code = k;
-    }
-    return code;
+    // The last code whose threshold `value` reaches; the thresholds ascend from 0.
+    return static_cast<uint32_t>(std::upper_bound(thresholds.begin(), thresholds.end(), value) - thresholds.begin()) - 1;
 }
 
 uint16_t HalfTowardZero(float v) {

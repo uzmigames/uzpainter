@@ -88,6 +88,17 @@ def test_effect_chains_invalidate_only_their_dependants(evaluator_tests: Path) -
     } <= passed
 
 
+def test_an_export_keeps_only_what_the_next_channel_reads(evaluator_tests: Path) -> None:
+    """phase6_faster-export: a one-pass cache releases the contents and accumulators of a tile once
+    it is read out, and keeps the masks the layers' other channels read."""
+    passed, _ = run_case(evaluator_tests, "masks")
+    assert {
+        "a one-pass cache gives the same samples bit for bit",
+        "a one-pass cache keeps the read-outs and the masks the next channel reads, nothing else",
+        "a sweep releases every tile it does not keep",
+    } <= passed
+
+
 def test_masks_and_effects_gpu_equal_cpu(evaluator_tests: Path, tmp_path: Path) -> None:
     """2.1-2.3: random stacks with masks, mask and content effects and levels (gamma through the
     hardware pow) on every channel format: the GPU kernels equal the CPU reference bit for bit."""

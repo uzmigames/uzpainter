@@ -4,6 +4,7 @@
 #include "evaluator/cpu_store.h"
 #include "evaluator/formats.h"
 #include "evaluator/hwmath.h"
+#include "evaluator/parallel.h"
 #include "evaluator/sources.h"
 #include "export/exr_writer.h"
 #include "export/guards.h"
@@ -206,34 +207,40 @@ EncodedImage EncodeFile(const PlannedFile& file, const FileRaster& raster, const
     };
     PngImage image{raster.width, raster.height, written, bits, {}};
     bool padded = false;
-    image.samples.reserve(texels * written);
-    for (size_t t = 0; t < texels; ++t) {
-        for (uint32_t c = 0; c < written; ++c) image.samples.push_back(sample(c, raster.values[t * components + c]));
-    }
+    image.samples.resize(texels * written);
+    evaluator::ForEachRange(texels, [&](size_t first, size_t last) {
+        for (size_t t = first; t < last; ++t) {
+            for (uint32_t c = 0; c < written; ++c) image.samples[t * written + c] = sample(c, raster.values[t * components + c]);
+        }
+    });
     if (coverage != nullptr) {
         // Each channel padded on its document operands (decision 274), a filled texel stored as the
         // document stores it, then written as above; a channel without a document format padded on
         // its codes as UNORM operands, a filled texel written back by the write rule.
         std::vector<float> operands(image.samples.size());
-        for (size_t t = 0; t < texels; ++t) {
-            for (uint32_t c = 0; c < written; ++c) {
-                const size_t i = t * written + c;
-                operands[i] = DocumentFormat(raster, c) ? PaddingOperand(raster, t * components + c)
-                                                        : evaluator::arith::UnormOperand(image.samples[i], bits);
-            }
-        }
-        if (ApplyPadding(file, *coverage, written, operands, RawChains(raster, written))) {
-            padded = true;
-            for (size_t t = 0; t < texels; ++t) {
-                if (coverage->covered[t] != 0) continue;
+        evaluator::ForEachRange(texels, [&](size_t first, size_t last) {
+            for (size_t t = first; t < last; ++t) {
                 for (uint32_t c = 0; c < written; ++c) {
-                    if (SourcePadded(raster, c)) continue;
                     const size_t i = t * written + c;
-                    const std::optional<core::ChannelFormat> format = DocumentFormat(raster, c);
-                    image.samples[i] = format ? sample(c, DocumentValue(operands[i], *format))
-                                              : static_cast<uint16_t>(evaluator::arith::WriteUnorm(operands[i], bits));
+                    operands[i] = DocumentFormat(raster, c) ? PaddingOperand(raster, t * components + c)
+                                                            : evaluator::arith::UnormOperand(image.samples[i], bits);
                 }
             }
+        });
+        if (ApplyPadding(file, *coverage, written, operands, RawChains(raster, written))) {
+            padded = true;
+            evaluator::ForEachRange(texels, [&](size_t first, size_t last) {
+                for (size_t t = first; t < last; ++t) {
+                    if (coverage->covered[t] != 0) continue;
+                    for (uint32_t c = 0; c < written; ++c) {
+                        if (SourcePadded(raster, c)) continue;
+                        const size_t i = t * written + c;
+                        const std::optional<core::ChannelFormat> format = DocumentFormat(raster, c);
+                        image.samples[i] = format ? sample(c, DocumentValue(operands[i], *format))
+                                                  : static_cast<uint16_t>(evaluator::arith::WriteUnorm(operands[i], bits));
+                    }
+                }
+            });
         }
     }
     if (p.fileFormat == FileFormat::tga) {

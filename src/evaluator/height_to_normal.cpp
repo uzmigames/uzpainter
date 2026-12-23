@@ -14,6 +14,8 @@
 #include "evaluator/error.h"
 #include "evaluator/hash.h"
 #include "evaluator/hwmath.h"
+#include "evaluator/production_sources.h"
+#include "evaluator/profile.h"
 #include "evaluator/result_cache.h"
 
 namespace uzp::evaluator {
@@ -273,7 +275,9 @@ render::Result<VirtualNormalResult> EvaluateVirtualNormalOn(const core::Project&
 
     const uint32_t width = static_cast<uint32_t>(set->resolution.width);
     const uint32_t height = static_cast<uint32_t>(set->resolution.height);
-    if (width != height || !RecordedResolution(width, set->height_to_normal_method)) {
+    // The rule holds for the scale of every recorded width: a production set may have any.
+    const bool production = IsProductionProfile(project.versions.evaluator_profile);
+    if (width != height || (!production && !RecordedResolution(width, set->height_to_normal_method))) {
         return EvalFail(EvalErrorKind::UnsupportedSource,
                         "the height-to-normal scaling is recorded on square sets of 256, 512, 1024 and 2048 "
                         "texels, and of 4096 texels with the Sharp method (phase1.12_compositor-height-normal, "
@@ -283,11 +287,16 @@ render::Result<VirtualNormalResult> EvaluateVirtualNormalOn(const core::Project&
     // resolution.
     std::shared_ptr<const DecodedImage> meshImage;
     bool meshDirectX = false;
+    bool resampled = false;
     if (const auto binding = set->mesh_maps.find(core::MeshMapUsage::Normal);
         binding != set->mesh_maps.end() && !request.withoutMesh) {
         render::Result<std::shared_ptr<const DecodedImage>> fetched = MeshImage(binding->second, request);
         if (!fetched) return render::Unexpected(fetched.error());
         meshImage = *fetched;
+        if (production && meshImage->channels >= 3) {
+            meshImage = AtSetSize(std::move(meshImage), core::MeshMapUsage::Normal, width, height);
+            resampled = meshImage != *fetched;
+        }
         if (meshImage->encoding != render::TexelEncoding::Unorm16 || meshImage->channels < 3 ||
             meshImage->width != width || meshImage->height != height) {
             return EvalFail(EvalErrorKind::UnsupportedSource,
@@ -342,6 +351,7 @@ render::Result<VirtualNormalResult> EvaluateVirtualNormalOn(const core::Project&
     readoutKey.U32(static_cast<uint32_t>(set->height_to_normal_method)).U32(static_cast<uint32_t>(request.convention));
     HashWriter meshKey;
     meshKey.Str("normal-mesh-map").Str(meshImage ? set->mesh_maps.at(core::MeshMapUsage::Normal).resource : std::string());
+    if (resampled) meshKey.U32(width);
     const Digest meshDigest = meshKey.Finish();
     readoutKey.Sub(meshDigest).U32(meshDirectX ? 1u : 0u).F32(HeightZ(set->height_to_normal_method, width));
     Digest key = readoutKey.Finish();

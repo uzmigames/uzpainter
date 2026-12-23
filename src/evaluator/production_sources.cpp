@@ -150,13 +150,20 @@ void BuildLevels(Mips& mips) {
     }
 }
 
+/// `std::floor`, without the library call: it runs several times a sample.
+float Floor(float x) {
+    if (!(std::fabs(x) < 8388608.0f)) return x;  // 2^23: no fraction from there on
+    const float whole = static_cast<float>(static_cast<int32_t>(x));
+    return whole > x ? whole - 1.0f : whole;
+}
+
 /// The value of `level` between its four texels around (`u`, `row`), the image's unit coordinates
 /// (row downwards), repeated.
 void Bilinear(const Mips::Level& level, uint32_t channels, float u, float row, float* out) {
-    const float x = (u - std::floor(u)) * static_cast<float>(level.width) - 0.5f;
-    const float y = (row - std::floor(row)) * static_cast<float>(level.height) - 0.5f;
-    const float bx = std::floor(x);
-    const float by = std::floor(y);
+    const float x = (u - Floor(u)) * static_cast<float>(level.width) - 0.5f;
+    const float y = (row - Floor(row)) * static_cast<float>(level.height) - 0.5f;
+    const float bx = Floor(x);
+    const float by = Floor(y);
     const float tx = x - bx;
     const float ty = y - by;
     const auto wrap = [](int32_t i, uint32_t n) {
@@ -184,7 +191,7 @@ struct Lod {
 Lod LodOf(const Mips& mips, float lod) {
     const float top = static_cast<float>(mips.levels.size() - 1);
     const float clamped = std::clamp(lod, 0.0f, top);
-    const float base = std::floor(clamped);
+    const float base = Floor(clamped);
     return {static_cast<size_t>(base), clamped - base};
 }
 
@@ -209,8 +216,8 @@ void Filter(const Mips& mips, core::FilteringMode filter, const Tap& tap, float*
     const auto h = static_cast<float>(mips.levels.front().height);
     if (filter == core::FilteringMode::Nearest) {
         const Mips::Level& level = mips.levels.front();
-        const auto x = std::min(static_cast<uint32_t>((tap.at[0] - std::floor(tap.at[0])) * w), level.width - 1);
-        const auto y = std::min(static_cast<uint32_t>((tap.at[1] - std::floor(tap.at[1])) * h), level.height - 1);
+        const auto x = std::min(static_cast<uint32_t>((tap.at[0] - Floor(tap.at[0])) * w), level.width - 1);
+        const auto y = std::min(static_cast<uint32_t>((tap.at[1] - Floor(tap.at[1])) * h), level.height - 1);
         for (uint32_t c = 0; c < mips.channels; ++c) out[c] = level.values[(size_t{y} * level.width + x) * mips.channels + c];
         return;
     }
@@ -762,6 +769,50 @@ RasterSource OcclusionSource(std::vector<double> parameters, const core::Texture
     if (map != set.mesh_maps.end()) source.ambientOcclusion = map->second.resource;
     source.parameters = std::move(parameters);
     return source;
+}
+
+std::shared_ptr<const DecodedImage> AtSetSize(std::shared_ptr<const DecodedImage> image, core::MeshMapUsage usage,
+                                              uint32_t width, uint32_t height) {
+    if (!image || (image->width == width && image->height == height)) return image;
+    const uint32_t channels = image->channels >= 3 ? 3 : 1;
+    if (usage == core::MeshMapUsage::Normal && channels == 3) {
+        auto written = std::make_shared<DecodedImage>(*image);
+        const uint32_t one = image->encoding == render::TexelEncoding::Unorm8 ? 0xFFu : 0xFFFFu;
+        for (size_t t = 0; t < written->values.size(); t += image->channels) {
+            uint32_t* const code = &written->values[t];
+            if (code[0] == 0 && code[1] == 0 && code[2] == 0) {
+                code[0] = code[1] = (one + 1) / 2;
+                code[2] = one;
+            }
+        }
+        image = std::move(written);
+    }
+    const auto filter =
+        usage == core::MeshMapUsage::ID ? core::FilteringMode::Nearest : core::FilteringMode::BilinearHQ;
+    const std::shared_ptr<const Mips> mips = MipsOf(*image, RasterSource{}, channels);
+    auto out = std::make_shared<DecodedImage>();
+    out->width = width;
+    out->height = height;
+    out->channels = channels;
+    out->encoding = render::TexelEncoding::Unorm16;
+    out->values.resize(size_t{width} * height * channels);
+    ForEachRange(height, [&](size_t first, size_t last) {
+        for (size_t y = first; y < last; ++y) {
+            for (uint32_t x = 0; x < width; ++x) {
+                Tap tap;
+                tap.at = {(static_cast<float>(x) + 0.5f) / static_cast<float>(width),
+                          (static_cast<float>(y) + 0.5f) / static_cast<float>(height)};
+                tap.perColumn = {1.0f / static_cast<float>(width), 0.0f};
+                tap.perRow = {0.0f, 1.0f / static_cast<float>(height)};
+                std::array<float, 3> value{};
+                Filter(*mips, filter, tap, value.data());
+                for (uint32_t c = 0; c < channels; ++c) {
+                    out->values[(y * width + x) * channels + c] = arith::WriteUnorm(arith::Clamp01(value[c]), 16);
+                }
+            }
+        }
+    });
+    return out;
 }
 
 render::Result<std::shared_ptr<const DecodedImage>> ProductionTile(

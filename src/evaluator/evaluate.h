@@ -23,6 +23,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace uzp::evaluator {
@@ -89,6 +90,9 @@ struct EvalEnvironment {
     const IProceduralSourceProvider* procedurals = nullptr;
     /// The decoded inputs of raster sources (production_sources.h).
     ProductionCache production{};
+    /// The tiles another channel or another read-out of this one reads, by hash: what a sweep of a
+    /// one-pass cache keeps besides the read-outs (evaluate.cpp `SweepTile`).
+    std::unordered_set<Digest, DigestHash> shared{};
 };
 
 /// A bitmap source as the projection samples it: the texture, its key and whether the projection

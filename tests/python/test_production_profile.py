@@ -36,14 +36,15 @@ def bind(usage, name):
 def grey(v):
     return cm.Color(v, v, v)
 
-def write(folder, kind="documentMap", name="roughness", letters="L", padding="infinite"):
+def write(folder, kind="documentMap", name="roughness", letters="L", padding="infinite", size=8):
     channels = [{{"destChannel": c, "srcChannel": c, "srcMapType": kind, "srcMapName": name}}
                 for c in letters]
     files = export.export_project_textures({{
         "exportShaderParams": False, "exportPath": WORK + "/" + folder, "defaultExportPreset": "p",
         "exportPresets": [{{"name": "p", "maps": [{{"fileName": "map", "channels": channels}}]}}],
         "exportList": [{{"rootPath": ts.all_texture_sets()[0].name()}}],
-        "exportParameters": [{{"parameters": {{"fileFormat": "png", "bitDepth": "8", "sizeLog2": 8,
+        "exportParameters": [{{"parameters": {{"fileFormat": "png", "bitDepth": "8",
+                                            "sizeLog2": size,
                                             "paddingAlgorithm": padding, "dithering": False}}}}]}})
     assert files.status == export.ExportStatus.Success, files.message
     return uzpainter.jobs.list()[-1].wait()["receipt"]
@@ -388,6 +389,65 @@ result = [normal, write("ao", "meshMap", "ambient_occlusion")]
         assert [use["what"].startswith(start) for use in receipt_of(receipt)["uncertified"]] == [
             True
         ]
+
+
+def test_a_paint_exports_at_any_size(facade: Run, tmp_path: Path) -> None:
+    """A set of 256 written at 128 and 512: the set evaluated at that size, with its own islands and
+    padding, and the bound maps resampled to it. The relief keeps its slope, so the normal of a
+    ramp (columns 48 to 64) is the same at the three sizes; a painted value and a mesh map keep
+    their codes."""
+    corners = ((0, 0), (1, 0), (1, 1), (0, 1))
+    lines = [f"v {x} {y} 0" for x, y in corners] + [f"vt {x / 2} {y}" for x, y in corners]
+    (tmp_path / "half.obj").write_text("\n".join([*lines, "vn 0 0 1", "f 1/1/1 2/2/1 3/3/1 4/4/1"]))
+    ramp = np.round(np.clip((np.arange(256) - 47.5) / 16, 0, 1) * 65535).astype(np.uint16)
+    assert cv2.imwrite(str(tmp_path / "ramp.png"), ramp[None, :].repeat(256, 0))
+    ao = np.full((256, 256), 200, np.uint8)
+    ao[:, 128:] = 40
+    assert cv2.imwrite(str(tmp_path / "ao.png"), ao)
+    normal = np.zeros((256, 256, 3), np.uint16)
+    normal[:, :160] = (56000, 32768, 45000)  # blue, green, red: a tilt to +x
+    assert cv2.imwrite(str(tmp_path / "normal.png"), normal)
+    receipts = ok(
+        facade(
+            SETUP
+            + """
+stack = production(mesh=WORK + "/half.obj")
+bind("AO", "ao.png")
+bind("Normal", "normal.png")
+fill = ls.insert_fill(top(stack))
+fill.active_channels = {CT.Roughness, CT.Height}
+fill.set_source(CT.Roughness, grey(0.5))
+image = resource.import_project_resource(WORK + "/ramp.png", resource.Usage.TEXTURE)
+fill.set_source(CT.Height, image.identifier()).set_color_space(cm.GenericColorSpace.Raw)
+result = []
+for size in (7, 8, 9):
+    result.append(write(f"roughness{size}", size=size))
+    result.append(write(f"ao{size}", "meshMap", "ambient_occlusion", size=size))
+    result.append(write(f"normal{size}", "virtualMap", "Normal_OpenGL", "RGB", size=size))
+"""
+        )
+    )
+    assert len({receipt_of(receipt)["backend"] for receipt in receipts}) == 1
+    flat, slope = pixels(tmp_path / "normal8" / "map.png").astype(int)[100, [20, 56]]
+    assert slope[2] < flat[2] - 10  # the ramp rises to +x
+    for size in (7, 8, 9):
+        width = 1 << size
+        roughness = pixels(tmp_path / f"roughness{size}" / "map.png")
+        # 0.5 is between two codes; the write rule takes the lower one (`arith::WriteUnorm`).
+        assert roughness.shape == (width, width) and np.unique(roughness).tolist() == [127]
+        occlusion = pixels(tmp_path / f"ao{size}" / "map.png")
+        assert occlusion.shape == (width, width)
+        # A resampled map repeats, so its first and last columns mix the two sides.
+        assert (occlusion[:, 2 : width // 2 - 2] == 200).all()
+        assert (occlusion[:, width // 2 + 2 : -2] == 40).all()
+        written = pixels(tmp_path / f"normal{size}" / "map.png").astype(int)
+        assert written.shape == (width, width, 3)
+        for expected, first, last in ((flat, 8, 40), (slope, 54, 58)):
+            part = written[:, first * width // 256 : last * width // 256]
+            assert (np.abs(part - expected) <= 1).all(), (size, part[9, 0], expected)
+        # The bake wrote nothing from column 160 on: flat there, and no dark line where it ends.
+        assert (np.abs(written[:, 170 * width // 256 : -2] - (255, 128, 128)) <= 1).all()
+        assert (written[:, width // 2 :, 0] >= flat[0] - 2).all()
 
 
 def test_a_production_export_stays_on_the_cpu(pyapi_runner: Path, tmp_path: Path) -> None:

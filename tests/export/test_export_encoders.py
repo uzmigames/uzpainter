@@ -526,7 +526,6 @@ def test_srgb8_material_channels_are_written_encoded(export_tests: Path, tmp_pat
 @pytest.mark.parametrize(
     ("channel", "channel_format", "profile", "decision"),
     [
-        ("EmissionColor", "sRGB8", "ocio", "126"),
         ("EmissionColor", "L8", "legacy", "204"),
         ("EmissionColor", "L8", "ocio", "204"),
         ("Diffuse", "sRGB8", "legacy", "126"),
@@ -541,7 +540,7 @@ def test_canonical_emission_encoding_refuses_unrecorded_domains(
     profile: str,
     decision: str,
 ) -> None:
-    """The Legacy sRGB8 alias correction grants no OCIO, L8 PNG or other-channel encoding."""
+    """The sRGB8 EmissionColor rule (decisions 126, 422) grants no L8 PNG or other channel."""
     from tests.export.encoders_tier0 import OCIO_CONFIG_SHA256
 
     document: dict[str, Any] = {

@@ -86,14 +86,14 @@ Tasks `phase1.16_export-processing-encoders` and `phase1.18_export-engine` item 
   - Refused with incomplete coverage: `passthrough` of meshMap and virtualMap sources, the alpha layouts, and under every padding and in statistics files a `Normal_OpenGL` or `Normal_DirectX`, or a diagnosticMap that isolates, compares or summarises one (`CheckIslandNormal`, decision 245). Its island-edge texels read the Height outside the islands, where Painter's Height is not reproduced. Except: a file whose every channel reads `Normal_OpenGL` or `Normal_DirectX`, padded `infinite`, is written under the owner's EXC-014 (decision 417, `IslandNormalLifted`), its normal computed by decision 308's rule, listed in the receipt's `exceptions_relied_on`. A Height without layers is refused even then (`IslandNormalHeightRefusal`, decision 245 §2): no recording shows what Painter's empty Height reads outside the islands. `uzpainter.diagnostics` refuses the same views in memory.
 - **Refused before anything is written** (`NotYetSupported`, recorded by R-090 but not fitted, decision 103):
   - dithering at PNG 8 (deterministic, not a threshold matrix) and in OpenEXR (no recording compares it with off);
-  - resize (a sizeLog2 other than the set's size): partly fitted, `parity/semantics/export-processing.json` `resize`;
+  - resize (a sizeLog2 other than the set's size; a production project writes any size, `src/evaluator/PRODUCTION.md` §2): partly fitted, `parity/semantics/export-processing.json` `resize`;
   - the `color`, `transparent` and `diffusion` paddings;
   - an sRGB8 channel other than a User channel, BaseColor, Specular and Emissive (EmissionColor, Diffuse, CoatColor, ...): not recorded (decision 126);
   - a PNG of an L8 BaseColor, Specular or Emissive under OCIO, or in any file other than the RGB file whose R, G and B (or the L file whose L) read those letters of the one L8 channel: not recorded (decision 204). Its OpenEXR files are exact;
   - any file whose values depend on a channel whose template base is `inferred` (none ships since decision 169: OpenEXR 32f shows every shipped template's base), whatever the format and through documentMap or diagnosticMap sources: `unsupported_source` at evaluation (decision 126). The guard is `RequireIdentifiedBase` (`plan.h`); `uzpainter.diagnostics` applies the same function to every view it returns (decision 136).
 
   Their owners: `phase1.25_pilot-wand` item 2.7 (padding on islands and the Height outside them: decisions 127, 223 and 245), the export encoder owner (the L8 material channel's PNG outside the recorded files, decision 204) and `phase3.2_unreal-ue56-packed-preset` (dithering, resize, dilation paddings).
-- **Order.** `WriteExport` checks every file's processing and padding, then evaluates, pads and encodes every file in memory, and only then writes. A refusal or an evaluation failure leaves nothing written. Two runs in two processes write identical bytes.
+- **Order.** `WriteExport` checks every file's processing and padding, then evaluates, pads and encodes every file in memory, and only then writes. A file is padded and encoded while the next one is evaluated; its failure still comes before any of that next file. A refusal or an evaluation failure leaves nothing written. Two runs in two processes write identical bytes.
 
 ## 5. Shipped presets (decision 095)
 

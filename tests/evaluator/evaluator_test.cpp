@@ -702,6 +702,14 @@ int RunArith() {
     bool monotonic = true;
     for (uint32_t k = 2; k < 256; ++k) monotonic = monotonic && thresholds[k] > thresholds[k - 1];
     Check(monotonic, "the sRGB8 decode thresholds increase");
+    bool reached = true;
+    for (uint32_t k = 1; k < 256; ++k) {
+        const float at = static_cast<float>(thresholds[k]);
+        reached = reached && arith::Srgb8Store(at) == k && arith::Srgb8Store(std::nextafter(at, 0.0f)) == k - 1;
+    }
+    Check(reached && arith::Srgb8Store(-1.0f) == 0 && arith::Srgb8Store(2.0f) == 255 &&
+              arith::Srgb8Store(std::numeric_limits<float>::quiet_NaN()) == 0,
+          "an sRGB8 store writes the last code whose threshold the value reaches");
 
     // Fused multiply-add, reciprocal and square root.
     Check(arith::Fma(0.1f, 0.3f, 0.7f) == static_cast<float>(std::fma(0.1, 0.3, 0.7)),
@@ -6154,6 +6162,31 @@ int RunMasks(const fs::path& assets) {
               "the masks of one layer are shared by its channels", stats(other));
         equalFresh = equalFresh && other && Samples(*other) == SamplesOf(fresh(third, ChannelType::User1), "fresh");
         Check(equalFresh, "every partially re-evaluated result equals a fresh evaluation bit for bit");
+
+        // An export's cache: each channel read once.
+        CpuTileStore store;
+        TileCache cache(kWideLimits);
+        cache.SetOnePass(true);
+        const auto once = [&](ChannelType channel) {
+            EvaluateRequest request;
+            request.textureSet = builder.SetId();
+            request.stack = builder.StackId();
+            request.channel = channel;
+            request.resources = rig.provider;
+            return EvaluateOn(*third.project, request, *rig.templates, store, cache);
+        };
+        render::Result<ChannelResult> one = once(ChannelType::User0);
+        const uint64_t afterOne = cache.stats().liveTiles;
+        render::Result<ChannelResult> two = once(ChannelType::User1);
+        const uint64_t afterTwo = cache.stats().liveTiles;
+        Check(one && two && Samples(*one) == Samples(*afterContent) && Samples(*two) == Samples(*other),
+              "a one-pass cache gives the same samples bit for bit");
+        Check(two && two->stats.levels == 0 && afterOne == 2 && afterTwo == 3,
+              "a one-pass cache keeps the read-outs and the masks the next channel reads, nothing else",
+              stats(two) + ", " + std::to_string(afterOne) + " then " + std::to_string(afterTwo) + " tiles");
+        cache.Sweep(store, [](const CacheKey& key) { return key.kind == CacheKind::Readout; });
+        Check(cache.stats().liveTiles == 2 && store.AllocatedBytes() == cache.stats().liveBytes,
+              "a sweep releases every tile it does not keep");
     }
     return Finish();
 }
@@ -8577,7 +8610,7 @@ std::vector<ExcludedFeature> ExcludedFeatures() {
                             FillOf(p, fill).projection.mode = core::ProjectionMode::UV;
                             FillOf(p, fill).projection.uv.uv_wrapping_mode = core::UVWrapMode::RepeatVertically;
                         }});
-    features.push_back({"the Material source mode", "phase3.2_proc-material-families", ChannelType::User0,
+    features.push_back({"the Material source mode", "phase3.3_procedural-families", ChannelType::User0,
                         [](core::Project& p, core::Id fill) { FillOf(p, fill).source_mode = core::SourceMode::Material; }});
     const auto source = [&](const std::string& name, const std::string& owner, core::Source value) {
         features.push_back({name, owner, ChannelType::User0, [value](core::Project& p, core::Id fill) {

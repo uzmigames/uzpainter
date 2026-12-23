@@ -21,7 +21,7 @@ Supported today (decisions 086, 092, `parity/semantics/virtual-maps.json`): `Nor
 | Step | Rule |
 |---|---|
 | Padding | `passthrough`, `color`, `transparent`, `diffusion`, `infinite` + `dilationDistance`; implemented as compute passes over the coverage mask; behaviour fitted to Painter in Tier 0 |
-| Resize | `sizeLog2` scalar keeps aspect; `[w,h]` does not; filter fitted in Tier 0 |
+| Resize | `sizeLog2` scalar keeps aspect; `[w,h]` does not; filter fitted in Tier 0. A production project is evaluated at the file's size, any size (`src/evaluator/PRODUCTION.md`) |
 | Dithering | Explicit per map; algorithm fitted in Tier 0 (Painter's export dithering is not documented) |
 | Bit depth / colour | `8`, `16`, `16f`, `32f` as the format allows; colour-managed channels encoded sRGB, data channels linear; the project's colour configuration decides `$colorSpace` |
 | PNG | 8/16-bit through UzPainter's own encoder over the vendored zlib (decision 089: it writes Painter's bytes; libpng is not vendored, spng stays the decoder; UzEngine's 8-bit-only PNG file encoder is not used, `13-engine-integration.md` §2.4); fixed filter choice, zlib level and strategy for byte determinism |

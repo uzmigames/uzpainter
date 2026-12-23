@@ -175,6 +175,22 @@ void TileCache::UnpinAll() {
     for (auto& [key, entry] : entries_) entry.pins = 0;
 }
 
+void TileCache::Sweep(ITileStore& store, const std::function<bool(const CacheKey&)>& keep) {
+    for (auto it = entries_.begin(); it != entries_.end();) {
+        const Entry& entry = it->second;
+        if (entry.pins != 0 || keep(entry.key)) {
+            ++it;
+            continue;
+        }
+        store.Release(entry.tile);
+        stats_.liveBytes -= entry.bytes;
+        --stats_.liveTiles;
+        recency_.erase(entry.recency);
+        keys_.erase(entry.tile);
+        it = entries_.erase(it);
+    }
+}
+
 void TileCache::Clear(ITileStore& store) {
     for (auto& [key, entry] : entries_) store.Release(entry.tile);
     entries_.clear();

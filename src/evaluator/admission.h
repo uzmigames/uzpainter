@@ -14,6 +14,7 @@
 #include "render/capabilities.h"
 
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <optional>
 #include <span>
@@ -121,6 +122,14 @@ public:
     void UnpinAll();
     /// Releases every tile (nothing may be pinned).
     void Clear(ITileStore& store);
+    /// Releases every unpinned tile whose key `keep` refuses.
+    void Sweep(ITileStore& store, const std::function<bool(const CacheKey&)>& keep);
+
+    /// One pass over the channels of a set, an export: an evaluation then releases, after each tile,
+    /// what no later evaluation reads (evaluate.cpp `SweepTile`). An edited project wants the
+    /// opposite, every accumulator kept, so that a change evaluates only the layers above it.
+    void SetOnePass(bool onePass) { onePass_ = onePass; }
+    [[nodiscard]] bool onePass() const { return onePass_; }
 
     [[nodiscard]] const CacheStats& stats() const { return stats_; }
     [[nodiscard]] const AdmissionLimits& limits() const { return limits_; }
@@ -148,6 +157,7 @@ private:
     std::unordered_map<TileHandle, CacheKey> keys_;
     std::list<TileHandle> recency_;  ///< Most recently used first.
     render::DiskCache* persistent_ = nullptr;
+    bool onePass_ = false;
 };
 
 }  // namespace uzp::evaluator

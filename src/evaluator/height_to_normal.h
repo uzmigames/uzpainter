@@ -172,7 +172,8 @@ struct VirtualNormalResult {
 /// mesh map, one VirtualNormalOp per tile) or the geometry-only pass-through. Fails with the
 /// evaluation failures of the two channels and with `evaluator:unsupported_source` for what is
 /// not recorded: a set that is not square of 256, 512, 1024 or 2048 texels (or of 4096 with the
-/// Sharp method, decision 400), a Normal mesh map in
+/// Sharp method, decision 400; a production profile takes any square set and resamples the mesh map
+/// to it, production_sources.h `AtSetSize`), a Normal mesh map in
 /// the combined map that is not a 16-bit RGB image at the set resolution in the project's
 /// convention, a profile whose root is not isolated; `missing_resource` for a Normal mesh map
 /// without a resource provider or bytes.

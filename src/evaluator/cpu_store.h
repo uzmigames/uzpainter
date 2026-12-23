@@ -52,6 +52,9 @@ private:
     std::unordered_map<std::string, std::shared_ptr<const tu::Chain>> m_chains;
     TileHandle m_next = 1;
     uint64_t m_bytes = 0;
+    /// Buffers of released tiles for the next ones: the first write to new memory costs as much as a
+    /// blend. A new tile's values are undefined until an operation writes them all, as each does.
+    std::vector<std::vector<uint32_t>> m_free;
 };
 
 /// The operand of a stored plane value of `format` (plane 3 is the coverage, linear).

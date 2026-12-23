@@ -148,6 +148,12 @@ struct ColourSelection {
 /// `missing_resource` when the set has no AO mesh map.
 [[nodiscard]] RasterSource OcclusionSource(std::vector<double> parameters, const core::TextureSet& set);
 
+/// The mesh map `image` of `usage` at the size of its set, in 16-bit codes: itself when it has that
+/// size, else resampled as a bitmap is. An ID map takes its nearest texels, whose colours do not mix;
+/// a Normal map is flat where the bake wrote nothing, code 0 in every component.
+[[nodiscard]] std::shared_ptr<const DecodedImage> AtSetSize(std::shared_ptr<const DecodedImage> image,
+                                                            core::MeshMapUsage usage, uint32_t width, uint32_t height);
+
 /// The decoded inputs the rasters share, kept for one evaluation (evaluate.h `EvalEnvironment`).
 struct ProductionCache {
     struct Mips;

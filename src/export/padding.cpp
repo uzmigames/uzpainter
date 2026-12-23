@@ -2,6 +2,7 @@
 
 #include "evaluator/geometry_mask.h"
 #include "evaluator/hwmath.h"
+#include "evaluator/parallel.h"
 #include "export/encode.h"
 #include "export/guards.h"
 #include "mesh/texturing_mesh.h"
@@ -19,6 +20,7 @@
 #include <numeric>
 #include <optional>
 #include <set>
+#include <shared_mutex>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -370,6 +372,8 @@ private:
     std::vector<std::vector<uint32_t>> m_faces;
     /// Per face, its neighbour faces in the order of `edges`, each with its first shared edge.
     std::vector<std::vector<std::pair<uint32_t, FaceEdge>>> m_links;
+    // What the two functions above have answered, by their arguments; every thread of RingOf asks.
+    mutable std::shared_mutex m_mutex;
     mutable std::map<std::pair<uint32_t, uint32_t>, std::optional<FaceHinge>> m_hinges;
     mutable std::map<std::pair<uint32_t, uint32_t>, std::vector<std::vector<uint32_t>>> m_paths;
 };
@@ -622,27 +626,33 @@ std::vector<RingGeometry::HopStage> RingGeometry::Hop(uint32_t e, uint32_t j, ui
 }
 
 const std::optional<RingGeometry::FaceHinge>& RingGeometry::HingeOf(uint32_t to, uint32_t from) const {
-    const auto [it, added] = m_hinges.try_emplace({to, from});
-    if (added) {
-        for (const uint32_t i : m_faces[to]) {
-            for (size_t e = 0; e < 3 && !it->second; ++e) {
-                const uint32_t a = triangles[i].vertex[(e + 1) % 3];
-                const uint32_t b = triangles[i].vertex[(e + 2) % 3];
-                for (const uint32_t j : edges.at({std::min(a, b), std::max(a, b)})) {
-                    if (triangles[j].face != from) continue;
-                    it->second = FaceHinge{{i, j, a, b}, MakeHinge(triangles[i], triangles[j], a, b)};
-                    break;
-                }
-            }
-            if (it->second) break;
-        }
+    {
+        const std::shared_lock<std::shared_mutex> lock(m_mutex);
+        if (const auto known = m_hinges.find({to, from}); known != m_hinges.end()) return known->second;
     }
-    return it->second;
+    std::optional<FaceHinge> hinge;
+    for (const uint32_t i : m_faces[to]) {
+        for (size_t e = 0; e < 3 && !hinge; ++e) {
+            const uint32_t a = triangles[i].vertex[(e + 1) % 3];
+            const uint32_t b = triangles[i].vertex[(e + 2) % 3];
+            for (const uint32_t j : edges.at({std::min(a, b), std::max(a, b)})) {
+                if (triangles[j].face != from) continue;
+                hinge = FaceHinge{{i, j, a, b}, MakeHinge(triangles[i], triangles[j], a, b)};
+                break;
+            }
+        }
+        if (hinge) break;
+    }
+    const std::unique_lock<std::shared_mutex> lock(m_mutex);
+    return m_hinges.try_emplace({to, from}, std::move(hinge)).first->second;
 }
 
 const std::vector<std::vector<uint32_t>>& RingGeometry::Paths(uint32_t from, uint32_t to) const {
-    const auto [it, added] = m_paths.try_emplace({from, to});
-    if (!added) return it->second;
+    {
+        const std::shared_lock<std::shared_mutex> lock(m_mutex);
+        if (const auto known = m_paths.find({from, to}); known != m_paths.end()) return known->second;
+    }
+    std::vector<std::vector<uint32_t>> paths;
     std::deque<std::vector<uint32_t>> queue{{from}};
     size_t best = 0;
     while (!queue.empty()) {
@@ -651,7 +661,7 @@ const std::vector<std::vector<uint32_t>>& RingGeometry::Paths(uint32_t from, uin
         if (best != 0 && path.size() > best) break;
         if (path.back() == to) {
             best = path.size();
-            it->second.push_back(std::move(path));
+            paths.push_back(std::move(path));
             continue;
         }
         if (path.size() > kMaxHinges) continue;
@@ -662,7 +672,8 @@ const std::vector<std::vector<uint32_t>>& RingGeometry::Paths(uint32_t from, uin
             queue.push_back(std::move(longer));
         }
     }
-    return it->second;
+    const std::unique_lock<std::shared_mutex> lock(m_mutex);
+    return m_paths.try_emplace({from, to}, std::move(paths)).first->second;
 }
 
 bool RingGeometry::Hinged(uint32_t k, uint32_t tau) const {
@@ -1423,76 +1434,81 @@ std::vector<RingTexel> RingOf(const Coverage& coverage) {
     const RingGeometry g(coverage);
     const int width = static_cast<int>(coverage.width);
     const int height = static_cast<int>(coverage.height);
-    std::vector<RingTexel> ring;
-    std::vector<size_t> own;
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            if (coverage.covered[static_cast<size_t>(y) * coverage.width + static_cast<size_t>(x)] != 0) continue;
-            own.clear();
-            for (const auto& [dy, dx] : kNeighbours) {
-                const int yy = y + dy;
-                const int xx = ((x + dx) % width + width) % width;
-                if (yy < 0 || yy >= height) continue;
-                const size_t texel = static_cast<size_t>(yy) * coverage.width + static_cast<size_t>(xx);
-                if (coverage.covered[texel] != 0) own.push_back(texel);
-            }
-            if (own.empty()) continue;
-            const auto rx = static_cast<uint32_t>(x);
-            const auto ry = static_cast<uint32_t>(y);
-            std::vector<uint32_t> triangles;
-            for (const size_t texel : own) triangles.push_back(static_cast<uint32_t>(g.owner[texel]));
-            std::sort(triangles.begin(), triangles.end(), std::greater<>());
-            triangles.erase(std::unique(triangles.begin(), triangles.end()), triangles.end());
-            // tau (decision 279): the triangle of the own neighbour nearest under decision 273's
-            // comparator, through that neighbour's own triangle; a tie goes toward +u, then +v.
-            if (triangles.size() > 1) {
-                size_t best = own[0];
-                float nearest = std::numeric_limits<float>::infinity();
-                for (const size_t texel : own) {
-                    const auto tx = static_cast<uint32_t>(texel % coverage.width);
-                    const auto ty = static_cast<uint32_t>(texel / coverage.width);
-                    const auto k = static_cast<size_t>(g.owner[texel]);
-                    // Tau keeps the split determinant; only final own ordering fuses it.
-                    const float d = CompareDistance(g.triangles[k], g.width, g.height, rx, ry, tx, ty, false);
-                    const auto bx = static_cast<uint32_t>(best % coverage.width);
-                    const auto by = static_cast<uint32_t>(best / coverage.width);
-                    if (d < nearest || (d == nearest && (tx > bx || (tx == bx && ty < by)))) {
-                        nearest = d;
-                        best = texel;
-                    }
+    std::vector<std::vector<RingTexel>> rows(coverage.height);
+    evaluator::ForEachRange(coverage.height, [&](size_t firstRow, size_t lastRow) {
+        std::vector<size_t> own;
+        for (auto y = static_cast<int>(firstRow); y < static_cast<int>(lastRow); ++y) {
+            std::vector<RingTexel>& ring = rows[static_cast<size_t>(y)];
+            for (int x = 0; x < width; ++x) {
+                if (coverage.covered[static_cast<size_t>(y) * coverage.width + static_cast<size_t>(x)] != 0) continue;
+                own.clear();
+                for (const auto& [dy, dx] : kNeighbours) {
+                    const int yy = y + dy;
+                    const int xx = ((x + dx) % width + width) % width;
+                    if (yy < 0 || yy >= height) continue;
+                    const size_t texel = static_cast<size_t>(yy) * coverage.width + static_cast<size_t>(xx);
+                    if (coverage.covered[texel] != 0) own.push_back(texel);
                 }
-                const auto tau = static_cast<uint32_t>(g.owner[best]);
-                std::rotate(triangles.begin(), std::find(triangles.begin(), triangles.end(), tau),
-                            std::find(triangles.begin(), triangles.end(), tau) + 1);
+                if (own.empty()) continue;
+                const auto rx = static_cast<uint32_t>(x);
+                const auto ry = static_cast<uint32_t>(y);
+                std::vector<uint32_t> triangles;
+                for (const size_t texel : own) triangles.push_back(static_cast<uint32_t>(g.owner[texel]));
+                std::sort(triangles.begin(), triangles.end(), std::greater<>());
+                triangles.erase(std::unique(triangles.begin(), triangles.end()), triangles.end());
+                // tau (decision 279): the triangle of the own neighbour nearest under decision 273's
+                // comparator, through that neighbour's own triangle; a tie goes toward +u, then +v.
+                if (triangles.size() > 1) {
+                    size_t best = own[0];
+                    float nearest = std::numeric_limits<float>::infinity();
+                    for (const size_t texel : own) {
+                        const auto tx = static_cast<uint32_t>(texel % coverage.width);
+                        const auto ty = static_cast<uint32_t>(texel / coverage.width);
+                        const auto k = static_cast<size_t>(g.owner[texel]);
+                        // Tau keeps the split determinant; only final own ordering fuses it.
+                        const float d = CompareDistance(g.triangles[k], g.width, g.height, rx, ry, tx, ty, false);
+                        const auto bx = static_cast<uint32_t>(best % coverage.width);
+                        const auto by = static_cast<uint32_t>(best / coverage.width);
+                        if (d < nearest || (d == nearest && (tx > bx || (tx == bx && ty < by)))) {
+                            nearest = d;
+                            best = texel;
+                        }
+                    }
+                    const auto tau = static_cast<uint32_t>(g.owner[best]);
+                    std::rotate(triangles.begin(), std::find(triangles.begin(), triangles.end(), tau),
+                                std::find(triangles.begin(), triangles.end(), tau) + 1);
+                }
+                RingTexel r;
+                r.x = rx;
+                r.y = ry;
+                r.triangles = static_cast<uint32_t>(triangles.size());
+                const CandidateSet set = Candidates(g, rx, ry, own, triangles[0]);
+                r.candidates = Taps(set.candidates);
+                r.taps = TapCount(set.candidates);
+                r.fractions = Fractions(g, rx, ry, triangles[0], set.candidates, r.taps);
+                r.foldBracket = set.foldBracket;
+                r.onFarPlane = set.onFarPlane;
+                r.mixedGates = set.mixedGates;
+                r.reachBracket = set.reachBracket;
+                r.cornerReachBracket = set.cornerReachBracket;
+                r.windowSide = set.windowSide;
+                for (uint32_t i = 0; i < r.taps; ++i) {
+                    const Candidate& c = set.candidates[i];
+                    r.ownFarTie = r.ownFarTie || (c.tie & kTieOwnFar) != 0;
+                    r.ownOrder = r.ownOrder || (c.tie & kTieOwnOrder) != 0;
+                    r.farFold = r.farFold || (c.tie & kTieFarFold) != 0;
+                    r.farOrder = r.farOrder || (c.tie & kTieFarOrder) != 0;
+                    r.multiFacet = r.multiFacet || c.multiFacet;
+                }
+                for (size_t i = 1; i < triangles.size(); ++i) {
+                    r.alternatives.push_back(Taps(Candidates(g, rx, ry, own, triangles[i]).candidates));
+                }
+                ring.push_back(std::move(r));
             }
-            RingTexel r;
-            r.x = rx;
-            r.y = ry;
-            r.triangles = static_cast<uint32_t>(triangles.size());
-            const CandidateSet set = Candidates(g, rx, ry, own, triangles[0]);
-            r.candidates = Taps(set.candidates);
-            r.taps = TapCount(set.candidates);
-            r.fractions = Fractions(g, rx, ry, triangles[0], set.candidates, r.taps);
-            r.foldBracket = set.foldBracket;
-            r.onFarPlane = set.onFarPlane;
-            r.mixedGates = set.mixedGates;
-            r.reachBracket = set.reachBracket;
-            r.cornerReachBracket = set.cornerReachBracket;
-            r.windowSide = set.windowSide;
-            for (uint32_t i = 0; i < r.taps; ++i) {
-                const Candidate& c = set.candidates[i];
-                r.ownFarTie = r.ownFarTie || (c.tie & kTieOwnFar) != 0;
-                r.ownOrder = r.ownOrder || (c.tie & kTieOwnOrder) != 0;
-                r.farFold = r.farFold || (c.tie & kTieFarFold) != 0;
-                r.farOrder = r.farOrder || (c.tie & kTieFarOrder) != 0;
-                r.multiFacet = r.multiFacet || c.multiFacet;
-            }
-            for (size_t i = 1; i < triangles.size(); ++i) {
-                r.alternatives.push_back(Taps(Candidates(g, rx, ry, own, triangles[i]).candidates));
-            }
-            ring.push_back(std::move(r));
         }
-    }
+    });
+    std::vector<RingTexel> ring;
+    for (std::vector<RingTexel>& row : rows) std::move(row.begin(), row.end(), std::back_inserter(ring));
     return ring;
 }
 
@@ -1528,34 +1544,39 @@ void JumpFlood(const Coverage& coverage, const std::vector<uint8_t>& seed, uint3
     std::vector<int32_t> nextY(texels);
     std::vector<int32_t> nextX(texels);
     for (int k = std::max(width, height) / 2; k >= 1; k /= 2) {
-        for (int y = 0; y < height; ++y) {
-            for (int x = 0; x < width; ++x) {
-                const size_t t = index(y, x);
-                int32_t bestY = seedY[t];
-                int32_t bestX = seedX[t];
-                int64_t best = distance(bestY, bestX, y, x);
-                for (const auto& [dy, dx] : kFloodOffsets) {
-                    // A read outside the image is clamped to its nearest edge texel (decision 285).
-                    const int yy = std::clamp(y + dy * k, 0, height - 1);
-                    const int xx = std::clamp(x + dx * k, 0, width - 1);
-                    const size_t from = index(yy, xx);
-                    const int64_t d = distance(seedY[from], seedX[from], y, x);
-                    if (d < best) {
-                        best = d;
-                        bestY = seedY[from];
-                        bestX = seedX[from];
+        evaluator::ForEachRange(coverage.height, [&](size_t first, size_t last) {
+            for (auto y = static_cast<int>(first); y < static_cast<int>(last); ++y) {
+                for (int x = 0; x < width; ++x) {
+                    const size_t t = index(y, x);
+                    int32_t bestY = seedY[t];
+                    int32_t bestX = seedX[t];
+                    int64_t best = distance(bestY, bestX, y, x);
+                    for (const auto& [dy, dx] : kFloodOffsets) {
+                        // A read outside the image is clamped to its nearest edge texel (decision 285).
+                        const int yy = std::clamp(y + dy * k, 0, height - 1);
+                        const int xx = std::clamp(x + dx * k, 0, width - 1);
+                        const size_t from = index(yy, xx);
+                        const int64_t d = distance(seedY[from], seedX[from], y, x);
+                        if (d < best) {
+                            best = d;
+                            bestY = seedY[from];
+                            bestX = seedX[from];
+                        }
                     }
+                    nextY[t] = bestY;
+                    nextX[t] = bestX;
                 }
-                nextY[t] = bestY;
-                nextX[t] = bestX;
             }
-        }
+        });
         seedY.swap(nextY);
         seedX.swap(nextX);
     }
-    for (size_t t = 0; t < texels; ++t) {
-        if (seed[t] == 0 && seedY[t] >= 0) copy(index(seedY[t], seedX[t]), t);
-    }
+    // Only seeds are read and only the others are written.
+    evaluator::ForEachRange(texels, [&](size_t first, size_t last) {
+        for (size_t t = first; t < last; ++t) {
+            if (seed[t] == 0 && seedY[t] >= 0) copy(index(seedY[t], seedX[t]), t);
+        }
+    });
 }
 
 void CheckValues(const Coverage& coverage, uint32_t channels, const std::vector<float>& values) {
@@ -1575,7 +1596,8 @@ void InfinitePadding(const Coverage& coverage, uint32_t channels, std::vector<fl
     const auto index = [&](auto y, auto x) { return static_cast<size_t>(y) * coverage.width + static_cast<size_t>(x); };
     // 1. The ring, from the covered texels only.
     std::vector<uint8_t> seed(coverage.covered);
-    const std::vector<RingTexel> ringTexels = RingOf(coverage);
+    const std::vector<RingTexel> made = coverage.ring ? std::vector<RingTexel>{} : RingOf(coverage);
+    const std::vector<RingTexel>& ringTexels = coverage.ring ? *coverage.ring : made;
     std::vector<float> ring;
     ring.reserve(ringTexels.size() * channels);
     for (const RingTexel& r : ringTexels) {
@@ -1604,29 +1626,31 @@ std::vector<uint8_t> NormalRingClasses(const Coverage& coverage) {
     const int width = static_cast<int>(coverage.width);
     const int height = static_cast<int>(coverage.height);
     std::vector<uint8_t> classes(coverage.covered.size(), 3);
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            const size_t t = static_cast<size_t>(y) * coverage.width + static_cast<size_t>(x);
-            if (coverage.covered[t] != 0) {
-                classes[t] = 0;
-                continue;
-            }
-            bool direct = false;
-            bool wrapped = false;
-            for (const auto& [dy, dx] : kNeighbours) {
-                const int yy = y + dy;
-                if (yy < 0 || yy >= height) continue;
-                const int xx = ((x + dx) % width + width) % width;
-                if (coverage.covered[static_cast<size_t>(yy) * coverage.width + static_cast<size_t>(xx)] == 0) continue;
-                if (x + dx < 0 || x + dx >= width) {
-                    wrapped = true;
-                } else {
-                    direct = true;
+    evaluator::ForEachRange(coverage.height, [&](size_t first, size_t last) {
+        for (auto y = static_cast<int>(first); y < static_cast<int>(last); ++y) {
+            for (int x = 0; x < width; ++x) {
+                const size_t t = static_cast<size_t>(y) * coverage.width + static_cast<size_t>(x);
+                if (coverage.covered[t] != 0) {
+                    classes[t] = 0;
+                    continue;
                 }
+                bool direct = false;
+                bool wrapped = false;
+                for (const auto& [dy, dx] : kNeighbours) {
+                    const int yy = y + dy;
+                    if (yy < 0 || yy >= height) continue;
+                    const int xx = ((x + dx) % width + width) % width;
+                    if (coverage.covered[static_cast<size_t>(yy) * coverage.width + static_cast<size_t>(xx)] == 0) continue;
+                    if (x + dx < 0 || x + dx >= width) {
+                        wrapped = true;
+                    } else {
+                        direct = true;
+                    }
+                }
+                classes[t] = direct ? 1 : wrapped ? 2 : 3;
             }
-            classes[t] = direct ? 1 : wrapped ? 2 : 3;
         }
-    }
+    });
     return classes;
 }
 
@@ -1671,6 +1695,10 @@ void IslandTriangles(Coverage& coverage, const mesh::TexturingMesh& mesh, const 
 }
 
 std::vector<RingTexel> MeasuredRing(const Coverage& coverage) { return RingOf(coverage); }
+
+void KeepRing(Coverage& coverage) {
+    if (!coverage.ring) coverage.ring = std::make_shared<const std::vector<RingTexel>>(RingOf(coverage));
+}
 
 void CheckPadding(const PlannedFile& file, const Coverage& coverage) {
     if (std::optional<std::string> refusal = PaddingRefusal(file, coverage)) {
@@ -1739,24 +1767,26 @@ void PadIslandNormal(const Coverage& coverage, std::vector<float>& normals) {
     // in the flood's offset order (its side neighbours come before its diagonal ones, so the
     // first covered one is the nearest, ties in that order); a ring texel whose covered
     // neighbours all lie across the x border keeps its value. Both seed the gutter.
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            const size_t t = static_cast<size_t>(y) * coverage.width + static_cast<size_t>(x);
-            if (classes[t] == 3) continue;
-            seed[t] = 1;
-            if (classes[t] != 1) continue;
-            for (const auto& [dy, dx] : kFloodOffsets) {
-                const int yy = y + dy;
-                const int xx = x + dx;
-                if (yy < 0 || yy >= height || xx < 0 || xx >= width) continue;
-                const size_t from = static_cast<size_t>(yy) * coverage.width + static_cast<size_t>(xx);
-                if (coverage.covered[from] == 0) continue;
-                std::copy_n(normals.begin() + static_cast<std::ptrdiff_t>(from * kChannels), kChannels,
-                            normals.begin() + static_cast<std::ptrdiff_t>(t * kChannels));
-                break;
+    evaluator::ForEachRange(coverage.height, [&](size_t first, size_t last) {
+        for (auto y = static_cast<int>(first); y < static_cast<int>(last); ++y) {
+            for (int x = 0; x < width; ++x) {
+                const size_t t = static_cast<size_t>(y) * coverage.width + static_cast<size_t>(x);
+                if (classes[t] == 3) continue;
+                seed[t] = 1;
+                if (classes[t] != 1) continue;
+                for (const auto& [dy, dx] : kFloodOffsets) {
+                    const int yy = y + dy;
+                    const int xx = x + dx;
+                    if (yy < 0 || yy >= height || xx < 0 || xx >= width) continue;
+                    const size_t from = static_cast<size_t>(yy) * coverage.width + static_cast<size_t>(xx);
+                    if (coverage.covered[from] == 0) continue;
+                    std::copy_n(normals.begin() + static_cast<std::ptrdiff_t>(from * kChannels), kChannels,
+                                normals.begin() + static_cast<std::ptrdiff_t>(t * kChannels));
+                    break;
+                }
             }
         }
-    }
+    });
     // 2. The gutter: decision 197's flood over the covered and ring texels, its reads clamped
     // (decision 285).
     JumpFlood(coverage, seed, kChannels, normals);

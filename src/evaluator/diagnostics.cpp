@@ -14,6 +14,7 @@
 #include "evaluator/error.h"
 #include "evaluator/evaluator.h"
 #include "evaluator/height_to_normal.h"
+#include "evaluator/parallel.h"
 #include "uzp_core/document/nodes.h"
 
 namespace uzp::evaluator {
@@ -435,24 +436,25 @@ DiagnosticMap MapOf(const ChannelResult& result) {
     DiagnosticMap map{result.width, result.height, channels, {}};
     map.values.resize(size_t{result.width} * result.height * channels);
     for (const TileResult& tile : result.tiles) {
-        for (uint32_t y = 0; y < tile.height; ++y) {
-            for (uint32_t x = 0; x < tile.width; ++x) {
-                for (uint32_t c = 0; c < channels; ++c) {
-                    float value = 0.0f;
-                    if (tile.constant) {
-                        value = (*tile.constant)[c];
-                    } else {
-                        uint32_t stored = 0;
-                        std::memcpy(&stored, tile.texels.data() + ((size_t{y} * tile.width + x) * channels + c) * bytes,
-                                    bytes);
-                        value = format.encoding == render::TexelEncoding::Float16
-                                    ? arith::HalfToFloat(static_cast<uint16_t>(stored))
-                                    : OperandOf(stored, format, c);
+        ForEachRange(tile.height, [&](size_t first, size_t last) {
+            for (size_t y = first; y < last; ++y) {
+                for (uint32_t x = 0; x < tile.width; ++x) {
+                    for (uint32_t c = 0; c < channels; ++c) {
+                        float value = 0.0f;
+                        if (tile.constant) {
+                            value = (*tile.constant)[c];
+                        } else {
+                            uint32_t stored = 0;
+                            std::memcpy(&stored, tile.texels.data() + ((y * tile.width + x) * channels + c) * bytes, bytes);
+                            value = format.encoding == render::TexelEncoding::Float16
+                                        ? arith::HalfToFloat(static_cast<uint16_t>(stored))
+                                        : OperandOf(stored, format, c);
+                        }
+                        map.values[((tile.y0 + y) * result.width + tile.x0 + x) * channels + c] = value;
                     }
-                    map.values[((size_t{tile.y0} + y) * result.width + tile.x0 + x) * channels + c] = value;
                 }
             }
-        }
+        });
     }
     return map;
 }

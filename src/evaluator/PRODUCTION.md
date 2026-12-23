@@ -45,6 +45,7 @@ this table is the summary.
 | ID bake, `ColorSource` Material color | A texel holds `round(255 c)` of the high-poly material's diffuse colour; sub-samples average the rays that hit; `dilation` is as many passes of an 8-neighbour mean | measured, section 4 |
 | A relative ray distance of a bake | A fraction of the box's longest side | measured, section 4 |
 | Export of a mesh map, `id`, `world_space_normals` and `thickness` included | The bound image, as it is, islands and gutters included: `infinite` padding does not touch it | measured, section 4 |
+| A square set of any size from 128 to 8192, and an export at another size than its set's (`sizeLog2`, larger or smaller) in any format | The set is evaluated at the size of the file, its UV islands and padding included. A mesh map of another size is resampled as a bitmap is, an ID map by its nearest texels, a Normal map flat where its bake wrote nothing. The relief keeps its slope: the `100 / W` and `800 / W` of the recorded sizes hold for the others | the scale is recorded from 256 to 4096; the rest is a rule of ours |
 | The combined normal in the gutter, where the bound Normal map has code 0 in every component | A flat mesh there: the padded normal of the paint alone | measured, section 4 |
 | The combined normal of a stack no layer gives relief to, on UV islands | The Height is flat, in the gutter too | assumption |
 | A channel the project's template does not have | The value under its layers is the one recorded for the channel on the other templates (Opacity: 1). Legacy colour management only | the same on every template that has Opacity |
@@ -148,6 +149,17 @@ A second pair, thin plates in a high of 5,236,429 triangles, shows what a short 
 
 The rest of the bake is dilation, PNG encoding, hashing and publication.
 
-Cost at 4096 px, on 32 hardware threads with a release build: about one minute for the paint, one
-process a step through the adapter, and 3.4 minutes for the five maps, with 34 GB of memory at the
-peak (the CPU evaluator takes at most half of what is free, `HostLimits`).
+### What an export costs
+
+The five maps of the Abyssal Cinder Tick (62 layers, set and mesh maps of 4096), 32 hardware threads, release
+build, no stored result (`UZP_NO_CACHE=1`), measured on 2026-12-23 with `python -m tools.profile_process`:
+
+| Maps written at | Time | Peak memory |
+|---|---|---|
+| 2048 | 53 s | 11 GB |
+| 4096 | 73 to 85 s | 9 GB |
+| 8192 | 226 s | 22 GB |
+
+The same export took 242 s and 32 GB before `phase6_faster-export`, and wrote the same bytes. Nearly half of what is left
+goes into sampling the projected textures. The CPU evaluator takes at most half of the memory that is free
+(`HostLimits`). The paint of a creature takes about a minute, one process a step through the adapter.

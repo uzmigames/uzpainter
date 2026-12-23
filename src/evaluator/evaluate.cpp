@@ -931,17 +931,45 @@ void ReadOut(const ChannelDag& dag, TileResult& tile) {
 
 }  // namespace
 
+namespace {
+
+/// The masks of `list` and of its groups: they do not depend on the channel.
+void SharedMasks(const DagList& list, std::unordered_set<Digest, DigestHash>& shared) {
+    for (const DagLayer& layer : list.layers) {
+        if (layer.maskStack) shared.insert(layer.maskStack->hash);
+        if (layer.group) SharedMasks(*layer.group, shared);
+    }
+}
+
+/// After a tile under a one-pass cache (`TileCache::SetOnePass`): releases the contents, effects
+/// and accumulators it was made from. The read-outs stay, and what `env.shared` names: the layers'
+/// masks and, with `root`, the accumulator of the whole root list, which the virtual normal's
+/// three parts and the values before a read-out read again.
+void SweepTile(const ChannelDag& dag, EvalEnvironment& env, bool root) {
+    if (!env.cache.onePass()) return;
+    SharedMasks(dag.root, env.shared);
+    if (root && !dag.root.layers.empty()) env.shared.insert(dag.root.layers.back().prefixHash);
+    env.cache.Sweep(env.store, [&](const CacheKey& key) {
+        return key.kind == CacheKind::Readout ||
+               ((key.kind == CacheKind::Mask || key.kind == CacheKind::Prefix) && env.shared.contains(key.hash));
+    });
+}
+
+}  // namespace
+
 render::Result<Operand> EvaluateFloat32Readout(const ChannelDag& dag, EvalEnvironment& env, uint32_t tx,
                                                uint32_t ty, const std::array<float, 3>& base,
                                                EvaluationStats& stats) {
-    TileEvaluation evaluation(dag, tx, ty, env, stats);
-    return evaluation.RunFloat32Readout(base);
+    render::Result<Operand> readout = TileEvaluation(dag, tx, ty, env, stats).RunFloat32Readout(base);
+    SweepTile(dag, env, true);
+    return readout;
 }
 
 render::Result<Operand> EvaluateIsolatedRoot(const ChannelDag& dag, EvalEnvironment& env, uint32_t tx,
                                              uint32_t ty, EvaluationStats& stats) {
-    TileEvaluation evaluation(dag, tx, ty, env, stats);
-    return evaluation.RunIsolatedRoot();
+    render::Result<Operand> list = TileEvaluation(dag, tx, ty, env, stats).RunIsolatedRoot();
+    SweepTile(dag, env, true);
+    return list;
 }
 
 render::Result<ChannelResult> EvaluateLayerMask(const ChannelDag& frame, const DagLayer& layer,
@@ -1012,6 +1040,7 @@ render::Result<ChannelResult> EvaluateChannel(const ChannelDag& dag, EvalEnviron
                     ReadOut(dag, tile);
                 }
             }
+            SweepTile(dag, env, dag.tileFormat.encoding == render::TexelEncoding::Float32);
             result.tiles.push_back(std::move(tile));
         }
     }

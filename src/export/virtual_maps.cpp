@@ -6,6 +6,8 @@
 #include "evaluator/error.h"
 #include "evaluator/evaluator.h"
 #include "evaluator/formats.h"
+#include "evaluator/parallel.h"
+#include "evaluator/production_sources.h"
 #include "evaluator/sources.h"
 #include "export/padding.h"
 
@@ -63,7 +65,11 @@ render::Result<VirtualMapResult> IslandNormalOn(const core::Project& project, st
         std::vector<float> operands(heights);
         if (heightFormat) {
             const evaluator::TileFormat tile = evaluator::TileFormatOf(*heightFormat);
-            for (float& v : operands) v = evaluator::OperandOf(evaluator::StoreValue(v, tile, 0), tile, 0);
+            evaluator::ForEachRange(operands.size(), [&](size_t first, size_t last) {
+                for (size_t t = first; t < last; ++t) {
+                    operands[t] = evaluator::OperandOf(evaluator::StoreValue(operands[t], tile, 0), tile, 0);
+                }
+            });
         }
         PadIslandHeight(coverage, operands);
         for (size_t t = 0; t < texels; ++t) {
@@ -133,6 +139,10 @@ render::Result<VirtualMapResult> IslandNormalOn(const core::Project& project, st
         // A production project takes the padded normal alone where the mesh map holds none, code 0 in
         // every component: the gutter past the bake's own dilation (decision 433).
         const bool production = evaluator::IsProductionProfile(project.versions.evaluator_profile);
+        if (production) {
+            meshImage = evaluator::AtSetSize(std::move(meshImage), core::MeshMapUsage::Normal, coverage.width,
+                                             coverage.height);
+        }
         // EvaluateVirtualNormalOn refused a mesh map in another convention than the project's.
         const bool meshDirectX = project.settings.normal_map_format == core::NormalMapFormat::DirectX;
         VirtualMapResult result;
@@ -140,25 +150,27 @@ render::Result<VirtualMapResult> IslandNormalOn(const core::Project& project, st
         result.tag = combined->tag;
         result.padded = true;
         std::vector<float>& out = result.values.values;
-        for (size_t t = 0; t < texels; ++t) {
-            if (coverage.covered[t] != 0) continue;
-            std::array<float, 3> e{};
-            if (mesh) {
-                const auto x = static_cast<uint32_t>(t % coverage.width);
-                const auto y = static_cast<uint32_t>(t / coverage.width);
-                std::array<float, 3> f{};
-                for (uint32_t c = 0; c < 3; ++c) f[c] = evaluator::arith::UnormOperand(meshImage->At(x, y, c) & 0xFFFFu, 16);
-                if (production && f[0] == 0.0f && f[1] == 0.0f && f[2] == 0.0f) f = {0.5f, 0.5f, 1.0f};
-                const std::array<float, 3> h{heightNormals[t * 3], heightNormals[t * 3 + 1], heightNormals[t * 3 + 2]};
-                const std::array<float, 3> c{channelNormals[t * 3], channelNormals[t * 3 + 1], channelNormals[t * 3 + 2]};
-                e = evaluator::MeshOnPaddedNormal(f, meshDirectX, h, c, normal.convention);
-                // Preserve the diagnostic marker until the Height-ring and border evidence closes.
-                ++result.undecided;
-            } else {
-                e = {free[t * 3], free[t * 3 + 1], free[t * 3 + 2]};
+        evaluator::ForEachRange(texels, [&](size_t first, size_t last) {
+            for (size_t t = first; t < last; ++t) {
+                if (coverage.covered[t] != 0) continue;
+                std::array<float, 3> e{};
+                if (mesh) {
+                    const auto x = static_cast<uint32_t>(t % coverage.width);
+                    const auto y = static_cast<uint32_t>(t / coverage.width);
+                    std::array<float, 3> f{};
+                    for (uint32_t c = 0; c < 3; ++c) f[c] = evaluator::arith::UnormOperand(meshImage->At(x, y, c) & 0xFFFFu, 16);
+                    if (production && f[0] == 0.0f && f[1] == 0.0f && f[2] == 0.0f) f = {0.5f, 0.5f, 1.0f};
+                    const std::array<float, 3> h{heightNormals[t * 3], heightNormals[t * 3 + 1], heightNormals[t * 3 + 2]};
+                    const std::array<float, 3> c{channelNormals[t * 3], channelNormals[t * 3 + 1], channelNormals[t * 3 + 2]};
+                    e = evaluator::MeshOnPaddedNormal(f, meshDirectX, h, c, normal.convention);
+                } else {
+                    e = {free[t * 3], free[t * 3 + 1], free[t * 3 + 2]};
+                }
+                std::copy(e.begin(), e.end(), out.begin() + static_cast<std::ptrdiff_t>(t * 3));
             }
-            std::copy(e.begin(), e.end(), out.begin() + static_cast<std::ptrdiff_t>(t * 3));
-        }
+        });
+        // Preserve the diagnostic marker until the Height-ring and border evidence closes.
+        if (mesh) result.undecided += static_cast<decltype(result.undecided)>(std::count(coverage.covered.begin(), coverage.covered.end(), uint8_t{0}));
         return result;
     } catch (const std::exception& e) {
         return EvalFail(EvalErrorKind::Internal, std::string("the island normal (decision 308): ") + e.what());
@@ -464,7 +476,7 @@ render::Result<VirtualMapResult> PassThroughMeshMap(const core::Project& project
     if (binding == set->mesh_maps.end()) {
         return EvalFail(EvalErrorKind::MissingResource, "texture set " + set->name + " has no " + name + " mesh map");
     }
-    const std::shared_ptr<const evaluator::DecodedImage> image =
+    std::shared_ptr<const evaluator::DecodedImage> image =
         request.resources ? request.resources->Fetch(binding->second.resource) : nullptr;
     if (!image) {
         return EvalFail(EvalErrorKind::MissingResource,
@@ -472,6 +484,10 @@ render::Result<VirtualMapResult> PassThroughMeshMap(const core::Project& project
     }
     const bool unorm = image->encoding == render::TexelEncoding::Unorm16 ||
                        image->encoding == render::TexelEncoding::Unorm8;
+    if (unorm && image->channels == *components && evaluator::IsProductionProfile(project.versions.evaluator_profile)) {
+        image = evaluator::AtSetSize(std::move(image), usage, static_cast<uint32_t>(set->resolution.width),
+                                     static_cast<uint32_t>(set->resolution.height));
+    }
     if (!unorm || image->channels != *components || image->width != static_cast<uint32_t>(set->resolution.width) ||
         image->height != static_cast<uint32_t>(set->resolution.height)) {
         return EvalFail(EvalErrorKind::UnsupportedSource,
