@@ -95,6 +95,8 @@ TYPED = {
     "region_stats",
     "mesh_reload",
     "mesh_certificate",
+    "mesh_part_masks",
+    "mesh_transfer_maps",
 }
 OWN = {"status", "capabilities", "batch", "job_status", "job_result", "job_cancel", "job_list"}
 # The families whose native implementation is not in this build (the tool itself is a gap).
@@ -639,6 +641,60 @@ def test_sync_stack_rebuilds_only_the_named_group(
     assert (
         len([n for n in nodes(session).values() if n["name"] == "B" and n["parent"] is None]) == 1
     )
+
+
+# ── Surface tools (src/surface/SURFACE.md) ──────────────────────────────────────────────────────
+
+
+def test_surface_tools_work_on_files_without_a_project(
+    painter: Path, tmp_path: Path, sessions: list[Mcp]
+) -> None:
+    """`mesh_part_masks` and `mesh_transfer_maps` read files, write inside the output root and need
+    no project; `sync_stack` binds the masks from their folder. What the tools refuse, and a folder
+    outside the output root, writes nothing."""
+    session = Mcp(painter, tmp_path, *BASE)
+    sessions.append(session)
+    recipe = {
+        "schema": "uzpainter/part-masks/1",
+        "masks": [{"name": "M_rim", "on": ["uzp_plane"], "rim": [0, 10], "linear": True}],
+    }
+    asked = {"mesh": str(PLANE), "recipe": recipe, "path": "masks", "size": 64, "wait": True}
+    made = session.call("mesh_part_masks", asked)["result"]
+    [mask] = made["masks"]
+    assert (mask["file"], mask["max"]) == ("M_rim.png", round(63 / 64, 4))
+    folder = tmp_path / "out" / "masks"
+    assert sorted(f.name for f in folder.iterdir()) == ["M_rim.png", "masks-report.json"]
+
+    painted = tmp_path / "painted"
+    painted.mkdir()
+    shutil.copy(PROBE_IMAGES / "checker-16.png", painted / "T_Plane_BaseColor.png")
+    moving = {"mesh": str(PLANE), "painted": str(PLANE), "maps": str(painted), "wait": True}
+    moved = session.call("mesh_transfer_maps", {**moving, "path": "moved"})["result"]
+    assert moved["coverage"] == 1.0 and moved["missed_objects"] == []
+    assert (tmp_path / "out" / "moved" / "T_Plane_BaseColor.png").exists()
+
+    empty = {**asked, "recipe": {**recipe, "masks": []}, "path": "empty"}
+    outside = {**asked, "path": str(tmp_path / "elsewhere")}
+    for refused in (
+        session.call("mesh_part_masks", empty),
+        session.call("mesh_part_masks", outside),
+        session.call("mesh_transfer_maps", {**moving, "path": str(painted)}),
+    ):
+        assert refused["error"]["code"] in ("invalid_arguments", "path_outside_roots"), refused
+    assert not (tmp_path / "out" / "empty").exists() and not (tmp_path / "elsewhere").exists()
+
+    created = {"mesh": str(PLANE), "settings": {"default_texture_resolution": 256}, "wait": True}
+    assert session.call("project_create", created)["result"]["status"] == "committed"
+    stack = {
+        "title": "Plane",
+        "groups": [{"key": "worn", "name": "Worn", "mask": "M_rim"}],
+        "layers": [{"group": "worn", "name": "base", "base": [204, 51, 26], "rough": 0.8}],
+    }
+    synced = session.call("sync_stack", {"stack_json": stack, "masks_dir": str(folder)})
+    assert "error" not in synced, synced
+    listed = session.call("resource_list")["result"]["resources"]
+    [bound] = [resource for resource in listed if "M_rim" in resource["name"]]
+    assert bound["used"] is True
 
 
 # ── Smart presets (decision 438) ────────────────────────────────────────────────────────────────

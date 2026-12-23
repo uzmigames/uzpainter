@@ -96,6 +96,8 @@ PYBIND11_EMBEDDED_MODULE(uzpainter, m) {
     py::module_ export_module = submodule("export", "Texture export and its dry run.");
     py::module_ jobs = submodule("jobs", "Worker jobs.");
     uzp::python::BindExport(export_module, jobs);
+    py::module_ surface = submodule("surface", "Tools over a mesh's surface: part masks and painted maps on another UV.");
+    uzp::python::BindSurface(surface);
     uzp::python::BindMisc(m);
 
     // The Assets3D production guard's private entry points (decision 360, assets3d_guard.h).

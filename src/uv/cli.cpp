@@ -3,13 +3,11 @@
 #include <algorithm>
 #include <exception>
 #include <filesystem>
-#include <fstream>
-#include <map>
-#include <sstream>
 
 #include "mesh/fbx_import.h"
 #include "mesh/gltf_import.h"
 #include "mesh/mesh_write.h"
+#include "uv/files.h"
 #include "uv/unwrap.h"
 #include "uzp_core/manifest/sha256.h"
 
@@ -29,42 +27,6 @@ constexpr const char* kUsage =
     "usage: UzPainter.exe uv unwrap <low.fbx|low.glb> --parts <parts.json> --out <dir>\n"
     "       UzPainter.exe uv check <mesh.fbx|mesh.glb> [--parts <parts.json>]\n";
 
-struct UsageError {
-    std::string message;
-};
-
-// Arguments are UTF-8 (src/main.cpp); a narrow `fs::path` would read them in the ANSI code page.
-fs::path FromUtf8(std::string_view text) { return fs::path(std::u8string(text.begin(), text.end())); }
-std::string Utf8(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
-}
-
-std::string Read(const fs::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    std::ostringstream bytes;
-    if (file) bytes << file.rdbuf();
-    if (!file) throw UvError("cannot read " + Utf8(path));
-    return std::move(bytes).str();
-}
-
-/// Writes beside `path` and moves the whole file into place.
-void Write(const fs::path& path, const std::string& bytes) {
-    const fs::path partial = fs::path(path) += ".partial";
-    {
-        std::ofstream file(partial, std::ios::binary | std::ios::trunc);
-        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        if (!file.flush()) throw UvError("cannot write " + Utf8(partial));
-    }
-    std::error_code error;
-    fs::rename(partial, path, error);
-    if (error) {
-        std::error_code ignored;
-        fs::remove(partial, ignored);
-        throw UvError("cannot write " + Utf8(path) + ": " + error.message());
-    }
-}
-
 struct Source {
     std::string bytes;
     mesh::TexturingMesh mesh;
@@ -80,7 +42,7 @@ mesh::TexturingMesh FromFbx(const std::string& bytes) {
 mesh::TexturingMesh FromGltf(const std::string& bytes, const fs::path& folder) {
     mesh::TexturingMesh out;
     std::vector<mesh::ExternalFile> external;
-    mesh::ImportGltf(bytes, [&](const std::string&, const fs::path& path) { return Read(folder / path); }, out, external);
+    mesh::ImportGltf(bytes, [&](const std::string&, const fs::path& path) { return ReadFile(folder / path); }, out, external);
     return out;
 }
 
@@ -89,7 +51,7 @@ Source Load(const fs::path& path) {
     std::ranges::transform(extension, extension.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
     if (extension != ".fbx" && extension != ".glb" && extension != ".gltf") throw UsageError{"the mesh must be an FBX or glTF file"};
     Source out;
-    out.bytes = Read(path);
+    out.bytes = ReadFile(path);
     out.fbx = extension == ".fbx";
     out.mesh = out.fbx ? FromFbx(out.bytes) : FromGltf(out.bytes, path.parent_path());
     if (out.mesh.TriangleCount() > kMostTriangles) throw UvError("the mesh has more than " + std::to_string(kMostTriangles) + " triangles");
@@ -138,31 +100,6 @@ void Same(const mesh::TexturingMesh& read, const mesh::TexturingMesh& wanted, co
     }
 }
 
-struct Arguments {
-    fs::path mesh;
-    std::map<std::string, std::string> options;
-};
-
-Arguments Parse(const std::vector<std::string>& args, const std::vector<std::string>& known) {
-    Arguments out;
-    bool mesh = false;
-    for (std::size_t i = 2; i < args.size(); ++i) {
-        if (args[i].starts_with("--")) {
-            if (std::ranges::find(known, args[i]) == known.end()) throw UsageError{"unknown option " + args[i]};
-            if (i + 1 >= args.size()) throw UsageError{args[i] + " needs a value"};
-            out.options[args[i]] = args[i + 1];
-            ++i;
-        } else if (mesh) {
-            throw UsageError{"one mesh at a time"};
-        } else {
-            out.mesh = FromUtf8(args[i]);
-            mesh = true;
-        }
-    }
-    if (!mesh) throw UsageError{"no mesh given"};
-    return out;
-}
-
 Object Describe(const Source& source, const fs::path& path) {
     return Object{{"file", Utf8(path.filename())},
                   {"sha256", core::Sha256Hex(source.bytes)},
@@ -185,7 +122,7 @@ int Finish(const Object& report, bool passed, std::FILE* out, std::FILE* err) {
 }
 
 int RunUnwrap(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
-    const Arguments given = Parse(args, {"--parts", "--out"});
+    const Arguments given = ParseArguments(args, 2, {"--parts", "--out"});
     if (!given.options.contains("--parts") || !given.options.contains("--out")) throw UsageError{"--parts and --out are needed"};
     const fs::path folder = FromUtf8(given.options.at("--out")), stem = given.mesh.stem();
     const fs::path fbx_path = folder / (fs::path(stem) += ".fbx"), glb_path = folder / (fs::path(stem) += ".glb");
@@ -194,7 +131,7 @@ int RunUnwrap(const std::vector<std::string>& args, std::FILE* out, std::FILE* e
         if (fs::equivalent(path, given.mesh, error)) throw UvError("--out is the folder of the mesh: it would be replaced");
     }
     Source source = Load(given.mesh);
-    const std::string parts_text = Read(FromUtf8(given.options.at("--parts")));
+    const std::string parts_text = ReadFile(FromUtf8(given.options.at("--parts")));
     const PartsFile parts = ReadPartsFile(parts_text);
     const SceneMesh scene = Scene(source.mesh, !source.fbx);
     const Unwrapped result = Unwrap(source.mesh, scene, parts, Workers());
@@ -231,22 +168,22 @@ int RunUnwrap(const std::vector<std::string>& args, std::FILE* out, std::FILE* e
     const fs::path picture_path = folder / "uv-layout.png";
     report["outputs"] = Object{{"fbx", output(fbx_path, fbx)}, {"glb", output(glb_path, glb)}, {"picture", output(picture_path, picture)}};
     fs::create_directories(folder);
-    Write(fbx_path, fbx);
-    Write(glb_path, glb);
-    Write(picture_path, picture);
-    Write(folder / "uv-report.json", core::json::WriteCanonical(report) + "\n");
+    WriteFile(fbx_path, fbx);
+    WriteFile(glb_path, glb);
+    WriteFile(picture_path, picture);
+    WriteFile(folder / "uv-report.json", core::json::WriteCanonical(report) + "\n");
     return Finish(report, passed, out, err);
 }
 
 int RunCheck(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
-    const Arguments given = Parse(args, {"--parts"});
+    const Arguments given = ParseArguments(args, 2, {"--parts"});
     const Source source = Load(given.mesh);
     if (source.mesh.flags.corners_without_uv > 0) throw UvError("the mesh has faces without a UV");
     const SceneMesh scene = Scene(source.mesh, !source.fbx);
     PartsFile parts;
     std::vector<IslandRecord> islands;
     if (given.options.contains("--parts")) {
-        parts = ReadPartsFile(Read(FromUtf8(given.options.at("--parts"))));
+        parts = ReadPartsFile(ReadFile(FromUtf8(given.options.at("--parts"))));
         islands = ConnectedParts(scene, parts);
     }
     bool passed = false;

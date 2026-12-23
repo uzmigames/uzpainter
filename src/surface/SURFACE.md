@@ -1,0 +1,115 @@
+# Tools over a mesh's surface (`UzPainter.exe masks`, `UzPainter.exe transfer`)
+
+These commands work on a mesh texel by texel. They need no GPU, no window, no project and no Substance
+Painter. Distances are centimetres on every mesh, whatever its unit.
+
+```
+UzPainter.exe masks low.fbx --recipe masks.json --out folder [--parts parts.json] [--id id.png]
+                    [--material name] [--size 4096] [--padding 16] [--unit-cm 1]
+UzPainter.exe transfer lod2.fbx --from low.fbx --maps folder --out other-folder [--normal-format opengl|directx]
+                    [--within 1.0] [--size 2048] [--padding 16] [--material name] [--from-material name]
+                    [--unit-cm 1] [--from-unit-cm 1]
+```
+
+Both print their report on stdout. Python has them as `uzpainter.surface.part_masks` and
+`uzpainter.surface.transfer_maps`, MCP as `mesh_part_masks` and `mesh_transfer_maps`.
+
+Exit status: 0 done, 1 failed with the reason on stderr and nothing written, 2 usage error.
+
+## 1. In
+
+**The mesh**: FBX, glTF/GLB or OBJ. Its transforms are applied, and points at the same place are one point.
+The unit is the file's; an OBJ states none and is read as centimetres. `--unit-cm` gives the centimetres
+per unit of the file instead, 100 for an OBJ in metres. A mesh with several materials needs `--material`:
+the masks are of the sheet of one, and may name parts of the others.
+
+**The parts**, for `masks`: the file `uv unwrap` reads (`src/uv/UV.md` §1), a name per face. Without `--parts` each
+object of the mesh is a part.
+
+**The ID map**, for masks that name a colour: any size, sampled at the texel's place.
+
+## 2. Part masks
+
+The recipe, `uzpainter/part-masks/1`, is a list. Every mask is one 16-bit grey PNG, `<name>.png`.
+
+```json
+{"schema": "uzpainter/part-masks/1", "masks": [
+  {"name": "tip", "on": ["horn*", "claw*"], "along": [0.55, 0.9],
+   "break": {"by": 0.08, "across_cm": 0.2, "along_cm": 1.6}},
+  {"name": "raw_skin", "on": ["body"], "near": [1.8, 0.4], "to": ["horn*", "claw*"],
+   "break": {"by": 0.5, "cm": 0.9}},
+  {"name": "worn_rim", "on": ["plate*"], "rim": [0.35, 0.05], "crease_deg": 40},
+  {"name": "mottle", "on": ["body"], "noise": [0.46, 0.62], "grain": {"cm": 5.5, "octaves": 4}},
+  {"name": "bruise", "on": ["body"], "near": [9, 2], "to": ["horn*"], "times": ["mottle"], "minus": ["raw_skin"]}
+]}
+```
+
+A mask is one measure with two values, the one where it is 0 and the one where it is 1, in either order.
+Between them it eases in and out; `"linear": true` makes it straight.
+
+| Measure | What it is |
+|---|---|
+| `along` | The way along a part: 0 at its root, 1 at its tip. Each connected piece of each part has its own. The root is its open rim. A closed piece starts where it is nearest to the rest of the mesh, and `root` names the parts to start from instead. A fork has a tip per prong |
+| `near` | The distance to the parts or colours in `to`, in centimetres, straight through space |
+| `rim` | The distance to the edge of what is in `on`, taken together: where its surface ends or another part begins. `crease_deg` adds the edges that turn by more than that |
+| `noise` | The value of `grain`, from 0 to 1 around 0.5 |
+
+| Key | What it says |
+|---|---|
+| `on` | Where the mask is painted, 0 elsewhere: part names, with `*` for any text, or colours `#RRGGBB` of the ID map. Everywhere without it. `along`, `rim` and a grain that runs with the part need names |
+| `grain` | The noise that `noise` measures: `cm`, the size of its largest patches, one number or `[x, y, z]` in the file's axes; or `across_cm` and `along_cm`, which follow each part whatever way it bends. `octaves` (3), `seed` (0). `ridge` gives the thin lines where the noise crosses its middle, for veins, cords and cracks |
+| `break` | A grain that moves the edge of another measure, by up to `by` in its own unit |
+| `times`, `minus` | Masks above this one in the list: it is multiplied by them, or cut by them |
+
+The way along is the shortest path over the surface, so a hooked claw is measured along its bend: fast
+marching on the part's triangles, each divided until the part has some 20,000 (Kimmel and Sethian 1998).
+Noise belongs to the place in space, not to the UV: it has no seams, and the same recipe gives the same image
+on every machine. It is the same grain on both sides of a mirrored mesh only where the places are the same.
+
+Texels are at their centres, rows from the top. `--padding` texels beyond every island repeat the nearest
+texel of it.
+
+`masks-report.json`, also on stdout, holds the SHA-256 of the recipe and, per mask: the share of the sheet's
+texels it is on, and over those its mean, its maximum and the share over one half; for a mask that follows its
+parts, each piece's length and number of tips. A mask that shows nothing has a maximum of 0: look there first.
+
+The folder is what `sync_stack` takes as `masks_dir`, so a stack recipe names these masks as it names any other.
+
+## 3. Painted maps on another UV
+
+`transfer` writes every PNG file of the folder `--maps`, painted on the mesh `--from`, for the UVs of another
+mesh: a level of detail unwrapped again, or the same mesh with a new unwrap. The two are in the same place and
+the same pose. Files keep their names, channels and bits.
+
+Each texel of the target takes what the source shows at the nearest point of its surface, among the triangles
+that face the same way (a thin plate does not take the paint of its other side), up to `--within` centimetres;
+without it, a fiftieth of the diagonal of the source.
+
+Connected pieces are paired first. A piece of the target and one of the source are the same piece when their
+boxes agree within 15 % of the diagonal and the mean distance between them, both ways, is at most 10 % of it;
+the closest are paired first. A piece of the source that has a pair is seen by that pair alone. This keeps the
+flatter eyeball of a simpler mesh from taking the paint of the socket under it. A piece of the source without a
+pair is seen by every piece, and a piece of the target without one sees all of them, so a level of detail may
+join pieces or leave some out.
+
+Between the texels of the source it interpolates. When
+the target's texels are larger, each is the mean of up to 8 x 8 samples.
+
+What a file holds follows from the last word of its name:
+
+| Name ends in | Kind | How it is moved |
+|---|---|---|
+| `BaseColor`, `Albedo`, `Diffuse`, `Emissive`, `Emission` | colour | averaged as light: its samples are sRGB |
+| `Normal` | normal | turned from the tangent frame of the source to that of the target, MikkTSpace on both. `--normal-format` says whether its green points up (`opengl`) or down (`directx`), and there is no default |
+| anything else | data | as it is |
+
+The same mesh with the same UVs and size gives the same texels back, bit for bit.
+
+`transfer-report.json` holds the texels of the target, how many found no source (`missed`, and in which
+objects), how many pieces the target has and how many have a pair, the distances (median, 99th percentile, largest), the size of a texel on both sides in centimetres
+and the SHA-256 of each file. A missed texel, like the padding, repeats the nearest texel that has one, up to
+`--padding` texels; beyond them a colour is black and a normal straight.
+
+Read `missed_objects` first, then `pieces`. Inside one connected piece, or where a piece has no pair, a level of
+detail whose surface moved by more than the distance between two parts can take the paint of the wrong one: a
+smaller `--within` turns that into a missed texel.

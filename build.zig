@@ -58,6 +58,8 @@
 //!   (`tests/mesh/reload_test.cpp`)
 //! - `zig build uv-tests`     `uzp-uv-tests.exe`: the `uv` verb alone (`src/uv/`), for
 //!   `tests/uv/test_uv_cli.py`, with Embree beside it, CPU only
+//! - `zig build surface-tests` `uzp-surface-tests.exe`: the `masks` verb alone (`src/surface/`),
+//!   for `tests/surface/`, CPU only
 //!
 //! - `zig build preview-tests` `uzp-preview-tests.exe`, the native tests of the preview viewport
 //!   (`src/preview/`, `tests/preview/preview_test.cpp`): display transform, environment
@@ -228,6 +230,7 @@ const pyapi_sources = [_][]const u8{
     "python/bind_misc.cpp",
     "python/bind_project.cpp",
     "python/bind_resource.cpp",
+    "python/bind_surface.cpp",
     "python/bind_textureset.cpp",
     "python/capabilities.cpp",
     "python/capture.cpp",
@@ -318,7 +321,20 @@ const uv_sources = [_][]const u8{
     "uv/check.cpp",
     "uv/parts_file.cpp",
     "uv/unwrap.cpp",
+    "uv/files.cpp",
     "uv/cli.cpp",
+};
+/// The tools over a mesh's surface and their verbs, `masks` and `transfer` (`src/surface/SURFACE.md`), relative to
+/// `src/`, compiled with `uv_flags` beside `uv_sources`.
+const surface_sources = [_][]const u8{
+    "surface/surface.cpp",
+    "surface/nearest.cpp",
+    "surface/strand.cpp",
+    "surface/masks.cpp",
+    "surface/pairs.cpp",
+    "surface/transfer.cpp",
+    "surface/tools.cpp",
+    "surface/cli.cpp",
 };
 /// Warnings are errors in UzPainter's render layer and its tests (never in vendored code).
 const own_warning_flags = [_][]const u8{ "-Wall", "-Wextra", "-Werror" };
@@ -867,6 +883,7 @@ pub fn build(b: *std.Build) void {
     const render_hook_flags: []const []const u8 = if (optimize == .Debug) &.{"-DUZP_WORKER_FAULT_HOOKS=1"} else &.{};
     const render_fault_flags = std.mem.concat(b.allocator, []const u8, &.{ &(cxx_flags ++ own_warning_flags), render_hook_flags }) catch @panic("OOM");
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &uv_sources, .flags = &uv_flags });
+    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &surface_sources, .flags = &uv_flags });
     embed_inputs.add(app_mod, "src", &render_sources, render_fault_flags);
     app_mod.addCSourceFiles(.{
         .root = b.path(core_root),
@@ -1371,6 +1388,39 @@ pub fn build(b: *std.Build) void {
         uv_tests_step.dependOn(&b.addInstallBinFile(b.path(b.fmt("{s}/{s}", .{ cpython_package_dir, name })), name).step);
     }
     b.getInstallStep().dependOn(uv_tests_step);
+
+    // The `masks` verb alone (`src/surface/SURFACE.md`): `uzp-surface-tests.exe` runs it for
+    // `tests/surface/`. CPU only.
+    const surface_tests_mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .link_libcpp = true,
+    });
+    surface_tests_mod.addIncludePath(b.path("src"));
+    surface_tests_mod.addIncludePath(b.path("thirdparty/embree/include"));
+    surface_tests_mod.addIncludePath(b.path("thirdparty/zlib"));
+    surface_tests_mod.linkLibrary(mesh_lib);
+    surface_tests_mod.linkLibrary(uzp_core_lib);
+    surface_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &uv_sources, .flags = &uv_flags });
+    surface_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &surface_sources, .flags = &uv_flags });
+    surface_tests_mod.addCSourceFiles(.{
+        .root = b.path("src"),
+        .files = &.{ "bake/embree_api.cpp", "export/png_writer.cpp" },
+        .flags = &uzp_core_flags,
+    });
+    surface_tests_mod.addCSourceFiles(.{
+        .root = b.path("tests/surface"),
+        .files = &.{"surface_cli.cpp"},
+        .flags = &uzp_core_flags,
+    });
+    const surface_tests_exe = b.addExecutable(.{
+        .name = "uzp-surface-tests",
+        .root_module = surface_tests_mod,
+    });
+    const surface_tests_step = b.step("surface-tests", "Build the `masks` verb alone, for its tests");
+    surface_tests_step.dependOn(&b.addInstallArtifact(surface_tests_exe, .{}).step);
+    b.getInstallStep().dependOn(surface_tests_step);
 
     // The mesh reload (phase1.6_mesh-reload): `uzp-mesh-reload-tests.exe`
     // (`tests/mesh/reload_test.cpp`), CPU only.
@@ -2103,6 +2153,8 @@ pub fn build(b: *std.Build) void {
         .flags = &pyapi_flags,
     });
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &pyapi_sources, .flags = &pyapi_flags });
+    // `uzpainter.surface` (`python/bind_surface.cpp`).
+    pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(uv_sources ++ surface_sources), .flags = &uv_flags });
     // `uzpainter.baking` binds the bake parameter model (`python/bind_baking.cpp`).
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &bake_parameter_sources, .flags = &uzp_core_flags });
     embed_inputs.add(pyapi_tests_mod, "src", &bake_catalog_sources, &uzp_core_flags);

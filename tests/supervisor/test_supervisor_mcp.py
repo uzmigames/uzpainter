@@ -128,6 +128,8 @@ def test_tools_are_forwarded_and_stdout_carries_protocol_frames_only(
         "bake_apply_preset",
         "mesh_reload",
         "mesh_certificate",
+        "mesh_part_masks",
+        "mesh_transfer_maps",
     }
     assert tools["project_open"]["inputSchema"]["required"] == ["path"]
     assert tools["isolate_layer"]["inputSchema"]["required"] == ["uid", "channels", "path"]

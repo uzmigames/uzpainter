@@ -216,6 +216,8 @@ REQUIRED_OPERATIONS: tuple[tuple[str, str], ...] = (
             "bake.capture_preset",
             "bake.apply_preset",
             "mesh.certificate",
+            "mesh.part_masks",
+            "mesh.transfer_maps",
             "export.presets_list",
             "export.format.png",
             "export.format.exr",

@@ -5,7 +5,8 @@
 // its publication's recovery `export` and the PNG cook `cook-uzengine` (src/export/cli.h), the Python API the script host `run`
 // (src/python/run.h) and `capabilities` (src/python/capabilities.h), the supervisor and worker
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
-// the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h);
+// the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h),
+// the part masks `masks` and the maps' `transfer` (src/surface/cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
 // from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
 // prints it on stderr (exit status 2). The persistent caches (src/render/disk_cache.h, decision 253)
@@ -26,6 +27,7 @@
 #include "store/cli.h"
 #include "supervisor/supervisor.h"
 #include "supervisor/worker.h"
+#include "surface/cli.h"
 #include "uv/cli.h"
 
 #include <cstdio>
@@ -83,6 +85,11 @@ constexpr const char* kUsage =
     "       UzPainter.exe assets import-filter-observation <h-store.uzp> --oracle-store <root> --manifest <public-manifest.json> --request <import.json>\n"
     "       UzPainter.exe uv unwrap <low.fbx|low.glb> --parts <parts.json> --out <dir>\n"
     "       UzPainter.exe uv check <mesh.fbx|mesh.glb> [--parts <parts.json>]\n"
+    "       UzPainter.exe masks <mesh.fbx|glb|obj> --recipe <masks.json> --out <dir> [--parts <parts.json>] [--id <id.png>]\n"
+    "                           [--material <name>] [--size <texels>] [--padding <texels>] [--unit-cm <centimetres>]\n"
+    "       UzPainter.exe transfer <mesh.fbx|glb|obj> --from <painted mesh> --maps <dir> --out <dir>\n"
+    "                              [--normal-format opengl|directx] [--within <centimetres>] [--size <texels>] [--padding <texels>]\n"
+    "                              [--material <name>] [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]\n"
     "       UzPainter.exe cache info | clear\n"
     "       UzPainter.exe --preview <file.uzp> [--gpu-backend dx12|vulkan] [--headless]\n"
     "       UzPainter.exe --mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]]\n"
@@ -212,6 +219,9 @@ int main() {
     }
     if (!args.empty() && uzp::uv::IsUvCommand(args.front())) {
         return uzp::uv::RunUvCommand(args, stdout, stderr);
+    }
+    if (!args.empty() && uzp::surface::IsSurfaceCommand(args.front())) {
+        return uzp::surface::RunSurfaceCommand(args, stdout, stderr);
     }
     if (!args.empty() && uzp::render::IsCacheCommand(args.front())) {
         return uzp::render::RunCacheCommand(args, stdout, stderr);

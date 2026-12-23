@@ -66,9 +66,10 @@ jobs:
           restore-keys: zig-${{ runner.os }}-0.15.2-
 
       # Local CI-like counts: sources 48 passed/9 skipped, planning 6, capabilities 43/1,
-      # uzp_core 54, mesh 28/2, bake 112/1, uv 21. Skips need Painter's API docs, Assets3D or the store.
+      # uzp_core 54, mesh 28/2, bake 112/1, uv 21, surface 29. Skips need Painter's API docs, Assets3D or the store.
       - name: pytest
         run: >-
           python -m pytest
           tests/sources tests/planning tests/capabilities tests/uzp_core tests/mesh tests/bake tests/uv
+          tests/surface
           -p no:cacheprovider -rfEs --durations=20

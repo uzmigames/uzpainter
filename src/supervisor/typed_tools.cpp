@@ -18,6 +18,8 @@
 #include "python/recipe.h"
 #include "python/smart_preset.h"
 #include "python/stack_sync.h"
+#include "surface/surface.h"
+#include "surface/tools.h"
 #include "uzp_core/document/layer_tree.h"
 #include "uzp_core/naming/naming.h"
 #include "uzp_core/types/errors.h"
@@ -64,6 +66,10 @@ json::Object IntegerProperty(const char* description, std::optional<std::int64_t
     json::Object property{{"type", "integer"}, {"description", description}};
     if (minimum) property["minimum"] = *minimum;
     return property;
+}
+
+json::Object TexelsProperty(const char* description, std::int64_t minimum, std::int64_t maximum) {
+    return {{"type", "integer"}, {"description", description}, {"minimum", minimum}, {"maximum", maximum}};
 }
 
 json::Object ArrayProperty(json::Object items, const char* description, std::int64_t min_items = 0) {
@@ -581,6 +587,37 @@ json::Object InsertSmart(const ToolContext& context, const json::Object& argumen
         python::InsertSmartPreset(edit, *open->store, position, preset, StringField(arguments, "name"), scale, slots);
     });
 }
+
+/// The job of a surface tool (`src/surface/SURFACE.md`): it works on files and changes no project.
+python::JobBody SurfaceJob(std::string what, std::function<json::Object()> run) {
+    return [what = std::move(what), run = std::move(run)](python::JobContext& job) {
+        job.SetProgress(0.0, what);
+        job.Checkpoint();
+        try {
+            return run();
+        } catch (const surface::SurfaceError& error) {
+            Invalid(error.what());
+        } catch (const uv::UvError& error) {
+            Invalid(error.what());
+        }
+    };
+}
+
+std::optional<double> NumberField(const json::Object& arguments, const std::string& key) {
+    const json::Value* given = Given(arguments, key);
+    return given ? std::optional(Number(*given, key)) : std::nullopt;
+}
+
+std::uint32_t TexelsField(const json::Object& arguments, const std::string& key, std::uint32_t otherwise) {
+    const json::Value* given = Given(arguments, key);
+    return given ? static_cast<std::uint32_t>(Integer(*given, key)) : otherwise;
+}
+
+std::optional<std::filesystem::path> FileField(const json::Object& arguments, const std::string& key) {
+    const std::optional<std::string> path = StringField(arguments, key);
+    return path ? std::optional(python::PathFromUtf8(*path)) : std::nullopt;
+}
+
 // ── Families ────────────────────────────────────────────────────────────────────────────────────
 
 void ProjectFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) {
@@ -1951,6 +1988,76 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                                 {"mesh", json::Object{{"sha256", mesh->resource}, {"source", mesh->source}}},
                                 {"hashes", hashes ? *hashes : json::Value(nullptr)},
                                 {"certificate", certificate ? *certificate : json::Value(nullptr)}};
+        }));
+
+    const json::Object size = TexelsProperty("Texels on a side of the images.", 16, 16384);
+    const json::Object padding = TexelsProperty("Texels the images go on beyond the islands; 16 when omitted.", 0, 256);
+    const auto unit = [](const char* description) { return NumberProperty(description, 1e-6, 1e6); };
+    tools.push_back(DefineJob(
+        {"mesh_part_masks",
+         "Computes 16-bit masks from a mesh file and the names of its parts (src/surface/SURFACE.md): the way along a horn, the "
+         "distance to another part or to a rim in centimetres, noise in space. Writes `<name>.png` each and masks-report.json; "
+         "sync_stack takes the folder as masks_dir. It needs no project and changes none (a long job).",
+         Schema({{"mesh", PathProperty("The mesh file: FBX, glTF or OBJ.", "mesh")},
+                 {"recipe", json::Object{{"type", json::Array{"object", "string"}},
+                                         {"description", "The masks, uzpainter/part-masks/1, as an object or as the path of its file."},
+                                         {"x-uzpainter-root", "resource"}}},
+                 {"path", PathProperty("The folder to write.", "export")},
+                 {"parts", PathProperty("The parts file `uv unwrap` reads; each object of the mesh is a part without it.", "resource")},
+                 {"id_map", PathProperty("The ID map the recipe names colours of.", "resource")},
+                 {"material", StringProperty("The material whose sheet is painted, when the mesh has several.")},
+                 {"size", size},
+                 {"padding", padding},
+                 {"unit_cm", unit("Centimetres in a unit of the file, instead of what it says.")}},
+                {"mesh", "recipe", "path"}),
+         false, false, true, Operation("uzpainter.surface.part_masks")},
+        std::nullopt, [context](const json::Object& arguments) -> python::JobBody {
+            surface::MaskFiles files;
+            files.mesh = *FileField(arguments, "mesh");
+            files.recipe = json::WriteCanonical(JsonArgument(arguments, "recipe").first);
+            files.out = context.output_path(Text(*Given(arguments, "path"), "path"));
+            files.parts = FileField(arguments, "parts");
+            files.id = FileField(arguments, "id_map");
+            files.material = StringField(arguments, "material");
+            files.unit_cm = NumberField(arguments, "unit_cm");
+            files.size = TexelsField(arguments, "size", files.size);
+            files.padding = TexelsField(arguments, "padding", files.padding);
+            return SurfaceJob("computing the part masks", [files] { return surface::MakeMasks(files); });
+        }));
+    tools.push_back(DefineJob(
+        {"mesh_transfer_maps",
+         "Writes the PNG files painted on one mesh for the UVs of another in the same place, a level of detail or a new unwrap "
+         "(src/surface/SURFACE.md): normals turned to the new tangents, padding, and transfer-report.json with what found no "
+         "source. It needs no project and changes none (a long job).",
+         Schema({{"mesh", PathProperty("The mesh file to paint.", "mesh")},
+                 {"painted", PathProperty("The mesh file the maps are of.", "mesh")},
+                 {"maps", PathProperty("The folder of the maps.", "resource")},
+                 {"path", PathProperty("The folder to write.", "export")},
+                 {"normal_format", Strings({"opengl", "directx"}, "Where the green of the normal maps points: up or down. Needed when there is one.")},
+                 {"within_cm", unit("How far a source may be, in centimetres; a fiftieth of the mesh's diagonal when omitted.")},
+                 {"material", StringProperty("The material of `mesh`, when it has several.")},
+                 {"painted_material", StringProperty("The material of `painted`, when it has several.")},
+                 {"size", size},
+                 {"padding", padding},
+                 {"unit_cm", unit("Centimetres in a unit of `mesh`, instead of what it says.")},
+                 {"painted_unit_cm", unit("Centimetres in a unit of `painted`, instead of what it says.")}},
+                {"mesh", "painted", "maps", "path"}),
+         false, false, true, Operation("uzpainter.surface.transfer_maps")},
+        std::nullopt, [context](const json::Object& arguments) -> python::JobBody {
+            surface::TransferFiles files;
+            files.to = *FileField(arguments, "mesh");
+            files.from = *FileField(arguments, "painted");
+            files.maps = *FileField(arguments, "maps");
+            files.out = context.output_path(Text(*Given(arguments, "path"), "path"));
+            files.normal_format = StringField(arguments, "normal_format");
+            files.within_cm = NumberField(arguments, "within_cm");
+            files.to_material = StringField(arguments, "material");
+            files.from_material = StringField(arguments, "painted_material");
+            files.size = TexelsField(arguments, "size", files.size);
+            files.padding = TexelsField(arguments, "padding", files.padding);
+            files.to_unit_cm = NumberField(arguments, "unit_cm");
+            files.from_unit_cm = NumberField(arguments, "painted_unit_cm");
+            return SurfaceJob("moving the maps to the other UVs", [files] { return surface::TransferMaps(files); });
         }));
 }
 
