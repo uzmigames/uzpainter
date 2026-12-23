@@ -39,7 +39,7 @@ Assets3D does, calls it before this command.
     {"name": "Skin", "id": "skin", "layers": [
       {"type": "swatch", "label": "Flesh", "swatch": "flesh", "tile_cm": 24, "rot": 15},
       {"type": "fill", "label": "Blood", "color": [120, 20, 24], "rough": 0.25, "op": 0.8,
-       "mask": {"type": "grunge", "name": "Grunge Leaks", "tiling": 3, "levels": [0.4, 0.7]}},
+       "mask": {"type": "grunge", "name": "grunge_leaks", "tiling": 3, "levels": [0.4, 0.7]}},
       {"type": "relief", "label": "Veins", "map": "H_veins.png", "op": 0.4}
     ]}
   ],
@@ -83,7 +83,7 @@ Every layer has a `type`, a `label` and, when wanted, `op` (opacity, 1), `mask` 
 |---|---|
 | `{"type": "map", "name": "M_rim.png"}` | an image in the UV |
 | `{"type": "smart_mask", "name": "Dirt Cavities"}` | UzPainter's own mask of that name |
-| `{"type": "grunge", "name": "Grunge Leaks", "tiling": 4}` | UzPainter's own grunge, with `params` when wanted |
+| `{"type": "grunge", "name": "grunge_leaks", "tiling": 4}` | UzPainter's own grunge, with `params` when wanted |
 
 The last two take `"levels": [in_min, in_max, gamma]`.
 
@@ -95,6 +95,14 @@ A region is found by its name. Its group is replaced where it stands, so the ord
 goes above the ones before it in the plan. The mesh maps that changed and the size are updated. A root layer the plan
 does not name stays as it is, and the report lists it in `kept`: a region renamed in the plan leaves its old group
 there.
+
+With `--maps`, the report says in `changed` what the paint changed: each map against the newest earlier one of the same
+size in that folder, which its `generations` keep (section 5 has the fields). In a repaint of one region:
+
+- `BaseColor`, `ORM` and `Emissive` change inside it only.
+- `Normal` is a slope and reads the texels next to it, so it also changes one texel around the region.
+- Inside the region, `Normal` can change by 1 code far from the layer that was added or taken away: the height is stored
+  in 16 bits after every layer, also where the layer's mask is black. `over_2` leaves those texels out.
 
 The plan must fit the project: the same mesh file, the same normal format and the production profile. After a new
 export of the mesh, paint a new project.
@@ -134,8 +142,10 @@ read, and a file that exists is refused. The project may come from anywhere: a p
 | `--names` | the regions by colour, as `review` takes them (`src/review/REVIEW.md` §1) | each colour of the ID map |
 
 The report has `schema` (`uzpainter/update-report/1`), `project`, `updated`, a list of `{layer, uid, from, to}`, and `maps`. With
-`--against`, `changed` has per file the share of its texels that changed, and per region that share, the mean and the largest
-difference in codes of 255; `elsewhere` is what no region holds. When every mask is current, `updated` is empty, `project` is null
+`--against`, `changed` has per file the share of its texels that `changed`, and per region that share, `over_2`, the share that changed by
+more than 2 codes of 255, and the `mean` and `most` difference in codes. Only the UV islands count for a region: the export
+fills the texels between them with the nearest island, whatever the ID map says there. `elsewhere` is those texels and the
+ones of no region. When every mask is current, `updated` is empty, `project` is null
 and no file is written.
 
 The command has no guard of its own either: a pipeline that has one calls it first.
@@ -143,4 +153,4 @@ The command has no guard of its own either: a pipeline that has one calls it fir
 ## 6. The report of `paint`
 
 `schema` (`uzpainter/paint-report/1`), `project`, `created`, `painted` (names), `layers` (how many were made), `kept`,
-and with `--maps`, `maps`: `folder`, `generation`, `size` and `files`.
+and with `--maps`, `maps`: `folder`, `generation`, `size` and `files`, and `changed` (section 3) when the folder had maps of that size.

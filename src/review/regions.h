@@ -22,6 +22,13 @@ struct Region {
     std::uint64_t texels = 0;
 };
 
+/// The texels inside the UV islands. An export fills every other one with the island next to it, whatever the ID map
+/// says there, so those are of no region.
+struct Islands {
+    std::uint32_t width = 0, height = 0;
+    std::vector<std::uint8_t> covered;  ///< rows top first, not zero inside
+};
+
 struct ReviewedMap {
     std::string name;  ///< the last word of the file's says what it holds: `T_Tick_ORM.png`
     mesh::ImageRgba16 image;
@@ -40,17 +47,20 @@ std::vector<Region> RegionsOf(const mesh::ImageRgba16& id, std::vector<Region> n
 std::string HoldsOf(const std::string& name);
 
 /// The region of each texel of a map of `width` x `height`, read from the texel of the ID map under its middle; -1: none.
-std::vector<std::int16_t> LabelsOf(const std::vector<Region>& regions, const mesh::ImageRgba16& id, std::uint32_t width, std::uint32_t height);
+std::vector<std::int16_t> LabelsOf(const std::vector<Region>& regions, const mesh::ImageRgba16& id, std::uint32_t width, std::uint32_t height,
+                                   const Islands* islands = nullptr);
 
 /// Per region, what each map says there. Maps whose last word is none of BaseColor, ORM,
 /// Roughness, Metallic, Emissive and Opacity are left out.
-core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const std::vector<ReviewedMap>& maps);
+core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const std::vector<ReviewedMap>& maps,
+                                 const Islands* islands);
 
-/// How much of a map changed, in all and per region: `{changed, regions: [{name, changed, mean, most}],
-/// elsewhere: {changed, mean, most}}`. `changed` is the share of the texels that are not the same, `mean`
-/// and `most` the difference of their channels that differ most, in codes of 255, over all the texels.
-/// Regions without a changed texel are left out. The maps have one size.
-core::json::Object CompareMaps(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const mesh::ImageRgba16& before,
-                               const mesh::ImageRgba16& after);
+/// How much of a map changed, in all and per region: `{changed, regions: [{name, changed, over_2, mean, most}],
+/// elsewhere: {changed, over_2, mean, most}}`. `changed` is the share of the texels that are not the same, `over_2` of
+/// those more than 2 codes apart, `mean` and `most` the difference of their channels that differ most, in codes of
+/// 255, over all the texels. Regions without a changed texel are left out; `elsewhere` holds the texels of none and
+/// those outside the islands. The maps have one size.
+core::json::Object CompareMaps(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const Islands* islands,
+                               const mesh::ImageRgba16& before, const mesh::ImageRgba16& after);
 
 }  // namespace uzp::review

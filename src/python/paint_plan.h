@@ -32,7 +32,7 @@ struct PaintRequest {
 
 /// Paints (see above); no project may be open. Returns {schema, project, created, painted [names],
 /// layers, kept [root layers of the project the plan does not name], maps?: {folder, generation, size,
-/// files}}. `ValueError` for a plan that is malformed, names a missing file or does not fit the project.
+/// files}, changed?: {file: `review::CompareMaps`} against the newest maps of that size that were in the folder}. `ValueError` for a plan that is malformed, names a missing file or does not fit the project.
 core::json::Object Paint(const PaintRequest& request);
 
 /// Exports the maps of `PAINT.md` §4 of the texture sets `sets` of the saved project `project` in `folder`.

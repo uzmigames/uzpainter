@@ -101,14 +101,18 @@ std::string HoldsOf(const std::string& name) {
     return stem;
 }
 
-std::vector<std::int16_t> LabelsOf(const std::vector<Region>& regions, const mesh::ImageRgba16& id, std::uint32_t width, std::uint32_t height) {
+std::vector<std::int16_t> LabelsOf(const std::vector<Region>& regions, const mesh::ImageRgba16& id, std::uint32_t width, std::uint32_t height,
+                                   const Islands* islands) {
+    const auto under = [](std::size_t at, std::uint32_t size, std::uint32_t of) { return (2 * at + 1) * of / (2 * std::size_t{size}); };
     std::vector<std::int16_t> out(std::size_t{width} * height);
     evaluator::ForEachRange(height, [&](std::size_t first, std::size_t last) {
         RegionOf region_of(regions);
         for (std::size_t y = first; y < last; ++y) {
-            const std::size_t row = (2 * y + 1) * id.height / (2 * std::size_t{height}) * id.width;
+            const std::size_t row = under(y, height, id.height) * id.width;
+            const std::uint8_t* covered = islands ? &islands->covered[under(y, height, islands->height) * islands->width] : nullptr;
             for (std::size_t x = 0; x < width; ++x) {
-                out[y * width + x] = static_cast<std::int16_t>(region_of(ColourAt(id, row + (2 * x + 1) * id.width / (2 * std::size_t{width}))));
+                const bool counts = covered == nullptr || covered[under(x, width, islands->width)] != 0;
+                out[y * width + x] = counts ? static_cast<std::int16_t>(region_of(ColourAt(id, row + under(x, width, id.width)))) : std::int16_t{-1};
             }
         }
     });
@@ -158,14 +162,15 @@ std::vector<Region> RegionsOf(const mesh::ImageRgba16& id, std::vector<Region> n
     return named;
 }
 
-core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const std::vector<ReviewedMap>& maps) {
+core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const std::vector<ReviewedMap>& maps,
+                                 const Islands* islands) {
     std::vector<std::array<Values, kChannels>> measured(regions.size());
     for (const ReviewedMap& map : maps) {
         const std::string holds = HoldsOf(map.name);
         const bool base = holds == "basecolor", orm = holds == "orm" || holds == "occlusionroughnessmetallic";
         const bool rough = holds == "roughness", metal = holds == "metallic", light = holds == "emissive", clear = holds == "opacity";
         if (!base && !orm && !rough && !metal && !light && !clear) continue;
-        const std::vector<std::int16_t> labels = LabelsOf(regions, id, map.image.width, map.image.height);
+        const std::vector<std::int16_t> labels = LabelsOf(regions, id, map.image.width, map.image.height, islands);
         for (std::size_t i = 0; i < labels.size(); ++i) {
             if (labels[i] < 0) continue;
             const std::uint16_t* t = map.image.rgba.data() + 4 * i;
@@ -213,28 +218,30 @@ core::json::Array MeasureRegions(const std::vector<Region>& regions, const mesh:
     return out;
 }
 
-core::json::Object CompareMaps(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const mesh::ImageRgba16& before,
-                               const mesh::ImageRgba16& after) {
+core::json::Object CompareMaps(const std::vector<Region>& regions, const mesh::ImageRgba16& id, const Islands* islands,
+                               const mesh::ImageRgba16& before, const mesh::ImageRgba16& after) {
     if (before.width != after.width || before.height != after.height) throw core::ValueError("the maps to compare have two sizes");
     struct Change {
-        std::uint64_t texels = 0, changed = 0, sum = 0;
+        std::uint64_t texels = 0, changed = 0, over_2 = 0, sum = 0;
         int most = 0;
     };
     std::vector<Change> changes(regions.size() + 1);  // the last one: the texels of no region
-    const std::vector<std::int16_t> labels = LabelsOf(regions, id, after.width, after.height);
+    const std::vector<std::int16_t> labels = LabelsOf(regions, id, after.width, after.height, islands);
     for (std::size_t i = 0; i < labels.size(); ++i) {
         int apart = 0;
         for (std::size_t c = 4 * i; c < 4 * i + 4; ++c) apart = std::max(apart, std::abs(int{before.rgba[c]} - int{after.rgba[c]}));
         Change& to = changes[labels[i] < 0 ? regions.size() : static_cast<std::size_t>(labels[i])];
         ++to.texels;
         to.changed += apart > 0 ? 1 : 0;
+        to.over_2 += apart > 2 * 257 ? 1 : 0;
         to.sum += static_cast<std::uint64_t>(apart);
         to.most = std::max(to.most, apart);
     }
     const auto codes = [](double v) { return std::round(v / 257.0 * 1e3) / 1e3; };
     const auto share = [](std::uint64_t part, std::uint64_t whole) { return whole > 0 ? static_cast<double>(part) / static_cast<double>(whole) : 0.0; };
     const auto entry = [&](const Change& c) {
-        return Object{{"changed", std::round(share(c.changed, c.texels) * 1e6) / 1e6}, {"mean", codes(share(c.sum, c.texels))}, {"most", codes(c.most)}};
+        const auto part = [&](std::uint64_t texels) { return std::round(share(texels, c.texels) * 1e6) / 1e6; };
+        return Object{{"changed", part(c.changed)}, {"over_2", part(c.over_2)}, {"mean", codes(share(c.sum, c.texels))}, {"most", codes(c.most)}};
     };
     Array named;
     std::uint64_t changed = 0;

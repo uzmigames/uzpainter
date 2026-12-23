@@ -45,3 +45,7 @@ The owner ordered the painting session of Assets3D to be asked what else is wort
 ## Amendment (2026-12-23): the playable characters
 
 Their session answered from the design, before any bake or paint. One task more, `phase6_character-paint`, after id-map-repair: its last item waits for the first accepted body. Regions chosen by the baked ID and colours by `recolor` are there already.
+
+## Amendment (2026-12-23): the review is slow
+
+`phase6_repaint-stays-local` found both causes and gave two items away: before and after side by side to `phase6_look-without-blender`, and the 2 to 2.5 minutes of a review to a small task of its own, `phase6_quick-review`, after id-map-repair.

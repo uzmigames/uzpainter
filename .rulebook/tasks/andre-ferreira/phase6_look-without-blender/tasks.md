@@ -5,6 +5,7 @@
 - [ ] 1.4 One sheet with all the views, the concept image beside them when given
 - [ ] 1.5 Time of a full set of views measured against `paint_look.py`
 - [ ] 1.6 A close view of each region of the ID map by itself, without a table: the refused eye of the Glutton showed only close up
+- [ ] 1.7 Idea of the painting session: the look before and after a repaint from the same camera, side by side, with the changed texels marked
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
 - [ ] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits)

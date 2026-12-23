@@ -31,7 +31,8 @@ UzPainter.exe review Creature.uzp --out review --maps maps --names names.json [-
 ## 2. Regions
 
 A colour within 30 codes of a region's, summed over the three channels, belongs to it. A map of another size than
-the ID map reads the texel of the ID map under each of its own. Per region, in codes from 0 to 1:
+the ID map reads the texel of the ID map under each of its own. Only the texels of the UV islands are measured: the export
+fills the others with the nearest island, whatever the ID map says there. `detail` counts both. Per region, in codes from 0 to 1:
 
 | Field | What it is |
 |---|---|

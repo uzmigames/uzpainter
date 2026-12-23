@@ -266,6 +266,13 @@ std::optional<mesh::ImageRgba16> IdMapOf(const DiagnosticRun& run, const core::T
     return image ? std::optional(ImageOf(*image)) : std::nullopt;
 }
 
+/// The UV islands of `set`; none when its mesh does not say.
+std::optional<review::Islands> IslandsOf(const DiagnosticRun& run, const core::TextureSet& set) {
+    std::optional<exporter::Coverage> coverage = exporter::CoverageOf(set, run.inputs());
+    if (!coverage) return std::nullopt;
+    return review::Islands{coverage->width, coverage->height, std::move(coverage->covered)};
+}
+
 json::Object Compared(const fs::path& before, const fs::path& after, const std::vector<review::Region>& names) {
     const DiagnosticRun run;
     const std::vector<review::ReviewedMap> old = MapsOf(before), made = MapsOf(after);
@@ -273,10 +280,11 @@ json::Object Compared(const fs::path& before, const fs::path& after, const std::
     for (const core::TextureSet& set : run.snapshot().project->texture_sets) {
         const mesh::ImageRgba16 id = IdMapOf(run, set).value_or(mesh::ImageRgba16{1, 1, 8, 2, {0, 0, 0, 65535}});
         const std::vector<review::Region> regions = review::RegionsOf(id, names);
+        const std::optional<review::Islands> islands = IslandsOf(run, set);
         for (const review::ReviewedMap& map : made) {
             const auto same = std::ranges::find(old, map.name, &review::ReviewedMap::name);
             if (same == old.end() || !map.name.starts_with(set.name + "_")) continue;
-            out[map.name] = review::CompareMaps(regions, id, same->image, map.image);
+            out[map.name] = review::CompareMaps(regions, id, islands ? &*islands : nullptr, same->image, map.image);
         }
     }
     if (out.empty()) throw core::ValueError("no map of " + uv::Utf8(after) + " has the name of one in " + uv::Utf8(before));
@@ -336,7 +344,8 @@ json::Object Reviewed(const ReviewRequest& request) {
                         {"stack", stack->name}};
     if (id) {
         const std::vector<review::Region> regions = review::RegionsOf(*id, request.names);
-        json::Array measured = review::MeasureRegions(regions, *id, maps);
+        const std::optional<review::Islands> islands = IslandsOf(run, *set);
+        json::Array measured = review::MeasureRegions(regions, *id, maps, islands ? &*islands : nullptr);
         if (!maps.empty()) {
             std::optional<review::SurfaceScale> scale;
             if (const auto& mesh = run.inputs().mesh) scale = review::SurfaceScaleOf(*mesh, set->material_id, regions, *id);

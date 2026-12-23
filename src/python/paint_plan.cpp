@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <fstream>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -21,6 +23,7 @@
 #include "python/edits.h"
 #include "python/errors.h"
 #include "python/plan_reader.h"
+#include "python/review.h"
 #include "python/session.h"
 #include "python/smart_preset.h"
 #include "python/stack_sync.h"
@@ -569,6 +572,32 @@ json::Object ExportMaps(const fs::path& project, const json::Object& config, con
     return {{"folder", uv::Utf8(folder)}, {"generation", published->generation}, {"size", size}, {"files", std::move(files)}};
 }
 
+/// The side of a PNG image.
+std::uint32_t WidthOfPng(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    std::array<unsigned char, 20> head{};  // the signature, the first chunk's length and name, its width
+    in.read(reinterpret_cast<char*>(head.data()), head.size());
+    return in ? std::uint32_t{head[16]} << 24 | std::uint32_t{head[17]} << 16 | std::uint32_t{head[18]} << 8 | head[19] : 0;
+}
+
+/// The files of the newest publication in `folder` before `generation` whose maps have this size.
+std::optional<fs::path> EarlierMaps(const fs::path& folder, const std::string& generation, int size) {
+    std::vector<fs::path> found;
+    for (const fs::directory_entry& entry : fs::directory_iterator(folder / "generations")) {
+        if (entry.path().filename().string() < generation && fs::exists(entry.path() / "receipt.json")) found.push_back(entry.path() / "files");
+    }
+    std::ranges::sort(found, std::greater{});
+    for (const fs::path& files : found) {
+        if (!fs::is_directory(files)) continue;
+        for (const fs::directory_entry& entry : fs::directory_iterator(files)) {
+            if (entry.path().extension() != ".png") continue;
+            if (WidthOfPng(entry.path()) == static_cast<std::uint32_t>(size)) return files;
+            break;
+        }
+    }
+    return std::nullopt;
+}
+
 // ── The project ─────────────────────────────────────────────────────────────────────────────────
 
 /// Closes the session's project at the end of a scope.
@@ -682,6 +711,15 @@ json::Object Paint(const PaintRequest& request) {
         const int size = request.size.value_or(plan.size);
         const fs::path folder = fs::absolute(*request.maps);
         report["maps"] = ExportGameMaps(file, {set_name}, plan.normal_format == core::NormalMapFormat::OpenGL, folder, size);
+        const std::string generation = std::get<std::string>(std::get<json::Object>(report["maps"].data).at("generation").data);
+        if (const std::optional<fs::path> earlier = EarlierMaps(folder, generation, size)) {
+            std::vector<review::Region> regions;
+            const auto code = [](double c) { return static_cast<std::uint8_t>(std::lround(c * 255.0)); };
+            for (const PaintRegion& region : plan.regions) regions.push_back({region.name, {code(region.id[0]), code(region.id[1]), code(region.id[2])}});
+            session.Open(file);
+            const Closing closing;
+            report["changed"] = CompareFolders(*earlier, folder / "generations" / generation / "files", regions);
+        }
     }
     return report;
 }

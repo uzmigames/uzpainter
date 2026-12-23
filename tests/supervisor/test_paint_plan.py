@@ -140,6 +140,74 @@ def test_a_plan_makes_the_project_and_repaints_one_region(
     assert sorted(report["kept"]) == ["Ember", "Horn"] and "maps" not in report
 
 
+def islands(tmp_path: Path, plan: Json) -> None:
+    """The plan on two UV islands. Of the texels between them the ID map gives all to the right one,
+    and the export fills the nearer half with the left one."""
+    lines = ["o Plane"]
+    for left in (0.1, 0.6):
+        corners_uv = ((left, 0.1), (left + 0.3, 0.1), (left + 0.3, 0.9), (left, 0.9))
+        lines += [f"v {20 * u - 10} 0 {10 - 20 * v}" for u, v in corners_uv]
+        lines += [f"vt {u} {v}" for u, v in corners_uv]
+    lines += ["vn 0 1 0", "usemtl Plane"]
+    lines += [
+        f"f {a}/{a}/1 {a + b}/{a + b}/1 {a + c}/{a + c}/1"
+        for a in (1, 5)
+        for b, c in ((1, 2), (2, 3))
+    ]
+    (tmp_path / "plane.obj").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    ids = np.zeros((256, 256, 3), np.uint8)
+    ids[:, :103, 0] = ids[:, 103:, 2] = 255
+    image(tmp_path / "baked" / "id.png", ids)
+    plan["glow"] = []
+
+
+def test_a_repaint_says_where_the_maps_changed(painter: Path, tmp_path: Path, plan: Json) -> None:
+    """phase6_repaint-stays-local 1.3 to 1.5: the other region keeps its bytes, and the texels
+    between the islands, which hold the repainted one's colour, are not counted as its own."""
+    islands(tmp_path, plan)
+    maps = tmp_path / "maps"
+    look = ("--maps", str(maps), "--size", "128")
+    assert "changed" not in painted(painter, tmp_path, plan, "--maps", str(maps))
+    first = {file.name: cv2.imread(str(file)) for file in maps.glob("*.png")}
+    assert "changed" not in painted(painter, tmp_path, plan, *look)  # no maps of this size yet
+
+    plan["regions"][0]["layers"][1]["color"] = "#203040"
+    report = painted(painter, tmp_path, plan, "--only", "Skin", "--maps", str(maps))
+    [base] = (name for name in first if name.endswith("_BaseColor.png"))
+    assert sorted(report["changed"]) == sorted(first)
+    before, after = first[base], cv2.imread(str(maps / base))
+    assert before is not None and after is not None
+    apart = np.abs(before.astype(int) - after.astype(int)).max(axis=2)
+    assert (apart[:, 154:230] == 0).all() and (apart[:, 104:127] > 2).any()
+    changed = report["changed"][base]
+    assert changed["changed"] == pytest.approx((apart > 0).mean(), abs=1e-6)
+    [skin] = changed["regions"]
+    island = apart[26:230, 26:102]
+    assert skin["name"] == "Skin"
+    assert skin["changed"] == skin["over_2"] == pytest.approx((island > 2).mean(), abs=0.02)
+    assert changed["elsewhere"]["over_2"] > 0
+    assert all(
+        not each["regions"] for name, each in report["changed"].items() if name.endswith("_AO.png")
+    )
+
+    # The numbers of a region are those of its islands, too.
+    names = tmp_path / "names.json"
+    names.write_text(json.dumps({"Skin": RED, "Horn": BLUE}), encoding="utf-8")
+    command = [
+        str(painter),
+        "review",
+        str(tmp_path / "plane.uzp"),
+        "--out",
+        str(tmp_path / "review"),
+    ]
+    command += ["--maps", str(maps), "--names", str(names)]
+    run = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
+    assert run.returncode == 0, run.stderr
+    [horn] = (each for each in json.loads(run.stdout)["regions"] if each["name"] == "Horn")
+    assert horn["roughness"] == {"p10": 0.6, "p50": 0.6, "p90": 0.6}
+    assert len(set(horn["value"].values())) == 1
+
+
 # A project as Assets3D's `uz_paint.py` makes it: its emission channel is EmissionColor.
 OWN_PROJECT = """
 import sys

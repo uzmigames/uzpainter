@@ -15,7 +15,8 @@
     "phase6_uzengine-check",
     "phase6_update-accepted-paint",
     "phase6_id-map-repair",
-    "phase6_character-paint"
+    "phase6_character-paint",
+    "phase6_quick-review"
   ],
   "supersededBy": null
 }
