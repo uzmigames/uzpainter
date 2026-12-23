@@ -16,6 +16,7 @@
 #include "python/bindings.h"
 #include "python/diagnostics.h"
 #include "python/errors.h"
+#include "python/review.h"
 #include "uzp_core/document/layer_tree.h"
 
 namespace uzp::python {
@@ -197,6 +198,27 @@ void BindDiagnostics(py::module_& m) {
         py::arg("map"), py::arg("mask"),
         "Statistics of `map` inside the region of the material `mask` (DIA-01): {source, revision, stats}, "
         "`stats` the canonical statistics the export writes for the source.");
+    m.def(
+        "review_paint",
+        [](const std::string& out, const std::optional<std::string>& maps, const std::optional<std::string>& id_map, const py::object& names,
+           const std::optional<StackHandle>& stack) {
+            const StackHandle of = StackOrActive(stack);
+            ReviewRequest request{of.texture_set, of.stack, PathFromUtf8(out), std::nullopt, std::nullopt, {}};
+            if (maps) request.maps = PathFromUtf8(*maps);
+            if (id_map) request.id_map = PathFromUtf8(*id_map);
+            if (!names.is_none()) request.names = RegionNames(ToJson(names));
+            core::json::Object report;
+            {
+                py::gil_scoped_release release;
+                report = ReviewPaint(request);
+            }
+            return FromJson(core::json::Value(report));
+        },
+        py::arg("out"), py::kw_only(), py::arg("maps") = py::none(), py::arg("id_map") = py::none(), py::arg("names") = py::none(),
+        py::arg("stack") = py::none(),
+        "Writes `out`/paint-review.json, the report it returns, and paint-review.png, a contact sheet (src/review/REVIEW.md). `maps`: the "
+        "folder of the exported PNG maps, measured in each region of the ID map. `names`: {region: \"#RRGGBB\"}. Each layer of the "
+        "stack comes with the share of its mask that no layer above it hides.");
     m.def(
         "snapshot_layer_tree",
         [] {

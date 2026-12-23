@@ -1,0 +1,22 @@
+#pragma once
+
+// The verbs of `UzPainter.exe` that open a project without Python, a GPU or a window:
+//
+//   review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]
+//          [--texture-set <name>]
+//       writes paint-review.json and paint-review.png in <dir> (src/review/REVIEW.md); the project
+//       is only read
+//
+// The report goes to `out`, errors to `err`. Exit status: 0 done, 1 failed, 2 usage error.
+
+#include <cstdio>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace uzp::python {
+
+bool IsProjectCommand(std::string_view verb);
+int RunProjectCommand(const std::vector<std::string>& args, std::FILE* out, std::FILE* err);
+
+}  // namespace uzp::python

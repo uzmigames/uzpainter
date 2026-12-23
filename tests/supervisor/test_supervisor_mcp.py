@@ -130,6 +130,7 @@ def test_tools_are_forwarded_and_stdout_carries_protocol_frames_only(
         "mesh_certificate",
         "mesh_part_masks",
         "mesh_transfer_maps",
+        "paint_review",
     }
     assert tools["project_open"]["inputSchema"]["required"] == ["path"]
     assert tools["isolate_layer"]["inputSchema"]["required"] == ["uid", "channels", "path"]

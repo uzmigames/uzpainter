@@ -243,6 +243,7 @@ REQUIRED_OPERATIONS: tuple[tuple[str, str], ...] = (
             "diagnostics.diff",
             "diagnostics.material_views",
             "diagnostics.region_stats",
+            "diagnostics.review_paint",
             "job.result",
             "job.cancel",
             "job.list",

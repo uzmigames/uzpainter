@@ -102,6 +102,7 @@
     {"operation": "diagnostics.diff", "requirements": ["ARC-14", "LAY-09"], "tool": "diff_snapshots", "fixture": "tests/supervisor/test_worker_diagnostics.py::test_diagnostics_tools_equal_the_python_views"},
     {"operation": "diagnostics.material_views", "requirements": ["ARC-14", "LAY-14"], "tool": "material_views", "fixture": "tests/supervisor/test_worker_diagnostics.py::test_diagnostics_tools_equal_the_python_views"},
     {"operation": "diagnostics.region_stats", "requirements": ["ARC-14", "DIA-01"], "tool": "region_stats", "fixture": "tests/supervisor/test_worker_diagnostics.py::test_diagnostics_tools_equal_the_python_views"},
+    {"operation": "diagnostics.review_paint", "requirements": ["ARC-14", "DIA-01"], "tool": "paint_review", "fixture": "tests/supervisor/test_typed_tools.py::test_the_review_of_a_paint_is_the_same_as_a_command"},
     {"operation": "job.result", "requirements": ["ARC-14", "BAK-05"], "tool": "job_result", "fixture": "tests/supervisor/test_typed_tools.py::test_long_tools_with_and_without_wait"},
     {"operation": "job.cancel", "requirements": ["ARC-14", "BAK-05"], "tool": "job_cancel", "fixture": "tests/supervisor/test_typed_tools.py::test_busy_and_wait_idle_timeout"},
     {"operation": "job.list", "requirements": ["ARC-14", "BAK-05"], "tool": "job_list", "fixture": "tests/supervisor/test_typed_tools.py::test_unavailable_families_fail_before_mutation"},

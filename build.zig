@@ -241,7 +241,9 @@ const pyapi_sources = [_][]const u8{
     "python/errors.cpp",
     "python/evaluation.cpp",
     "python/jobs.cpp",
+    "python/project_cli.cpp",
     "python/recipe.cpp",
+    "python/review.cpp",
     "python/run.cpp",
     "python/script.cpp",
     "python/session.cpp",
@@ -324,6 +326,12 @@ const uv_sources = [_][]const u8{
     "uv/files.cpp",
     "uv/cli.cpp",
 };
+/// The numbers and the contact sheet of a paint review (`src/review/REVIEW.md`), relative to `src/`.
+const review_sources = [_][]const u8{
+    "review/regions.cpp",
+    "review/sheet.cpp",
+};
+
 /// The tools over a mesh's surface and their verbs, `masks` and `transfer` (`src/surface/SURFACE.md`), relative to
 /// `src/`, compiled with `uv_flags` beside `uv_sources`.
 const surface_sources = [_][]const u8{
@@ -883,7 +891,7 @@ pub fn build(b: *std.Build) void {
     const render_hook_flags: []const []const u8 = if (optimize == .Debug) &.{"-DUZP_WORKER_FAULT_HOOKS=1"} else &.{};
     const render_fault_flags = std.mem.concat(b.allocator, []const u8, &.{ &(cxx_flags ++ own_warning_flags), render_hook_flags }) catch @panic("OOM");
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &uv_sources, .flags = &uv_flags });
-    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &surface_sources, .flags = &uv_flags });
+    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(surface_sources ++ review_sources), .flags = &uv_flags });
     embed_inputs.add(app_mod, "src", &render_sources, render_fault_flags);
     app_mod.addCSourceFiles(.{
         .root = b.path(core_root),
@@ -2154,7 +2162,7 @@ pub fn build(b: *std.Build) void {
     });
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &pyapi_sources, .flags = &pyapi_flags });
     // `uzpainter.surface` (`python/bind_surface.cpp`).
-    pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(uv_sources ++ surface_sources), .flags = &uv_flags });
+    pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(uv_sources ++ surface_sources ++ review_sources), .flags = &uv_flags });
     // `uzpainter.baking` binds the bake parameter model (`python/bind_baking.cpp`).
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &bake_parameter_sources, .flags = &uzp_core_flags });
     embed_inputs.add(pyapi_tests_mod, "src", &bake_catalog_sources, &uzp_core_flags);

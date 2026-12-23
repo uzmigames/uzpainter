@@ -13,6 +13,7 @@ import base64
 import json
 import random
 import shutil
+import subprocess
 import zlib
 from pathlib import Path
 from typing import Any
@@ -93,6 +94,7 @@ TYPED = {
     "isolate_layer",
     "material_views",
     "region_stats",
+    "paint_review",
     "mesh_reload",
     "mesh_certificate",
     "mesh_part_masks",
@@ -695,6 +697,49 @@ def test_surface_tools_work_on_files_without_a_project(
     listed = session.call("resource_list")["result"]["resources"]
     [bound] = [resource for resource in listed if "M_rim" in resource["name"]]
     assert bound["used"] is True
+
+
+def test_the_review_of_a_paint_is_the_same_as_a_command(
+    painter: Path, tmp_path: Path, sessions: list[Mcp]
+) -> None:
+    """phase6_paint-review: `paint_review` writes inside the output root without a commit, and
+    `UzPainter.exe review` on the saved project writes the same bytes and leaves the project's."""
+    session, _ = opened(painter, tmp_path, sessions)
+    for name in ("Buried", "Skin"):
+        params = {"active_channels": ["BaseColor"]}
+        inserted(session.call("layer_insert", {"kind": "fill", "name": name, "params": params}))
+    assert "error" not in session.call("project_save")
+    maps = tmp_path / "maps"
+    maps.mkdir()
+    checker = PROBE_IMAGES / "checker-16.png"
+    shutil.copy(checker, maps / "T_Plane_BaseColor.png")
+    names = {"Dark": "#000000"}
+    asked = {"path": "review", "maps": str(maps), "id_map": str(checker), "names": names}
+    revision = revision_of(session)
+    report = session.call("paint_review", {**asked, "wait": True})["result"]
+    assert revision_of(session) == revision
+    assert [region["name"] for region in report["regions"]] == ["Dark"]
+    shown = {layer["name"]: layer["visible"] for layer in report["layers"]}
+    assert shown["Skin"] == 1.0 and shown["Buried"] == 0.0 and "Buried" in report["hidden"]
+    outside = session.call("paint_review", {"path": str(tmp_path / "elsewhere"), "wait": True})
+    assert "error" in outside and not (tmp_path / "elsewhere").exists(), outside
+    assert "error" not in session.call("project_close")
+
+    project = tmp_path / "plane.uzp"
+    before = project.read_bytes()
+    (tmp_path / "names.json").write_text(json.dumps(names), encoding="utf-8")
+    command = [str(painter), "review", str(project), "--maps", str(maps), "--id-map", str(checker)]
+    command += ["--names", str(tmp_path / "names.json"), "--out"]
+    run = subprocess.run(
+        [*command, str(tmp_path / "cli")], capture_output=True, text=True, timeout=120, check=False
+    )
+    assert run.returncode == 0, run.stderr
+    assert project.read_bytes() == before
+    for name in ("paint-review.json", "paint-review.png"):
+        made = (tmp_path / "out" / "review" / name).read_bytes()
+        assert (tmp_path / "cli" / name).read_bytes() == made
+    usage = subprocess.run(command[:3], capture_output=True, text=True, timeout=60, check=False)
+    assert usage.returncode == 2 and "--out is needed" in usage.stderr
 
 
 # ── Smart presets (decision 438) ────────────────────────────────────────────────────────────────

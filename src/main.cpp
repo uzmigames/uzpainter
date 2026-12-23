@@ -6,7 +6,8 @@
 // (src/python/run.h) and `capabilities` (src/python/capabilities.h), the supervisor and worker
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
 // the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h),
-// the part masks `masks` and the maps' `transfer` (src/surface/cli.h);
+// the part masks `masks` and the maps' `transfer` (src/surface/cli.h), the paint review `review`
+// (src/python/project_cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
 // from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
 // prints it on stderr (exit status 2). The persistent caches (src/render/disk_cache.h, decision 253)
@@ -21,6 +22,7 @@
 #include "procedural/filter_import_cli.h"
 #include "python/capabilities.h"
 #include "python/recipe.h"
+#include "python/project_cli.h"
 #include "python/run.h"
 #include "render/disk_cache.h"
 #include "selftest/harness.h"
@@ -90,6 +92,8 @@ constexpr const char* kUsage =
     "       UzPainter.exe transfer <mesh.fbx|glb|obj> --from <painted mesh> --maps <dir> --out <dir>\n"
     "                              [--normal-format opengl|directx] [--within <centimetres>] [--size <texels>] [--padding <texels>]\n"
     "                              [--material <name>] [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]\n"
+    "       UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
+    "                            [--texture-set <name>]\n"
     "       UzPainter.exe cache info | clear\n"
     "       UzPainter.exe --preview <file.uzp> [--gpu-backend dx12|vulkan] [--headless]\n"
     "       UzPainter.exe --mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]]\n"
@@ -222,6 +226,9 @@ int main() {
     }
     if (!args.empty() && uzp::surface::IsSurfaceCommand(args.front())) {
         return uzp::surface::RunSurfaceCommand(args, stdout, stderr);
+    }
+    if (!args.empty() && uzp::python::IsProjectCommand(args.front())) {
+        return uzp::python::RunProjectCommand(args, stdout, stderr);
     }
     if (!args.empty() && uzp::render::IsCacheCommand(args.front())) {
         return uzp::render::RunCacheCommand(args, stdout, stderr);

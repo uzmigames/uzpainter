@@ -48,7 +48,7 @@ std::optional<Number> NumberOf(const uv::Arguments& given, const char* name) {
 core::json::Object Masks(const std::vector<std::string>& args) {
     const uv::Arguments given = uv::ParseArguments(args, 1, {"--recipe", "--out", "--parts", "--id", "--material", "--size", "--padding", "--unit-cm"});
     MaskFiles files;
-    files.mesh = given.mesh;
+    files.mesh = given.input;
     const std::filesystem::path recipe = uv::FromUtf8(Needed(given, "--recipe"));
     files.out = uv::FromUtf8(Needed(given, "--out"));
     files.parts = File(given, "--parts");
@@ -65,7 +65,7 @@ core::json::Object Transferred(const std::vector<std::string>& args) {
     const uv::Arguments given = uv::ParseArguments(args, 1, {"--from", "--maps", "--out", "--normal-format", "--within", "--size", "--padding",
                                                              "--material", "--from-material", "--unit-cm", "--from-unit-cm"});
     TransferFiles files;
-    files.to = given.mesh;
+    files.to = given.input;
     files.from = uv::FromUtf8(Needed(given, "--from"));
     files.maps = uv::FromUtf8(Needed(given, "--maps"));
     files.out = uv::FromUtf8(Needed(given, "--out"));

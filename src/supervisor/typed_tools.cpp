@@ -16,6 +16,7 @@
 #include "python/edits.h"
 #include "python/errors.h"
 #include "python/recipe.h"
+#include "python/review.h"
 #include "python/smart_preset.h"
 #include "python/stack_sync.h"
 #include "surface/surface.h"
@@ -1988,6 +1989,35 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                                 {"mesh", json::Object{{"sha256", mesh->resource}, {"source", mesh->source}}},
                                 {"hashes", hashes ? *hashes : json::Value(nullptr)},
                                 {"certificate", certificate ? *certificate : json::Value(nullptr)}};
+        }));
+
+    tools.push_back(DefineJob(
+        {"paint_review",
+         "Reviews a paint (src/review/REVIEW.md): the colour, value, roughness, metallic and glow of the exported maps in each region "
+         "of the ID map, and how much of each layer no layer above it hides. Writes paint-review.json and a contact sheet, "
+         "paint-review.png. It changes nothing (a long job).",
+         Schema({{"path", PathProperty("The folder to write.", "export")},
+                 {"maps", PathProperty("The folder of the exported PNG maps.", "resource")},
+                 {"id_map", PathProperty("The ID map; the set's own ID mesh map when omitted.", "resource")},
+                 {"names", json::Object{{"type", "object"},
+                                        {"additionalProperties", json::Object{{"type", "string"}, {"pattern", "^#[0-9A-Fa-f]{6}$"}}},
+                                        {"description", "The regions, {name: \"#RRGGBB\"}; each colour of the ID map when omitted."}}},
+                 {"texture_set", TextureSetProperty()},
+                 {"stack", StackProperty()}},
+                {"path"}),
+         false, false, true, Operation("uzpainter.diagnostics.review_paint")},
+        std::nullopt, [context](const json::Object& arguments) -> python::JobBody {
+            const std::shared_ptr<python::OpenProject> open = Open();
+            const core::Snapshot snapshot = open->document->snapshot();
+            const auto [set, stack] = NamedStack(*snapshot.project, *open, arguments);
+            python::ReviewRequest request{set->id, stack->id, context.output_path(Text(*Given(arguments, "path"), "path")),
+                                          FileField(arguments, "maps"), FileField(arguments, "id_map"), {}};
+            if (const json::Value* names = Given(arguments, "names")) request.names = python::RegionNames(*names);
+            return [request = std::move(request)](python::JobContext& job) {
+                job.SetProgress(0.0, "reviewing the paint");
+                job.Checkpoint();
+                return python::ReviewPaint(request);
+            };
         }));
 
     const json::Object size = TexelsProperty("Texels on a side of the images.", 16, 16384);

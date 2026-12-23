@@ -67,6 +67,11 @@ public:
     /// The statistics of `map` inside the region of `material` (the source `regionStats/<map>/<material>`).
     [[nodiscard]] evaluator::RegionStats RegionStats(const evaluator::DiagnosticMapId& map, core::Id material);
 
+    /// The effective mask of `layer` (`evaluator::MaterialMaskOn`).
+    [[nodiscard]] evaluator::DiagnosticMap Mask(core::Id layer);
+    /// What the evaluation of the revision reads.
+    [[nodiscard]] const exporter::SourceInputs& inputs() const { return m_evaluation->inputs; }
+
     /// Publishes `sources` (every one naming `node`) as one export generation under `exportPath`,
     /// one file `$textureSet_<kind>_<map or view>_<uid>.exr` per source, in order. The mask and the
     /// views `MaterialViews` computed are written as computed, not computed again.

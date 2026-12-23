@@ -1,6 +1,6 @@
 #pragma once
 
-// Files and arguments of the command-line tools that read a mesh (`uv`, `masks`): paths in UTF-8,
+// Files and arguments of the command-line tools of one input file (`uv`, `masks`, `review`): paths in UTF-8,
 // whole files, outputs moved into place.
 
 #include <filesystem>
@@ -26,9 +26,9 @@ std::string ReadFile(const std::filesystem::path& path);
 /// Writes beside `path` and moves the whole file into place. Throws `UvError`.
 void WriteFile(const std::filesystem::path& path, const std::string& bytes);
 
-/// One mesh and `--name value` options, from `args[first]` on. Throws `UsageError`.
+/// One input file and `--name value` options, from `args[first]` on. Throws `UsageError`.
 struct Arguments {
-    std::filesystem::path mesh;
+    std::filesystem::path input;
     std::map<std::string, std::string> options;
 };
 Arguments ParseArguments(const std::vector<std::string>& args, std::size_t first, const std::vector<std::string>& known);

@@ -45,21 +45,21 @@ void WriteFile(const fs::path& path, const std::string& bytes) {
 
 Arguments ParseArguments(const std::vector<std::string>& args, std::size_t first, const std::vector<std::string>& known) {
     Arguments out;
-    bool mesh = false;
+    bool file = false;
     for (std::size_t i = first; i < args.size(); ++i) {
         if (args[i].starts_with("--")) {
             if (std::ranges::find(known, args[i]) == known.end()) throw UsageError{"unknown option " + args[i]};
             if (i + 1 >= args.size()) throw UsageError{args[i] + " needs a value"};
             out.options[args[i]] = args[i + 1];
             ++i;
-        } else if (mesh) {
-            throw UsageError{"one mesh at a time"};
+        } else if (file) {
+            throw UsageError{"one input file at a time"};
         } else {
-            out.mesh = FromUtf8(args[i]);
-            mesh = true;
+            out.input = FromUtf8(args[i]);
+            file = true;
         }
     }
-    if (!mesh) throw UsageError{"no mesh given"};
+    if (!file) throw UsageError{"no input file given"};
     return out;
 }
 

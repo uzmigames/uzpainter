@@ -124,13 +124,13 @@ int Finish(const Object& report, bool passed, std::FILE* out, std::FILE* err) {
 int RunUnwrap(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
     const Arguments given = ParseArguments(args, 2, {"--parts", "--out"});
     if (!given.options.contains("--parts") || !given.options.contains("--out")) throw UsageError{"--parts and --out are needed"};
-    const fs::path folder = FromUtf8(given.options.at("--out")), stem = given.mesh.stem();
+    const fs::path folder = FromUtf8(given.options.at("--out")), stem = given.input.stem();
     const fs::path fbx_path = folder / (fs::path(stem) += ".fbx"), glb_path = folder / (fs::path(stem) += ".glb");
     std::error_code error;
     for (const fs::path& path : {fbx_path, glb_path}) {
-        if (fs::equivalent(path, given.mesh, error)) throw UvError("--out is the folder of the mesh: it would be replaced");
+        if (fs::equivalent(path, given.input, error)) throw UvError("--out is the folder of the mesh: it would be replaced");
     }
-    Source source = Load(given.mesh);
+    Source source = Load(given.input);
     const std::string parts_text = ReadFile(FromUtf8(given.options.at("--parts")));
     const PartsFile parts = ReadPartsFile(parts_text);
     const SceneMesh scene = Scene(source.mesh, !source.fbx);
@@ -157,7 +157,7 @@ int RunUnwrap(const std::vector<std::string>& args, std::FILE* out, std::FILE* e
     bool passed = false;
     Object report = Report(scene, UvOf(read), parts, result.islands, passed);
     report["schema"] = "uzpainter/uv-report/1";
-    report["input"] = Describe(source, given.mesh);
+    report["input"] = Describe(source, given.input);
     report["parts_file_sha256"] = core::Sha256Hex(parts_text);
     report["saved"] = passed;
     if (!passed) return Finish(report, passed, out, err);
@@ -177,7 +177,7 @@ int RunUnwrap(const std::vector<std::string>& args, std::FILE* out, std::FILE* e
 
 int RunCheck(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
     const Arguments given = ParseArguments(args, 2, {"--parts"});
-    const Source source = Load(given.mesh);
+    const Source source = Load(given.input);
     if (source.mesh.flags.corners_without_uv > 0) throw UvError("the mesh has faces without a UV");
     const SceneMesh scene = Scene(source.mesh, !source.fbx);
     PartsFile parts;
@@ -189,7 +189,7 @@ int RunCheck(const std::vector<std::string>& args, std::FILE* out, std::FILE* er
     bool passed = false;
     Object report = Report(scene, UvOf(source.mesh), parts, islands, passed);
     report["schema"] = "uzpainter/uv-report/1";
-    report["input"] = Describe(source, given.mesh);
+    report["input"] = Describe(source, given.input);
     return Finish(report, passed, out, err);
 }
 

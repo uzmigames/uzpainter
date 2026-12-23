@@ -172,6 +172,14 @@ DiagnosticMaterialViews DiagnosticRun::MaterialViews(core::Id material) {
     return out;
 }
 
+evaluator::DiagnosticMap DiagnosticRun::Mask(core::Id layer) {
+    evaluator::DiagnosticMap mask =
+        Take(evaluator::MaterialMaskOn(*m_snapshot.project, layer, RequestFor(layer), *m_evaluation->templates,
+                                       m_evaluation->cpu.store(), m_evaluation->cpu.cache()));
+    m_evaluation.Keep();
+    return mask;
+}
+
 evaluator::RegionStats DiagnosticRun::RegionStats(const evaluator::DiagnosticMapId& map, core::Id material) {
     const evaluator::DiagnosticRequest request = RequestFor(material);
     const evaluator::DiagnosticSource source{evaluator::DiagnosticSource::Kind::RegionStats, map, {}, material};

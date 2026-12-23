@@ -1,0 +1,89 @@
+#include "python/project_cli.h"
+
+#include <algorithm>
+#include <exception>
+#include <filesystem>
+#include <optional>
+
+#include "python/review.h"
+#include "python/session.h"
+#include "uv/files.h"
+#include "uzp_core/types/errors.h"
+
+namespace uzp::python {
+
+namespace {
+
+namespace json = core::json;
+
+constexpr const char* kReviewUsage =
+    "usage: UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
+    "                     [--texture-set <name>]\n";
+
+std::optional<std::string> Given(const uv::Arguments& given, const char* name) {
+    const auto found = given.options.find(name);
+    return found == given.options.end() ? std::nullopt : std::optional(found->second);
+}
+std::filesystem::path Needed(const uv::Arguments& given, const char* name) {
+    const std::optional<std::string> text = Given(given, name);
+    if (!text) throw uv::UsageError{std::string(name) + " is needed"};
+    return uv::FromUtf8(*text);
+}
+std::optional<std::filesystem::path> File(const uv::Arguments& given, const char* name) {
+    const std::optional<std::string> text = Given(given, name);
+    return text ? std::optional(uv::FromUtf8(*text)) : std::nullopt;
+}
+
+/// The project of a verb, closed at its end.
+class Opened {
+public:
+    explicit Opened(const std::filesystem::path& file) { Session::Get().Open(file); }
+    ~Opened() {
+        try {
+            Session::Get().Close();
+        } catch (const std::exception&) {  // The process ends: nothing is left to do with it.
+        }
+    }
+    Opened(const Opened&) = delete;
+    Opened& operator=(const Opened&) = delete;
+};
+
+json::Object Review(const uv::Arguments& given) {
+    ReviewRequest request;
+    request.out = Needed(given, "--out");
+    request.maps = File(given, "--maps");
+    request.id_map = File(given, "--id-map");
+    if (const auto names = File(given, "--names")) request.names = RegionNames(json::Parse(uv::ReadFile(*names)));
+    const Opened opened(given.input);
+    const std::shared_ptr<OpenProject> open = Session::Get().Current();
+    const auto project = Session::Get().ReadProjectOf(open);
+    request.texture_set = open->active_set;
+    request.stack = open->active_stack;
+    if (const std::optional<std::string> name = Given(given, "--texture-set")) {
+        const auto set = std::ranges::find(project->texture_sets, *name, &core::TextureSet::name);
+        if (set == project->texture_sets.end()) throw core::ValueError("no texture set named '" + *name + "'");
+        request.texture_set = set->id;
+        request.stack = set->stacks.front().id;
+    }
+    return ReviewPaint(request);
+}
+
+}  // namespace
+
+bool IsProjectCommand(std::string_view verb) { return verb == "review"; }
+
+int RunProjectCommand(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
+    try {
+        const uv::Arguments given = uv::ParseArguments(args, 1, {"--out", "--maps", "--id-map", "--names", "--texture-set"});
+        std::fprintf(out, "%s\n", json::WriteCanonical(Review(given)).c_str());
+        return 0;
+    } catch (const uv::UsageError& e) {
+        std::fprintf(err, "%s\n%s", e.message.c_str(), kReviewUsage);
+        return 2;
+    } catch (const std::exception& e) {
+        std::fprintf(err, "%s: %s\n", args[0].c_str(), e.what());
+        return 1;
+    }
+}
+
+}  // namespace uzp::python

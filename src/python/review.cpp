@@ -1,0 +1,327 @@
+#include "python/review.h"
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <set>
+
+#include "evaluator/parallel.h"
+#include "export/write.h"
+#include "mesh/import_error.h"
+#include "python/diagnostics.h"
+#include "review/sheet.h"
+#include "uv/files.h"
+#include "uv/unwrap.h"
+#include "uzp_core/document/nodes.h"
+#include "uzp_core/types/errors.h"
+
+namespace uzp::python {
+
+namespace {
+
+namespace fs = std::filesystem;
+namespace json = core::json;
+using core::BlendingMode;
+using core::ChannelType;
+
+constexpr std::uint32_t kOverlapSide = 512;  ///< the masks are compared with each other at this size
+
+double Rounded(double v) { return std::round(v * 1e4) / 1e4; }
+
+/// A layer that paints, with the groups around it, the outermost first.
+struct Painted {
+    const core::Layer* layer = nullptr;
+    std::vector<const core::Layer*> groups;
+};
+void Collect(const std::vector<core::Layer>& layers, std::vector<const core::Layer*>& groups, std::vector<Painted>& out) {
+    for (const core::Layer& layer : layers) {
+        if (!layer.visible) continue;
+        if (layer.kind != core::LayerKind::group) {
+            out.push_back({&layer, groups});
+            continue;
+        }
+        groups.push_back(&layer);
+        Collect(layer.children, groups, out);
+        groups.pop_back();
+    }
+}
+
+/// How a layer shows on a channel.
+struct Showing {
+    double opacity = 0.0;  ///< its own times those of its groups
+    bool covers = false;   ///< it hides what is under it rather than mixing with it
+};
+std::map<ChannelType, Showing> ShowingOf(const Painted& painted) {
+    std::set<ChannelType> channels;
+    if (painted.layer->fill) channels = painted.layer->fill->active_channels;
+    if (painted.layer->paint) {
+        for (const auto& [channel, plane] : painted.layer->paint->planes) channels.insert(channel);
+    }
+    std::map<ChannelType, Showing> out;
+    for (const ChannelType channel : channels) {
+        const auto blending = [&](const core::Layer& layer) {
+            const auto found = layer.blending.find(channel);
+            return found == layer.blending.end() ? core::Blending{} : found->second;
+        };
+        const core::Blending own = blending(*painted.layer);
+        Showing showing{own.opacity, own.mode == BlendingMode::Normal || own.mode == BlendingMode::Replace};
+        bool shows = own.mode != BlendingMode::Disable;
+        for (const core::Layer* group : painted.groups) {
+            const core::Blending over = blending(*group);
+            showing.opacity *= over.opacity;
+            showing.covers = showing.covers && (over.mode == BlendingMode::Normal || over.mode == BlendingMode::PassThrough || over.mode == BlendingMode::Replace);
+            shows = shows && over.mode != BlendingMode::Disable;
+        }
+        if (shows && showing.opacity > 0.0) out.emplace(channel, showing);
+    }
+    return out;
+}
+
+/// `values` of the sheet of `width` texels, by squares of `step`: their means.
+std::vector<float> Means(const std::vector<float>& values, std::size_t width, std::size_t step) {
+    const std::size_t columns = width / step, rows = values.size() / width / step;
+    std::vector<float> out(columns * rows);
+    evaluator::ForEachRange(rows, [&](std::size_t first, std::size_t last) {
+        for (std::size_t y = first; y < last; ++y) {
+            for (std::size_t x = 0; x < columns; ++x) {
+                double sum = 0.0;
+                for (std::size_t row = y * step; row < (y + 1) * step; ++row) {
+                    for (std::size_t column = x * step; column < (x + 1) * step; ++column) sum += values[row * width + column];
+                }
+                out[y * columns + x] = static_cast<float>(sum / static_cast<double>(step * step));
+            }
+        }
+    });
+    return out;
+}
+
+/// What is known of a layer once its mask was read.
+struct Seen {
+    std::string name;
+    double share = 0.0;                       ///< of the islands' texels
+    double visible = 0.0;                     ///< of its mask, on the channel that shows it most
+    std::optional<ChannelType> channel;       ///< that channel
+    std::map<ChannelType, Showing> showing;
+    std::vector<float> mask;                  ///< the means over `kOverlapSide`
+};
+
+mesh::ImageRgba16 ImageOf(const evaluator::DecodedImage& image) {
+    const std::uint32_t bits = image.encoding == render::TexelEncoding::Unorm8 ? 8 : 16, most = (1u << bits) - 1;
+    if (image.channels < 3) throw core::ValueError("the ID mesh map has no colours");
+    mesh::ImageRgba16 out;
+    out.width = image.width;
+    out.height = image.height;
+    out.bit_depth = static_cast<std::uint8_t>(bits);
+    out.color_type = 2;
+    out.rgba.reserve(std::size_t{out.width} * out.height * 4);
+    for (std::uint32_t y = 0; y < out.height; ++y) {
+        for (std::uint32_t x = 0; x < out.width; ++x) {
+            for (std::uint32_t c = 0; c < 3; ++c) out.rgba.push_back(static_cast<std::uint16_t>((image.At(x, y, c) & most) * (bits == 8 ? 257 : 1)));
+            out.rgba.push_back(65535);
+        }
+    }
+    return out;
+}
+
+std::vector<review::ReviewedMap> MapsOf(const fs::path& folder) {
+    if (!fs::is_directory(folder)) throw core::ValueError("there is no folder " + uv::Utf8(folder));
+    std::vector<fs::path> files;
+    for (const fs::directory_entry& entry : fs::directory_iterator(folder)) {
+        if (entry.is_regular_file() && entry.path().extension() == ".png") files.push_back(entry.path());
+    }
+    if (files.empty()) throw core::ValueError("there is no PNG file in " + uv::Utf8(folder));
+    std::ranges::sort(files);
+    std::vector<review::ReviewedMap> out(files.size());
+    evaluator::ForEachRange(files.size(), [&](std::size_t first, std::size_t last) {
+        for (std::size_t i = first; i < last; ++i) out[i] = {uv::Utf8(files[i].filename()), mesh::DecodePng(uv::ReadFile(files[i]))};
+    });
+    return out;
+}
+
+std::string Percent(double share) { return std::to_string(std::lround(100.0 * share)) + "%"; }
+
+/// The layers of `stack`, top first, each with what shows of it, and a picture of each mask: white
+/// where it shows, red where a layer above hides it.
+json::Array ReviewLayers(DiagnosticRun& run, const core::TextureSet& set, const core::Stack& stack, json::Array& hidden,
+                         std::vector<review::Tile>& tiles) {
+    std::vector<Painted> layers;
+    std::vector<const core::Layer*> groups;
+    Collect(stack.root_layers, groups, layers);
+    const auto width = static_cast<std::size_t>(set.resolution.width), texels = width * static_cast<std::size_t>(set.resolution.height);
+    const std::optional<exporter::Coverage> coverage = exporter::CoverageOf(set, run.inputs());
+    const auto on = [&](std::size_t t) { return !coverage || coverage->covered[t] != 0; };
+    std::size_t islands = 0;
+    for (std::size_t t = 0; t < texels; ++t) islands += on(t) ? 1 : 0;
+    const std::size_t shorter = std::min(width, texels / width), longer = std::max(width, texels / width);
+    const auto step = [&](std::size_t side) { return std::min(std::max<std::size_t>(longer / side, 1), shorter); };
+
+    std::map<ChannelType, std::vector<float>> light;  // per channel, how much of what lies here still shows
+    std::vector<Seen> seen;
+    json::Array out;
+    for (const Painted& painted : layers) {
+        Seen layer;
+        layer.name = painted.layer->name;
+        std::string group;
+        for (const core::Layer* each : painted.groups) group += (group.empty() ? "" : " / ") + each->name;
+        json::Object entry{{"uid", static_cast<std::int64_t>(painted.layer->uid)}, {"name", layer.name}, {"group", group}};
+        if (painted.layer->kind == core::LayerKind::instance) {
+            entry["not_measured"] = "an instance: review the layer it repeats";
+            out.push_back(std::move(entry));
+            continue;
+        }
+        layer.showing = ShowingOf(painted);
+        std::vector<float> mask = run.Mask(painted.layer->uid).values;
+        evaluator::ForEachRange(texels, [&](std::size_t first, std::size_t last) {
+            for (std::size_t t = first; t < last; ++t) mask[t] = on(t) ? std::clamp(mask[t], 0.0f, 1.0f) : 0.0f;
+        });
+        // Sums over rows, added in their order: the same on any number of threads.
+        const auto total = [&](const std::vector<float>* through) {
+            std::vector<double> rows(texels / width);
+            evaluator::ForEachRange(rows.size(), [&](std::size_t first, std::size_t last) {
+                for (std::size_t y = first; y < last; ++y) {
+                    for (std::size_t t = y * width; t < (y + 1) * width; ++t) rows[y] += through ? double{mask[t]} * (*through)[t] : double{mask[t]};
+                }
+            });
+            double sum = 0.0;
+            for (const double row : rows) sum += row;
+            return sum;
+        };
+        const double whole = total(nullptr);
+        layer.share = islands > 0 ? whole / static_cast<double>(islands) : 0.0;
+        json::Object channels;
+        for (const auto& [channel, showing] : layer.showing) {
+            const auto over = light.find(channel);
+            const double part = whole > 0.0 ? (over == light.end() ? 1.0 : total(&over->second) / whole) : 0.0;
+            channels[std::string(core::ToString(channel))] = Rounded(part);
+            if (!layer.channel || part > layer.visible) {
+                layer.visible = part;
+                layer.channel = channel;
+            }
+        }
+        entry["share"] = Rounded(layer.share);
+        entry["visible"] = Rounded(layer.visible);
+        entry["channels"] = std::move(channels);
+
+        // The picture, before the layer hides anything itself.
+        const auto over = layer.channel ? light.find(*layer.channel) : light.end();
+        std::vector<float> shown = mask;
+        if (over != light.end()) {
+            evaluator::ForEachRange(texels, [&](std::size_t first, std::size_t last) {
+                for (std::size_t t = first; t < last; ++t) shown[t] *= over->second[t];
+            });
+        }
+        const std::size_t cell = step(review::kTileSide);
+        const std::vector<float> all = Means(mask, width, cell), part = Means(shown, width, cell);
+        review::Tile tile{layer.name + "  " + Percent(layer.visible), static_cast<std::uint32_t>(width / cell),
+                          static_cast<std::uint32_t>(texels / width / cell), {}};
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            const auto code = [](float v) { return static_cast<std::uint8_t>(std::lround(255.0f * std::clamp(v, 0.0f, 1.0f))); };
+            tile.rgb.insert(tile.rgb.end(), {code(all[i]), code(part[i]), code(part[i])});
+        }
+        tiles.push_back(std::move(tile));
+
+        layer.mask = Means(mask, width, step(kOverlapSide));
+        if (layer.channel && layer.visible < 0.9) {
+            double sum = 0.0;
+            for (const float m : layer.mask) sum += m;
+            std::vector<std::pair<double, const Seen*>> above;
+            for (const Seen& each : seen) {
+                const auto showing = each.showing.find(*layer.channel);
+                if (showing == each.showing.end() || !showing->second.covers) continue;
+                double shared = 0.0;
+                for (std::size_t i = 0; i < layer.mask.size(); ++i) shared += double{layer.mask[i]} * each.mask[i];
+                shared *= sum > 0.0 ? showing->second.opacity / sum : 0.0;
+                if (shared >= 0.05) above.emplace_back(shared, &each);
+            }
+            std::ranges::stable_sort(above, [](const auto& a, const auto& b) { return a.first > b.first; });
+            json::Array covering;
+            for (std::size_t i = 0; i < std::min<std::size_t>(above.size(), 3); ++i) {
+                covering.push_back(json::Object{{"name", above[i].second->name}, {"share", Rounded(above[i].first)}});
+            }
+            entry["covered_by"] = std::move(covering);
+        }
+        if (layer.visible < 0.1) hidden.push_back(layer.name);
+
+        for (const auto& [channel, showing] : layer.showing) {
+            if (!showing.covers) continue;
+            std::vector<float>& through = light.try_emplace(channel, texels, 1.0f).first->second;
+            const auto opacity = static_cast<float>(showing.opacity);
+            evaluator::ForEachRange(texels, [&](std::size_t first, std::size_t last) {
+                for (std::size_t t = first; t < last; ++t) through[t] *= 1.0f - opacity * mask[t];
+            });
+        }
+        seen.push_back(std::move(layer));
+        out.push_back(std::move(entry));
+    }
+    return out;
+}
+
+json::Object Reviewed(const ReviewRequest& request) {
+    DiagnosticRun run;
+    const core::Project& project = *run.snapshot().project;
+    const auto set = std::ranges::find(project.texture_sets, request.texture_set, &core::TextureSet::id);
+    const core::Stack* stack = core::FindStack(project, request.texture_set, request.stack);
+    if (set == project.texture_sets.end() || stack == nullptr) throw core::ValueError("the stack to review is not in the project");
+
+    std::vector<review::ReviewedMap> maps;
+    if (request.maps) maps = MapsOf(*request.maps);
+    std::optional<mesh::ImageRgba16> id;
+    const auto baked = set->mesh_maps.find(core::MeshMapUsage::ID);
+    if (request.id_map) {
+        id = mesh::DecodePng(uv::ReadFile(*request.id_map));
+    } else if (baked != set->mesh_maps.end() && run.inputs().resources) {
+        if (const auto image = run.inputs().resources->Fetch(baked->second.resource)) id = ImageOf(*image);
+    }
+    if (!request.names.empty() && !id) throw core::ValueError("the regions have names and the set has no ID map: give id_map");
+
+    std::vector<review::Tile> tiles;
+    json::Object report{{"schema", "uzpainter/paint-review/1"},
+                        {"revision", run.snapshot().revision},
+                        {"texture_set", set->name},
+                        {"stack", stack->name}};
+    if (id) {
+        report["regions"] = review::MeasureRegions(review::RegionsOf(*id, request.names), *id, maps);
+        tiles.push_back(review::TileOf("ID", *id));
+    }
+    json::Array files;
+    for (const review::ReviewedMap& map : maps) {
+        files.push_back(map.name);
+        tiles.push_back(review::TileOf(map.name.substr(0, map.name.rfind('.')), map.image));
+    }
+    report["maps"] = std::move(files);
+    maps.clear();
+    json::Array hidden;
+    report["layers"] = ReviewLayers(run, *set, *stack, hidden, tiles);
+    report["hidden"] = std::move(hidden);
+    fs::create_directories(request.out);
+    if (!tiles.empty()) {
+        uv::WriteFile(request.out / "paint-review.png", review::SheetPng(tiles));
+        report["sheet"] = "paint-review.png";
+    }
+    uv::WriteFile(request.out / "paint-review.json", json::WriteCanonical(report));
+    return report;
+}
+
+}  // namespace
+
+std::vector<review::Region> RegionNames(const json::Value& names) {
+    if (!names.IsObject()) throw core::ValueError("the names of the regions are an object: {\"Plate\": \"#A02830\"}");
+    std::vector<review::Region> out;
+    for (const auto& [name, colour] : std::get<json::Object>(names.data)) {
+        if (!colour.IsString()) throw core::ValueError("the colour of '" + name + "' is not a text like #A02830");
+        out.push_back({name, review::ParseColour(std::get<std::string>(colour.data))});
+    }
+    return out;
+}
+
+json::Object ReviewPaint(const ReviewRequest& request) {
+    try {
+        return Reviewed(request);
+    } catch (const uv::UvError& error) {
+        throw core::ValueError(error.what());
+    } catch (const mesh::ImportError& error) {
+        throw core::ValueError(error.what());
+    }
+}
+
+}  // namespace uzp::python
