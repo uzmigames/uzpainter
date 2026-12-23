@@ -26,6 +26,8 @@ double ScaleOf(const mesh::TexturingMesh& mesh, const std::optional<double>& uni
     return unit_cm.value_or(metres > 0.0 ? metres * 100.0 : 1.0);
 }
 
+}  // namespace
+
 mesh::TexturingMesh ReadMesh(const std::filesystem::path& path) {
     std::string extension = uv::Utf8(path.extension());
     std::ranges::transform(extension, extension.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
@@ -44,8 +46,6 @@ mesh::TexturingMesh ReadMesh(const std::filesystem::path& path) {
     }
     return mesh;
 }
-
-}  // namespace
 
 std::array<Vec3, 3> Surface::Corners(std::size_t triangle) const {
     const Tri& t = triangles[triangle];

@@ -42,7 +42,11 @@ struct Surface {
 /// unit it states (an OBJ states none and is taken as centimetres).
 Surface SurfaceOf(mesh::TexturingMesh mesh, std::optional<double> unit_cm);
 
-/// An FBX, glTF or OBJ file. Throws `SurfaceError` for another format.
+/// An FBX, glTF or OBJ file as it is stored: positions in the file's unit, no tangents. Throws `SurfaceError` for
+/// another format.
+mesh::TexturingMesh ReadMesh(const std::filesystem::path& path);
+
+/// `SurfaceOf` a file that `ReadMesh` reads.
 Surface ReadSurface(const std::filesystem::path& path, std::optional<double> unit_cm);
 
 /// The points and triangles of a mesh alone, in centimetres: equal places are one point.

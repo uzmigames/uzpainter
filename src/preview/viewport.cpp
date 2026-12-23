@@ -379,6 +379,13 @@ Result<void> ValidateViewport(const ViewportScene& scene, const CameraPose& came
     if (camera.orthographic && !(camera.orthographicHeight > 0.0 && std::isfinite(camera.orthographicHeight))) {
         return Invalid(backend, "an orthographic camera needs a positive, finite orthographic height");
     }
+    if (scene.environmentFrame) {
+        const auto& f = *scene.environmentFrame;
+        if (!unit(f[0]) || !unit(f[1]) || !unit(f[2]) || std::abs(Dot(f[0], f[1])) > 1e-9 || std::abs(Dot(f[1], f[2])) > 1e-9 ||
+            std::abs(Dot(f[2], f[0])) > 1e-9) {
+            return Invalid(backend, "the frame of the environment needs orthonormal rows");
+        }
+    }
     if (Result<void> indices = CheckIndices(*scene.mesh, backend); !indices) return indices;
     for (size_t i = 0; i < scene.materials.size(); ++i) {
         const MaterialInputs& m = scene.materials[i];
@@ -656,6 +663,12 @@ Result<ViewportImage> RenderViewport(render::EngineContext& context, const Viewp
     frame.push_back(static_cast<uint32_t>(scene.output));
     frame.push_back(std::bit_cast<uint32_t>(kOcclusionStrength));
     PushFloat(frame, scene.cavity ? CavityRadiusOf(mesh) : 0.0);
+    frame.push_back(scene.environmentFrame ? 1u : 0u);
+    if (scene.environmentFrame) {
+        for (const Vec& row : *scene.environmentFrame) {
+            for (double value : row) PushFloat(frame, value);
+        }
+    }
 
     Result<render::ComputeKernel> kernel = context.Kernel(ViewportShaderSource(device.NativeKernelTarget()));
     std::optional<render::ComputeKernel> displayKernel;
@@ -777,7 +790,7 @@ Result<ViewportImage> RenderViewport(render::EngineContext& context, const Viewp
     image.height = height;
     {
         render::TextureReadback readback(context);
-        for (size_t i = 0; i < outputs.size(); ++i) {
+        for (size_t i = 0; i < (scene.displayCodes ? outputs.size() : 1); ++i) {
             render::ReadbackDesc desc;
             desc.texture = outputs[i];
             Result<render::ReadbackId> id = readback.Request(desc);

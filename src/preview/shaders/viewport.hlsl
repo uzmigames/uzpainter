@@ -78,6 +78,7 @@ cbuffer Params : register(b0) {
 #define OUTPUT_DIFFUSE_VISIBILITY 1u
 #define OUTPUT_SPECULAR_VISIBILITY 2u
 #define OUTPUT_CAVITY 3u
+#define OUTPUT_BASE_COLOUR 4u
 
 #ifdef UZP_FIXED_SLOTS
 #define ViewportBuffer uint
@@ -145,8 +146,16 @@ float3 SampleMap(MapRef m, uint components, float2 uv) {
 
 // ── Environment ──────────────────────────────────────────────────────────────────────────────
 
+// The frame of the environment (viewport.h `environmentFrame`): the rows take a world direction to
+// it. Without one the environment is in the world's own frame.
+static float3x3 s_environmentFrame;
+static bool s_environmentTurned = false;
+float3 ToEnvironment(float3 d) { return s_environmentTurned ? mul(s_environmentFrame, d) : d; }
+float3 FromEnvironment(float3 d) { return s_environmentTurned ? mul(d, s_environmentFrame) : d; }
+
 // Bilinear sample of radiance level `level` in direction d (iray.json `environment-mapping`).
-float3 SampleLevel(ViewportBuffer lighting, uint level, float3 d, float rotationTurns) {
+float3 SampleLevel(ViewportBuffer lighting, uint level, float3 world, float rotationTurns) {
+    const float3 d = ToEnvironment(world);
     const uint3 desc = LoadWords3(lighting, (27u + level * 3u) * 4u);
     const uint w = desc.y;
     const uint h = desc.z;
@@ -577,11 +586,12 @@ float3 SampleEnvironment(ViewportBuffer lighting, float2 xi, float rotationTurns
     pdf = sinTheta > 0.0f ? (m1 - m0) * float(h) * (c1 - c0) * float(w) / (2.0f * PI * PI * sinTheta) : 0.0f;
     // The inverse of the environment mapping (SampleLevel) at this rotation.
     const float phi = 2.0f * PI * (u - rotationTurns - 0.25f);
-    return float3(-sin(phi) * sinTheta, cos(theta), cos(phi) * sinTheta);
+    return FromEnvironment(float3(-sin(phi) * sinTheta, cos(theta), cos(phi) * sinTheta));
 }
 
 // The distribution's density per unit solid angle in direction d (unit).
-float EnvironmentPdf(ViewportBuffer lighting, float3 d, float rotationTurns) {
+float EnvironmentPdf(ViewportBuffer lighting, float3 world, float rotationTurns) {
+    const float3 d = ToEnvironment(world);
     const uint offset = LoadWords(lighting, 46u * 4u);
     const uint w = LoadWords(lighting, 47u * 4u);
     const uint h = LoadWords(lighting, 48u * 4u);
@@ -850,6 +860,8 @@ void main(uint3 id : SV_DispatchThreadID) {
     const uint outputMode = LoadWords(frame, 28u * 4u);
     const float occlusionStrength = LoadF(frame, 29u);
     const float cavityRadius = LoadF(frame, 30u);
+    s_environmentTurned = LoadWords(frame, 31u * 4u) != 0u;
+    if (s_environmentTurned) s_environmentFrame = float3x3(LoadF3(frame, 32u), LoadF3(frame, 35u), LoadF3(frame, 38u));
 
     // The ray through the pixel centre: from the eye (perspective; tanHalf is the tangent of half
     // the field of view), or along `forward` from the pixel's point on the plane through the eye
@@ -1015,7 +1027,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         const float3 specular =
             Prefiltered(lighting, levels, normalize(reflected), roughness, rotationTurns) * (f0 * albedo.x + albedo.y);
         const float dielectricAlbedo = 0.04f * albedo.x + albedo.y;
-        const float3 diffuse = baseColour * (1.0f - metalness) * Irradiance(lighting, Unrotate(shading, rotationTurns)) *
+        const float3 diffuse = baseColour * (1.0f - metalness) * Irradiance(lighting, Unrotate(ToEnvironment(shading), rotationTurns)) *
                                (albedo.z * (1.0f - dielectricAlbedo) / PI);
 
         // Visibility (decision 251): rays leave the hit point, interpolated from the corners
@@ -1050,6 +1062,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         colour = (specular * specularVisibility + diffuse * diffuseVisibility) * intensity;
         if (outputMode == OUTPUT_DIFFUSE_VISIBILITY) colour = diffuseVisibility;
         if (outputMode == OUTPUT_SPECULAR_VISIBILITY) colour = specularVisibility;
+        if (outputMode == OUTPUT_BASE_COLOUR) colour = baseColour;
         if (outputMode == OUTPUT_CAVITY) colour = float3(cavity.x, cavity.y, cavityTraced ? 1.0f : 0.0f);
     }
 

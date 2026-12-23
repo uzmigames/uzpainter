@@ -72,6 +72,9 @@ using EvaluatedMap =
     std::variant<std::shared_ptr<const evaluator::ChannelResult>, std::shared_ptr<const evaluator::VirtualNormalResult>,
                  std::shared_ptr<const evaluator::DiagnosticMap>>;
 
+/// The first `components` components of an evaluated map as the viewport reads it; none for an empty one.
+[[nodiscard]] std::optional<MaterialMap> MapOfEvaluated(const EvaluatedMap& evaluated, uint32_t components);
+
 /// What the preview shows: the last evaluated revision, as published. Without a project, no project
 /// is open.
 struct PreviewFrame {

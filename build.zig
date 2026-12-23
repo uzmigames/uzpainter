@@ -306,12 +306,17 @@ const preview_sources = [_][]const u8{
 const preview_scene_sources = [_][]const u8{
     "preview/scene.cpp",
 };
-/// The preview window, its thread, its evaluation and `UzPainter.exe --preview` (`src/preview/`),
+/// The preview window, its thread, its evaluation and `UzPainter.exe --preview`, and the pictures of
+/// a painted model `UzPainter.exe look` (`src/preview/`),
 /// relative to `src/`: `UzPainter.exe` only (they read the evaluator and the session).
 const preview_host_sources = [_][]const u8{
     "preview/preview.cpp",
     "preview/evaluation.cpp",
     "preview/cli.cpp",
+    "preview/look.cpp",
+    "preview/look_input.cpp",
+    "preview/look_scene.cpp",
+    "preview/look_cli.cpp",
 };
 /// The unwrap and the `uv` verb (`src/uv/UV.md`), relative to `src/`, compiled with `uv_flags`.
 const uv_sources = [_][]const u8{

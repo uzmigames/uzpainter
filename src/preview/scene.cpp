@@ -32,6 +32,8 @@ std::optional<MaterialMap> Components(uint32_t width, uint32_t height, uint32_t 
     return map;
 }
 
+}  // namespace
+
 std::optional<MaterialMap> MapOfEvaluated(const EvaluatedMap& evaluated, uint32_t components) {
     if (const auto* channel = std::get_if<std::shared_ptr<const evaluator::ChannelResult>>(&evaluated)) {
         if (!*channel) return std::nullopt;
@@ -46,6 +48,8 @@ std::optional<MaterialMap> MapOfEvaluated(const EvaluatedMap& evaluated, uint32_
     if (!normal) return std::nullopt;
     return Components(normal->width, normal->height, 3, normal->texels, components);
 }
+
+namespace {
 
 std::expected<std::shared_ptr<const std::string>, std::string> ReadDefaultEnvironment() {
     using Problem = std::expected<std::shared_ptr<const std::string>, std::string>::unexpected_type;

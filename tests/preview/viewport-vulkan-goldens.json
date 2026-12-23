@@ -6,7 +6,7 @@
       "acceptance": false,
       "adapter": "NVIDIA GeForce RTX 4090",
       "backend": "vulkan",
-      "driver": "617.14.0.0",
+      "driver": "621.47.0.0",
       "fixtures": {
         "bevelled-cube": {
           "display_sha256": "ca0f87909e3174e52e7d0509bc964b3ae51ed52b6e1f8f76484b6c970d5da130",
@@ -25,7 +25,7 @@
           "linear_sha256": "0537dd2b5ba3bff9a4e31f6af41a24478b9d11a76ae5f7ac07fa2cf13e4ff018"
         }
       },
-      "kernel": "a6382068c102894e",
+      "kernel": "7a81920ee2b439c6",
       "probe_matches_cpu": true,
       "probe_rays": 4096,
       "schema": "uzpainter/preview/backend-diagnostic/1",

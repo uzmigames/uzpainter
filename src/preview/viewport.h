@@ -178,8 +178,9 @@ inline constexpr std::string_view kCavityModel = "normal_divergence";
 
 /// What a render writes in place of the linear colour: the colour, or (tests) the diffuse or
 /// specular visibility ratio of each hit, or its cavity (a_cav, kappa, 1 where the cavity was
-/// computed and 0 where the hit has no normal map or the cavity is off).
-enum class ViewportOutput : uint32_t { Colour = 0, DiffuseVisibility = 1, SpecularVisibility = 2, Cavity = 3 };
+/// computed and 0 where the hit has no normal map or the cavity is off), or its base colour without
+/// any light (look.h).
+enum class ViewportOutput : uint32_t { Colour = 0, DiffuseVisibility = 1, SpecularVisibility = 2, Cavity = 3, BaseColour = 4 };
 
 struct ViewportScene {
     std::shared_ptr<const mesh::TexturingMesh> mesh;
@@ -188,6 +189,9 @@ struct ViewportScene {
     std::vector<MaterialInputs> materials;
     std::shared_ptr<const EnvironmentLighting> lighting;
     double environmentRotationDegrees = 0.0;
+    /// The frame the environment is in, when it is not the world's: orthonormal rows that take a world
+    /// direction to it, before the rotation above. A light that follows the camera has the camera's.
+    std::optional<std::array<std::array<double, 3>, 3>> environmentFrame;
     double environmentExposure = 0.0;
     /// The clear colour, linear: the v2 common standard's 0.1 (display code 89 in 8 bits).
     std::array<float, 3> background{0.1f, 0.1f, 0.1f};
@@ -200,6 +204,8 @@ struct ViewportScene {
     /// compare against the pass without it.
     bool cavity = true;
     ViewportOutput output = ViewportOutput::Colour;
+    /// Whether `ViewportImage::display` is wanted; it stays empty otherwise, and is not read back.
+    bool displayCodes = true;
 };
 
 /// One rendered frame.
