@@ -241,6 +241,7 @@ const pyapi_sources = [_][]const u8{
     "python/errors.cpp",
     "python/evaluation.cpp",
     "python/jobs.cpp",
+    "python/palette.cpp",
     "python/project_cli.cpp",
     "python/recipe.cpp",
     "python/review.cpp",

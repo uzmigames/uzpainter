@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <optional>
 
+#include "python/palette.h"
 #include "python/review.h"
 #include "python/session.h"
 #include "uv/files.h"
@@ -19,6 +20,7 @@ namespace json = core::json;
 constexpr const char* kReviewUsage =
     "usage: UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
     "                     [--texture-set <name>]\n";
+constexpr const char* kRecolorUsage = "usage: UzPainter.exe recolor <file.uzp> --palette <palette.json> --out <new.uzp>\n";
 
 std::optional<std::string> Given(const uv::Arguments& given, const char* name) {
     const auto found = given.options.find(name);
@@ -68,17 +70,47 @@ json::Object Review(const uv::Arguments& given) {
     return ReviewPaint(request);
 }
 
+json::Object Recolor(const uv::Arguments& given) {
+    namespace fs = std::filesystem;
+    const fs::path palette = Needed(given, "--palette"), out = Needed(given, "--out");
+    if (fs::exists(out)) throw core::ValueError(uv::Utf8(out) + " exists: a variant is a new file");
+    const json::Value document = json::Parse(uv::ReadFile(palette));
+    PalettePlan plan;
+    {
+        const Opened source(given.input);
+        const std::shared_ptr<OpenProject> open = Session::Get().Current();
+        plan = PlanPalette(document, palette.parent_path(), *Session::Get().ReadProjectOf(open), *open->store);
+        Session::Get().SaveAsCopy(out);
+    }
+    try {
+        const Opened variant(out);
+        const std::shared_ptr<OpenProject> open = Session::Get().Current();
+        Session::Get().Mutate("layerstack.apply_palette", {{"palette", document}},
+                              [&](core::Edit& edit) { ApplyPalette(edit, *open->store, plan); });
+        Session::Get().Save(store::SaveMode::incremental);
+    } catch (...) {
+        std::error_code ignored;
+        fs::remove(out, ignored);
+        throw;
+    }
+    json::Object report = plan.report;
+    report["project"] = uv::Utf8(out);
+    return report;
+}
+
 }  // namespace
 
-bool IsProjectCommand(std::string_view verb) { return verb == "review"; }
+bool IsProjectCommand(std::string_view verb) { return verb == "review" || verb == "recolor"; }
 
 int RunProjectCommand(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
+    const bool review = args[0] == "review";
     try {
-        const uv::Arguments given = uv::ParseArguments(args, 1, {"--out", "--maps", "--id-map", "--names", "--texture-set"});
-        std::fprintf(out, "%s\n", json::WriteCanonical(Review(given)).c_str());
+        const uv::Arguments given = review ? uv::ParseArguments(args, 1, {"--out", "--maps", "--id-map", "--names", "--texture-set"})
+                                           : uv::ParseArguments(args, 1, {"--palette", "--out"});
+        std::fprintf(out, "%s\n", json::WriteCanonical(review ? Review(given) : Recolor(given)).c_str());
         return 0;
     } catch (const uv::UsageError& e) {
-        std::fprintf(err, "%s\n%s", e.message.c_str(), kReviewUsage);
+        std::fprintf(err, "%s\n%s", e.message.c_str(), review ? kReviewUsage : kRecolorUsage);
         return 2;
     } catch (const std::exception& e) {
         std::fprintf(err, "%s: %s\n", args[0].c_str(), e.what());

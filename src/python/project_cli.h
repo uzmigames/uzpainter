@@ -6,6 +6,9 @@
 //          [--texture-set <name>]
 //       writes paint-review.json and paint-review.png in <dir> (src/review/REVIEW.md); the project
 //       is only read
+//   recolor <file.uzp> --palette <palette.json> --out <new.uzp>
+//       writes a copy of the project with the colours of the palette (src/python/PALETTE.md); the
+//       project is only read, and <new.uzp> must not exist
 //
 // The report goes to `out`, errors to `err`. Exit status: 0 done, 1 failed, 2 usage error.
 

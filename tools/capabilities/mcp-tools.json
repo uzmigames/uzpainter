@@ -2,6 +2,7 @@
   "description": "The MCP tools the build registers (decision 182): the supervisor's own (served_by supervisor; opt_in --mcp-http for the HTTP-only lease tools) and the worker's (served_by worker; opt_in --allow-python for run_python), each with the capability-manifest operations it declares and the operations of each argument value it gates (values, by JSON pointer: x-uzpainter-capability). The worker's Debug-only --test-faults tools and the --preview tool preview_status are not listed. tests/supervisor/test_operation_matrix.py keeps it equal to a live worker's listing (UZP_UPDATE_MCP_TOOLS=1 rewrites it); the capability manifest generator reads it to check and derive the operation matrix (11-mcp-server.md §2).",
   "tools": [
     {"name": "anchor_list", "operations": [{"context": "any", "symbol": "substance_painter.layerstack.AnchorPointEffectNode"}], "opt_in": null, "served_by": "worker", "values": {}},
+    {"name": "apply_palette", "operations": [{"context": "any", "symbol": "uzpainter.layerstack.apply_palette"}], "opt_in": null, "served_by": "worker", "values": {}},
     {"name": "apply_smart", "operations": [{"context": "any", "symbol": "uzpainter.layerstack.apply_smart"}], "opt_in": null, "served_by": "worker", "values": {}},
     {"name": "assets_search", "operations": [{"context": "any", "symbol": "uzpainter.assets.search"}], "opt_in": null, "served_by": "worker", "values": {}},
     {"name": "bake_apply_preset", "operations": [], "opt_in": null, "served_by": "worker", "values": {}},

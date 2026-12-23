@@ -16,6 +16,7 @@
 #include "python/edits.h"
 #include "python/errors.h"
 #include "python/recipe.h"
+#include "python/palette.h"
 #include "python/review.h"
 #include "python/smart_preset.h"
 #include "python/stack_sync.h"
@@ -1512,6 +1513,26 @@ void RecipeFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
             return context.submit([&](core::Edit& edit) {
                 edit.returned()["smart"] = python::ApplySmart(edit, *open->store, config, set_id, stack_id);
             });
+        }));
+
+    tools.push_back(Define(
+        {"apply_palette",
+         "Changes the colours of the project's layers from a palette (src/python/PALETTE.md), in one transaction: a colour, a hue shift, "
+         "a ramp or an image per layer, a shift per group, light and opacity. Every name is checked before anything changes. "
+         "`returned.palette` lists the layers changed and the ones whose colour could not be shifted.",
+         Schema({{"palette", json::Object{{"type", json::Array{"object", "string"}},
+                                          {"description", "The palette, as an object or as the path of its file."},
+                                          {"x-uzpainter-root", "resource"}}}},
+                {"palette"}),
+         true, false, true, Operation("uzpainter.layerstack.apply_palette")},
+        [context](const json::Object& arguments) {
+            const auto [document, source_name] = JsonArgument(arguments, "palette");
+            const bool file = Given(arguments, "palette")->IsString();
+            const std::filesystem::path folder = file ? python::PathFromUtf8(source_name).parent_path() : std::filesystem::path{};
+            const std::shared_ptr<python::OpenProject> open = Open();
+            const core::Snapshot snapshot = open->document->snapshot();
+            const python::PalettePlan plan = python::PlanPalette(document, folder, *snapshot.project, *open->store);
+            return context.submit([&](core::Edit& edit) { python::ApplyPalette(edit, *open->store, plan); });
         }));
 }
 

@@ -209,6 +209,7 @@ REQUIRED_OPERATIONS: tuple[tuple[str, str], ...] = (
             "smart.mask_insert",
             "smart.export",
             "recipe.apply_smart",
+            "recipe.apply_palette",
             "batch",
             "bake.inspect",
             "bake.configure",

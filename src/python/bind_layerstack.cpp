@@ -20,10 +20,12 @@
 #include "procedural/filter_observation_source.h"
 #include "procedural/snapshot_source.h"
 #include "python/errors.h"
+#include "python/palette.h"
 #include "python/session.h"
 #include "python/smart_preset.h"
 #include "python/stack_sync.h"
 #include "store/filter_observations.h"
+#include "uv/files.h"
 #include "uzp_core/manifest/manifest.h"
 #include "uzp_core/naming/naming.h"
 #include "uzp_core/types/errors.h"
@@ -2070,6 +2072,33 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
         "Writes a group (`smart_material`) or the mask effects of a layer (`smart_mask`) as a folder "
         "`insert_smart_preset` reads in any project: the recipe and the images it binds. Changes nothing in this one. "
         "`extent_cm`: the longest side of the painted mesh, for a file that does not say its unit (OBJ).");
+    m.def(
+        "apply_palette",
+        [](const py::object& palette) {
+            core::json::Value given;
+            std::filesystem::path folder;
+            if (py::isinstance<py::dict>(palette)) {
+                given = ToJson(palette);
+            } else {
+                const std::filesystem::path path = PathFromUtf8(py::cast<std::string>(py::str(palette)));
+                given = core::json::Parse(uv::ReadFile(path));
+                folder = path.parent_path();
+            }
+            const std::shared_ptr<OpenProject> open = Session::Get().Current();
+            PalettePlan plan;
+            {
+                py::gil_scoped_release release;
+                plan = PlanPalette(given, folder, *Session::Get().ReadProjectOf(open), *open->store);
+            }
+            CallResult result = Mutate("layerstack.apply_palette", core::json::Object{{"palette", given}},
+                                       [&](core::Edit& edit) { ApplyPalette(edit, *open->store, plan); });
+            result.returned["palette"] = plan.report;
+            return result;
+        },
+        py::arg("palette"),
+        "Changes the colours of the project's layers from a palette, a dictionary or the path of its file (src/python/PALETTE.md): "
+        "a colour, a hue shift, a ramp or an image per layer, a shift per group, light, opacity. Every name is checked first. "
+        "`returned[\"palette\"]` lists the layers changed and the ones whose colour could not be shifted.");
     m.def(
         "apply_smart",
         [](const py::dict& config, const std::optional<StackHandle>& stack) {

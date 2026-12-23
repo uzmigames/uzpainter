@@ -120,6 +120,7 @@ def test_tools_are_forwarded_and_stdout_carries_protocol_frames_only(
         "smart_export",
         "sync_stack",
         "apply_smart",
+        "apply_palette",
         "bake_inspect",
         "bake_configure",
         "bake_set_mesh_inputs",

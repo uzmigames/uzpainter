@@ -74,6 +74,7 @@ TYPED = {
     "smart_export",
     "sync_stack",
     "apply_smart",
+    "apply_palette",
     "bake_inspect",
     "bake_configure",
     "bake_set_mesh_inputs",
@@ -740,6 +741,62 @@ def test_the_review_of_a_paint_is_the_same_as_a_command(
         assert (tmp_path / "cli" / name).read_bytes() == made
     usage = subprocess.run(command[:3], capture_output=True, text=True, timeout=60, check=False)
     assert usage.returncode == 2 and "--out is needed" in usage.stderr
+
+
+def test_a_palette_changes_the_colours_or_nothing(
+    painter: Path, tmp_path: Path, sessions: list[Mcp]
+) -> None:
+    """phase6_color-variants 1.1, 1.2: `apply_palette` is one revision, or none when a name is
+    wrong; `UzPainter.exe recolor` writes a new project and leaves the bytes of the original."""
+    session, _ = opened(painter, tmp_path, sessions)
+    params = {"active_channels": ["BaseColor"]}
+    skin = inserted(
+        session.call("layer_insert", {"kind": "fill", "name": "Skin", "params": params})
+    )
+    assert "error" not in session.call("project_save")
+    palette = {
+        "schema": "uzpainter/palette/1",
+        "name": "Abyss",
+        "layers": {"Skin": {"color": "#0A8030"}},
+    }
+    revision = revision_of(session)
+    wrong = session.call("apply_palette", {"palette": {**palette, "layers": {"Skim": {}}}})
+    assert "Skim: no such layer" in wrong["error"]["message"], wrong
+    assert revision_of(session) == revision
+    done = session.call("apply_palette", {"palette": palette})
+    changed = [{"layer": "Skin", "channels": ["BaseColor"]}]
+    assert done["committed_revision"] == revision + 1
+    assert done["result"]["returned"]["palette"]["changed"] == changed
+    colour = nodes(session)[skin]["params"]["fill"]["sources"]["BaseColor"]
+    assert "error" not in session.call("project_close", {"discard": True})
+
+    project, variant = tmp_path / "plane.uzp", tmp_path / "Plane - Abyss.uzp"
+    before = project.read_bytes()
+    file = tmp_path / "abyss.json"
+
+    def recolor() -> subprocess.CompletedProcess[str]:
+        command = [str(painter), "recolor", str(project), "--palette", str(file)]
+        return subprocess.run(
+            [*command, "--out", str(variant)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+
+    file.write_text(json.dumps({**palette, "layers": {"Skim": {}}}), encoding="utf-8")
+    failed = recolor()
+    assert failed.returncode == 1 and "Skim: no such layer" in failed.stderr
+    assert not variant.exists()
+    file.write_text(json.dumps(palette), encoding="utf-8")
+    run = recolor()
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["changed"] == changed
+    assert project.read_bytes() == before
+    again = recolor()
+    assert again.returncode == 1 and "exists" in again.stderr
+    session.call("project_open", {"path": str(variant), "wait": True})
+    assert nodes(session)[skin]["params"]["fill"]["sources"]["BaseColor"] == colour
 
 
 # ── Smart presets (decision 438) ────────────────────────────────────────────────────────────────
