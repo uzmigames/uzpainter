@@ -17,10 +17,14 @@
 
 #include "evaluator/production_sources.h"
 #include "evaluator/profile.h"
+#include "mesh/import_error.h"
 #include "python/bindings.h"
 #include "python/edits.h"
 #include "python/errors.h"
+#include "python/material_tone.h"
 #include "procedural/asset_library.h"
+#include "uv/files.h"
+#include "uv/piece.h"
 #include "uzp_core/types/errors.h"
 #include "uzp_core/types/resource_url.h"
 
@@ -164,6 +168,28 @@ void BindResource(py::module_& m) {
             return ResourceHandle{{"project", file.entry, sha256}, file.kind};
         },
         py::arg("file_path"), py::arg("usage"), py::arg("name") = py::none(), py::arg("group") = py::none());
+
+    m.def(
+        "toned_image",
+        [](const std::string& file_path, const std::string& out, const std::optional<Rgb>& color, std::optional<double> value, double detail) {
+            const auto unit = [](double v) { return v >= 0.0 && v <= 1.0; };
+            if (color.has_value() == value.has_value()) throw core::ValueError("toned_image needs a color or a value, and not both");
+            if (color ? !std::ranges::all_of(*color, unit) : !unit(*value)) throw core::ValueError("the color or value of toned_image is from 0 to 1");
+            if (!(detail >= 0.0 && detail <= 4.0)) throw core::ValueError("the detail of toned_image is from 0 to 4");
+            const py::gil_scoped_release release;
+            const ResourceFile image = ReadResourceFile(file_path, ResourceUsage::TEXTURE, std::nullopt);
+            try {
+                uv::WriteFile(PathFromUtf8(out), color ? TonedColour(image.bytes, color, detail) : TonedValues(image.bytes, value, detail));
+            } catch (const uv::UvError& error) {
+                throw core::ValueError(error.what());
+            } catch (const mesh::ImportError& error) {
+                throw core::ValueError("cannot read " + file_path + ": " + error.what());
+            }
+        },
+        py::arg("file_path"), py::arg("out"), py::kw_only(), py::arg("color") = py::none(), py::arg("value") = py::none(), py::arg("detail") = 1.0,
+        "Writes the PNG image `file_path` to `out` with another average and all its own detail: `color`, three sRGB values from 0 to 1, "
+        "for a colour image, or `value`, 0 to 1, for a roughness or another image of values. `detail` makes the variation weaker or "
+        "stronger. Needs no project; import the written file with `import_project_resource`.");
 
     m.def("list_project_resources", [] {
         std::vector<ResourceIdHandle> ids;

@@ -242,6 +242,7 @@ const pyapi_sources = [_][]const u8{
     "python/evaluation.cpp",
     "python/jobs.cpp",
     "python/layer_maps.cpp",
+    "python/material_tone.cpp",
     "python/paint_plan.cpp",
     "python/palette.cpp",
     "python/project_cli.cpp",

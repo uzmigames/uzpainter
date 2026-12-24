@@ -226,6 +226,80 @@ result = sorted(str(channel).split(".")[-1] for channel in stack.all_channels())
 """
 
 
+def skin(folder: Path, name: str) -> npt.NDArray[np.uint8]:
+    """The RGB codes of a map well inside the red region, where the plan's mask is black."""
+    [file] = folder.glob(f"*_{name}.png")
+    shown = cv2.imread(str(file), cv2.IMREAD_COLOR)
+    assert shown is not None
+    side = shown.shape[0]
+    inside = shown[side // 2 + 8 : side - 8, 8 : side // 2 - 8, ::-1]
+    return inside.reshape(-1, 3).astype(np.uint8)
+
+
+def test_a_material_takes_another_tone_and_keeps_its_detail(
+    painter: Path, tmp_path: Path, plan: Json
+) -> None:
+    """One tone by the material's own `tone` and by a flat fill: only the first keeps it."""
+    noise = np.random.default_rng(7).normal(0, 1, (32, 32, 1))
+    tile = np.clip(np.array([120, 80, 70]) * (1 + 0.12 * noise), 0, 255).astype(np.uint8)
+    image(tmp_path / "swatches" / "hide_tile.png", tile)
+    rough = np.clip(140 + 12 * noise[..., 0], 0, 255).astype(np.uint8)
+    image(tmp_path / "swatches" / "hide_rough.png", rough)
+    image(tmp_path / "swatches" / "hide_height.png", np.full((32, 32), 128, np.uint8))
+    tone, wet = (140, 114, 109), 0.4
+    plan["extent_cm"] = 100  # a tile is 32 texels wide, so the region shows several whole ones
+    swatch = {"type": "swatch", "label": "Hide", "swatch": "hide", "tile_cm": 12.5}
+    flat = {"type": "fill", "label": "Tone", "color": list(tone), "rough": wet, "op": 0.9}
+    ways: dict[str, list[Json]] = {
+        "plain": [swatch],
+        "toned": [{**swatch, "tone": list(tone), "rough": wet}],
+        "doubled": [{**swatch, "tone": list(tone), "rough": wet, "detail": 2}],
+        "covered": [swatch, flat],
+    }
+    colour, damp = {}, {}
+    for way, layers in ways.items():
+        folder = tmp_path / way
+        (tmp_path / "plane.uzp").unlink(missing_ok=True)
+        plan["regions"][0]["layers"] = layers
+        report = painted(painter, tmp_path, plan, "--maps", str(folder))
+        left = 0.1 if way == "covered" else 1.0
+        assert report["material_left"] == {"Skin": {"BaseColor": left, "Roughness": left}}
+        colour[way] = linear(skin(folder, "BaseColor").astype(np.int64))
+        damp[way] = skin(folder, "ORM")[:, 1] / 255.0
+
+    def contrast(way: str) -> npt.NDArray[np.float64]:
+        return np.asarray(colour[way].std(0) / colour[way].mean(0))
+
+    for way in ("toned", "doubled"):
+        assert np.allclose(colour[way].mean(0), linear(np.array(tone)), rtol=0.03), way
+        assert abs(damp[way].mean() - wet) < 0.01, way
+    assert np.allclose(contrast("toned"), contrast("plain"), rtol=0.05)
+    assert abs(damp["toned"].std() / damp["plain"].std() - 1) < 0.05
+    assert (contrast("doubled") > 1.7 * contrast("plain")).all()
+    assert abs(damp["doubled"].std() / damp["plain"].std() - 2) < 0.1
+    assert (contrast("covered") < 0.25 * contrast("plain")).all()
+    assert damp["covered"].std() < 0.15 * damp["plain"].std()
+
+
+def test_a_tone_that_cannot_be_used_is_said(painter: Path, tmp_path: Path, plan: Json) -> None:
+    swatch = {"type": "swatch", "swatch": "flesh", "tile_cm": 50}
+    plan["regions"][0]["layers"] = [
+        {**swatch, "label": "A", "tone": "#8C726D", "base_darken": [1, 2, 3]},
+        {**swatch, "label": "B", "tone": "#8C726D", "rough": 0.4, "channels": ["Height"]},
+        {**swatch, "label": "C", "detail": 2, "channels": ["Height"]},
+    ]
+    run = paint(painter, tmp_path, plan)
+    assert run.returncode != 0
+    for problem in (
+        "'base_darken' paints over the tile image",
+        "it has a 'tone' and does not write BaseColor",
+        "it has a 'rough' and does not write Roughness",
+        "'detail' is of the colour and the roughness",
+    ):
+        assert problem in run.stderr, run.stderr
+    assert not (tmp_path / "plane.uzp").exists()
+
+
 def test_a_project_of_the_python_api_is_painted_and_seen(
     painter: Path, tmp_path: Path, plan: Json
 ) -> None:

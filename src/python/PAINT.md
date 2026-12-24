@@ -80,9 +80,18 @@ Every layer has a `type`, a `label` and, when wanted, `op` (opacity, 1), `mask` 
 
 | Type | What it paints |
 |---|---|
-| `swatch` | `<swatch>_tile.png`, `_rough.png` and `_height.png` of the `swatches` folder, one tile every `tile_cm` centimetres, turned `rot` degrees, laid on the three planes. Metallic is 0. `height_op` (0.3) is the opacity of the height, `base_darken` a colour in place of the tile image, `"emissive": true` lights it with the tile image |
+| `swatch` | `<swatch>_tile.png`, `_rough.png` and `_height.png` of the `swatches` folder, one tile every `tile_cm` centimetres, turned `rot` degrees, laid on the three planes. Metallic is 0. `height_op` (0.3) is the opacity of the height, `base_darken` a colour in place of the tile image, `"emissive": true` lights it with the tile image. `tone`, `rough` and `detail`: below |
 | `fill` | `color`, `rough`, `metal`, `emissive`, `opacity`: the ones given |
 | `relief` | the image `map` in the UV, added to the height |
+
+**The tone of a material.** A swatch brings its own colour and roughness, seldom the ones of the concept. Give it theirs
+with `tone` (a colour) and `rough` (0 to 1): the average of the tile image and of the roughness image becomes that value,
+and every pore, fibre and stain stays, as strong as it was. `detail` (1, from 0 to 4) makes that variation weaker or
+stronger, also without a `tone`. The images are changed before they are imported, at 16 bits; the files stay as they are.
+
+A `fill` over the whole region gives the tone too, but it covers the material: at `op` 0.88 only 12 % of it is left, and
+the surface looks painted instead of real. Keep such fills for a thin veil. `material_left` in the report (section 6) says
+how much each region still shows.
 
 | Mask | What it is |
 |---|---|
@@ -163,6 +172,8 @@ The command has no guard of its own either: a pipeline that has one calls it fir
 ## 6. The report of `paint`
 
 `schema` (`uzpainter/paint-report/1`), `project`, `created`, `painted` (names), `layers` (how many were made), `kept`,
+`material_left` (by region, the share from 0 to 1 of its swatches' `BaseColor` and `Roughness` that the layers without a
+mask leave visible, in the places no mask reaches; regions without a swatch are not listed),
 and with `--maps`, `maps`: `folder`, `generation`, `size` and `files`, `changed` (section 3) when the folder had maps of
 that size, and `apart` (section 8) when the plan paints something apart.
 

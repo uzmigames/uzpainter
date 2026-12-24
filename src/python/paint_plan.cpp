@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <map>
@@ -23,6 +24,7 @@
 #include "python/edits.h"
 #include "python/errors.h"
 #include "python/layer_maps.h"
+#include "python/material_tone.h"
 #include "python/plan_reader.h"
 #include "python/review.h"
 #include "python/session.h"
@@ -137,6 +139,22 @@ struct Reader : PlanReader {
         return key;
     }
 
+    /// The image `path` as `toned` makes it, kept under a name of its own; returns the key it is kept by.
+    std::string Toned(const fs::path& path, const std::string& where, const std::string& name, const std::function<std::string(const std::string&)>& toned) {
+        const std::string plain = Image(path, where);
+        const std::string key = plain + "|" + name;
+        if (!images.contains(plain) || images.contains(key)) return key;
+        ResourceFile image = images.at(plain);
+        try {
+            image.bytes = toned(image.bytes);
+        } catch (const std::exception& e) {
+            Problem(where, e.what());
+        }
+        image.entry += " " + name;
+        images.emplace(key, std::move(image));
+        return key;
+    }
+
     /// The channels `channels` lists; none when it is absent.
     std::optional<std::set<ChannelType>> ChannelsAt(const json::Object& object, const std::string& where) {
         static const std::map<std::string, ChannelType> kNames{{"BaseColor", ChannelType::BaseColor},
@@ -217,7 +235,7 @@ struct Reader : PlanReader {
             const std::string map = TextAt(*given, "map", where);
             if (!map.empty()) layer.writes.push_back({ChannelType::Height, Image(PathAt(masks, map), where), opacity});
         } else if (type == "swatch") {
-            ObjectAt(value, where, {"type", "label", "comment", "op", "swatch", "tile_cm", "rot", "height_op", "channels", "base_darken", "emissive", "mask"});
+            ObjectAt(value, where, {"type", "label", "comment", "op", "swatch", "tile_cm", "rot", "height_op", "channels", "base_darken", "tone", "rough", "detail", "emissive", "mask"});
             Swatch(*given, where, opacity, listed, layer);
         } else if (!type.empty()) {
             Problem(where, "the type '" + type + "' is none of swatch, fill and relief");
@@ -249,14 +267,38 @@ struct Reader : PlanReader {
         const auto wanted = [&](ChannelType channel) { return !listed || listed->contains(channel); };
         const auto image = [&](const char* ending) { return Image(PathAt(swatches, name + ending), where); };
         const json::Value* darken = Member(given, "base_darken");
+        const json::Value* tone = Member(given, "tone");
+        const json::Value* rough = Member(given, "rough");
+        const bool detailed = Member(given, "detail") != nullptr;
+        const double detail = Or(given, "detail", where, 1.0, 0, 4);
+        if (tone != nullptr && darken != nullptr) Problem(where, "'base_darken' paints over the tile image, which 'tone' keeps: give one of them");
+        if (tone != nullptr && !wanted(ChannelType::BaseColor)) Problem(where, "it has a 'tone' and does not write BaseColor");
+        if (rough != nullptr && !wanted(ChannelType::SpecularRoughness)) Problem(where, "it has a 'rough' and does not write Roughness");
+        if (detailed && !wanted(ChannelType::BaseColor) && !wanted(ChannelType::SpecularRoughness)) {
+            Problem(where, "'detail' is of the colour and the roughness, and it writes neither");
+        }
+        const auto colour = [&]() -> std::string {
+            const std::optional<Rgb> mean = tone == nullptr ? std::nullopt : ColourAt(*tone, where + ": 'tone'");
+            if (!mean && !detailed) return image("_tile.png");
+            const std::string of = mean ? std::format("tone {:.4f} {:.4f} {:.4f}", (*mean)[0], (*mean)[1], (*mean)[2]) : "own tone";
+            return Toned(PathAt(swatches, name + "_tile.png"), where, std::format("{} x{:.3f}", of, detail),
+                         [&](const std::string& png) { return TonedColour(png, mean, detail); });
+        };
+        const auto roughness = [&]() -> std::string {
+            const std::optional<double> mean = rough == nullptr ? std::nullopt : NumberAt(*rough, where + ": 'rough'", 0, 1);
+            if (!mean && !detailed) return image("_rough.png");
+            const std::string of = mean ? std::format("mean {:.4f}", *mean) : "own mean";
+            return Toned(PathAt(swatches, name + "_rough.png"), where, std::format("{} x{:.3f}", of, detail),
+                         [&](const std::string& png) { return TonedValues(png, mean, detail); });
+        };
         const json::Value* lit = Member(given, "emissive");
         const bool emissive = lit != nullptr && lit->IsBool() && std::get<bool>(lit->data);
         if (wanted(ChannelType::BaseColor)) {
-            if (darken == nullptr) layer.writes.push_back({ChannelType::BaseColor, image("_tile.png"), opacity});
+            if (darken == nullptr) layer.writes.push_back({ChannelType::BaseColor, colour(), opacity});
             else if (const std::optional<Rgb> rgb = ColourAt(*darken, where + ": 'base_darken'")) layer.writes.push_back({ChannelType::BaseColor, *rgb, opacity});
         }
         if (emissive && wanted(ChannelType::EmissionColor)) layer.writes.push_back({ChannelType::EmissionColor, image("_tile.png"), opacity});
-        if (wanted(ChannelType::SpecularRoughness)) layer.writes.push_back({ChannelType::SpecularRoughness, image("_rough.png"), opacity});
+        if (wanted(ChannelType::SpecularRoughness)) layer.writes.push_back({ChannelType::SpecularRoughness, roughness(), opacity});
         if (wanted(ChannelType::BaseMetalness)) layer.writes.push_back({ChannelType::BaseMetalness, 0.0, opacity});
         if (wanted(ChannelType::Height)) layer.writes.push_back({ChannelType::Height, image("_height.png"), Or(given, "height_op", where, 0.3, 0, 1)});
     }
@@ -703,6 +745,26 @@ std::optional<fs::path> EarlierMaps(const fs::path& folder, const std::string& g
 
 // ── The project ─────────────────────────────────────────────────────────────────────────────────
 
+/// How much of a region's own material is seen where no mask lies: 1 less what every layer over the whole region
+/// hides of the images below it. Empty for a region without such images.
+json::Object MaterialLeft(const PaintRegion& region) {
+    json::Object left;
+    for (const auto& [name, channel] : {std::pair{"BaseColor", ChannelType::BaseColor}, std::pair{"Roughness", ChannelType::SpecularRoughness}}) {
+        std::optional<double> seen;
+        for (const PaintLayer& layer : region.layers) {
+            if (layer.own_mask || layer.mask_image) continue;
+            for (const Write& write : layer.writes) {
+                if (write.channel != channel) continue;
+                const bool image = std::holds_alternative<std::string>(write.source);
+                if (image) seen = seen.value_or(0.0) * (1.0 - write.opacity) + write.opacity;
+                else if (seen) *seen *= 1.0 - write.opacity;
+            }
+        }
+        if (seen) left[name] = std::round(*seen * 1000.0) / 1000.0;
+    }
+    return left;
+}
+
 /// Closes the session's project at the end of a scope.
 struct Closing {
     Closing() = default;
@@ -779,6 +841,7 @@ json::Object Paint(const PaintRequest& request) {
             arguments["only"] = std::move(only);
         }
         json::Array painted;
+        json::Object material;
         std::int64_t layers = 0;
         session.Mutate("layerstack.paint_plan", std::move(arguments), [&](core::Edit& edit) {
             Painter painter(edit, *open->store, plan, reader.images, stack, extent);
@@ -787,6 +850,7 @@ json::Object Paint(const PaintRequest& request) {
                 if (!Reader::Painted(request.only, region.name)) continue;
                 painter.Region(region);
                 painted.push_back(region.name);
+                if (json::Object left = MaterialLeft(region); !left.empty()) material[region.name] = std::move(left);
             }
             for (const PaintLayer& glow : plan.glow) {
                 if (!Reader::Painted(request.only, glow.name)) continue;
@@ -809,6 +873,7 @@ json::Object Paint(const PaintRequest& request) {
         }
         report["painted"] = std::move(painted);
         report["layers"] = layers;
+        if (!material.empty()) report["material_left"] = std::move(material);
         report["kept"] = std::move(kept);
     }
     if (request.maps) {
