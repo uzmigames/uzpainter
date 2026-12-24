@@ -144,6 +144,11 @@ def test_an_old_paint_gets_the_current_masks_in_a_copy(painter: Path, painted: P
     for file in files:
         assert (painted / "out" / file).read_bytes() == (painted / "new" / file).read_bytes(), file
 
+    unreal = ("--maps", painted / "unreal", "--normal", "directx")
+    done(painter, "update", old, "--out", painted / "unreal.uzp", *unreal)
+    [receipt] = (painted / "unreal" / "generations").glob("*/receipt.json")
+    assert "Normal_DirectX" in receipt.read_text(encoding="utf-8")
+
     [(file, changed)] = report["changed"].items()
     assert file == f"{name}_BaseColor.png"
     first, second = (cv2.imread(str(painted / folder / file)) for folder in ("old", "out"))
@@ -165,6 +170,10 @@ def test_a_current_paint_is_left_alone(painter: Path, painted: Path) -> None:
     assert not out.exists() and not (painted / "out").exists()
     exists = run(painter, "update", painted / "new.uzp", "--out", painted / "new.uzp")
     assert exists.returncode == 1 and "is a new file" in exists.stderr
-    for alone in (("--against", painted / "new"), ("--size", "256")):
+    for alone in (
+        ("--against", painted / "new"),
+        ("--size", "256"),
+        ("--normal", "directx"),
+    ):
         usage = run(painter, "update", painted / "new.uzp", "--out", out, *alone)
         assert usage.returncode == 2 and "--maps" in usage.stderr

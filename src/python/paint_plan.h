@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "uzp_core/manifest/json.h"
+#include "uzp_core/types/enums.h"
 
 namespace uzp::python {
 
@@ -28,11 +29,14 @@ struct PaintRequest {
     std::optional<std::filesystem::path> maps;
     /// The side of the maps in texels; the plan's `size` when absent.
     std::optional<int> size;
+    /// The format of the exported Normal map; the plan's when absent.
+    std::optional<core::NormalMapFormat> normal;
 };
 
 /// Paints (see above); no project may be open. Returns {schema, project, created, painted [names],
 /// layers, kept [root layers of the project the plan does not name], maps?: {folder, generation, size,
-/// files}, changed?: {file: `review::CompareMaps`} against the newest maps of that size that were in the folder}. `ValueError` for a plan that is malformed, names a missing file or does not fit the project.
+/// files}, changed?: {file: `review::CompareMaps`} against the newest maps of that size and normal format that were in
+/// the folder, apart?: `ExportLayerMaps` of what the plan paints apart}. `ValueError` for a plan that is malformed, names a missing file or does not fit the project.
 core::json::Object Paint(const PaintRequest& request);
 
 /// Exports the maps of `PAINT.md` §4 of the texture sets `sets` of the saved project `project` in `folder`.

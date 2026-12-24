@@ -9,6 +9,7 @@
 
 #include "evaluator/production_sources.h"
 #include "python/bindings.h"
+#include "python/layer_maps.h"
 #include "python/paint_plan.h"
 #include "python/palette.h"
 #include "python/review.h"
@@ -27,11 +28,15 @@ constexpr const char* kReviewUsage =
     "usage: UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
     "                     [--accepted <ranges.json>] [--texture-set <name>] [--layers on|off]\n";
 constexpr const char* kPaintUsage =
-    "usage: UzPainter.exe paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]\n";
+    "usage: UzPainter.exe paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]\n"
+    "                     [--normal opengl|directx]\n";
+constexpr const char* kMapsUsage =
+    "usage: UzPainter.exe maps <file.uzp> --out <dir> [--size <texels>] [--normal opengl|directx] [--texture-set <name>]\n"
+    "                     [--layer <name>[,<name>...]]\n";
 constexpr const char* kRecolorUsage = "usage: UzPainter.exe recolor <file.uzp> --palette <palette.json> --out <new.uzp>\n";
 constexpr const char* kUpdateUsage =
     "usage: UzPainter.exe update <file.uzp> --out <new.uzp> [--maps <dir>] [--size <texels>] [--against <dir>]\n"
-    "                     [--names <names.json>]\n";
+    "                     [--names <names.json>] [--normal opengl|directx]\n";
 
 std::optional<std::string> Given(const uv::Arguments& given, const char* name) {
     const auto found = given.options.find(name);
@@ -46,15 +51,43 @@ std::optional<std::filesystem::path> File(const uv::Arguments& given, const char
     const std::optional<std::string> text = Given(given, name);
     return text ? std::optional(uv::FromUtf8(*text)) : std::nullopt;
 }
-/// `--size`, of the maps of `--maps`.
-std::optional<int> Size(const uv::Arguments& given) {
+/// `--size`, of the maps of `maps`.
+std::optional<int> Size(const uv::Arguments& given, const char* maps = "--maps") {
     const std::optional<std::string> text = Given(given, "--size");
     if (!text) return std::nullopt;
     int size = 0;
     const auto [end, error] = std::from_chars(text->data(), text->data() + text->size(), size);
     if (error != std::errc() || end != text->data() + text->size()) throw uv::UsageError{"--size is a number of texels"};
-    if (!given.options.contains("--maps")) throw uv::UsageError{"--size is the size of the --maps"};
+    if (!given.options.contains(maps)) throw uv::UsageError{std::string("--size is the size of the ") + maps};
     return size;
+}
+/// `--normal`, the format of the Normal map of `maps`.
+std::optional<core::NormalMapFormat> Normal(const uv::Arguments& given, const char* maps = "--maps") {
+    const std::optional<std::string> text = Given(given, "--normal");
+    if (!text) return std::nullopt;
+    if (*text != "opengl" && *text != "directx") throw uv::UsageError{"--normal is opengl or directx, not " + *text};
+    if (!given.options.contains(maps)) throw uv::UsageError{std::string("--normal is the format of the ") + maps};
+    return *text == "opengl" ? core::NormalMapFormat::OpenGL : core::NormalMapFormat::DirectX;
+}
+/// The names `option` lists, separated by commas.
+std::vector<std::string> Names(const uv::Arguments& given, const char* option) {
+    std::vector<std::string> out;
+    const std::optional<std::string> names = Given(given, option);
+    if (!names) return out;
+    for (std::size_t at = 0; at <= names->size();) {
+        const std::size_t end = std::min(names->find(',', at), names->size());
+        if (end == at) throw uv::UsageError{std::string(option) + " lists names, separated by commas"};
+        out.push_back(names->substr(at, end - at));
+        at = end + 1;
+    }
+    return out;
+}
+/// The texture set `--texture-set` names; the active one without it.
+const core::TextureSet& SetOf(const uv::Arguments& given, const core::Project& project, core::Id active) {
+    const std::optional<std::string> name = Given(given, "--texture-set");
+    const auto set = std::ranges::find_if(project.texture_sets, [&](const core::TextureSet& each) { return name ? each.name == *name : each.id == active; });
+    if (set == project.texture_sets.end()) throw core::ValueError(name ? "no texture set named '" + *name + "'" : "the project has no texture set");
+    return *set;
 }
 
 /// The project of a verb, closed at its end.
@@ -86,11 +119,10 @@ json::Object Review(const uv::Arguments& given) {
     const auto project = Session::Get().ReadProjectOf(open);
     request.texture_set = open->active_set;
     request.stack = open->active_stack;
-    if (const std::optional<std::string> name = Given(given, "--texture-set")) {
-        const auto set = std::ranges::find(project->texture_sets, *name, &core::TextureSet::name);
-        if (set == project->texture_sets.end()) throw core::ValueError("no texture set named '" + *name + "'");
-        request.texture_set = set->id;
-        request.stack = set->stacks.front().id;
+    if (given.options.contains("--texture-set")) {
+        const core::TextureSet& set = SetOf(given, *project, open->active_set);
+        request.texture_set = set.id;
+        request.stack = set.stacks.front().id;
     }
     return ReviewPaint(request);
 }
@@ -133,6 +165,7 @@ json::Object Update(const uv::Arguments& given) {
     namespace fs = std::filesystem;
     const fs::path out = Needed(given, "--out");
     const std::optional<fs::path> maps = File(given, "--maps"), against = File(given, "--against"), names = File(given, "--names");
+    const std::optional<core::NormalMapFormat> normal = Normal(given);
     std::optional<int> size = Size(given);
     if (against && !maps) throw uv::UsageError{"--against compares the --maps with the ones of that folder"};
     if (names && !against) throw uv::UsageError{"--names names the regions of --against"};
@@ -148,7 +181,7 @@ json::Object Update(const uv::Arguments& given) {
     {
         const Opened source(given.input);
         const auto project = Session::Get().ReadProjectOf(Session::Get().Current());
-        opengl = project->settings.normal_map_format == core::NormalMapFormat::OpenGL;
+        opengl = normal.value_or(project->settings.normal_map_format) == core::NormalMapFormat::OpenGL;
         for (const core::TextureSet& set : project->texture_sets) {
             sets.push_back(set.name);
             if (!size) size = set.resolution.width;
@@ -197,16 +230,39 @@ json::Object PaintPlanOf(const uv::Arguments& given) {
     request.plan = given.input;
     request.project = Needed(given, "--out");
     request.maps = File(given, "--maps");
-    if (const std::optional<std::string> names = Given(given, "--only")) {
-        for (std::size_t at = 0; at <= names->size();) {
-            const std::size_t end = std::min(names->find(',', at), names->size());
-            if (end == at) throw uv::UsageError{"--only names regions or glows of the plan, separated by commas"};
-            request.only.push_back(names->substr(at, end - at));
-            at = end + 1;
-        }
-    }
+    request.only = Names(given, "--only");
     request.size = Size(given);
+    request.normal = Normal(given);
     return Paint(request);
+}
+
+/// The maps of a saved project, which is only read; with `--layer`, those of root layers alone.
+json::Object Maps(const uv::Arguments& given) {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::absolute(Needed(given, "--out"));
+    const std::vector<std::string> layers = Names(given, "--layer");
+    std::optional<core::NormalMapFormat> normal = Normal(given, "--out");
+    std::optional<int> size = Size(given, "--out");
+    if (size && !IsSide(*size)) throw core::ValueError("--size must be a power of two from 128 to 8192");
+    json::Object report{{"schema", "uzpainter/maps-report/1"}, {"project", uv::Utf8(fs::absolute(given.input))}};
+    std::vector<std::string> sets;
+    {
+        const Opened opened(given.input);
+        const std::shared_ptr<OpenProject> open = Session::Get().Current();
+        const auto project = Session::Get().ReadProjectOf(open);
+        if (!normal) normal = project->settings.normal_map_format;
+        const core::TextureSet& set = SetOf(given, *project, open->active_set);
+        if (!size) size = set.resolution.width;
+        if (!layers.empty()) {
+            const core::Id stack = set.id == open->active_set ? open->active_stack : set.stacks.front().id;
+            report["layers"] = ExportLayerMaps({set.id, stack, layers, *normal, folder, *size});
+            return report;
+        }
+        if (given.options.contains("--texture-set")) sets.push_back(set.name);
+        else for (const core::TextureSet& each : project->texture_sets) sets.push_back(each.name);
+    }
+    report["maps"] = ExportGameMaps(fs::absolute(given.input), sets, *normal == core::NormalMapFormat::OpenGL, folder, *size);
+    return report;
 }
 
 struct Verb {
@@ -215,11 +271,12 @@ struct Verb {
     const char* usage;
     json::Object (*run)(const uv::Arguments&);
 };
-const std::array<Verb, 4>& Verbs() {
-    static const std::array<Verb, 4> kVerbs{Verb{"paint", {"--out", "--only", "--maps", "--size"}, kPaintUsage, &PaintPlanOf},
+const std::array<Verb, 5>& Verbs() {
+    static const std::array<Verb, 5> kVerbs{Verb{"paint", {"--out", "--only", "--maps", "--size", "--normal"}, kPaintUsage, &PaintPlanOf},
+                                            Verb{"maps", {"--out", "--size", "--normal", "--texture-set", "--layer"}, kMapsUsage, &Maps},
                                             Verb{"review", {"--out", "--maps", "--id-map", "--names", "--accepted", "--texture-set", "--layers"}, kReviewUsage, &Review},
                                             Verb{"recolor", {"--palette", "--out"}, kRecolorUsage, &Recolor},
-                                            Verb{"update", {"--out", "--maps", "--size", "--against", "--names"}, kUpdateUsage, &Update}};
+                                            Verb{"update", {"--out", "--maps", "--size", "--against", "--names", "--normal"}, kUpdateUsage, &Update}};
     return kVerbs;
 }
 

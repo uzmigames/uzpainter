@@ -575,6 +575,62 @@ render::Result<DiagnosticMap> EvaluateMapOn(const core::Project& project, std::i
     return MapOf(*result);
 }
 
+render::Result<DiagnosticMap> LayersAloneOn(const core::Project& project, core::ChannelType channel,
+                                            const DiagnosticRequest& request, const TemplateLibrary& templates,
+                                            ITileStore& store, TileCache& cache) {
+    render::Result<ChannelDag> dag = BuildDag(project, request.textureSet, request.stack, channel, templates,
+                                              request.templateId, request.procedurals.get());
+    if (!dag) return render::Unexpected(dag.error());
+    render::Result<void> admitted = CheckTextureSet(cache.limits(), *FindSet(project, request.textureSet));
+    if (!admitted) return render::Unexpected(admitted.error());
+    if (!ProceduralInputsAvailable(*dag, request.procedurals.get())) {
+        return EvalFail(EvalErrorKind::MissingResource, "procedural snapshot is unavailable");
+    }
+    EvalEnvironment env{store, cache, request.resources.get(), request.geometry.get()};
+    env.procedurals = request.procedurals.get();
+    const uint32_t channels = dag->tileFormat.channels;
+    DiagnosticMap map{dag->grid.width, dag->grid.height, channels + 1, {}};
+    map.values.resize(size_t{map.width} * map.height * map.components);
+    if (dag->root.layers.empty()) return map;
+    // Over black a covering a of the colour c gives a c, over white a c + (1 - a).
+    const auto over = [&](uint32_t tx, uint32_t ty, float base) -> render::Result<TileImage> {
+        EvaluationStats stats;
+        render::Result<Operand> output = EvaluateFloat32Readout(*dag, env, tx, ty, {base, base, base}, stats);
+        if (!output) return render::Unexpected(output.error());
+        return store.Read(output->tile);
+    };
+    for (uint32_t ty = 0; ty < dag->grid.TilesY(); ++ty) {
+        for (uint32_t tx = 0; tx < dag->grid.TilesX(); ++tx) {
+            render::Result<TileImage> black = over(tx, ty, 0.0f);
+            render::Result<TileImage> white = black ? over(tx, ty, 1.0f) : render::Result<TileImage>(render::Unexpected(black.error()));
+            render::Result<void> ended = EndEvaluation(store, cache);
+            if (!white) return render::Unexpected(white.error());
+            if (!ended) return render::Unexpected(ended.error());
+            const auto value = [](const TileImage& image, size_t at) {
+                float out = 0.0f;
+                std::memcpy(&out, image.texels.data() + at * sizeof(float), sizeof(float));
+                return out;
+            };
+            ForEachRange(black->height, [&](size_t first, size_t last) {
+                for (size_t y = first; y < last; ++y) {
+                    for (uint32_t x = 0; x < black->width; ++x) {
+                        const size_t from = (y * black->width + x) * channels;
+                        float* const to = &map.values[((size_t{ty} * kTileSize + y) * map.width + size_t{tx} * kTileSize + x) * map.components];
+                        double through = 0.0;
+                        for (uint32_t c = 0; c < channels; ++c) through += double{value(*white, from + c)} - value(*black, from + c);
+                        // A code of 16 bits is 1.5e-5: less than half of it is the rounding of the two sums.
+                        const double covered = std::clamp(1.0 - through / channels, 0.0, 1.0);
+                        if (covered < 7e-6) continue;
+                        for (uint32_t c = 0; c < channels; ++c) to[c] = static_cast<float>(value(*black, from + c) / covered);
+                        to[channels] = static_cast<float>(covered);
+                    }
+                }
+            });
+        }
+    }
+    return map;
+}
+
 render::Result<IsolationResult> IsolateOn(const core::Project& project, std::int64_t revision,
                                           const DiagnosticMapId& map, core::Id node, const DiagnosticRequest& request,
                                           const TemplateLibrary& templates, ITileStore& store, TileCache& cache) {

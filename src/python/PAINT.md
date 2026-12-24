@@ -11,7 +11,8 @@ UzPainter.exe paint gnawer.json --out Gnawer.uzp --only "Skin,Horn" --maps look 
 - The first call makes `Gnawer.uzp`. When the file exists, the same call repaints it.
 - `--only` paints the named regions and glows and leaves the others. The files of the others are not read, so a plan
   can name swatches that do not exist yet.
-- `--maps` exports the maps to a folder; `--size` makes them smaller than the plan's, for a quick look.
+- `--maps` exports the maps to a folder; `--size` makes them smaller than the plan's, for a quick look, and `--normal`
+  gives the Normal map in `opengl` or `directx`, whatever the plan's.
 
 The plan and every file it needs are read and checked first, and one message names everything that is wrong. Painting
 is one transaction: the project is changed whole or not at all. The report goes to the standard output as JSON. Exit
@@ -60,7 +61,8 @@ codes from 0 to 255. An unknown key is an error; `comment` is allowed in the pla
 | `extent_cm` | the longest side of the model in centimetres, which `tile_cm` is measured against | measured on the mesh |
 | `ids` | names for the colours of the ID map | |
 | `tolerance` | how far from its colour a texel of the ID map may be, 0 to 1 | 0.05 |
-| `base` | `color`, `rough`, `metal`, `emissive` under every region | grey, 0.7, 0, black |
+| `base` | `color`, `rough`, `metal`, `emissive`, `opacity` under every region | grey, 0.7, 0, black, none |
+| `over` | the common plan this one changes, section 7 | none |
 
 Give `extent_cm` when the mesh has no trusted unit: an OBJ has none, and one written in metres measures 100 times
 smaller.
@@ -68,15 +70,18 @@ smaller.
 `regions` and their `layers` go from bottom to top. A region is a group whose mask is its `id`, a name of `ids` or a
 colour. `reference_piece` is allowed in it and not used. Every region and glow has its own name.
 
+A region or a glow with `"apart": true` is painted and not shown: the maps are the ones of the plain base, and with
+`--maps` it comes as files of its own, section 8. Such a region may leave out its `id` and then lies on the whole sheet.
+
 ## 2. Layers
 
 Every layer has a `type`, a `label` and, when wanted, `op` (opacity, 1), `mask` and `channels`. The channels are
-`BaseColor`, `Roughness`, `Metallic`, `Height` and `Emissive`; the list says which of the values given count.
+`BaseColor`, `Roughness`, `Metallic`, `Height`, `Emissive` and `Opacity`; the list says which of the values given count.
 
 | Type | What it paints |
 |---|---|
 | `swatch` | `<swatch>_tile.png`, `_rough.png` and `_height.png` of the `swatches` folder, one tile every `tile_cm` centimetres, turned `rot` degrees, laid on the three planes. Metallic is 0. `height_op` (0.3) is the opacity of the height, `base_darken` a colour in place of the tile image, `"emissive": true` lights it with the tile image |
-| `fill` | `color`, `rough`, `metal`, `emissive`: the ones given |
+| `fill` | `color`, `rough`, `metal`, `emissive`, `opacity`: the ones given |
 | `relief` | the image `map` in the UV, added to the height |
 
 | Mask | What it is |
@@ -89,6 +94,10 @@ The last two take `"levels": [in_min, in_max, gamma]`.
 
 A `glow` adds its light to the emissive colour above all regions, where its mask image is white.
 
+**Opacity.** The project has an opacity channel only when the plan gives an `opacity`, 0 to 1. For hair cards, wings or
+torn cloth: `"opacity": 0` in `base` and a fill of `"opacity": 1` whose mask is the image of the cards. A texel no layer
+writes is opaque.
+
 ## 3. Repainting
 
 A region is found by its name. Its group is replaced where it stands, so the order of the project stays; a new region
@@ -97,7 +106,7 @@ does not name stays as it is, and the report lists it in `kept`: a region rename
 there.
 
 With `--maps`, the report says in `changed` what the paint changed: each map against the newest earlier one of the same
-size in that folder, which its `generations` keep (section 5 has the fields). In a repaint of one region:
+size and normal format in that folder, which its `generations` keep (section 5 has the fields). In a repaint of one region:
 
 - `BaseColor`, `ORM` and `Emissive` change inside it only.
 - `Normal` is a slope and reads the texels next to it, so it also changes one texel around the region.
@@ -114,7 +123,7 @@ export of the mesh, paint a new project.
 | Map | Channels |
 |---|---|
 | `BaseColor` | sRGB |
-| `Normal` | in the plan's `normal_format`, with the mesh normal and the height |
+| `Normal` | in the plan's `normal_format`, or the one `--normal` asks, with the mesh normal and the height |
 | `ORM` | ambient occlusion, roughness, metallic |
 | `AO` | the baked ambient occlusion |
 | `Emissive` | sRGB |
@@ -138,6 +147,7 @@ read, and a file that exists is refused. The project may come from anywhere: a p
 |---|---|---|
 | `--maps` | exports the maps of section 4 of every texture set | no export |
 | `--size` | their side | the size of the texture set |
+| `--normal` | the format of their Normal map, `opengl` or `directx`; compare maps of the same one | the project's |
 | `--against` | a folder of maps with the same names and size, to compare the new ones with | |
 | `--names` | the regions by colour, as `review` takes them (`src/review/REVIEW.md` §1) | each colour of the ID map |
 
@@ -153,4 +163,53 @@ The command has no guard of its own either: a pipeline that has one calls it fir
 ## 6. The report of `paint`
 
 `schema` (`uzpainter/paint-report/1`), `project`, `created`, `painted` (names), `layers` (how many were made), `kept`,
-and with `--maps`, `maps`: `folder`, `generation`, `size` and `files`, and `changed` (section 3) when the folder had maps of that size.
+and with `--maps`, `maps`: `folder`, `generation`, `size` and `files`, `changed` (section 3) when the folder had maps of
+that size, and `apart` (section 8) when the plan paints something apart.
+
+## 7. One plan for several bodies
+
+Bodies that share a UV sheet share a plan. What is different in one of them goes in a small plan over the common one:
+
+```json
+{
+  "schema": "uzpainter/paint/1",
+  "over": "../human/human.json",
+  "name": "Elf",
+  "mesh": "Elf_Low.fbx",
+  "mesh_maps": {"AO": "maps/Elf_AO.png", "Normal": "maps/Elf_Normal.png"},
+  "base": {"color": "#C9A58E"},
+  "regions": [{"name": "Skin", "layers": [{"label": "Blush", "color": "#B8746A"}]}]
+}
+```
+
+- `mesh_maps`, `ids` and `base` change key by key: the ID map above stays the common one.
+- A region or glow of the same `name`, and in a region a layer of the same `label`, changes key by key too. One with a name
+  the common plan does not have is new and goes above the others. To take a layer out, give it `"op": 0`.
+- Any other key takes the place of the common one.
+- The paths of each plan are relative to its own folder. `swatches` and `masks` stay the folders of the common plan until
+  the small one gives its own, which then hold every image of them.
+- The common plan is a plan of its own and cannot be over another.
+
+## 8. The maps of a project, and a layer apart
+
+```sh
+UzPainter.exe maps Human.uzp --out unreal --normal directx
+UzPainter.exe maps Human.uzp --out marks --layer "Scar,War paint" --size 2048
+```
+
+The first exports the maps of section 4 of a project that is only read; `--size`, `--normal` and `--texture-set` are
+optional. The second exports root layers alone, for a scar, a tattoo or dirt laid over a plain base by the game or by a
+later step. It takes a layer that is hidden in the project, so the base can stay plain. `paint` writes the same files
+in the folder `apart` of `--maps` for what the plan marks `"apart": true`.
+
+Each layer gives `<texture set>_<layer>_<map>.png`, 8-bit RGBA, for what it paints of `BaseColor`, `Roughness`,
+`Metallic`, `Emissive`, `Opacity` and `Normal`. No other file is written.
+
+- **Alpha** is how much the layer covers there, with its masks and opacities; the base shows through the rest.
+- **The colour is the layer's own**, not mixed with the base, and continues past its edge, so no dark rim appears when a
+  mip or a filter reads there. Lay it over the base in linear light: `base (1 - alpha) + colour alpha`.
+- **`Normal` is the whole relief of the layer** on a flat surface: its height already fades with the masks. Combine it with
+  the normal of the base (a detail normal, as `RNM` or `BlendAngleCorrectedNormals` do) and do not fade it by its alpha
+  a second time.
+- `blend` in the report lists the layers that mix with what is under them, `{layer, channel, mode}`: a glow adds
+  (`LinearDodge`), a stain may multiply. The file holds their own colour, so whoever lays it down has to use that mode.

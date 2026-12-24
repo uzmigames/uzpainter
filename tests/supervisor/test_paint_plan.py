@@ -286,3 +286,194 @@ def test_a_wrong_plan_makes_nothing_and_says_all_of_it(
     run = paint(painter, tmp_path, plan)
     assert run.returncode == 1 and "another mesh" in run.stderr
     assert project.read_bytes() == before
+
+
+def codes(folder: Path, name: str) -> npt.NDArray[np.int64]:
+    """The codes of a map, red first."""
+    [file] = folder.glob(f"*_{name}.png")
+    read = cv2.imread(str(file), cv2.IMREAD_UNCHANGED)
+    assert read is not None and read.dtype == np.uint8
+    if read.ndim == 3:
+        read = read[..., [2, 1, 0, 3][: read.shape[2]]]
+    return read.astype(np.int64)
+
+
+def run_on(painter: Path, *arguments: str | Path) -> subprocess.CompletedProcess[str]:
+    command = [str(painter), *map(str, arguments)]
+    return subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
+
+
+def test_a_plan_cuts_hair_cards_by_their_opacity(painter: Path, tmp_path: Path, plan: Json) -> None:
+    """phase6_character-paint 1.1: only a plan that names an opacity has the map."""
+    painted(painter, tmp_path, plan, "--maps", str(tmp_path / "solid"))
+    assert not list((tmp_path / "solid").glob("*_Opacity.png"))
+    (tmp_path / "plane.uzp").unlink()
+
+    plan["base"]["opacity"] = 0
+    mask = {"type": "map", "name": "M_upper.png"}
+    cards = {"type": "fill", "label": "Cards", "opacity": 1, "channels": ["Opacity"], "mask": mask}
+    plan["regions"][0]["layers"].append(cards)
+    painted(painter, tmp_path, plan, "--maps", str(tmp_path / "maps"))
+    near(corners(tmp_path / "maps", "Opacity"), [(255,) * 3, (0,) * 3, (0,) * 3, (0,) * 3])
+    for name in ("BaseColor", "ORM"):
+        assert (codes(tmp_path / "maps", name) == codes(tmp_path / "solid", name)).all()
+
+    (tmp_path / "plane.uzp").unlink()
+    del plan["base"]["opacity"]
+    cards.update(opacity=0.4)
+    painted(painter, tmp_path, plan, "--maps", str(tmp_path / "torn"))
+    near(corners(tmp_path / "torn", "Opacity"), [(102,) * 3, (255,) * 3, (255,) * 3, (255,) * 3])
+
+
+def waves() -> npt.NDArray[np.uint8]:
+    x, y = np.meshgrid(np.arange(256), np.arange(256))
+    return np.asarray(np.round(127.5 + 90 * np.sin(x / 9) * np.cos(y / 14)), np.uint8)
+
+
+def test_one_project_gives_the_normal_map_of_both_engines(
+    painter: Path, tmp_path: Path, plan: Json
+) -> None:
+    """1.2: the other maps are the same bytes, and a map is not compared with the other format's."""
+    image(tmp_path / "masks" / "H_waves.png", waves())
+    relief = {"type": "relief", "label": "Waves", "map": "H_waves.png"}
+    plan["regions"][0]["layers"].append(relief)
+    maps, other = tmp_path / "maps", tmp_path / "directx"
+    painted(painter, tmp_path, plan, "--maps", str(maps))
+    opengl, colour = codes(maps, "Normal"), codes(maps, "BaseColor")
+    report = painted(painter, tmp_path, plan, "--maps", str(maps), "--normal", "directx")
+    assert "changed" not in report
+    directx = codes(maps, "Normal")
+    assert (opengl[:, :128, 1].std() > 3) and (colour == codes(maps, "BaseColor")).all()
+    assert np.abs(opengl[..., 1] + directx[..., 1] - 255).max() <= 1
+    assert (opengl[..., [0, 2]] == directx[..., [0, 2]]).all()
+
+    before = (tmp_path / "plane.uzp").read_bytes()
+    run = run_on(painter, "maps", tmp_path / "plane.uzp", "--out", other, "--normal", "directx")
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["maps"]["size"] == 256
+    for file in other.glob("*.png"):
+        assert file.read_bytes() == (maps / file.name).read_bytes(), file.name
+    assert (tmp_path / "plane.uzp").read_bytes() == before
+    for wrong in (["--normal", "directx"], ["--maps", str(maps), "--normal", "unreal"]):
+        usage = paint(painter, tmp_path, plan, *wrong)
+        assert usage.returncode == 2 and "--normal is" in usage.stderr
+
+
+def linear(values: npt.NDArray[np.int64]) -> npt.NDArray[np.float64]:
+    v = values / 255
+    return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+
+
+def test_a_layer_apart_lies_over_the_plain_base(painter: Path, tmp_path: Path, plan: Json) -> None:
+    """1.3: the base has no scar; the scar's files laid over it by their alpha give the paint with
+    the scar in it, and outside its mask they hold its nearest colour."""
+    islands(tmp_path, plan)
+    soft = np.zeros((256, 256), np.uint8)
+    soft[60:200, 40:90] = 255
+    image(
+        tmp_path / "masks" / "M_scar.png", np.asarray(cv2.GaussianBlur(soft, (0, 0), 8), np.uint8)
+    )
+    image(tmp_path / "masks" / "H_waves.png", waves())
+    mask = {"type": "map", "name": "M_scar.png"}
+    tissue = {"type": "fill", "label": "Tissue", "color": "#C04838", "rough": 0.3, "op": 0.8}
+    ridge = {"type": "relief", "label": "Ridge", "map": "H_waves.png", "mask": mask}
+    scar = {"name": "Scar", "id": "red", "layers": [{**tissue, "mask": mask}, ridge]}
+    maps, apart = tmp_path / "maps", tmp_path / "maps" / "apart"
+    painted(painter, tmp_path, plan, "--maps", str(tmp_path / "plain"))
+    plan["regions"].append({**scar, "apart": True})
+    report = painted(painter, tmp_path, plan, "--maps", str(maps))
+    names = [f"Plane_Scar_{name}.png" for name in ("BaseColor", "Roughness", "Normal")]
+    assert report["apart"] == [{"layer": "Scar", "files": names, "blend": []}]
+    assert sorted(file.name for file in apart.iterdir()) == sorted(names)
+    for file in (tmp_path / "plain").glob("*.png"):
+        assert file.read_bytes() == (maps / file.name).read_bytes(), file.name
+
+    project = tmp_path / "plane.uzp"
+    run = run_on(painter, "maps", project, "--out", tmp_path / "again", "--layer", "Scar")
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["layers"] == report["apart"]
+    for name in names:
+        assert (tmp_path / "again" / name).read_bytes() == (apart / name).read_bytes(), name
+    run = run_on(painter, "maps", project, "--out", tmp_path / "none", "--layer", "Scar,Wart")
+    assert run.returncode == 1 and "no root layer 'Wart': there are Scar, Horn, Skin" in run.stderr
+    assert not (tmp_path / "none").exists()
+
+    project.unlink()
+    plan["regions"][-1] = scar
+    painted(painter, tmp_path, plan, "--maps", str(tmp_path / "whole"))
+    island = np.zeros((256, 256), bool)
+    island[27:229, 27:101] = island[27:229, 155:229] = True
+    colour, rough = codes(apart, "BaseColor"), codes(apart, "Roughness")
+    alpha = colour[..., 3:] / 255
+    assert alpha[130, 65] == pytest.approx(0.8, abs=0.01) and (alpha[:, 128:] == 0).all()
+    assert np.abs(colour[island][:, :3] - (0xC0, 0x48, 0x38)).max() <= 1
+    laid = linear(codes(maps, "BaseColor")) * (1 - alpha) + linear(colour[..., :3]) * alpha
+    whole = linear(codes(tmp_path / "whole", "BaseColor"))
+    assert np.abs(laid - whole)[island].max() < 0.006
+    laid_rough = codes(maps, "ORM")[..., 1] * (1 - rough[..., 3] / 255)
+    laid_rough = laid_rough + rough[..., 0] * rough[..., 3] / 255
+    assert np.abs(laid_rough - codes(tmp_path / "whole", "ORM")[..., 1])[island].max() <= 1.5
+    # The base is flat here, so the relief alone is the normal of the whole paint.
+    relief, normal = codes(apart, "Normal"), codes(tmp_path / "whole", "Normal")
+    assert np.abs(relief[..., :3] - normal)[island].max() <= 1
+    assert np.abs(relief[..., 1] - 128)[island].max() > 10
+
+
+def test_a_glow_apart_says_that_it_adds(painter: Path, tmp_path: Path, plan: Json) -> None:
+    plan["glow"][0]["apart"] = True
+    report = painted(painter, tmp_path, plan, "--maps", str(tmp_path / "maps"))
+    [ember] = report["apart"]
+    assert ember["files"] == [f"{ember['files'][0].split('_Ember_')[0]}_Ember_Emissive.png"]
+    [mixing] = ember["blend"]
+    assert (mixing["layer"], mixing["mode"]) == ("Ember", "LinearDodge")
+    near(corners(tmp_path / "maps", "Emissive"), [(0, 0, 0)] * 4)
+    shown = codes(tmp_path / "maps" / "apart", "Emissive")
+    assert (shown[:128, :, 3] == 255).all() and (shown[128:, :, 3] == 0).all()
+    assert np.abs(shown[..., :3] - (0xFF, 0x60, 0x10)).max() <= 1
+
+
+def test_a_body_is_a_small_plan_over_the_common_one(
+    painter: Path, tmp_path: Path, plan: Json
+) -> None:
+    """1.4: another mesh, baked map and colours; the rest, and the files it names, stay common."""
+    (tmp_path / "common.json").write_text(json.dumps(plan), encoding="utf-8")
+    elf = tmp_path / "bodies" / "elf"
+    elf.mkdir(parents=True)
+    shutil.copy(PLANE, elf / "elf.obj")
+    image(elf / "ao.png", np.full((256, 256), 90, np.uint8))
+    small: Json = {
+        "schema": "uzpainter/paint/1",
+        "over": "../../common.json",
+        "name": "Elf",
+        "mesh": "elf.obj",
+        "mesh_maps": {"AO": "ao.png"},
+        "regions": [
+            {
+                "name": "Skin",
+                "layers": [
+                    {"label": "Blood", "color": "#304050"},
+                    {"type": "fill", "label": "Shine", "rough": 0.1},
+                ],
+            }
+        ],
+    }
+    file, out = elf / "elf.json", tmp_path / "elf.uzp"
+
+    def paint_elf(*options: str | Path) -> subprocess.CompletedProcess[str]:
+        file.write_text(json.dumps(small), encoding="utf-8")
+        return run_on(painter, "paint", file, "--out", out, *options)
+
+    run = paint_elf("--maps", tmp_path / "elf")
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["painted"] == ["Skin", "Horn", "Ember"]
+    flesh, bone, cloth = (120, 60, 40), (0x9E, 0x88, 0x6A), (0x30, 0x40, 0x50)
+    near(corners(tmp_path / "elf", "BaseColor"), [cloth, bone, flesh, bone])
+    # The new layer is the highest of its region; the layer under it keeps its own mask.
+    near(corners(tmp_path / "elf", "ORM"), [(90, 26, 0), (90, 153, 0)] * 2)
+
+    out.unlink()
+    small["regions"][0]["layers"][0]["label"] = "Bloood"
+    run = paint_elf()
+    assert run.returncode == 1 and "Skin \"Bloood\": 'type' is missing" in run.stderr
+    small["over"] = "elf.json"
+    assert "is over another plan itself" in paint_elf().stderr and not out.exists()

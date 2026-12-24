@@ -182,6 +182,34 @@ evaluator::DiagnosticMap DiagnosticRun::Mask(core::Id layer, evaluator::MaskRun*
     return mask;
 }
 
+evaluator::DiagnosticMap DiagnosticRun::LayersAlone(const core::Project& project, core::Id set, core::Id stack,
+                                                   core::ChannelType channel) {
+    const exporter::SourceInputs& inputs = m_evaluation->inputs;
+    const evaluator::DiagnosticRequest request{set, stack, inputs.templateId, inputs.resources, inputs.geometry, nullptr, inputs.procedurals};
+    return Take(evaluator::LayersAloneOn(project, channel, request, *m_evaluation->templates, m_evaluation->cpu.store(),
+                                         m_evaluation->cpu.cache()));
+}
+
+evaluator::VirtualNormalResult DiagnosticRun::Relief(const core::Project& project, core::Id set, core::Id stack,
+                                                     core::NormalMapFormat convention,
+                                                     std::function<void(std::vector<float>&)> padding) {
+    const exporter::SourceInputs& inputs = m_evaluation->inputs;
+    evaluator::VirtualNormalRequest request;
+    request.textureSet = set;
+    request.stack = stack;
+    request.convention = convention;
+    request.templateId = inputs.templateId;
+    request.resources = inputs.resources;
+    request.geometry = inputs.geometry;
+    request.procedurals = inputs.procedurals;
+    request.heightPadding = std::move(padding);
+    request.withoutMesh = true;
+    auto result = evaluator::EvaluateVirtualNormalOn(project, m_snapshot.revision, request, *m_evaluation->templates,
+                                                     m_evaluation->cpu.store(), m_evaluation->cpu.cache());
+    m_evaluation->cpu.cache().UnpinAll();
+    return Take(std::move(result));
+}
+
 evaluator::RegionStats DiagnosticRun::RegionStats(const evaluator::DiagnosticMapId& map, core::Id material) {
     const evaluator::DiagnosticRequest request = RequestFor(material);
     const evaluator::DiagnosticSource source{evaluator::DiagnosticSource::Kind::RegionStats, map, {}, material};

@@ -30,6 +30,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -69,6 +70,14 @@ public:
 
     /// The effective mask of `layer` (`evaluator::MaterialMaskOn`); `masks` is for the ones of a stack in a row.
     [[nodiscard]] evaluator::DiagnosticMap Mask(core::Id layer, evaluator::MaskRun* masks = nullptr);
+    /// The layers of `channel` of a stack of `project` before they meet its base (`evaluator::LayersAloneOn`), and their
+    /// relief: the normal their height and normals make on a flat surface, `padding` filling the height outside the
+    /// islands. `project` is a changed copy of the revision's, with its resources.
+    [[nodiscard]] evaluator::DiagnosticMap LayersAlone(const core::Project& project, core::Id set, core::Id stack,
+                                                       core::ChannelType channel);
+    [[nodiscard]] evaluator::VirtualNormalResult Relief(const core::Project& project, core::Id set, core::Id stack,
+                                                        core::NormalMapFormat convention,
+                                                        std::function<void(std::vector<float>&)> padding);
     /// What the evaluation of the revision reads.
     [[nodiscard]] const exporter::SourceInputs& inputs() const { return m_evaluation->inputs; }
 

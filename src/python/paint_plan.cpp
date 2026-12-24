@@ -22,6 +22,7 @@
 #include "python/bindings.h"
 #include "python/edits.h"
 #include "python/errors.h"
+#include "python/layer_maps.h"
 #include "python/plan_reader.h"
 #include "python/review.h"
 #include "python/session.h"
@@ -64,11 +65,13 @@ struct PaintLayer {
     std::optional<SmartMaskSpec> own_mask;
     std::optional<std::string> mask_image;
     bool light = false;  ///< its emissive adds to the ones below
+    bool apart = false;  ///< a glow that is hidden in the project and exported as files of its own
 };
 struct PaintRegion {
     std::string name;
-    Rgb id{};
+    std::optional<Rgb> id;  ///< none: the whole sheet, only when `apart`
     std::vector<PaintLayer> layers;
+    bool apart = false;  ///< hidden in the project and exported as files of its own
 };
 struct PaintPlan {
     std::string name;
@@ -140,12 +143,13 @@ struct Reader : PlanReader {
                                                                {"Roughness", ChannelType::SpecularRoughness},
                                                                {"Metallic", ChannelType::BaseMetalness},
                                                                {"Height", ChannelType::Height},
-                                                               {"Emissive", ChannelType::EmissionColor}};
+                                                               {"Emissive", ChannelType::EmissionColor},
+                                                               {"Opacity", ChannelType::Opacity}};
         if (Member(object, "channels") == nullptr) return std::nullopt;
         std::set<ChannelType> out;
         for (const json::Value& item : ListAt(object, "channels", where)) {
             const auto name = item.IsString() ? kNames.find(std::get<std::string>(item.data)) : kNames.end();
-            if (name == kNames.end()) Problem(where, "'channels' lists BaseColor, Roughness, Metallic, Height or Emissive");
+            if (name == kNames.end()) Problem(where, "'channels' lists BaseColor, Roughness, Metallic, Height, Emissive or Opacity");
             else out.insert(name->second);
         }
         return out;
@@ -169,7 +173,7 @@ struct Reader : PlanReader {
         }
     }
 
-    /// The uniform values `color`, `rough`, `metal` and `emissive` of a layer.
+    /// The uniform values `color`, `rough`, `metal`, `emissive` and `opacity` of a layer.
     void Uniforms(const json::Object& given, const std::string& where, double opacity, PaintLayer& layer) {
         const auto colour = [&](const char* key, ChannelType channel) {
             const json::Value* value = Member(given, key);
@@ -185,6 +189,15 @@ struct Reader : PlanReader {
         grey("rough", ChannelType::SpecularRoughness);
         grey("metal", ChannelType::BaseMetalness);
         colour("emissive", ChannelType::EmissionColor);
+        grey("opacity", ChannelType::Opacity);
+    }
+
+    bool FlagAt(const json::Object& object, const std::string& key, const std::string& where) {
+        const json::Value* value = Member(object, key);
+        if (value == nullptr) return false;
+        if (value->IsBool()) return std::get<bool>(value->data);
+        Problem(where, "'" + key + "' is true or false");
+        return false;
     }
 
     PaintLayer LayerAt(const json::Value& value, const std::string& list) {
@@ -197,7 +210,7 @@ struct Reader : PlanReader {
         const double opacity = Or(*given, "op", where, 1.0, 0, 1);
         const std::optional<std::set<ChannelType>> listed = ChannelsAt(*given, where);
         if (type == "fill") {
-            ObjectAt(value, where, {"type", "label", "comment", "op", "color", "rough", "metal", "emissive", "channels", "mask"});
+            ObjectAt(value, where, {"type", "label", "comment", "op", "color", "rough", "metal", "emissive", "opacity", "channels", "mask"});
             Uniforms(*given, where, opacity, layer);
         } else if (type == "relief") {
             ObjectAt(value, where, {"type", "label", "comment", "op", "map", "mask"});
@@ -251,8 +264,9 @@ struct Reader : PlanReader {
     PaintLayer GlowAt(const json::Value& value, const std::string& list, const std::vector<std::string>& only) {
         PaintLayer layer;
         layer.light = true;
-        const json::Object* given = ObjectAt(value, list, {"name", "comment", "emissive", "op", "mask"});
+        const json::Object* given = ObjectAt(value, list, {"name", "comment", "emissive", "op", "mask", "apart"});
         if (given == nullptr) return layer;
+        layer.apart = FlagAt(*given, "apart", list);
         layer.name = TextAt(*given, "name", list);
         if (!Painted(only, layer.name)) return layer;
         const std::string where = list + " \"" + layer.name + "\"";
@@ -270,10 +284,79 @@ struct Reader : PlanReader {
         return wanted.empty() || std::ranges::find(wanted, name) != wanted.end();
     }
 
+    /// `document`, laid over the common plan its `over` names (PAINT.md §7). The paths of the common plan become
+    /// relative to `folder`.
+    json::Value OverCommon(json::Value document) {
+        const json::Value* over = document.IsObject() ? Member(std::get<json::Object>(document.data), "over") : nullptr;
+        if (over == nullptr) return document;
+        if (!over->IsString()) throw core::ValueError("over: must be the file of a paint plan");
+        const fs::path file = PathAt(folder, std::get<std::string>(over->data));
+        json::Value common = json::Parse(uv::ReadFile(file));
+        if (!common.IsObject()) throw core::ValueError("over: " + uv::Utf8(file) + " is not a paint plan");
+        json::Object& plan = std::get<json::Object>(common.data);
+        if (plan.contains("over")) throw core::ValueError("over: " + uv::Utf8(file) + " is over another plan itself");
+        const auto moved = [&](json::Value& path) {
+            if (!path.IsString()) return;
+            const fs::path whole = PathAt(file.parent_path(), std::get<std::string>(path.data));
+            const fs::path from_here = whole.lexically_relative(folder);  // none from another drive
+            path = uv::Utf8(from_here.empty() ? whole : from_here);
+        };
+        for (const char* key : {"swatches", "masks"}) moved(plan.try_emplace(key, ".").first->second);
+        if (const auto mesh = plan.find("mesh"); mesh != plan.end()) moved(mesh->second);
+        if (const auto maps = plan.find("mesh_maps"); maps != plan.end() && maps->second.IsObject()) {
+            for (auto& [usage, path] : std::get<json::Object>(maps->second.data)) moved(path);
+        }
+        const json::Object& own = std::get<json::Object>(document.data);
+        for (const auto& [key, value] : own) {
+            if (key == "mesh_maps" || key == "ids" || key == "base") Lay(plan[key], value);
+            else if (key == "regions" || key == "glow") LayList(plan[key], value, "name", key);
+            else if (key != "over") plan[key] = value;
+        }
+        return common;
+    }
+    /// The members of `value` in place of the ones of `under`, or `value` itself when they are not both objects.
+    static void Lay(json::Value& under, const json::Value& value) {
+        if (!under.IsObject() || !value.IsObject()) {
+            under = value;
+            return;
+        }
+        for (const auto& [key, member] : std::get<json::Object>(value.data)) std::get<json::Object>(under.data)[key] = member;
+    }
+    /// The items of `value` over the ones of `under` with the same `key`, the others after them.
+    void LayList(json::Value& under, const json::Value& value, const char* key, const std::string& where) {
+        if (!under.IsArray() || !value.IsArray()) {
+            under = value;
+            return;
+        }
+        const auto name = [&](const json::Value& item) {
+            const json::Value* text = item.IsObject() ? Member(std::get<json::Object>(item.data), key) : nullptr;
+            return text != nullptr && text->IsString() ? std::get<std::string>(text->data) : std::string();
+        };
+        json::Array& items = std::get<json::Array>(under.data);
+        const std::size_t common = items.size();
+        for (const json::Value& item : std::get<json::Array>(value.data)) {
+            const std::string own = name(item);
+            const auto same = [&](const json::Value& each) { return !own.empty() && name(each) == own; };
+            const auto end = items.begin() + static_cast<std::ptrdiff_t>(common);
+            const auto found = std::find_if(items.begin(), end, same);
+            if (found == end) {
+                items.push_back(item);
+                continue;
+            }
+            if (std::find_if(found + 1, end, same) != end) Problem(where, "the common plan has more than one '" + own + "'");
+            json::Object laid = std::get<json::Object>(item.data);
+            if (const auto layers = laid.find("layers"); layers != laid.end()) {
+                LayList(std::get<json::Object>(found->data)["layers"], layers->second, "label", own);
+                laid.erase(layers);
+            }
+            Lay(*found, laid);
+        }
+    }
+
     PaintPlan PlanAt(const json::Value& document, const std::vector<std::string>& only) {
         PaintPlan plan;
         const json::Object* given = ObjectAt(document, "the plan", {"schema", "comment", "name", "mesh", "texture_set", "size", "normal_format", "extent_cm", "mesh_maps",
-                                                                    "swatches", "masks", "ids", "tolerance", "base", "regions", "glow"});
+                                                                    "swatches", "masks", "ids", "tolerance", "base", "regions", "glow", "over"});
         if (given == nullptr) return plan;
         if (const std::string schema = TextAt(*given, "schema", "the plan"); !schema.empty() && schema != kPaintPlanSchema) {
             Problem("schema", std::string("must be \"") + kPaintPlanSchema + "\"");
@@ -326,7 +409,7 @@ struct Reader : PlanReader {
 
         plan.base.name = kBaseName;
         if (const json::Value* base = Member(*given, "base")) {
-            if (const json::Object* values = ObjectAt(*base, "base", {"color", "rough", "metal", "emissive"})) Uniforms(*values, "base", 1.0, plan.base);
+            if (const json::Object* values = ObjectAt(*base, "base", {"color", "rough", "metal", "emissive", "opacity"})) Uniforms(*values, "base", 1.0, plan.base);
         }
         const std::array<Write, 4> defaults{Write{ChannelType::BaseColor, Rgb{0.5, 0.5, 0.5}}, Write{ChannelType::SpecularRoughness, 0.7},
                                             Write{ChannelType::BaseMetalness, 0.0}, Write{ChannelType::EmissionColor, Rgb{0.0, 0.0, 0.0}}};
@@ -341,12 +424,13 @@ struct Reader : PlanReader {
         for (const json::Value& item : ListAt(*given, "regions", "the plan")) {
             const std::string at = "regions[" + std::to_string(plan.regions.size()) + "]";
             PaintRegion& region = plan.regions.emplace_back();
-            const json::Object* object = ObjectAt(item, at, {"name", "id", "layers", "comment", "reference_piece"});
+            const json::Object* object = ObjectAt(item, at, {"name", "id", "layers", "comment", "reference_piece", "apart"});
             if (object == nullptr) continue;
             region.name = TextAt(*object, "name", at);
             unique(region.name, at);
             const std::string where = region.name.empty() ? at : region.name;
-            if (const json::Value* id = Required(*object, "id", where)) {
+            region.apart = FlagAt(*object, "apart", where);
+            if (const json::Value* id = region.apart ? Member(*object, "id") : Required(*object, "id", where)) {
                 const auto named = id->IsString() ? ids.find(std::get<std::string>(id->data)) : ids.end();
                 if (named != ids.end()) region.id = named->second;
                 else if (id->IsString() && !std::get<std::string>(id->data).starts_with("#")) Problem(where, "'ids' has no colour named '" + std::get<std::string>(id->data) + "'");
@@ -394,6 +478,12 @@ public:
         if (!channels.contains(ChannelType::Emissive) && !channels.contains(ChannelType::EmissionColor)) {
             channels[ChannelType::Emissive] = core::Channel{core::ChannelFormat::sRGB8, "", {}};
         }
+        // Only a plan that names an opacity has the channel: with it the paint has an Opacity map.
+        const auto cuts = [](const PaintLayer& layer) { return std::ranges::find(layer.writes, ChannelType::Opacity, &Write::channel) != layer.writes.end(); };
+        if (!channels.contains(ChannelType::Opacity) &&
+            (cuts(plan_.base) || std::ranges::any_of(plan_.regions, [&](const PaintRegion& region) { return std::ranges::any_of(region.layers, cuts); }))) {
+            channels[ChannelType::Opacity] = core::Channel{core::ChannelFormat::L8, "", {}};
+        }
         channels_ = channels;
         if (!Root(kBaseName)) {
             const std::vector<core::Layer>& roots = Roots();
@@ -406,27 +496,36 @@ public:
         const core::InsertPosition at = Taken(region.name, [&] { return AboveRegionsBefore(region.name); });
         const core::Id group = edit_.Insert(at, core::NodeType::GroupLayer, region.name);
         InsertDefaults(edit_, group, true);
+        EditLayer(edit_, group).visible = !region.apart;
+        if (region.id) Select(group, *region.id);
+        core::InsertPosition next = core::InsertPosition::Inside(group, core::NodeStack::Substack);
+        for (const PaintLayer& layer : region.layers) next = core::InsertPosition::Above(Fill(next, layer));
+    }
+
+    void Glow(const PaintLayer& glow) {
+        const core::Id uid = Fill(Taken(glow.name, [&] { return Top(); }), glow);
+        EditLayer(edit_, uid).visible = !glow.apart;
+    }
+
+    [[nodiscard]] std::int64_t Layers() const { return layers_; }
+
+private:
+    /// Masks `group` by the colour `id` of the ID map.
+    void Select(core::Id group, const Rgb& id) {
         EditLayer(edit_, group).mask = core::Mask{core::MaskBackground::Black, true, {}, {}, {}};
         const core::NodeType type = core::NodeType::ColorSelectionEffect;
         const core::Id selector = edit_.Insert(core::InsertPosition::Inside(group, core::NodeStack::Mask), type, DefaultName(type));
         evaluator::ColourSelection selection;
         std::array<double, 3> encoded{};  // a selection decodes its colour from sRGB before it meets the map (PRODUCTION.md section 2)
         for (std::size_t c = 0; c < 3; ++c) {
-            const double v = region.id[c];
+            const double v = id[c];
             encoded[c] = F32(v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055);
         }
         selection.colors = {encoded};
         selection.tolerance = plan_.tolerance;
         EditEffect(edit_, selector).color_selection = selection.Write();
-        core::InsertPosition next = core::InsertPosition::Inside(group, core::NodeStack::Substack);
-        for (const PaintLayer& layer : region.layers) next = core::InsertPosition::Above(Fill(next, layer));
     }
 
-    void Glow(const PaintLayer& glow) { Fill(Taken(glow.name, [&] { return Top(); }), glow); }
-
-    [[nodiscard]] std::int64_t Layers() const { return layers_; }
-
-private:
     const std::vector<core::Layer>& Roots() { return EditStack(edit_, stack_).root_layers; }
     core::InsertPosition Top() const { return core::InsertPosition::FromStack(stack_.texture_set, stack_.stack); }
 
@@ -523,6 +622,8 @@ private:
 
 // ── The maps ────────────────────────────────────────────────────────────────────────────────────
 
+const char* NormalMap(bool opengl) { return opengl ? "Normal_OpenGL" : "Normal_DirectX"; }
+
 /// BaseColor, Normal, ORM, AO and Emissive, 8-bit PNG, the islands padded: the maps a game asset is delivered with.
 json::Object MapsConfig(bool opengl, const std::vector<std::string>& sets, const fs::path& folder, int size) {
     const auto channel = [](const char* to, const char* type, const char* map, const char* from) {
@@ -534,7 +635,7 @@ json::Object MapsConfig(bool opengl, const std::vector<std::string>& sets, const
     const auto map = [](const char* name, json::Array channels) {
         return json::Object{{"fileName", std::string("$textureSet_") + name}, {"channels", std::move(channels)}};
     };
-    json::Array maps{map("BaseColor", colour("documentMap", "baseColor")), map("Normal", colour("virtualMap", opengl ? "Normal_OpenGL" : "Normal_DirectX")),
+    json::Array maps{map("BaseColor", colour("documentMap", "baseColor")), map("Normal", colour("virtualMap", NormalMap(opengl))),
                      map("ORM", {channel("R", "meshMap", "ambient_occlusion", "L"), channel("G", "documentMap", "specularRoughness", "L"),
                                  channel("B", "documentMap", "baseMetalness", "L")}),
                      map("AO", {channel("R", "meshMap", "ambient_occlusion", "L"), channel("G", "meshMap", "ambient_occlusion", "L"),
@@ -580,11 +681,13 @@ std::uint32_t WidthOfPng(const fs::path& file) {
     return in ? std::uint32_t{head[16]} << 24 | std::uint32_t{head[17]} << 16 | std::uint32_t{head[18]} << 8 | head[19] : 0;
 }
 
-/// The files of the newest publication in `folder` before `generation` whose maps have this size.
-std::optional<fs::path> EarlierMaps(const fs::path& folder, const std::string& generation, int size) {
+/// The files of the newest publication in `folder` before `generation` whose maps have this size and normal format.
+std::optional<fs::path> EarlierMaps(const fs::path& folder, const std::string& generation, int size, bool opengl) {
+    const std::string normal = NormalMap(opengl);
     std::vector<fs::path> found;
     for (const fs::directory_entry& entry : fs::directory_iterator(folder / "generations")) {
-        if (entry.path().filename().string() < generation && fs::exists(entry.path() / "receipt.json")) found.push_back(entry.path() / "files");
+        const fs::path receipt = entry.path() / "receipt.json";
+        if (entry.path().filename().string() < generation && fs::exists(receipt) && uv::ReadFile(receipt).contains(normal)) found.push_back(entry.path() / "files");
     }
     std::ranges::sort(found, std::greater{});
     for (const fs::path& files : found) {
@@ -626,9 +729,9 @@ const core::TextureSet& SetOf(const core::Project& project, const PaintPlan& pla
 }  // namespace
 
 json::Object Paint(const PaintRequest& request) {
-    const json::Value document = json::Parse(uv::ReadFile(request.plan));
     Reader reader;
     reader.folder = fs::absolute(request.plan).parent_path();
+    const json::Value document = reader.OverCommon(json::Parse(uv::ReadFile(request.plan)));
     const PaintPlan plan = reader.PlanAt(document, request.only);
     if (!plan.mesh.empty() && !fs::is_regular_file(plan.mesh)) reader.Problem("mesh", "no file " + uv::Utf8(plan.mesh));
     if (request.size && !IsSide(*request.size)) reader.Problem("--size", "must be a power of two from 128 to 8192");
@@ -639,6 +742,7 @@ json::Object Paint(const PaintRequest& request) {
     Session& session = Session::Get();
     json::Object report{{"schema", "uzpainter/paint-report/1"}, {"project", uv::Utf8(file)}, {"created", fresh}};
     std::string set_name;
+    StackHandle stack{};
     {
         if (fresh) {
             CreateSettings settings;
@@ -665,7 +769,7 @@ json::Object Paint(const PaintRequest& request) {
             throw core::ValueError(uv::Utf8(file) + " reads " + std::string(core::ToString(project->settings.normal_map_format)) + " normal maps, not the plan's");
         }
         const core::TextureSet& set = SetOf(*project, plan);
-        const StackHandle stack{set.id, set.stacks.front().id};
+        stack = StackHandle{set.id, set.stacks.front().id};
         set_name = set.name;
         const double extent = plan.extent_cm ? *plan.extent_cm : ExtentCm(*project, *open->store);
         json::Object arguments{{"plan", document}};
@@ -710,15 +814,31 @@ json::Object Paint(const PaintRequest& request) {
     if (request.maps) {
         const int size = request.size.value_or(plan.size);
         const fs::path folder = fs::absolute(*request.maps);
-        report["maps"] = ExportGameMaps(file, {set_name}, plan.normal_format == core::NormalMapFormat::OpenGL, folder, size);
+        const core::NormalMapFormat format = request.normal.value_or(plan.normal_format);
+        const bool opengl = format == core::NormalMapFormat::OpenGL;
+        report["maps"] = ExportGameMaps(file, {set_name}, opengl, folder, size);
         const std::string generation = std::get<std::string>(std::get<json::Object>(report["maps"].data).at("generation").data);
-        if (const std::optional<fs::path> earlier = EarlierMaps(folder, generation, size)) {
+        if (const std::optional<fs::path> earlier = EarlierMaps(folder, generation, size, opengl)) {
             std::vector<review::Region> regions;
             const auto code = [](double c) { return static_cast<std::uint8_t>(std::lround(c * 255.0)); };
-            for (const PaintRegion& region : plan.regions) regions.push_back({region.name, {code(region.id[0]), code(region.id[1]), code(region.id[2])}});
+            for (const PaintRegion& region : plan.regions) {
+                if (!region.apart) regions.push_back({region.name, {code((*region.id)[0]), code((*region.id)[1]), code((*region.id)[2])}});
+            }
             session.Open(file);
             const Closing closing;
             report["changed"] = CompareFolders(*earlier, folder / "generations" / generation / "files", regions);
+        }
+        LayerMapsRequest apart{stack.texture_set, stack.stack, {}, format, folder / "apart", size};
+        for (const PaintRegion& region : plan.regions) {
+            if (region.apart && Reader::Painted(request.only, region.name)) apart.layers.push_back(region.name);
+        }
+        for (const PaintLayer& glow : plan.glow) {
+            if (glow.apart && Reader::Painted(request.only, glow.name)) apart.layers.push_back(glow.name);
+        }
+        if (!apart.layers.empty()) {
+            session.Open(file);
+            const Closing closing;
+            report["apart"] = ExportLayerMaps(apart);
         }
     }
     return report;

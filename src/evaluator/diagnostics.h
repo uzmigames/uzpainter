@@ -245,6 +245,13 @@ struct MaskRun {
                                                            const TemplateLibrary& templates, ITileStore& store,
                                                            TileCache& cache);
 
+/// The layers of `channel` before they meet the channel's base: per texel the values of their colour, linear and not
+/// multiplied, then how much they cover, 0 to 1. The values are 0 where nothing covers.
+[[nodiscard]] render::Result<DiagnosticMap> LayersAloneOn(const core::Project& project, core::ChannelType channel,
+                                                          const DiagnosticRequest& request,
+                                                          const TemplateLibrary& templates, ITileStore& store,
+                                                          TileCache& cache);
+
 /// Statistics of one value over a region, in double: min, max, mean (the correctly rounded sum
 /// divided by the count) and the percentiles of the linear rule (Hyndman and Fan's definition 7,
 /// numpy's default): h = (n - 1) q, v = x[floor h] + (h - floor h) (x[floor h + 1] - x[floor h])

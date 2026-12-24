@@ -143,12 +143,13 @@ struct VirtualNormalRequest {
     std::shared_ptr<const IResourceProvider> resources;
     /// The rasters of `Mesh` geometry masks; may be null when the stacks have none.
     std::shared_ptr<const IGeometryMaskProvider> geometry;
-    /// The diagnostic measure export only (export/write.h, decision 308), never production: the
+    /// The diagnostic measure export (export/write.h, decision 308) and a layer exported apart
+    /// (python/layer_maps.h), never the export of a stack: the
     /// whole set's float32 Height read-out (rows top first, the constant where the stack has no
     /// Height layer) is passed through this before the stencil reads it. Not persisted; the tile
     /// cache keys the result by the padded Height's content.
     std::function<void(std::vector<float>& heights)> heightPadding;
-    /// The diagnostic measure export only: the combined map without the bound Normal mesh map (F
+    /// The same two only: the combined map without the bound Normal mesh map (F
     /// the flat normal), Painter's mesh-free normal (decision 276).
     bool withoutMesh = false;
     /// Internal diagnostic operand pass; raw Hn or C, independent of output convention.
