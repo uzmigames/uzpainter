@@ -15,7 +15,7 @@
 //
 // In a production project (`BakeRequest::production`, decision 433) `ColorSource` Material color bakes
 // too, by the rules read off the reference bake of a production asset: a sub-sample takes the 8-bit code
-// of the hit triangle's material colour (`BakeMesh::triangle_colours`, FBX files only); a texel is the
+// of the hit triangle's material colour (`BakeMesh::triangle_colours`); a texel is the
 // mean of its hit sub-samples, a half rounded down; `DilationWidth` passes each give an uncovered texel
 // the mean of its valued 8-neighbours. `ColorGenerator` belongs to the other sources and is not read.
 //

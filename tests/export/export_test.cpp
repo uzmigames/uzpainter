@@ -1817,6 +1817,14 @@ int RunRoundtrip(const fs::path& out) {
              exrBack.width == w && exrBack.height == h && exrBack.channels == c && SameBits(exrBack.values, exr.values),
              exrBytes, exporter::EncodeExr(exr));
     }
+    // The file compressed in blocks, of one block and of several, holds the same samples.
+    for (const auto& [w, h, c] : {std::array<uint32_t, 3>{33, 17, 4}, {700, 900, 3}, {2100, 1100, 1}}) {
+        const exporter::PngImage png = SyntheticPng(w, h, c);
+        const exporter::PngImage back = DecodePng(exporter::EncodePngInBlocks(png));
+        if (back.width != w || back.height != h || back.channels != c || back.samples != png.samples) {
+            throw std::runtime_error("png: the file compressed in blocks holds other samples");
+        }
+    }
     return 0;
 }
 

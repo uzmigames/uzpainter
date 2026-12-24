@@ -26,6 +26,7 @@
 #include "bake/position_baker.h"
 #include "bake/production_maps.h"
 #include "bake/ray_caster.h"
+#include "bake/ray_reach.h"
 #include "bake/thickness_baker.h"
 #include "bake/world_normal_baker.h"
 #include "evaluator/parallel.h"
@@ -272,6 +273,7 @@ DistanceRecord ValidateRequest(const Capabilities& caps, const BakeRequest& requ
     if (HasUsage(request, MeshMapUsage::Height)) ValidateHeight(request);
     if (HasUsage(request, MeshMapUsage::Opacity)) ValidateOpacity(request);
     ValidateFallback(request);
+    ValidateReaches(request);
     for (std::uint32_t log2 : request.output_size_log2) {
         if (log2 > caps.max_output_size_log2) {
             throw CapabilityError("OutputSize 2^" + std::to_string(log2) + " exceeds 2^" +
@@ -457,6 +459,7 @@ std::shared_ptr<const JobInputs> CopyInputs(const BakeRequest& request, const Di
     inputs->distances = distances;
     inputs->request.detail.max_height = distances.max_height;
     inputs->request.detail.max_depth = distances.max_depth;
+    inputs->request.further = distances.further;
     inputs->request.ao.min_distance = distances.ao_min_distance;
     inputs->request.ao.max_distance = distances.ao_max_distance;
     inputs->low = CopyMeshes(request.low);
@@ -966,6 +969,16 @@ bool Hidden(const Context& ctx, std::size_t index) {
     return !ctx.request.hidden_mask.empty() && ctx.request.hidden_mask[index] != 0;
 }
 
+/// The reach the texel is cast with.
+std::uint8_t ReachOf(const Context& ctx, std::size_t index) { return ctx.result.reach.empty() ? 0 : ctx.result.reach[index]; }
+
+/// Whether what the ray of `s` met at `reach` counts for it (ray_reach.h).
+bool Counts(const Context& ctx, const SubSample& s, const RayMeeting& met, std::uint8_t reach) {
+    if (reach == 0 || !ctx.request.regions) return true;
+    const RegionRules& rules = *ctx.request.regions;
+    return rules.fits[rules.low[s.part][s.tri]][rules.high[met.mesh][met.triangle]] != 0;
+}
+
 /// Calls `visit` for each covered sub-sample of the texel that is not hidden, in order.
 template <typename Visit>
 void CoverTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TexelSums& sums, Visit&& visit) {
@@ -993,7 +1006,10 @@ void CoverTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TexelSums&
                 found = SnappedBarycentric(ctx.candidates.snapped[global], sx, sy, s.w);
             }
             if (!found) continue;
-            if (sums.covered == 0) out.texel_part[index] = s.part;
+            if (sums.covered == 0) {
+                out.texel_part[index] = s.part;
+                if (!out.texel_triangle.empty()) out.texel_triangle[index] = s.tri;
+            }
             ++sums.covered;
             if (out.production) {
                 Vec3d low_normal = BlendNormals(*request.low[s.part], s.tri, s.w);
@@ -1008,13 +1024,15 @@ void CoverTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TexelSums&
 }
 
 /// The primary ray of `s`: distance-based from `max_height` above the low surface down to `max_depth`
-/// below it, or from the custom cage through the low surface to `max_depth` beyond it.
-SampleRay RayOf(const Context& ctx, std::uint32_t x, std::uint32_t y, const SubSample& s) {
+/// below it, or from the custom cage through the low surface to `max_depth` beyond it; at a further
+/// `reach`, by the distances of that one.
+SampleRay RayOf(const Context& ctx, std::uint32_t x, std::uint32_t y, const SubSample& s, std::uint8_t reach) {
     const DetailSettings& detail = ctx.request.detail;
     const BakeMesh& low = *ctx.request.low[s.part];
     const Vec3d p = BlendCorners(low, s.tri, s.w);
+    const RayReach at = reach == 0 ? RayReach{detail.max_height, detail.max_depth} : ctx.request.further[reach - 1u];
     SampleRay ray;
-    ray.surface_t = detail.max_height;
+    ray.surface_t = at.max_height;
     if (detail.cage_mode == CageMode::CustomFile) {
         ray.origin = BlendCorners(*ctx.request.cage[s.part], s.tri, s.w);
         ray.dir = Sub(p, ray.origin);
@@ -1024,7 +1042,7 @@ SampleRay RayOf(const Context& ctx, std::uint32_t x, std::uint32_t y, const SubS
             throw ValueError("the cage of low part '" + low.name + "' meets triangle " + std::to_string(s.tri) +
                              " at " + TexelText(x, y));
         }
-        ray.tfar = static_cast<float>(length + detail.max_depth);
+        ray.tfar = static_cast<float>(length + at.max_depth);
         return ray;
     }
     Vec3d n = ctx.ray_normals.empty() ? BlendNormals(low, s.tri, s.w)
@@ -1035,9 +1053,9 @@ SampleRay RayOf(const Context& ctx, std::uint32_t x, std::uint32_t y, const SubS
         throw ValueError("the normals of low triangle " + std::to_string(s.tri) + " of '" + low.name +
                          "' cancel at " + TexelText(x, y));
     }
-    ray.origin = Add(p, Scale(n, detail.max_height));
+    ray.origin = Add(p, Scale(n, at.max_height));
     ray.dir = Scale(n, -1.0);
-    ray.tfar = detail.max_height + detail.max_depth;
+    ray.tfar = at.max_height + at.max_depth;
     return ray;
 }
 
@@ -1069,7 +1087,7 @@ std::optional<HighPoint> TakeMeeting(const Context& ctx, std::uint32_t x, std::u
     BakeResult& out = ctx.result;
     const BakeRequest& request = ctx.request;
     const std::size_t index = static_cast<std::size_t>(y) * out.width + x;
-    if (met.mesh == RayMeeting::kNothing) {
+    if (met.mesh == RayMeeting::kNothing || !Counts(ctx, s, met, ReachOf(ctx, index))) {
         ++counts.subsamples.centre_miss;
         return std::nullopt;
     }
@@ -1211,9 +1229,14 @@ void FinishTexel(const Context& ctx, std::size_t index, const TexelSums& sums, T
 
 void BakeTexel(const Context& ctx, std::uint32_t x, std::uint32_t y, TileCounts& counts) {
     const std::size_t index = static_cast<std::size_t>(y) * ctx.result.width + x;
+    const std::uint8_t reach = ReachOf(ctx, index);
     TexelSums sums;
     CoverTexel(ctx, x, y, sums, [&](const SubSample& s) {
-        const SampleRay ray = RayOf(ctx, x, y, s);
+        if (reach == BakeResult::kNoReach) {
+            ++counts.subsamples.centre_miss;
+            return;
+        }
+        const SampleRay ray = RayOf(ctx, x, y, s, reach);
         const RayMeeting met = CastPrimary(ctx, s.part, ray);
         if (const std::optional<HighPoint> at = TakeMeeting(ctx, x, y, s, ray, met, sums, counts)) {
             CastSecondaries(ctx, index, s.sub, met, *at, sums, counts);
@@ -1244,21 +1267,117 @@ std::array<float, 3> Floats(const Vec3d& v) {
     return {static_cast<float>(v.x), static_cast<float>(v.y), static_cast<float>(v.z)};
 }
 
+/// The whole tile rows whose sub-samples fill a band.
+std::uint32_t BandRows(std::uint32_t width, std::uint32_t samples_per_texel) {
+    return std::max(1u, kBandSamples / (width * samples_per_texel * kTileSize)) * kTileSize;
+}
+
+/// A sub-sample of the texel `x` of a row, and its primary ray.
+struct RowSample {
+    std::uint32_t x;
+    SubSample s;
+    SampleRay ray;
+};
+
+/// Calls `body(row, y)` for each of `rows`, texel rows from `y0` on, on the threads.
+template <typename Row, typename Body>
+void EachRow(std::vector<Row>& rows, std::uint32_t y0, const Body& body) {
+    evaluator::ForEachRange(rows.size(), [&](std::size_t begin, std::size_t end) {
+        for (std::size_t r = begin; r < end; ++r) body(rows[r], y0 + static_cast<std::uint32_t>(r));
+    });
+}
+
+/// What the rays of the `samples` of every row met, a row's from its `first` on: cast by `caster`, or
+/// without one on the processor.
+template <typename Row>
+std::vector<RayMeeting> MeetRows(const Context& ctx, RayCaster* caster, std::vector<Row>& rows) {
+    std::size_t total = 0;
+    for (Row& row : rows) total = (row.first = total) + row.samples.size();
+    if (caster == nullptr) {
+        std::vector<RayMeeting> met(total);
+        EachRow(rows, 0, [&](Row& row, std::uint32_t) {
+            for (std::size_t i = 0; i < row.samples.size(); ++i) met[row.first + i] = CastPrimary(ctx, row.samples[i].s.part, row.samples[i].ray);
+        });
+        return met;
+    }
+    std::vector<PrimaryRay> rays(total);
+    EachRow(rows, 0, [&](Row& row, std::uint32_t) {
+        for (std::size_t i = 0; i < row.samples.size(); ++i) {
+            const RowSample& a = row.samples[i];
+            rays[row.first + i] = {Floats(a.ray.origin), a.s.part, Floats(a.ray.dir), a.ray.tfar};
+        }
+    });
+    return caster->Meet(rays);
+}
+
+/// Chooses `BakeResult::reach` for every texel (ray_reach.h). The rays of the reach chosen are cast again
+/// by the bake itself, which so stays one code for every bake.
+void ChooseReaches(const Context& ctx, RayCaster* caster, const JobControl& control) {
+    BakeResult& out = ctx.result;
+    const std::uint32_t width = out.width, height = out.height, k = ctx.request.detail.subsampling;
+    const RegionRules* rules = ctx.request.regions.get();
+    const std::size_t texels = static_cast<std::size_t>(width) * height;
+    out.reach.assign(texels, 0);
+    std::vector<std::uint8_t> open(texels, 1);
+    std::vector<std::uint8_t> front(rules && rules->loose ? texels : 0);
+    struct Row {
+        std::vector<RowSample> samples;
+        std::size_t first = 0;
+    };
+    for (std::size_t r = 0; r <= ctx.request.further.size(); ++r) {
+        const auto reach = static_cast<std::uint8_t>(r);
+        const std::uint32_t band = BandRows(width, k * k);
+        for (std::uint32_t y0 = 0; y0 < height && !control.stop_requested(); y0 += band) {
+            std::vector<Row> rows(std::min(band, height - y0));
+            EachRow(rows, y0, [&](Row& row, std::uint32_t y) {
+                for (std::uint32_t x = 0; x < width; ++x) {
+                    const std::size_t index = static_cast<std::size_t>(y) * width + x;
+                    if (open[index] == 0 || ctx.candidates.offsets[index] == ctx.candidates.offsets[index + 1]) continue;
+                    TexelSums sums;
+                    CoverTexel(ctx, x, y, sums, [&](const SubSample& s) { row.samples.push_back({x, s, RayOf(ctx, x, y, s, reach)}); });
+                }
+            });
+            const std::vector<RayMeeting> met = MeetRows(ctx, caster, rows);
+            EachRow(rows, y0, [&](Row& row, std::uint32_t y) {
+                for (std::size_t i = 0; i < row.samples.size();) {
+                    const std::uint32_t x = row.samples[i].x;
+                    std::uint32_t hits = 0, loose = 0;
+                    for (; i < row.samples.size() && row.samples[i].x == x; ++i) {
+                        const RowSample& a = row.samples[i];
+                        const RayMeeting& at = met[row.first + i];
+                        if (at.mesh == RayMeeting::kNothing || Dot(a.ray.dir, FaceNormal(*ctx.high[at.mesh], at.triangle)) >= 0.0) continue;
+                        if (!Counts(ctx, a.s, at, reach)) continue;
+                        ++hits;
+                        if (!front.empty() && rules->high[at.mesh][at.triangle] == *rules->loose && rules->low[a.s.part][a.s.tri] != *rules->loose) ++loose;
+                    }
+                    if (hits == 0) continue;
+                    const std::size_t index = static_cast<std::size_t>(y) * width + x;
+                    open[index] = 0;
+                    out.reach[index] = reach;
+                    if (reach == 0 && 2 * loose > hits) front[index] = 1;
+                }
+            });
+        }
+        if (reach != 0 || front.empty()) continue;
+        out.loose_texels = KeepSheets(front, width, height);
+        for (std::size_t t = 0; t < texels; ++t) {
+            if (front[t] == 0) continue;
+            open[t] = 1;
+            out.reach[t] = BakeResult::kNoReach;
+        }
+    }
+}
+
 /// Bakes every texel with the rays of `caster`, a band of whole tile rows at a time: the threads find
 /// the rays, the caster casts them, the threads take what they met. One `TileCounts` per texel row.
 void BakeBands(const Context& ctx, RayCaster& caster, JobControl& control, std::vector<TileCounts>& counts) {
     const std::uint32_t width = ctx.result.width, height = ctx.result.height;
     const RayRules rules = SecondaryRules(ctx);
     const bool gathers = rules.ao_rays > 0 || rules.probes > 0 || rules.thickness_rays > 0;
-    const std::uint32_t band = std::max(1u, kBandSamples / (width * rules.samples_per_texel * kTileSize)) * kTileSize;
-    struct Sample {
-        std::uint32_t x;
-        SubSample s;
-        SampleRay ray;
-    };
+    const std::uint32_t band = BandRows(width, rules.samples_per_texel);
     struct Row {
         std::vector<TexelSums> sums;
-        std::vector<Sample> samples;
+        std::vector<RowSample> samples;
         std::vector<RayPoint> points;
         std::vector<std::uint32_t> point_x;  // the texel of each point
         std::size_t first = 0;               // of its samples, then of its points, in the band's
@@ -1266,27 +1385,18 @@ void BakeBands(const Context& ctx, RayCaster& caster, JobControl& control, std::
     counts.resize(height);
     for (std::uint32_t y0 = 0; y0 < height && !control.stop_requested(); y0 += band) {
         std::vector<Row> rows(std::min(band, height - y0));
-        const auto each = [&](const auto& body) {
-            evaluator::ForEachRange(rows.size(), [&](std::size_t begin, std::size_t end) {
-                for (std::size_t r = begin; r < end; ++r) body(rows[r], y0 + static_cast<std::uint32_t>(r));
-            });
-        };
+        const auto each = [&](const auto& body) { EachRow(rows, y0, body); };
         each([&](Row& row, std::uint32_t y) {
             row.sums.resize(width);
             for (std::uint32_t x = 0; x < width; ++x) {
-                CoverTexel(ctx, x, y, row.sums[x], [&](const SubSample& s) { row.samples.push_back({x, s, RayOf(ctx, x, y, s)}); });
+                const std::uint8_t reach = ReachOf(ctx, static_cast<std::size_t>(y) * width + x);
+                CoverTexel(ctx, x, y, row.sums[x], [&](const SubSample& s) {
+                    if (reach == BakeResult::kNoReach) ++counts[y].subsamples.centre_miss;
+                    else row.samples.push_back({x, s, RayOf(ctx, x, y, s, reach)});
+                });
             }
         });
-        std::size_t total = 0;
-        for (Row& row : rows) total = (row.first = total) + row.samples.size();
-        std::vector<PrimaryRay> rays(total);
-        each([&](Row& row, std::uint32_t) {
-            for (std::size_t i = 0; i < row.samples.size(); ++i) {
-                const Sample& a = row.samples[i];
-                rays[row.first + i] = {Floats(a.ray.origin), a.s.part, Floats(a.ray.dir), a.ray.tfar};
-            }
-        });
-        const std::vector<RayMeeting> met = caster.Meet(rays);
+        const std::vector<RayMeeting> met = MeetRows(ctx, &caster, rows);
         each([&](Row& row, std::uint32_t y) {
             for (std::size_t i = 0; i < row.samples.size(); ++i) {
                 const auto& [x, s, ray] = row.samples[i];
@@ -1418,6 +1528,7 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
     result.coverage.assign(texels, 0);
     result.subsample_hits.assign(texels, 0);
     result.texel_part.assign(texels, 0);
+    if (request.keep_triangles) result.texel_triangle.assign(texels, 0);
     result.extension.assign(texels, 0);
     result.used_surface = ConservativeCoverage(request.low, result.width, result.height);
 
@@ -1441,6 +1552,7 @@ BakeResult RunBake(EmbreeBaker::Core& core, const BakerConfig& config, const Job
     std::vector<TileCounts> tile_counts(tile_count);
     std::vector<std::exception_ptr> tile_errors(tile_count);
     const Context ctx{api, scene ? scene->get() : nullptr, request, high, candidates, matching, result, inputs.ray_normals};
+    if (ChoosesReach(request)) ChooseReaches(ctx, caster.get(), control);
 
     std::uint32_t threads = request.threads;
     if (threads == 0) threads = core::HostThreads();

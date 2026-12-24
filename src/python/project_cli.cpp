@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <optional>
 
+#include "bake/bake_plan.h"
 #include "evaluator/production_sources.h"
 #include "python/bindings.h"
 #include "python/layer_maps.h"
@@ -24,6 +25,7 @@ namespace {
 
 namespace json = core::json;
 
+constexpr const char* kBakeUsage = "usage: UzPainter.exe bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12|vulkan]\n";
 constexpr const char* kReviewUsage =
     "usage: UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
     "                     [--accepted <ranges.json>] [--texture-set <name>] [--layers on|off]\n";
@@ -225,6 +227,17 @@ json::Object Update(const uv::Arguments& given) {
     return report;
 }
 
+json::Object BakePlanOf(const uv::Arguments& given) {
+    bake::BakePlanRequest request{given.input, Needed(given, "--out"), {}};
+    if (const std::optional<int> size = Size(given, "--out")) request.size = static_cast<std::uint32_t>(std::max(*size, 0));
+    if (const std::optional<std::string> name = Given(given, "--gpu-backend")) {
+        const std::optional<render::Backend> backend = render::ParseBackend(*name);
+        if (!backend) throw uv::UsageError{"--gpu-backend is dx12 or vulkan, not " + *name};
+        request.backend = *backend;
+    }
+    return bake::BakeFromPlan(request);
+}
+
 json::Object PaintPlanOf(const uv::Arguments& given) {
     PaintRequest request;
     request.plan = given.input;
@@ -271,8 +284,9 @@ struct Verb {
     const char* usage;
     json::Object (*run)(const uv::Arguments&);
 };
-const std::array<Verb, 5>& Verbs() {
-    static const std::array<Verb, 5> kVerbs{Verb{"paint", {"--out", "--only", "--maps", "--size", "--normal"}, kPaintUsage, &PaintPlanOf},
+const std::array<Verb, 6>& Verbs() {
+    static const std::array<Verb, 6> kVerbs{Verb{"bake", {"--out", "--size", "--gpu-backend"}, kBakeUsage, &BakePlanOf},
+                                            Verb{"paint", {"--out", "--only", "--maps", "--size", "--normal"}, kPaintUsage, &PaintPlanOf},
                                             Verb{"maps", {"--out", "--size", "--normal", "--texture-set", "--layer"}, kMapsUsage, &Maps},
                                             Verb{"review", {"--out", "--maps", "--id-map", "--names", "--accepted", "--texture-set", "--layers"}, kReviewUsage, &Review},
                                             Verb{"recolor", {"--palette", "--out"}, kRecolorUsage, &Recolor},

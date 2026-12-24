@@ -38,7 +38,7 @@ void ValidateId(const BakeRequest& request) {
         for (const BakeMesh* mesh : request.detail.low_as_high ? request.low : request.high) {
             if (mesh && mesh->triangle_colours.empty()) {
                 throw core::NotYetSupported("ID ColorSource 'Material color': mesh '" + mesh->name +
-                                            "' has a material without a diffuse colour; only an FBX file's are read (" +
+                                            "' has a material without a diffuse colour, which FBX and glTF files give (" +
                                             owner + ", decision 433)");
             }
         }

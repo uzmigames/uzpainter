@@ -56,10 +56,12 @@ UzPainter.exe --worker --pipe <name> --gpu-backend dx12|vulkan [--allow-python]
     worker: document + render core; talks only to its supervisor
 UzPainter.exe run <script.py> [args]
     single process: worker role hosting a Python script (substance_painter facade available)
-UzPainter.exe inspect <file.uzp> | export ... | bake ... | capture ... | selftest | export-bundle ... | assets list [--parity] | capabilities
+UzPainter.exe inspect <file.uzp> | export ... | capture ... | selftest | export-bundle ... | assets list [--parity] | capabilities
     CLI verbs, single process; prefixed JSON lines on stdout (`UZP_JSON:{...}`), exit codes 0/1/2/3
 UzPainter.exe uv unwrap <low.fbx|glb> --parts <parts.json> --out <dir> | uv check <mesh.fbx|glb> [--parts <parts.json>]
     writes or measures the UV of a finished low (decision 436); no project, no GPU; report JSON on stdout, exit codes 0/1/2
+UzPainter.exe bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12|vulkan]
+    the mesh maps of a texture set from one plan (`src/bake/BAKE.md`); no project; report JSON on stdout, exit codes 0/1/2
 UzPainter.exe --preview <file.uzp>
     read-only window following a project (optional; also attachable to a running worker)
 ```

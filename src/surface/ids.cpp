@@ -425,41 +425,44 @@ std::uint8_t Palette::Index(const std::string& name) const {
     throw SurfaceError("the ID map has no colour " + name + "; it has " + known);
 }
 
-Palette ReadPalette(const std::optional<std::filesystem::path>& legend, const mesh::ImageRgba16& map, const Texels& texels) {
+Palette ReadLegend(const std::filesystem::path& legend) {
     Palette out;
-    if (legend) {
-        const std::string file = uv::Utf8(legend->filename());
-        const auto bad = [&](const std::string& why) -> SurfaceError { return SurfaceError(file + ": " + why); };
-        Value root;
-        try {
-            root = core::json::Parse(uv::ReadFile(*legend));
-        } catch (const core::json::ParseError& e) {
-            throw bad("byte " + std::to_string(e.offset()) + ": " + e.what());
-        }
-        const Object* object = std::get_if<Object>(&root.data);
-        const auto layers = object == nullptr ? Object::const_iterator{} : object->find("layers");
-        const Array* list = object == nullptr || layers == object->end() ? nullptr : std::get_if<Array>(&layers->second.data);
-        if (list == nullptr || list->empty() || list->size() > 254) throw bad("a legend has a list `layers` of 1 to 254 colours");
-        for (const Value& layer : *list) {
-            const Object* entry = std::get_if<Object>(&layer.data);
-            const auto material = entry == nullptr ? Object::const_iterator{} : entry->find("material");
-            const auto rgb = entry == nullptr ? Object::const_iterator{} : entry->find("rgb");
-            const std::string* name = entry == nullptr || material == entry->end() ? nullptr : std::get_if<std::string>(&material->second.data);
-            const Array* codes = entry == nullptr || rgb == entry->end() ? nullptr : std::get_if<Array>(&rgb->second.data);
-            std::array<std::uint8_t, 3> colour{};
-            bool good = name != nullptr && codes != nullptr && codes->size() == 3;
-            for (std::size_t c = 0; good && c < 3; ++c) {
-                const std::int64_t* code = std::get_if<std::int64_t>(&(*codes)[c].data);
-                good = code != nullptr && *code >= 0 && *code <= 255;
-                if (good) colour[c] = static_cast<std::uint8_t>(*code);
-            }
-            if (!good) throw bad("each of `layers` has a `material` and an `rgb` of three codes from 0 to 255");
-            if (std::ranges::find(out.names, *name) != out.names.end()) throw bad("two layers are called " + *name);
-            out.names.push_back(*name);
-            out.colours.push_back(colour);
-        }
-        return out;
+    const std::string file = uv::Utf8(legend.filename());
+    const auto bad = [&](const std::string& why) -> SurfaceError { return SurfaceError(file + ": " + why); };
+    Value root;
+    try {
+        root = core::json::Parse(uv::ReadFile(legend));
+    } catch (const core::json::ParseError& e) {
+        throw bad("byte " + std::to_string(e.offset()) + ": " + e.what());
     }
+    const Object* object = std::get_if<Object>(&root.data);
+    const auto layers = object == nullptr ? Object::const_iterator{} : object->find("layers");
+    const Array* list = object == nullptr || layers == object->end() ? nullptr : std::get_if<Array>(&layers->second.data);
+    if (list == nullptr || list->empty() || list->size() > 254) throw bad("a legend has a list `layers` of 1 to 254 colours");
+    for (const Value& layer : *list) {
+        const Object* entry = std::get_if<Object>(&layer.data);
+        const auto material = entry == nullptr ? Object::const_iterator{} : entry->find("material");
+        const auto rgb = entry == nullptr ? Object::const_iterator{} : entry->find("rgb");
+        const std::string* name = entry == nullptr || material == entry->end() ? nullptr : std::get_if<std::string>(&material->second.data);
+        const Array* codes = entry == nullptr || rgb == entry->end() ? nullptr : std::get_if<Array>(&rgb->second.data);
+        std::array<std::uint8_t, 3> colour{};
+        bool good = name != nullptr && codes != nullptr && codes->size() == 3;
+        for (std::size_t c = 0; good && c < 3; ++c) {
+            const std::int64_t* code = std::get_if<std::int64_t>(&(*codes)[c].data);
+            good = code != nullptr && *code >= 0 && *code <= 255;
+            if (good) colour[c] = static_cast<std::uint8_t>(*code);
+        }
+        if (!good) throw bad("each of `layers` has a `material` and an `rgb` of three codes from 0 to 255");
+        if (std::ranges::find(out.names, *name) != out.names.end()) throw bad("two layers are called " + *name);
+        out.names.push_back(*name);
+        out.colours.push_back(colour);
+    }
+    return out;
+}
+
+Palette ReadPalette(const std::optional<std::filesystem::path>& legend, const mesh::ImageRgba16& map, const Texels& texels) {
+    if (legend) return ReadLegend(*legend);
+    Palette out;
     // Without a legend, the colours that are more than the mixture along a border.
     std::map<std::array<std::uint8_t, 3>, std::size_t> shown;
     for (const std::uint32_t texel : texels.covered) {

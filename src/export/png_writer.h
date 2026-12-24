@@ -48,4 +48,8 @@ struct PngImage {
 /// compressing it again. The newest files are kept, 256 MiB at most.
 [[nodiscard]] std::string EncodePngKept(const PngImage& image);
 
+/// The same image in a few times less time: its data is compressed in blocks, on all the threads. The
+/// samples are the same and the file is not, so an export whose files are compared never uses it.
+[[nodiscard]] std::string EncodePngInBlocks(const PngImage& image);
+
 }  // namespace uzp::exporter

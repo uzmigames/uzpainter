@@ -206,6 +206,7 @@ GPU and oracle checks run locally on a qualified machine; see [Parity Testing](#
 | `assets list [--parity] [--library <dir>]` | List the procedural asset library |
 | `uv unwrap <low.fbx\|low.glb> --parts <parts.json> --out <dir>` | Write the UV of a finished low: one island per part, saved only if it meets the limits |
 | `uv check <mesh.fbx\|mesh.glb> [--parts <parts.json>]` | Measure the UV of a mesh with the same rules |
+| `bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12\|vulkan]` | Bake the mesh maps of a texture set from one plan: rays of several lengths, regions, a report ([BAKE.md](src/bake/BAKE.md)) |
 | `cache info \| clear` | Inspect or clear the render caches |
 | `--preview <file.uzp> [--gpu-backend dx12\|vulkan] [--headless]` | Open the read-only preview window |
 | `--mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]] [--roots <kind>=<dir>;...] [--gpu-backend dx12\|vulkan] [--allow-python]` | Start the MCP server (stdio by default) |

@@ -1,7 +1,10 @@
 #pragma once
 
-// The verbs of `UzPainter.exe` that open a project without Python, a GPU or a window:
+// The verbs of `UzPainter.exe` that make or open a project's work without Python or a window; only `bake`
+// uses the GPU, when there is one:
 //
+//   bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12|vulkan]
+//       writes the mesh maps of a bake plan and a report (src/bake/BAKE.md); it needs no project
 //   paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]
 //         [--normal opengl|directx]
 //       makes the project of a paint plan, or repaints the one it made, and exports its maps

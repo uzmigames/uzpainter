@@ -168,7 +168,7 @@ A second pair, thin plates in a high of 5,236,429 triangles, shows what a short 
 |---|---|---|---|
 | 2.5 million high, 58 thousand low, seven maps | 19 s | 53 s | 3.9 GB |
 | 5.2 million high, 27 thousand low, seven maps | 27 s | 44 s | 4.2 GB |
-| 5.1 million high, 115 thousand low, six maps (no ID: its colours are read from FBX files only) | 13 s | 24 s | 3.8 GB |
+| 5.1 million high, 115 thousand low, six maps (no ID: the colours of a GLB were not read yet) | 13 s | 24 s | 3.8 GB |
 
 The rest of the bake is dilation, PNG encoding, hashing and publication.
 

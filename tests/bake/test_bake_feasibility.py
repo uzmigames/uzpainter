@@ -127,6 +127,9 @@ NATIVE_CASES = (
     "production_bevel",  # Decision 434: analytic hits, neutral misses, the miss picture, dilation
     "production_caster_fails",  # A caster whose device fails: the processor casts the whole bake
     "production_subsampling",  # Decision 434: sub-samples averaged, unit normals
+    "production_reaches",  # Longer rays for the texels a shorter one misses, by region
+    "production_loose_sheets",  # A sheet hanging in front is no hit of the part behind it
+    "nearest_texels",  # The padding of a bake plan, against every pair of texels
     "production_threads_in_process",  # Decision 434: identical bytes at 1, 4 and N threads
     "production_refusals",  # Decision 434: what the rules do not cover; exact refusals unchanged
     "production_parameters",  # Decision 434: centimetres past Painter's range, Curvature stored

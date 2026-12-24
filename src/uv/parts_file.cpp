@@ -69,6 +69,8 @@ PartSpec Part(const Value& value, const std::string& where) {
         const std::string at = where + "." + key;
         if (key == "name") {
             out.name = As<std::string>(v, at, "a text");
+        } else if (key == "material") {
+            out.material = As<std::string>(v, at, "a text");
         } else if (key == "density") {
             out.density = Number(v, at, 0.01, 100.0);
         } else if (key == "cuts") {

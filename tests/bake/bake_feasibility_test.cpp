@@ -52,7 +52,9 @@
 #include "bake/job_inputs.h"
 #include "bake/baking_project.h"
 #include "bake/mesh_inputs.h"
+#include "bake/nearest_texel.h"
 #include "bake/ray_caster.h"
+#include "bake/ray_reach.h"
 #include "mesh/mesh_import.h"
 #include "bake/position_baker.h"
 #include "bake/sampling.h"
@@ -150,7 +152,8 @@ void CheckConservation(const BakeResult& r) {
              s.hit * r.rays_per_texel);
     if (!r.normal_raw.empty()) {
         CHECK_EQ(r.normal_raw.size(), texels * 3);
-        CHECK(r.normal == r.normal_raw);
+        // Only a production bake grows its normal map over the margin and gives a miss the flat normal.
+        if (!r.production) CHECK(r.normal == r.normal_raw);
     }
     TexelClassCounts seen;
     std::uint64_t back = 0, self = 0, covered = 0, hits = 0;
@@ -175,9 +178,13 @@ void CheckConservation(const BakeResult& r) {
         } else {
             CHECK(r.subsample_hits[i] > 0);
         }
-        // Dilation writes only outside the used surface.
-        if (!r.ao.empty() && cls != TexelClass::Uncovered) CHECK_EQ(r.ao[i], r.ao_raw[i]);
+        // Dilation writes only outside the used surface; a production bake also gives a miss a neutral value.
+        const bool own = r.production ? IsHit(r.texel_class[i]) : cls != TexelClass::Uncovered;
+        if (!r.ao.empty() && own) CHECK_EQ(r.ao[i], r.ao_raw[i]);
         if (!r.normal_raw.empty()) {
+            if (IsHit(r.texel_class[i])) {
+                for (std::size_t c = 0; c < 3; ++c) CHECK_EQ(r.normal[3 * i + c], r.normal_raw[3 * i + c]);
+            }
             if (!IsHit(r.texel_class[i])) {
                 for (std::size_t c = 0; c < 3; ++c) CHECK_EQ(r.normal_raw[3 * i + c], 0);
             }
@@ -1849,6 +1856,9 @@ const std::vector<std::pair<std::string, std::function<void()>>>& Cases() {
         {"production_bevel", CaseProductionBevel},
         {"production_caster_fails", CaseProductionCasterFails},
         {"production_subsampling", CaseProductionSubsampling},
+        {"production_reaches", CaseProductionReaches},
+        {"production_loose_sheets", CaseProductionLooseSheets},
+        {"nearest_texels", CaseNearestTexels},
         {"production_threads_in_process", CaseProductionThreadsInProcess},
         {"production_refusals", CaseProductionRefusals},
         {"production_parameters", CaseProductionParameters},

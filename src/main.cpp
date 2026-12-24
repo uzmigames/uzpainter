@@ -7,7 +7,7 @@
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
 // the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h),
 // the part masks `masks`, the maps' `transfer` and the ID map's `id-map` (src/surface/cli.h), the
-// pictures of a painted model `look` (src/preview/look_cli.h), the paint plan `paint`, the paint
+// pictures of a painted model `look` (src/preview/look_cli.h), the mesh maps `bake`, the paint plan `paint`, the paint
 // review `review`, the colour variants `recolor` and `update` (src/python/project_cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
 // from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
@@ -112,6 +112,7 @@ constexpr const char* kUsage =
     "                          [--before <dir of maps>] [--id <id.png|dir>] [--concept <image.png>]\n"
     "                          [--light <standard.json|environment.exr|hdr>] [--preset <name>] [--size <pixels>] [--columns <number>]\n"
     "       UzPainter.exe look <project.uzp> --out <dir> [the same, without --maps]\n"
+    "       UzPainter.exe bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12|vulkan]\n"
     "       UzPainter.exe paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]\n"
     "                           [--normal opengl|directx]\n"
     "       UzPainter.exe maps <file.uzp> --out <dir> [--size <texels>] [--normal opengl|directx] [--texture-set <name>]\n"

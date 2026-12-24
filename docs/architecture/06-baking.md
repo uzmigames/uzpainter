@@ -213,7 +213,7 @@ the ones UzPainter's masks and generators read (`src/procedural/generators.h`), 
 |---|---|---|
 | Normal | RGB16 | §3.2's tangent normal in the project's convention; flat where the rays missed |
 | AO | L16 | §3.3's; 1 where the rays missed |
-| ID | RGB8 | the diffuse colour of the high material (decision 433); black where the rays missed |
+| ID | RGB8 | the high material's diffuse colour in an FBX, its base colour factor in a glTF (decision 433); black where the rays missed |
 | WorldSpaceNormal | RGB16 | 0.5 n + 0.5 of the high normal, scene axes |
 | Position | RGB16 | each axis of the high point over the box of `NormalizationScale`, 0 at the lower face, 1 at the upper; BSphere: over the sphere around that box |
 | Curvature | L16 | 0.5 flat, above convex, below concave. `NbSecondary` probes on the circle of `SamplingRadius` r around the hit give the mean height s over the tangent plane; k r = -2 s / r; the value is 0.5 + 0.5 clamp(k r / b, -1, 1) |
@@ -264,6 +264,11 @@ the ones UzPainter's masks and generators read (`src/procedural/generators.h`), 
   without dilation is the map itself, and the export that writes the map as it was baked takes the
   file made for the project (`exporter::EncodePngKept`, 256 MiB at most). No byte of a map, a
   receipt or an export changes.
+- **Several distances in one bake.** `BakeRequest::further` lists longer rays for the texels whose shorter ones met
+  nothing, and `BakeRequest::regions` says on which materials those count (`src/bake/ray_reach.h`). Only
+  `UzPainter.exe bake` asks for them (`src/bake/BAKE.md`), a command that bakes the maps of a plan without a project;
+  no parameter of a project does. A pass over the primary rays alone picks each texel's distance; the bake then
+  casts it as it always did, so a bake of one distance has the bytes it had.
 - **Misses.** A texel none of whose rays hit holds the value of the table, or the low surface's own
   (WorldSpaceNormal, Position), 0.5 (Curvature) or 0 (Thickness); it is never filled from its
   neighbours. It counts in `fallback_texels`, so the evidence says `contains_fallback`. The receipt's
@@ -273,7 +278,8 @@ the ones UzPainter's masks and generators read (`src/procedural/generators.h`), 
 - **Never certified.** The receipt lists every usage under `uncertified` with the rule used, and the
   export receipts list the maps as decision 433 does. Nothing becomes `supported`.
 - **Tests.** The native cases `production_*` (`tests/bake/production_bake_cases.h`) and
-  `tests/python/test_production_bake.py`; `tests/python/test_bake_on_card.py` bakes one creature both ways.
+  `tests/python/test_production_bake.py`; `tests/python/test_bake_on_card.py` bakes one creature both ways;
+  `tests/python/test_bake_plan.py` covers the command.
 
 ## 4. Outputs and evidence
 

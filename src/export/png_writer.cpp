@@ -126,6 +126,50 @@ std::string Deflate(const std::vector<uint8_t>& data, int strategy) {
     return out;
 }
 
+/// One zlib stream of `data` as `Deflate`'s, whose blocks are compressed apart, each after the last 32 KiB
+/// of the one before it.
+std::string DeflateBlocks(const std::vector<uint8_t>& data, int strategy) {
+    constexpr size_t kBlock = size_t{1} << 20, kWindow = size_t{1} << 15;
+    struct Block {
+        std::string bytes;
+        uLong adler = 0;
+        size_t size = 0;
+    };
+    std::vector<Block> blocks(std::max<size_t>(1, (data.size() + kBlock - 1) / kBlock));
+    evaluator::ForEachRange(blocks.size(), [&](size_t first, size_t last) {
+        for (size_t b = first; b < last; ++b) {
+            const size_t begin = b * kBlock;
+            Block& block = blocks[b];
+            block.size = std::min(kBlock, data.size() - begin);
+            block.adler = adler32(adler32(0L, Z_NULL, 0), data.data() + begin, static_cast<uInt>(block.size));
+            z_stream zs{};
+            if (deflateInit2(&zs, 6, Z_DEFLATED, -15, 8, strategy) != Z_OK) throw std::runtime_error("png: deflateInit2 failed");
+            const size_t window = std::min(begin, kWindow);
+            if (window > 0) deflateSetDictionary(&zs, data.data() + begin - window, static_cast<uInt>(window));
+            // A flush adds an empty stored block to what `deflateBound` counts.
+            block.bytes.resize(deflateBound(&zs, static_cast<uLong>(block.size)) + 16);
+            zs.next_in = const_cast<Bytef*>(data.data() + begin);
+            zs.avail_in = static_cast<uInt>(block.size);
+            zs.next_out = reinterpret_cast<Bytef*>(block.bytes.data());
+            zs.avail_out = static_cast<uInt>(block.bytes.size());
+            const bool end = b + 1 == blocks.size();
+            const int status = deflate(&zs, end ? Z_FINISH : Z_SYNC_FLUSH);
+            const bool whole = zs.avail_in == 0 && status == (end ? Z_STREAM_END : Z_OK) && zs.avail_out > 0;
+            block.bytes.resize(block.bytes.size() - zs.avail_out);
+            deflateEnd(&zs);
+            if (!whole) throw std::runtime_error("png: deflate failed");
+        }
+    });
+    std::string out("\x78\x9C", 2);
+    uLong adler = adler32(0L, Z_NULL, 0);
+    for (const Block& block : blocks) {
+        out += block.bytes;
+        adler = adler32_combine(adler, block.adler, static_cast<z_off_t>(block.size));
+    }
+    PutU32(out, static_cast<uint32_t>(adler));
+    return out;
+}
+
 /// A file `EncodePngKept` made, with the layout and the hash of the image it was made from.
 struct KeptFile {
     std::array<uint32_t, 4> layout;
@@ -161,7 +205,7 @@ std::shared_ptr<const std::string> FindKept(const PngImage& image) {
     return nullptr;
 }
 
-std::string Encode(const PngImage& image) {
+std::string Encode(const PngImage& image, bool in_blocks = false) {
     if (image.width == 0 || image.height == 0) throw std::invalid_argument("png: empty image");
     if (image.channels < 1 || image.channels > 4) {
         throw std::invalid_argument("png: only grey, grey and alpha, RGB and RGBA are written");
@@ -211,7 +255,8 @@ std::string Encode(const PngImage& image) {
             std::swap(raw, above);
         }
     });
-    const std::string compressed = Deflate(filtered, grey8 ? Z_DEFAULT_STRATEGY : Z_FILTERED);
+    const int strategy = grey8 ? Z_DEFAULT_STRATEGY : Z_FILTERED;
+    const std::string compressed = in_blocks ? DeflateBlocks(filtered, strategy) : Deflate(filtered, strategy);
 
     std::string out(kSignature);
     std::string ihdr;
@@ -241,6 +286,8 @@ std::string EncodePng(const PngImage& image) {
     if (const std::shared_ptr<const std::string> kept = FindKept(image)) return *kept;
     return Encode(image);
 }
+
+std::string EncodePngInBlocks(const PngImage& image) { return Encode(image, true); }
 
 std::string EncodePngKept(const PngImage& image) {
     if (const std::shared_ptr<const std::string> kept = FindKept(image)) return *kept;

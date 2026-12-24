@@ -319,6 +319,162 @@ void CaseProductionSubsampling() {
     }
 }
 
+/// A bake that tries further reaches (ray_reach.h): the plane over a high whose left half lies near and
+/// whose right half lies deep, two regions.
+struct Reaches {
+    BakeMesh low = fixtures::Plane("low", -1, 1, -1, 1, 0);
+    BakeMesh near = fixtures::Plane("near", -2, 0, -2, 2, -0.05f);
+    BakeMesh deep = fixtures::Plane("deep", 0, 2, -2, 2, -0.5f);
+    BakeMesh sheets = fixtures::Merge("sheets", {fixtures::Plane("wide", -0.75f, -0.375f, -2, 2, 0.05f),
+                                                 fixtures::Plane("thin", -0.25f, 0, -2, 2, 0.05f)});
+
+    BakeRequest Request(float depth) const {
+        BakeRequest request = ProductionRequest(PlaneRequest(low));
+        request.detail.low_as_high = false;
+        request.detail.max_height = 0.1f;
+        request.detail.max_depth = depth;
+        request.high = {&near, &deep};
+        return request;
+    }
+    /// The low is of region 0; the highs are of 0, 1 and 2.
+    static std::shared_ptr<RegionRules> Rules(std::size_t highs) {
+        auto rules = std::make_shared<RegionRules>();
+        rules->low = {{0, 0}};
+        for (std::size_t h = 0; h < highs; ++h) rules->high.push_back(std::vector<std::uint16_t>(h == 2 ? 4 : 2, static_cast<std::uint16_t>(h)));
+        rules->fits = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        return rules;
+    }
+};
+
+void CaseProductionReaches() {
+    // The texels of the right half take the longer reach, and every map is the one the longer reach
+    // alone bakes; with regions they take it only where the low's region allows the deep one.
+    EmbreeBaker baker;
+    const Reaches scene;
+    BakeRequest request = scene.Request(0.1f);
+    const BakeResult before = Bake(baker, request), whole = Bake(baker, scene.Request(1.0f));
+    CHECK_EQ(before.texels.centre_miss, kCovered / 2);
+    CHECK(before.reach.empty() && before.texel_triangle.empty());
+    request.further = {{0.1f, 1.0f}};
+    request.keep_triangles = true;
+    const BakeResult r = Bake(baker, request);
+    CheckConservation(r);
+    CHECK_EQ(r.texels.straight_hit, kCovered);
+    CHECK(r.ao_raw == whole.ao_raw && r.normal_raw == whole.normal_raw);
+    for (const auto& [usage, map] : whole.production_maps) CHECK(r.production_maps.at(usage).raw == map.raw);
+    for (std::size_t i = 0; i < kTexels; ++i) {
+        if (UnderPlaneUv(i)) CHECK_EQ(int{r.reach[i]}, i % 64 < 32 ? 0 : 1);
+        CHECK(r.texel_triangle[i] < 2);
+    }
+    // Regions: the deep one is another; then it is one the low may show.
+    const std::shared_ptr<RegionRules> rules = Reaches::Rules(2);
+    request.regions = rules;
+    const BakeResult apart = Bake(baker, request);
+    CheckConservation(apart);
+    CHECK(apart.texel_class == before.texel_class && apart.ao_raw == before.ao_raw && apart.normal_raw == before.normal_raw);
+    rules->fits[0][1] = 1;
+    const BakeResult kin = Bake(baker, request);
+    CHECK(kin.texel_class == r.texel_class && kin.ao_raw == r.ao_raw);
+    // The same bytes with other threads and by sub-samples.
+    for (const std::uint32_t k : {1u, 2u}) {
+        request.detail.subsampling = k;
+        request.threads = 4;
+        const std::string reference = SerializeResult(Bake(baker, request));
+        request.threads = 1;
+        CHECK(SerializeResult(Bake(baker, request)) == reference);
+    }
+    // What does not fit is refused before any work.
+    const auto refused = [&](const std::function<void(BakeRequest&)>& change) {
+        BakeRequest bad = scene.Request(0.1f);
+        bad.further = {{0.1f, 1.0f}};
+        change(bad);
+        return ExpectThrow<ValueError>([&] { baker.bake(bad); });
+    };
+    CHECK(Contains(refused([](BakeRequest& bad) { bad.further = {{0.0f, 0.0f}}; }), "above 0"));
+    CHECK(Contains(refused([](BakeRequest& bad) { bad.production = false; bad.usages = {MeshMapUsage::AO}; }), "production bake"));
+    CHECK(Contains(refused([](BakeRequest& bad) { bad.regions = Reaches::Rules(3); }), "high meshes"));
+    CHECK(Contains(refused([](BakeRequest& bad) {
+        const std::shared_ptr<RegionRules> wrong = Reaches::Rules(2);
+        wrong->high[1][0] = 3;
+        bad.regions = wrong;
+    }), "does not exist"));
+}
+
+void CaseProductionLooseSheets() {
+    // Two sheets hang in front of the near half, 6 and 4 texels wide. Of the parts behind, the wide one
+    // is no hit: a reach that starts under it finds the near half, and without one it stays a miss.
+    EmbreeBaker baker;
+    const Reaches scene;
+    BakeRequest request = scene.Request(1.0f);
+    request.high.push_back(&scene.sheets);
+    const std::shared_ptr<RegionRules> rules = Reaches::Rules(3);
+    request.regions = rules;
+    const BakeResult plain = Bake(baker, request);
+    CHECK(plain.reach.empty());
+    rules->loose = 2;
+    const BakeResult without = Bake(baker, request);
+    CheckConservation(without);
+    CHECK_EQ(without.loose_texels, 6u * 32u);
+    CHECK_EQ(without.texels.centre_miss, 6u * 32u);
+    request.further = {{0.02f, 1.0f}};
+    const BakeResult r = Bake(baker, request), behind = Bake(baker, scene.Request(1.0f));
+    CheckConservation(r);
+    CHECK_EQ(r.texels.straight_hit, kCovered);
+    for (std::size_t i = 0; i < kTexels; ++i) {
+        if (!UnderPlaneUv(i)) continue;
+        const std::size_t column = i % 64 - 16;
+        const bool wide = column >= 4 && column < 10;
+        CHECK_EQ(int{r.reach[i]}, wide ? 1 : 0);
+        CHECK_EQ(int{without.reach[i]}, wide ? int{BakeResult::kNoReach} : 0);
+        const int z = CodeAt(r, MeshMapUsage::Position, i, 2);
+        CHECK_EQ(z, CodeAt(wide ? behind : plain, MeshMapUsage::Position, i, 2));
+    }
+    // A patch keeps the thin arms that touch its thick part, and a thin patch goes.
+    const std::uint32_t w = 24, h = 16;
+    std::vector<std::uint8_t> front(std::size_t{w} * h);
+    const auto fill = [&](std::uint32_t x0, std::uint32_t x1, std::uint32_t y0, std::uint32_t y1) {
+        for (std::uint32_t y = y0; y < y1; ++y) {
+            for (std::uint32_t x = x0; x < x1; ++x) front[std::size_t{y} * w + x] = 1;
+        }
+    };
+    fill(16, 20, 1, 15);
+    std::vector<std::uint8_t> thick(front.size());
+    std::swap(front, thick);
+    fill(2, 7, 2, 7);
+    fill(7, 12, 7, 8);
+    std::vector<std::uint8_t> both = front;
+    for (std::size_t i = 0; i < both.size(); ++i) both[i] |= thick[i];
+    CHECK_EQ(KeepSheets(both, w, h), 30u);
+    CHECK(both == front);
+}
+
+void CaseNearestTexels() {
+    // Against every pair of texels: the distance is the least there is, and nothing beyond `within`.
+    const std::uint32_t w = 53, h = 37;
+    std::vector<std::uint8_t> holds(std::size_t{w} * h);
+    std::uint32_t seed = 7;
+    for (std::uint8_t& hold : holds) hold = (seed = seed * 1664525u + 1013904223u) >> 24 < 3;
+    for (const std::uint32_t within : {0u, 5u, 100u}) {
+        const std::vector<std::uint32_t> near = NearestTexels(holds, w, h, within);
+        for (std::uint32_t t = 0; t < holds.size(); ++t) {
+            const auto away = [&](std::uint32_t o) {
+                const int dx = static_cast<int>(o % w) - static_cast<int>(t % w), dy = static_cast<int>(o / w) - static_cast<int>(t / w);
+                return static_cast<std::uint32_t>(dx * dx + dy * dy);
+            };
+            std::uint32_t least = within * within + 1;
+            for (std::uint32_t o = 0; o < holds.size(); ++o) {
+                if (holds[o]) least = std::min(least, away(o));
+            }
+            if (least > within * within) {
+                CHECK_EQ(near[t], kNoTexel);
+            } else {
+                CHECK(near[t] != kNoTexel && holds[near[t]] != 0);
+                CHECK_EQ(away(near[t]), least);
+            }
+        }
+    }
+}
+
 void CaseProductionThreadsInProcess() {
     EmbreeBaker baker;
     Bevel fixture;

@@ -457,6 +457,7 @@ const bake_job_sources = [_][]const u8{
     "bake/baker.cpp",
     "bake/embree_api.cpp",
     "bake/embree_baker.cpp",
+    "bake/ray_reach.cpp",
     "bake/mesh_inputs.cpp",
     "bake/sampling.cpp",
     "bake/id_baker.cpp",
@@ -1201,7 +1202,7 @@ pub fn build(b: *std.Build) void {
     bake_tests_mod.linkLibrary(uzp_core_lib);
     bake_tests_mod.addCSourceFiles(.{
         .root = b.path("src"),
-        .files = &.{ "bake/bake_request.cpp", "bake/baker.cpp", "bake/baking_parameters.cpp", "bake/embree_api.cpp", "bake/embree_baker.cpp", "bake/mesh_inputs.cpp", "bake/sampling.cpp", "bake/id_baker.cpp", "bake/position_baker.cpp", "bake/world_normal_baker.cpp", "bake/opacity_baker.cpp", "bake/height_baker.cpp", "bake/thickness_baker.cpp", "bake/dilation.cpp", "bake/production_maps.cpp" },
+        .files = &.{ "bake/bake_request.cpp", "bake/baker.cpp", "bake/baking_parameters.cpp", "bake/embree_api.cpp", "bake/embree_baker.cpp", "bake/ray_reach.cpp", "bake/nearest_texel.cpp", "bake/mesh_inputs.cpp", "bake/sampling.cpp", "bake/id_baker.cpp", "bake/position_baker.cpp", "bake/world_normal_baker.cpp", "bake/opacity_baker.cpp", "bake/height_baker.cpp", "bake/thickness_baker.cpp", "bake/dilation.cpp", "bake/production_maps.cpp" },
         .flags = &bake_flags,
     });
     bake_tests_mod.addCSourceFiles(.{
@@ -1712,7 +1713,7 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(app_mod, "src", &bake_catalog_sources, &uzp_core_flags);
     // The CPU baker and the bake job (`bake_start`, decision 355).
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &bake_job_sources, .flags = &bake_flags });
-    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{"bake/job_session.cpp"}, .flags = &(pyapi_flags ++ bake_pins) });
+    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{ "bake/job_session.cpp", "bake/bake_plan.cpp", "bake/nearest_texel.cpp" }, .flags = &(pyapi_flags ++ bake_pins) });
     embed_inputs.add(app_mod, "src", &.{"bake/gpu_rays.cpp"}, &pyapi_flags);
     // The preview viewport and window (phase2.1_preview-viewport-window).
     embed_inputs.add(app_mod, "src", &(preview_sources ++ preview_host_sources), &pyapi_flags);
@@ -2186,7 +2187,7 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(pyapi_tests_mod, "src", &bake_catalog_sources, &uzp_core_flags);
     // `uzpainter.baking.start` runs the bake job on the CPU baker (decision 355).
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &bake_job_sources, .flags = &bake_flags });
-    pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{"bake/job_session.cpp"}, .flags = &(pyapi_flags ++ bake_pins) });
+    pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{ "bake/job_session.cpp", "bake/bake_plan.cpp", "bake/nearest_texel.cpp" }, .flags = &(pyapi_flags ++ bake_pins) });
     embed_inputs.add(pyapi_tests_mod, "src", &.{"bake/gpu_rays.cpp"}, &pyapi_flags);
     // The capture (`python/capture.cpp`) builds the preview's scene and pass.
     embed_inputs.add(pyapi_tests_mod, "src", &preview_sources, &evaluator_flags);

@@ -24,7 +24,7 @@ mirrored or flat is refused. Two objects may not share one geometry in an FBX.
 | Key | What it says | Default |
 |---|---|---|
 | `schema` | `"uzpainter/uv-parts/1"` | needed |
-| `parts` | A name each, or `{name, density, cuts, up, seen_from, open_borders}` | needed |
+| `parts` | A name each, or `{name, material, density, cuts, up, seen_from, open_borders}` | needed |
 | `face_part` | Per face of the file, in its order, the index of its part in `parts` | needed |
 | `up`, `seen_from` | The two directions, for the parts that give none | the up axis of the file's scene |
 | `seams`, `not_seams` | Pairs of vertex numbers: edges that must be, or must not be, cut | none |
@@ -34,6 +34,7 @@ mirrored or flat is refused. Two objects may not share one geometry in an FBX.
 
 | Key of a part | What it says | Default |
 |---|---|---|
+| `material` | The region of the high it shows. The unwrap does not read it; a bake does (`src/bake/BAKE.md`) | none |
 | `density` | Texels per centimetre against a part of density 1 | 1 |
 | `cuts` | How many cuts more than the needed ones it may get | 6 |
 | `up` | The direction that points up in the sheet | `up` of the file |

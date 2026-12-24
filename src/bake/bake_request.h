@@ -115,6 +115,21 @@ struct DetailSettings {
     bool average_normals = false;
 };
 
+/// How far a primary ray searches on the two sides of the low surface, as `DetailSettings::max_height`
+/// and `max_depth`, in the same unit.
+struct RayReach {
+    float max_height = 0.0f;
+    float max_depth = 0.0f;
+};
+
+/// Which region of the model each triangle belongs to, and what a low one may show (ray_reach.h).
+struct RegionRules {
+    std::vector<std::vector<std::uint16_t>> low;   ///< [part][triangle]
+    std::vector<std::vector<std::uint16_t>> high;  ///< [high mesh][triangle]
+    std::vector<std::vector<std::uint8_t>> fits;   ///< [low region][high region]: 1 where it may
+    std::optional<std::uint16_t> loose;            ///< of sheets that hang free in front of other pieces
+};
+
 /// AO settings: `secondary_rays` per primary hit (`NbSecondary`), occluders searched from
 /// `min_distance` to `max_distance` along each ray: centimetres or, with
 /// `relative_to_bounding_box` (`MaxDistanceRelativeScale`), fractions of the bounding-box size.
@@ -238,6 +253,10 @@ struct BakeRequest {
     std::uint32_t output_size_log2[2] = {8, 8};
     CommonSettings common;
     DetailSettings detail;
+    /// Production bakes only (ray_reach.h): the longer rays a texel tries, in order, when the ones of
+    /// `detail` meet nothing. Asked for by a bake plan (bake_plan.h); no parameter of a project makes one.
+    std::vector<RayReach> further;
+    std::shared_ptr<const RegionRules> regions;
     AoSettings ao;
     NormalSettings normal;
     PositionSettings position;
@@ -263,6 +282,8 @@ struct BakeRequest {
     /// serve what id_baker.h and production_maps.h state for it. Never certified: the receipt keeps
     /// `parity_status` and lists every usage under `uncertified`.
     bool production = false;
+    /// Keeps `BakeResult::texel_triangle`.
+    bool keep_triangles = false;
     /// Ray-casting workers; 0 = every hardware thread. Never changes the output bytes.
     std::uint32_t threads = 0;
     /// Where a production bake casts its rays (ray_caster.h, gpu_rays.h); empty, or when it makes none
@@ -350,6 +371,7 @@ struct DistanceRecord {
     float max_depth = 0.0f;
     float ao_min_distance = 0.0f;
     float ao_max_distance = 0.0f;
+    std::vector<RayReach> further;
 };
 
 /// The size of the project mesh's bounding box under the request's metric (mesh units), which a
@@ -501,6 +523,14 @@ struct BakeResult {
     std::vector<std::uint8_t> used_surface;
     /// The low part of the texel's first covered sub-sample (0 on `Uncovered` texels).
     std::vector<std::uint32_t> texel_part;
+    /// The triangle of that part it lies on; empty unless the request keeps it.
+    std::vector<std::uint32_t> texel_triangle;
+    /// The reach each texel was cast with (ray_reach.h): 0 for `BakeRequest::detail`, i for `further[i - 1]`,
+    /// `kNoReach` where a loose sheet hangs in front and no further ray counts. Empty when the bake has one reach.
+    static constexpr std::uint8_t kNoReach = 255;
+    std::vector<std::uint8_t> reach;
+    /// Texels with a loose sheet in front of their own piece at the first reach.
+    std::uint64_t loose_texels = 0;
     /// 1 where `DilationWidth` wrote the AO map or the ID colours (they differ from RAW only there);
     /// in a production bake, every map.
     std::vector<std::uint8_t> extension;

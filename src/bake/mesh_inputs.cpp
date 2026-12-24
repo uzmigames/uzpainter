@@ -25,7 +25,12 @@ mesh::TexturingMesh ReadBakeMeshFile(std::string_view bytes, std::string_view fi
         case mesh::MeshFormat::obj: mesh::ParseObj(bytes, out); break;
         case mesh::MeshFormat::fbx: mesh::ImportFbx(bytes, out); break;
         case mesh::MeshFormat::gltf:
-        case mesh::MeshFormat::glb: mesh::ImportGltf(bytes, read, out, external); break;
+        case mesh::MeshFormat::glb:
+            mesh::ImportGltf(bytes, read, out, external);
+            for (mesh::Material& material : out.materials) {
+                if (!material.colour) material.colour = {1.0f, 1.0f, 1.0f};  // glTF's own default
+            }
+            break;
     }
     return out;
 }

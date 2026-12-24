@@ -103,7 +103,11 @@ private:
         const std::size_t i = *primitive.materialIndex;
         const fastgltf::Material& material = asset_.materials.at(i);
         const std::string name = material.name.empty() ? "material" + std::to_string(i) : std::string(material.name);
-        return builder_.Material(i, i, name);
+        // glTF's default, white, is not told from a white the file gives.
+        const auto& factor = material.pbrData.baseColorFactor;
+        const std::array<float, 3> colour{static_cast<float>(factor[0]), static_cast<float>(factor[1]), static_cast<float>(factor[2])};
+        const bool given = colour != std::array<float, 3>{1.0f, 1.0f, 1.0f};
+        return builder_.Material(i, i, name, given ? std::optional(colour) : std::nullopt);
     }
 
     const fastgltf::Accessor& Accessor(const fastgltf::Primitive& p, std::string_view name) const {

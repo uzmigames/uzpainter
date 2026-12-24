@@ -19,6 +19,7 @@ namespace uzp::uv {
 /// mesh file stores them.
 struct PartSpec {
     std::string name;
+    std::string material;  ///< what it is made of, by the legend of the regions; the unwrap reads it over
     double density = 1.0;
     int cuts = 6;
     std::optional<Vec3> up;         ///< points up in the sheet; else `PartsFile::up`

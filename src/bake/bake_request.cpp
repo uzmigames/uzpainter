@@ -90,6 +90,10 @@ DistanceRecord EffectiveDistances(const BakeRequest& request) {
     };
     d.max_height = effective(request.detail.max_height, d.detail_relative, "max_height");
     d.max_depth = effective(request.detail.max_depth, d.detail_relative, "max_depth");
+    for (const RayReach& reach : request.further) {
+        d.further.push_back({effective(reach.max_height, d.detail_relative, "max_height"),
+                             effective(reach.max_depth, d.detail_relative, "max_depth")});
+    }
     if (has_ao) {
         d.ao_min_distance = effective(request.ao.min_distance, d.ao_relative, "min_distance");
         d.ao_max_distance = effective(request.ao.max_distance, d.ao_relative, "max_distance");
@@ -224,6 +228,15 @@ std::string SerializeResult(const BakeResult& result) {
         PutLe(out, map.raw.size(), 8);
         for (std::uint16_t v : map.raw) PutLe(out, v, 2);
         for (std::uint16_t v : map.map) PutLe(out, v, 2);
+    }
+    if (!result.reach.empty()) {
+        out += "RCH1";
+        for (const RayReach& reach : d.further) {
+            for (float v : {reach.max_height, reach.max_depth}) PutLe(out, std::bit_cast<std::uint32_t>(v), 4);
+        }
+        PutLe(out, result.reach.size(), 8);
+        for (std::uint8_t v : result.reach) PutLe(out, v, 1);
+        PutLe(out, result.loose_texels, 8);
     }
     return out;
 }

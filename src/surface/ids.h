@@ -52,7 +52,10 @@ struct IdMapResult {
 };
 IdMapResult RepairIdMap(const IdMapInputs& inputs);
 
-/// The palette of a legend (`id-legend-v1`), or without one of the colours the map shows on the mesh.
+/// The palette of a legend (`id-legend-v1`).
+Palette ReadLegend(const std::filesystem::path& legend);
+
+/// The palette of a legend, or without one of the colours the map shows on the mesh.
 Palette ReadPalette(const std::optional<std::filesystem::path>& legend, const mesh::ImageRgba16& map, const Texels& texels);
 
 /// `{"boxes": [{"name", "box": [x0, x1, y0, y1, z0, z1], "colours": [...]}]}`, in metres with Z up and the front at -Y.

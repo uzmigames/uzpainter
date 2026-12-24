@@ -81,8 +81,9 @@ struct Object {
 struct Material {
     std::string name;
     std::uint32_t index = 0;
-    /// The diffuse colour an FBX file gives the material, its numbers as they stand; absent when it
-    /// gives none and for the other formats. Read by the ID bake alone (`bake/id_baker.h`).
+    /// The diffuse colour an FBX file gives the material, or the base colour factor of a glTF one, its
+    /// numbers as they stand; absent when it gives none, for a white glTF one and for the other formats.
+    /// Read by the ID bake alone (`bake/id_baker.h`).
     std::optional<std::array<float, 3>> colour = {};
     bool operator==(const Material&) const = default;
 };
