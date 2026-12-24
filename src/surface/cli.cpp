@@ -1,8 +1,11 @@
 #include "surface/cli.h"
 
+#include <algorithm>
+#include <array>
 #include <charconv>
 #include <exception>
 #include <limits>
+#include <sstream>
 
 #include "surface/tools.h"
 #include "uv/files.h"
@@ -19,6 +22,12 @@ constexpr const char* kTransferUsage =
     "usage: UzPainter.exe transfer <mesh.fbx|glb|obj> --from <painted mesh> --maps <dir> --out <dir>\n"
     "                     [--normal-format opengl|directx] [--within <centimetres>] [--size <texels>] [--padding <texels>]\n"
     "                     [--material <name>] [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]\n";
+
+constexpr const char* kIdMapUsage =
+    "usage: UzPainter.exe id-map <mesh.fbx|glb|obj> --id <id.png> --out <dir> [--legend <legend.json>] [--smallest <square centimetres>]\n"
+    "                     [--fill <colour,colour,...>] [--smooth <centimetres>]\n"
+    "                     [--boxes <boxes.json> --high <mesh.fbx|glb|obj> --labels <labels.npy>]\n"
+    "                     [--material <name>] [--unit-cm <centimetres>] [--high-unit-cm <centimetres>]\n";
 
 std::optional<std::string> Given(const uv::Arguments& given, const char* name) {
     const auto found = given.options.find(name);
@@ -85,17 +94,47 @@ core::json::Object Transferred(const std::vector<std::string>& args) {
     return TransferMaps(files);
 }
 
+core::json::Object IdMap(const std::vector<std::string>& args) {
+    const uv::Arguments given = uv::ParseArguments(args, 1, {"--id", "--out", "--legend", "--smallest", "--fill", "--smooth", "--boxes", "--high", "--labels",
+                                                             "--material", "--unit-cm", "--high-unit-cm"});
+    IdMapFiles files;
+    files.mesh = given.input;
+    files.map = uv::FromUtf8(Needed(given, "--id"));
+    files.out = uv::FromUtf8(Needed(given, "--out"));
+    files.legend = File(given, "--legend");
+    files.boxes = File(given, "--boxes");
+    files.high = File(given, "--high");
+    files.labels = File(given, "--labels");
+    files.material = Given(given, "--material");
+    files.smallest_cm2 = NumberOf<double>(given, "--smallest").value_or(files.smallest_cm2);
+    files.smooth_cm = NumberOf<double>(given, "--smooth").value_or(files.smooth_cm);
+    files.unit_cm = NumberOf<double>(given, "--unit-cm");
+    files.high_unit_cm = NumberOf<double>(given, "--high-unit-cm");
+    std::istringstream names(Given(given, "--fill").value_or(""));
+    for (std::string name; std::getline(names, name, ',');) files.fill.push_back(name);
+    return CheckIdMap(files);
+}
+
+struct Verb {
+    const char* name;
+    const char* usage;
+    core::json::Object (*run)(const std::vector<std::string>&);
+};
+constexpr std::array<Verb, 3> kVerbs{{{"masks", kMasksUsage, Masks}, {"transfer", kTransferUsage, Transferred}, {"id-map", kIdMapUsage, IdMap}}};
+
 }  // namespace
 
-bool IsSurfaceCommand(std::string_view verb) { return verb == "masks" || verb == "transfer"; }
+bool IsSurfaceCommand(std::string_view verb) {
+    return std::ranges::any_of(kVerbs, [&](const Verb& known) { return verb == known.name; });
+}
 
 int RunSurfaceCommand(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
-    const bool masks = args[0] == "masks";
+    const Verb& verb = *std::ranges::find_if(kVerbs, [&](const Verb& known) { return args[0] == known.name; });
     try {
-        std::fprintf(out, "%s\n", core::json::WriteCanonical(masks ? Masks(args) : Transferred(args)).c_str());
+        std::fprintf(out, "%s\n", core::json::WriteCanonical(verb.run(args)).c_str());
         return 0;
     } catch (const uv::UsageError& e) {
-        std::fprintf(err, "%s\n%s", e.message.c_str(), masks ? kMasksUsage : kTransferUsage);
+        std::fprintf(err, "%s\n%s", e.message.c_str(), verb.usage);
         return 2;
     } catch (const std::exception& e) {
         std::fprintf(err, "%s: %s\n", args[0].c_str(), e.what());

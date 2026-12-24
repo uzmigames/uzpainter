@@ -5,6 +5,7 @@
 #include <map>
 #include <vector>
 
+#include "surface/ids.h"
 #include "surface/masks.h"
 #include "surface/transfer.h"
 #include "uv/files.h"
@@ -138,6 +139,48 @@ core::json::Object MakeMasks(const MaskFiles& files) {
                   {"masks", std::move(list)}};
     uv::WriteFile(files.out / "masks-report.json", core::json::WriteCanonical(report) + "\n");
     return report;
+}
+
+core::json::Object CheckIdMap(const IdMapFiles& files) {
+    CheckUnit(files.unit_cm);
+    CheckUnit(files.high_unit_cm);
+    Check("smallest", files.smallest_cm2, 1e-4, 1e6);
+    Check("smooth", files.smooth_cm, 0.0, 100.0);
+    const mesh::ImageRgba16 map = mesh::DecodePng(uv::ReadFile(files.map));
+    if (map.width != map.height) throw SurfaceError("the ID map must be square");
+    const Surface surface = ReadSurface(files.mesh, files.unit_cm);
+    const std::int32_t material = MaterialIndex(surface, files.material);
+    IdMapInputs inputs{.surface = surface, .material = material, .map = map, .palette = {}, .smallest_cm2 = files.smallest_cm2, .fill = {},
+                       .smooth_cm = files.smooth_cm, .boxes = {}, .high = nullptr, .labels = {}};
+    inputs.palette = ReadPalette(files.legend, map, Rasterize(surface, material, map.width));
+    for (const std::string& name : files.fill) inputs.fill.push_back(inputs.palette.Index(name));
+    if (files.fill.size() == 1) throw SurfaceError("a small patch takes another colour of those to fill: name two or more");
+    if (files.boxes.has_value() != files.high.has_value() || files.boxes.has_value() != files.labels.has_value()) {
+        throw SurfaceError("labelling places again needs the boxes, the high mesh and the labels of its faces");
+    }
+    std::optional<Shell> high;
+    if (files.boxes) {
+        inputs.boxes = ReadBoxes(*files.boxes, inputs.palette);
+        inputs.labels = ReadLabels(*files.labels);
+        inputs.high = &high.emplace(ReadShell(*files.high, files.high_unit_cm));
+    }
+    IdMapResult result = RepairIdMap(inputs);
+    const std::string name = uv::Utf8(files.map.stem()) + ".png";
+    std::error_code ignored;
+    if (result.repaired && fs::equivalent(files.map, files.out / uv::FromUtf8(name), ignored)) {
+        throw SurfaceError("the repaired map would be written over the one given, which is only read");
+    }
+    fs::create_directories(files.out);
+    uv::WriteFile(files.out / "id-patches.png", result.patches);
+    if (result.repaired) {
+        uv::WriteFile(files.out / uv::FromUtf8(name), *result.repaired);
+        std::get<Object>(result.report["repair"].data)["file"] = name;
+        std::get<Object>(result.report["repair"].data)["sha256"] = core::Sha256Hex(*result.repaired);
+    }
+    result.report["mesh"] = uv::Utf8(files.mesh.filename());
+    result.report["map"] = uv::Utf8(files.map.filename());
+    uv::WriteFile(files.out / "id-map-report.json", core::json::WriteCanonical(result.report) + "\n");
+    return result.report;
 }
 
 core::json::Object TransferMaps(const TransferFiles& files) {

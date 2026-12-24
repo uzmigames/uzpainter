@@ -9,6 +9,11 @@
 //         [--within <centimetres>] [--size <texels>] [--padding <texels>] [--material <name>]
 //         [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]
 //       writes the PNG files of <maps> for the UVs of <mesh>, and transfer-report.json, in <out>
+//   id-map <mesh> --id <id.png> --out <dir> [--legend <legend.json>] [--smallest <square centimetres>]
+//         [--fill <colour,colour,...>] [--smooth <centimetres>]
+//         [--boxes <boxes.json> --high <mesh> --labels <labels.npy>]
+//         [--material <name>] [--unit-cm <centimetres>] [--high-unit-cm <centimetres>]
+//       lists and shows the small patches of an ID map, and writes a repaired copy when asked
 //
 // The report goes to `out`, errors to `err`. Exit status: 0 done, 1 failed, 2 usage error.
 

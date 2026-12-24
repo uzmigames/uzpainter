@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "uzp_core/manifest/json.h"
 
@@ -42,5 +43,18 @@ struct TransferFiles {
     std::uint32_t padding = 16;
 };
 core::json::Object TransferMaps(const TransferFiles& files);
+
+struct IdMapFiles {
+    std::filesystem::path mesh, map;
+    std::filesystem::path out;                    ///< the folder of `<map>.png` repaired, `id-patches.png` and `id-map-report.json`
+    std::optional<std::filesystem::path> legend;  ///< `id-legend-v1`; the colours the map shows without it
+    std::optional<std::string> material;
+    double smallest_cm2 = 2.0;
+    std::vector<std::string> fill;                ///< colours, by the legend's names or `#rrggbb`
+    double smooth_cm = 0.0;
+    std::optional<std::filesystem::path> boxes, high, labels;
+    std::optional<double> unit_cm, high_unit_cm;
+};
+core::json::Object CheckIdMap(const IdMapFiles& files);
 
 }  // namespace uzp::surface

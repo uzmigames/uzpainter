@@ -353,6 +353,7 @@ const surface_sources = [_][]const u8{
     "surface/cells.cpp",
     "surface/veins.cpp",
     "surface/masks.cpp",
+    "surface/ids.cpp",
     "surface/pairs.cpp",
     "surface/transfer.cpp",
     "surface/tools.cpp",

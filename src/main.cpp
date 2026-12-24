@@ -6,9 +6,9 @@
 // (src/python/run.h) and `capabilities` (src/python/capabilities.h), the supervisor and worker
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
 // the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h),
-// the part masks `masks` and the maps' `transfer` (src/surface/cli.h), the pictures of a painted model
-// `look` (src/preview/look_cli.h), the paint plan `paint`, the paint review `review`, the colour
-// variants `recolor` and `update` (src/python/project_cli.h);
+// the part masks `masks`, the maps' `transfer` and the ID map's `id-map` (src/surface/cli.h), the
+// pictures of a painted model `look` (src/preview/look_cli.h), the paint plan `paint`, the paint
+// review `review`, the colour variants `recolor` and `update` (src/python/project_cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
 // from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
 // prints it on stderr (exit status 2). The persistent caches (src/render/disk_cache.h, decision 253)
@@ -104,6 +104,10 @@ constexpr const char* kUsage =
     "       UzPainter.exe transfer <mesh.fbx|glb|obj> --from <painted mesh> --maps <dir> --out <dir>\n"
     "                              [--normal-format opengl|directx] [--within <centimetres>] [--size <texels>] [--padding <texels>]\n"
     "                              [--material <name>] [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]\n"
+    "       UzPainter.exe id-map <mesh.fbx|glb|obj> --id <id.png> --out <dir> [--legend <legend.json>] [--smallest <square centimetres>]\n"
+    "                            [--fill <colour,colour,...>] [--smooth <centimetres>]\n"
+    "                            [--boxes <boxes.json> --high <mesh.fbx|glb|obj> --labels <labels.npy>]\n"
+    "                            [--material <name>] [--unit-cm <centimetres>] [--high-unit-cm <centimetres>]\n"
     "       UzPainter.exe look <mesh.fbx|glb|obj> --maps <dir> --out <dir> [--views <views.json>] [--only <name,name>]\n"
     "                          [--before <dir of maps>] [--id <id.png|dir>] [--concept <image.png>]\n"
     "                          [--light <standard.json|environment.exr|hdr>] [--preset <name>] [--size <pixels>] [--columns <number>]\n"
