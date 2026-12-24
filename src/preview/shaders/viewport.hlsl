@@ -233,22 +233,21 @@ float3 BrdfTable(ViewportBuffer lighting, uint size, float nv, float roughness) 
 
 // ── Shading normal ───────────────────────────────────────────────────────────────────────────
 
-// The shading normal s, faded toward the interpolated normal n as the view's mirror reflection
-// about s sinks toward the geometric tangent plane (decision 256). The shading and geometric
-// normals define different hemispheres, a mismatch to handle with care (Physically Based Rendering,
-// 4th ed., 9.1.5): the mirror reflection about s can fall below the geometric surface, where the
-// pass reflected the dark lower environment, and the former hard switch to n wherever s faced away
-// drew a thin dark contour. With e = dot(reflect(-view, s), ng), ng facing the viewer: e >= FADE_BAND
-// keeps s, e <= 0 or s facing away gives n, and in between n and s blend by smoothstep(0, FADE_BAND, e).
-#define FADE_BAND 0.2f
-float3 FadeShadingNormal(float3 s, float3 n, float3 ng, float3 view) {
-    const float sv = dot(s, view);
-    const float e = dot(s * (2.0f * sv) - view, ng);
-    if (sv > 0.0f && e >= FADE_BAND) return s;
-    const float3 interpolated = normalize(n);
-    if (sv <= 0.0f || e <= 0.0f) return interpolated;
-    const float3 blend = lerp(interpolated, s, smoothstep(0.0f, FADE_BAND, e));
-    return dot(blend, blend) > 0.0f ? normalize(blend) : interpolated;
+// How much of the mirror reflection leaves the surface, from 0 to 1 (decision 441). The shading
+// normal s and the geometric normal ng (facing the viewer) define different hemispheres (Physically
+// Based Rendering, 4th ed., 9.1.5), so the view mirrored about s can point into the model. There the
+// pass must not read the environment, whose lower half draws dark contours, and what stands in the
+// reflection's way is the surface beside the point: the caller shows that surface's own light in
+// the share this function takes away. s itself is never changed, so a steep relief stays a relief
+// in both terms. With e the height of the reflection above the surface, dot(reflect(-view, s), ng),
+// and e0 that of the interpolated normal, the share rises by smoothstep over HORIZON_BAND up to
+// min(e0, HORIZON_BAND). It is continuous in s, and a surface without relief gives exactly 1.
+#define HORIZON_BAND 0.2f
+float LeavesSurface(float3 s, float3 interpolated, float3 ng, float3 view) {
+    const float vz = dot(view, ng);
+    const float e = 2.0f * dot(s, view) * dot(s, ng) - vz;
+    const float full = min(2.0f * dot(interpolated, view) * dot(interpolated, ng) - vz, HORIZON_BAND);
+    return e >= full ? 1.0f : smoothstep(full - HORIZON_BAND, full, e);
 }
 
 // ── Cavity (decision 258) ────────────────────────────────────────────────────────────────────
@@ -646,7 +645,7 @@ float3 Ratio(float3 seen, float3 total, bool blocked) {
 struct VisibilityInputs {
     float3 origin;        // the hit point moved off its triangle (OffsetRayOrigin)
     float3 ng;            // the geometric normal, facing the viewer
-    float3 shading;       // the shading normal, after FadeShadingNormal: AoVisibility's axis
+    float3 shading;       // the shading normal: AoVisibility's axis
     uint self;            // the hit triangle
     uint2 pixel;
     float rotationTurns;
@@ -1018,14 +1017,18 @@ void main(uint3 id : SV_DispatchThreadID) {
         const float3 bitangent = handedness * cross(n, tangent);
         float3 shading = tn.x * tangent + tn.y * bitangent + tn.z * n;
         shading = dot(shading, shading) > 0.0f ? normalize(shading) : normalize(n);
-        shading = FadeShadingNormal(shading, n, ng, view);
+        const float3 interpolated = normalize(n);
+        const float leaves = LeavesSurface(shading, interpolated, ng, view);
 
-        const float nv = max(dot(shading, view), 1e-4f);
+        float nv = max(dot(shading, view), 1e-4f);
         const float3 reflected = shading * (2.0f * nv) - view;
+        // Where the reflection meets the surface the relief may face away from the viewer: the lobe's
+        // albedo goes over to the one of the surface without relief.
+        if (leaves < 1.0f) nv = max(lerp(dot(interpolated, view), nv, leaves), 1e-4f);
         const float3 f0 = float3(0.04f, 0.04f, 0.04f) + (baseColour - float3(0.04f, 0.04f, 0.04f)) * metalness;
         const float3 albedo = BrdfTable(lighting, brdfSize, nv, roughness);
-        const float3 specular =
-            Prefiltered(lighting, levels, normalize(reflected), roughness, rotationTurns) * (f0 * albedo.x + albedo.y);
+        const float3 lobe = f0 * albedo.x + albedo.y;
+        const float3 specular = Prefiltered(lighting, levels, normalize(reflected), roughness, rotationTurns) * lobe;
         const float dielectricAlbedo = 0.04f * albedo.x + albedo.y;
         const float3 diffuse = baseColour * (1.0f - metalness) * Irradiance(lighting, Unrotate(ToEnvironment(shading), rotationTurns)) *
                                (albedo.z * (1.0f - dielectricAlbedo) / PI);
@@ -1059,7 +1062,15 @@ void main(uint3 id : SV_DispatchThreadID) {
         const float3 specularPlain =
             SpecularVisibility(lighting, nodes, occluders, vis, withCavity, view, f0, roughness, specularRays, specularDirectional);
         const float3 specularVisibility = min(specularPlain * cavity.x, specularDirectional);
-        colour = (specular * specularVisibility + diffuse * diffuseVisibility) * intensity;
+        float3 reflection = specular * specularVisibility;
+        if (leaves < 1.0f) {
+            // The light of the surface beside the point: its diffuse term, and its own reflection at
+            // the widest lobe about the interpolated normal. A crease darkens it at least by a_cav,
+            // as it does the reflection.
+            const float3 beside = diffuse + f0 * Prefiltered(lighting, levels, interpolated, 1.0f, rotationTurns);
+            reflection = lerp(beside * lobe * min(diffuseVisibility, cavity.x), reflection, leaves);
+        }
+        colour = (reflection + diffuse * diffuseVisibility) * intensity;
         if (outputMode == OUTPUT_DIFFUSE_VISIBILITY) colour = diffuseVisibility;
         if (outputMode == OUTPUT_SPECULAR_VISIBILITY) colour = specularVisibility;
         if (outputMode == OUTPUT_BASE_COLOUR) colour = baseColour;

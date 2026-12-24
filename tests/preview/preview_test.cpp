@@ -13,7 +13,8 @@
 //                        qualified native-test device only: repeated fixture captures and CPU
 //                        visibility checks, with backend/adapter/driver in backend-report.json
 //   viewport-unsupported an unsupported display configuration fails before any GPU work (DX12)
-//   viewport-normal-fade a normal map tilted past the viewer's horizon shades continuously (DX12)
+//   viewport-steep-normal a normal map tilted past the viewer's horizon shades continuously and keeps
+//                        its relief (DX12)
 //   viewport-golden <goldens.json> [--bless]
 //                        the sphere, plane, bevelled-cube and cube-on-plane fixtures rendered twice:
 //                        byte-identical, display codes equal to the CPU table, and equal to the stored
@@ -665,15 +666,17 @@ std::vector<Fixture> Fixtures() {
     return fixtures;
 }
 
-// The tilted plane under a uniform environment with a normal map whose tilt along the bitangent
-// sweeps from -80 to +80 degrees across u: on one side the perturbed normal turns past the
-// viewer's horizon. Fading the shading normal toward the interpolated one as its mirror reflection
-// sinks toward the tangent plane (decision 256) keeps the shade a continuous function of the tilt
-// there: the centre row's mean linear value varies with the tilt and no two neighbouring pixels
-// differ by more than 0.02. The rule it replaces (a hard switch to the interpolated normal wherever
-// the perturbed one faces away) jumped by 0.224 at the horizon: the thin dark lines along the Wand
-// gem's lower edge.
-int RunViewportNormalFade(const fs::path& dir) {
+EnvironmentImage SunEnvironment();
+
+// The tilted plane with a normal map whose tilt along the bitangent sweeps from -80 to +80 degrees
+// across u: on one side the perturbed normal turns past the viewer's horizon (decision 441).
+// Under a uniform environment the shade is a continuous function of the tilt there: the centre
+// row's mean linear value varies with it and no two neighbouring pixels differ by more than 0.02.
+// The first rule (a hard switch to the interpolated normal wherever the perturbed one faces away)
+// jumped by 0.224 at the horizon: the thin dark lines along the Wand gem's lower edge.
+// Under a sun the steep tilts are lit as tilted: the second rule (decision 256) gave every normal
+// whose reflection meets the surface the light of the plane without a map, a flat patch.
+int RunViewportSteepNormal(const fs::path& dir) {
     Engine engine(TestOptions(dir));
     if (NoAdapter(engine)) return kExitSkip;
     ViewportScene scene;
@@ -701,13 +704,17 @@ int RunViewportNormalFade(const fs::path& dir) {
         Check(false, "the plane renders", image.error().Describe());
         return Finish();
     }
-    const uint16_t background = FloatToHalf(0.1f);
-    std::vector<double> row;
-    for (uint32_t x = 0; x < kSize; ++x) {
-        const size_t i = (size_t{kSize / 2} * kSize + x) * 4;
-        if (image->linear[i] == background) continue;
-        row.push_back((HalfToFloat(image->linear[i]) + HalfToFloat(image->linear[i + 1]) + HalfToFloat(image->linear[i + 2])) / 3.0);
-    }
+    const auto centreRow = [](const ViewportImage& picture) {
+        const uint16_t background = FloatToHalf(0.1f);
+        std::vector<double> values;
+        for (uint32_t x = 0; x < kSize; ++x) {
+            const size_t i = (size_t{kSize / 2} * kSize + x) * 4;
+            if (picture.linear[i] == background) continue;
+            values.push_back((HalfToFloat(picture.linear[i]) + HalfToFloat(picture.linear[i + 1]) + HalfToFloat(picture.linear[i + 2])) / 3.0);
+        }
+        return values;
+    };
+    const std::vector<double> row = centreRow(*image);
     // The map wraps at u = 0 and 1 (the plane's ends): those columns are left out.
     constexpr size_t kTrim = 8;
     bool finite = true;
@@ -727,6 +734,33 @@ int RunViewportNormalFade(const fs::path& dir) {
     Check(high - low > 0.01 && step <= 0.02,
           "the shade is continuous where the perturbed normal turns past the horizon",
           "largest step " + std::to_string(step) + " of range " + std::to_string(high - low));
+
+    scene.lighting = std::make_shared<const EnvironmentLighting>(PrecomputeLighting(SunEnvironment()));
+    ViewportScene plain = scene;
+    plain.materials[0].normal.reset();
+    std::vector<std::vector<double>> rows;
+    for (const ViewportScene* each : {&scene, &plain}) {
+        Result<ViewportImage> lit =
+            engine
+                .Submit(std::make_shared<const int>(0),
+                        [&](EngineContext& context, const int&) { return RenderViewport(context, *each, camera, kSize, kSize); })
+                .get();
+        if (!lit) {
+            Check(false, "the plane renders under a sun", lit.error().Describe());
+            return Finish();
+        }
+        rows.push_back(centreRow(*lit));
+    }
+    size_t steep = 0;
+    size_t flat = 0;
+    for (size_t k = kTrim; k + kTrim < rows[0].size() && k < rows[1].size(); ++k) {
+        const double tilt = std::abs(-80.0 + 160.0 * (static_cast<double>(k) + 0.5) / static_cast<double>(rows[0].size()));
+        if (tilt < 50.0 || tilt > 75.0) continue;
+        ++steep;
+        if (std::abs(rows[0][k] - rows[1][k]) <= 0.02 * rows[1][k]) ++flat;
+    }
+    Check(steep >= 30 && flat * 10 <= steep, "a steep relief is lit as it is tilted, not as a flat surface",
+          std::to_string(flat) + " of " + std::to_string(steep) + " steep pixels equal the plane without a map");
     return Finish();
 }
 
@@ -2064,8 +2098,8 @@ int RunViewportOcclusion(const fs::path& dir) {
     // 4. Calibration: on the open plane under a uniform environment the AO weight's cosine-weighted
     // mean is a, so a 1024-ray render's diffuse ratio is a (mean within 0.01; the largest pixel
     // error is reported), and the shipped 128 rays stay within decision 251's 0.5 / sqrt(N) of it.
-    // A grazing view (82 degrees, inside decision 256's fade band) gives the same: the weight's
-    // axis is the faded shading normal.
+    // A grazing view (82 degrees, its reflection inside the band of decision 441) gives the same: a
+    // surface without relief keeps its whole reflection.
     for (const float a : {0.25f, 0.5f, 0.75f}) {
         MaterialInputs m = Rough(0.5f);
         m.occlusion = ConstantMap(a);
@@ -3425,7 +3459,7 @@ int main(int argc, char** argv) {
     if (argc < 3) {
         std::fprintf(stderr,
                      "usage: uzp-preview-tests display | environment | latest | lighting-cache <work-dir> | viewport-unsupported <work-dir> | "
-                     "viewport-normal-fade <work-dir> | viewport-golden <work-dir> <goldens.json> [--bless] | viewport-visibility <work-dir> | "
+                     "viewport-steep-normal <work-dir> | viewport-golden <work-dir> <goldens.json> [--bless] | viewport-visibility <work-dir> | "
                      "viewport-occlusion <work-dir> | viewport-cavity <work-dir> | viewport-occlusion-time <work-dir> <mesh> <environment> | viewport-ladder <work-dir> <mesh> <environment> [<report.json>]\n");
         return 2;
     }
@@ -3443,8 +3477,8 @@ int main(int argc, char** argv) {
         code = RunViewportUnsupported(dir);
     } else if (mode == "lighting-cache") {
         code = RunLightingCache(dir);
-    } else if (mode == "viewport-normal-fade") {
-        code = RunViewportNormalFade(dir);
+    } else if (mode == "viewport-steep-normal") {
+        code = RunViewportSteepNormal(dir);
     } else if (mode == "viewport-golden" && argc >= 4) {
         code = RunViewportGolden(dir, argv[3], argc >= 5 && std::string_view(argv[4]) == "--bless");
     } else if (mode == "viewport-visibility") {

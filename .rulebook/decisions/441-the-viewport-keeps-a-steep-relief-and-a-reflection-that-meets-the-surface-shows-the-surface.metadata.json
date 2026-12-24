@@ -1,0 +1,12 @@
+{
+  "id": 441,
+  "slug": "the-viewport-keeps-a-steep-relief-and-a-reflection-that-meets-the-surface-shows-the-surface",
+  "title": "The viewport keeps a steep relief, and a reflection that meets the surface shows the surface",
+  "status": "accepted",
+  "date": "2026-12-24",
+  "relatedTasks": [
+    "phase6_look-keeps-relief",
+    "phase6_material-keeps-detail"
+  ],
+  "supersededBy": null
+}

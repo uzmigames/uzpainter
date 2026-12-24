@@ -1,6 +1,6 @@
 # 256. The viewport fades its shading normal toward the interpolated normal as its mirror reflection nears the tangent plane
 
-**Status**: accepted
+**Status**: superseded by decision 441 (2026-12-24); its clean-room provenance stays in force
 **Date**: 2026-10-13
 **Related Tasks**: phase2.1_preview-viewport-window, phase2.3_realtime-preview, phase1.25_pilot-wand
 

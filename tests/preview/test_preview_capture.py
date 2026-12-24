@@ -167,7 +167,11 @@ def test_painter_iray_fails_before_any_work(painter: Path, tmp_path: Path) -> No
         for e in manifest["entries"]
         if e["symbol"] == "uzpainter.render.capture"
     }
-    assert status == {"any": "pending-evidence", "mode:painter_iray": "release-gap"}
+    assert status == {
+        "any": "pending-evidence",
+        "mode:painter_iray": "release-gap",
+        "mode:painter_iray:backend:vulkan": "release-gap",
+    }
     assert any(
         e["symbol"] == "uzpainter.exception.PathTracerUnavailable" for e in manifest["entries"]
     )
