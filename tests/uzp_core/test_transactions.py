@@ -128,8 +128,10 @@ def test_integrated_manifest_digest_stable(transaction_tests: Path) -> None:
 
 
 def test_uzp_core_includes_no_render_or_gpu_header() -> None:
-    """2.4: `uzp_core` includes only its own headers and C++ standard headers, so it cannot
-    depend on the render layer, the render core or a GPU API."""
+    """2.4: `uzp_core` includes only its own headers, C++ standard headers and the compiler's own
+    for the processor's instructions (`sha256.cpp`), so it cannot depend on the render layer, the
+    render core or a GPU API."""
+    processor = {"cpuid.h", "immintrin.h"}
     include = re.compile(r'^\s*#\s*include\s+([<"])([^>"]+)[>"]', re.MULTILINE)
     sources = sorted((REPO_ROOT / "src" / "uzp_core").rglob("*.[ch]*"))
     assert sources
@@ -138,5 +140,6 @@ def test_uzp_core_includes_no_render_or_gpu_header() -> None:
         for path in sources
         for kind, name in include.findall(path.read_text(encoding="utf-8"))
         if not (name.startswith("uzp_core/") if kind == '"' else re.fullmatch(r"[a-z_]+", name))
+        and name not in processor
     ]
     assert foreign == []
