@@ -233,7 +233,8 @@ def skin(folder: Path, name: str) -> npt.NDArray[np.uint8]:
     assert shown is not None
     side = shown.shape[0]
     inside = shown[side // 2 + 8 : side - 8, 8 : side // 2 - 8, ::-1]
-    return inside.reshape(-1, 3).astype(np.uint8)
+    out: npt.NDArray[np.uint8] = inside.reshape(-1, 3).astype(np.uint8)
+    return out
 
 
 def test_a_material_takes_another_tone_and_keeps_its_detail(
@@ -369,7 +370,8 @@ def codes(folder: Path, name: str) -> npt.NDArray[np.int64]:
     assert read is not None and read.dtype == np.uint8
     if read.ndim == 3:
         read = read[..., [2, 1, 0, 3][: read.shape[2]]]
-    return read.astype(np.int64)
+    out: npt.NDArray[np.int64] = read.astype(np.int64)
+    return out
 
 
 def run_on(painter: Path, *arguments: str | Path) -> subprocess.CompletedProcess[str]:

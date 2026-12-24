@@ -23,7 +23,8 @@ def smooth(seed: int, low: int, high: int, bands: int = 3) -> np.ndarray[Any, An
     """Soft blots, as a painted map has: noise at 8 texels, enlarged."""
     small = np.random.default_rng(seed).uniform(low, high, (SIDE // 8, SIDE // 8, bands))
     large = cv2.resize(small, (SIDE, SIDE), interpolation=cv2.INTER_CUBIC)
-    return np.clip(np.round(large), 0, 255).astype(np.int64).reshape(SIDE, SIDE, bands)
+    out: np.ndarray[Any, Any] = np.clip(np.round(large), 0, 255).astype(np.int64)
+    return out.reshape(SIDE, SIDE, bands)
 
 
 @pytest.fixture
