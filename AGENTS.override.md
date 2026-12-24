@@ -65,8 +65,11 @@ say otherwise.
 
 ## Updating a copy of the program that others use (owner, 2026-12-23)
 
-Other projects run their own copy of `UzPainter.exe` (Assets3D: `Tools/uzpainter` and `Tools/uzpainter-fast`), and
-their sessions may be painting, baking or unwrapping with it.
+Other projects run their own copy of `UzPainter.exe` (Assets3D: `Tools/uzpainter`), and their sessions may be
+painting, baking or unwrapping with it.
+
+- **One copy per project, the best and fastest build** (owner, 2026-12-24: "vamos ter so a melhor e mais rapida").
+  No second folder for a purpose of its own: paints, exports and bakes run side by side from the same program.
 
 - **Warn every open session before replacing it**, idle ones too: one message each, which says what is corrected,
   when it will be replaced, what changes in their results, and that they can answer to make it wait. Replace it
@@ -75,5 +78,6 @@ their sessions may be painting, baking or unwrapping with it.
   UVs) and compare the files with those of the copy in use: the same bytes, or a difference that is explained in
   the warning.
 - **Keep the version it replaces next to it**, as `UzPainter-<first 8 of its sha256>.exe`, by renaming it: what is
-  running goes on with it until it ends. Never stop a process of another session for an update.
+  running goes on with it until it ends. Never stop a process of another session for an update. Only that one is
+  kept: older ones that nothing runs and no script names are deleted in the same update.
 - What goes into the copy is a commit of `main`, never a build with changes that are not committed.
