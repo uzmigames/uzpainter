@@ -1466,9 +1466,12 @@ def test_the_real_pins_are_the_snapshot_blobs_and_the_round_still_misses_its_sub
 ) -> None:
     """Every script pin is the raw blob at 1c9a312a and the Normal is the file under Textures; with
     no private inputs file the request is refused, naming only the private roles, and nothing is
-    stored."""
+    stored. Assets3D archived the piece on 2026-12-21, and git never had the Normal: where the file
+    is gone the request names it too, and only the private store still has it."""
     assets = real_assets()
     store = OracleStore.init(tmp_path / "store")
+    normal = sash_current.NORMAL
+    gone = [] if (assets / normal.path).is_file() else [normal.input_id]
     with pytest.raises(MissingInputs) as refused:
         current_request(assets, store, None)
     assert refused.value.missing == sorted(
@@ -1481,6 +1484,7 @@ def test_the_real_pins_are_the_snapshot_blobs_and_the_round_still_misses_its_sub
             *SWATCH_RECORDS.values(),
             *sash_current.BITMAPS,
             *SWATCHES,
+            *gone,
         ]
     )
     assert store.index() == set()
