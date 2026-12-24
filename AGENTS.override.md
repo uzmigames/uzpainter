@@ -59,6 +59,9 @@ say otherwise.
   `.cpp` during a `zig build` poisons `.zig-cache` (decision 041), only one `zig build`
   runs at a time, and nobody edits native sources while it runs. Work that cannot meet
   this runs sequentially.
+- **Learn before deleting** (owner, 2026-12-24). Before a clean-up, write what the leftovers taught into
+  `docs/analysis/painter-recordings-lessons/01-lessons.md` and commit it; keep what exists nowhere else. Read that
+  file before recording from Painter again, after a Painter update, and before a long test or build campaign.
 - Existing worktrees and temporary folders are removed only with the owner's OK, via
   `git worktree remove` for worktrees.
 <!-- OVERRIDE:END -->
