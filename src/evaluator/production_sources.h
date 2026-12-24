@@ -182,6 +182,10 @@ struct ProductionCache {
     std::unordered_map<std::string, std::shared_ptr<const std::vector<uint16_t>>> blurred;
     /// The values of an uploaded tile image, for the next one: new memory costs as much as the raster.
     std::vector<uint32_t> spare;
+
+    /// Drops what belongs to one layer, its bitmaps and its blurred sheets; the patterns and what is made
+    /// of the mesh maps stay for the next one.
+    void KeepShared();
 };
 
 /// The window of `source` at (`x0`, `y0`), `width` x `height` texels of a `setWidth` x `setHeight`

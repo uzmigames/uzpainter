@@ -2028,7 +2028,8 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                                                            "\"uzpainter/paint-ranges/1\", regions: {region: material}, materials: {material: "
                                                            "{\"roughness.p50\": [least, most]}}}; the report lists what is outside."}}},
                  {"texture_set", TextureSetProperty()},
-                 {"stack", StackProperty()}},
+                 {"stack", StackProperty()},
+                 {"layers", BoolProperty("false: the regions and the maps alone, in seconds; true when omitted.")}},
                 {"path"}),
          false, false, true, Operation("uzpainter.diagnostics.review_paint")},
         std::nullopt, [context](const json::Object& arguments) -> python::JobBody {
@@ -2036,9 +2037,10 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
             const core::Snapshot snapshot = open->document->snapshot();
             const auto [set, stack] = NamedStack(*snapshot.project, *open, arguments);
             python::ReviewRequest request{set->id, stack->id, context.output_path(Text(*Given(arguments, "path"), "path")),
-                                          FileField(arguments, "maps"), FileField(arguments, "id_map"), {}, std::nullopt};
+                                          FileField(arguments, "maps"), FileField(arguments, "id_map"), {}, std::nullopt, true};
             if (const json::Value* names = Given(arguments, "names")) request.names = python::RegionNames(*names);
             if (const json::Value* accepted = Given(arguments, "accepted")) request.accepted = review::ParseAccepted(*accepted);
+            if (const json::Value* layers = Given(arguments, "layers")) request.layers = Flag(*layers, "layers");
             return [request = std::move(request)](python::JobContext& job) {
                 job.SetProgress(0.0, "reviewing the paint");
                 job.Checkpoint();

@@ -23,6 +23,7 @@ struct ReviewRequest {
     std::optional<std::filesystem::path> id_map; ///< the set's ID mesh map without it
     std::vector<review::Region> names;           ///< the regions; each colour of the ID map without them
     std::optional<review::Accepted> accepted;    ///< the report and the sheet name what is outside; needs `maps`
+    bool layers = true;                          ///< without them the regions and the maps alone, in seconds
 };
 
 /// `{"Plate": "#A02830", ...}`. `ValueError` for anything else.

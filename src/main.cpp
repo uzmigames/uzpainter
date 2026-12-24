@@ -114,7 +114,7 @@ constexpr const char* kUsage =
     "       UzPainter.exe look <project.uzp> --out <dir> [the same, without --maps]\n"
     "       UzPainter.exe paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]\n"
     "       UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
-    "                            [--accepted <ranges.json>] [--texture-set <name>]\n"
+    "                            [--accepted <ranges.json>] [--texture-set <name>] [--layers on|off]\n"
     "       UzPainter.exe recolor <file.uzp> --palette <palette.json> --out <new.uzp>\n"
     "       UzPainter.exe update <file.uzp> --out <new.uzp> [--maps <dir>] [--size <texels>] [--against <dir>]\n"
     "                            [--names <names.json>]   (the current version of its own smart masks)\n"

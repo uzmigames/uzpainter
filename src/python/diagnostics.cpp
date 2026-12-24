@@ -172,9 +172,11 @@ DiagnosticMaterialViews DiagnosticRun::MaterialViews(core::Id material) {
     return out;
 }
 
-evaluator::DiagnosticMap DiagnosticRun::Mask(core::Id layer) {
+evaluator::DiagnosticMap DiagnosticRun::Mask(core::Id layer, evaluator::MaskRun* masks) {
+    evaluator::DiagnosticRequest request = RequestFor(layer);
+    request.run = masks;
     evaluator::DiagnosticMap mask =
-        Take(evaluator::MaterialMaskOn(*m_snapshot.project, layer, RequestFor(layer), *m_evaluation->templates,
+        Take(evaluator::MaterialMaskOn(*m_snapshot.project, layer, request, *m_evaluation->templates,
                                        m_evaluation->cpu.store(), m_evaluation->cpu.cache()));
     m_evaluation.Keep();
     return mask;

@@ -15,6 +15,7 @@
 #include "evaluator/evaluator.h"
 #include "evaluator/height_to_normal.h"
 #include "evaluator/parallel.h"
+#include "evaluator/tile_area.h"
 #include "uzp_core/document/nodes.h"
 
 namespace uzp::evaluator {
@@ -186,8 +187,35 @@ void AppendStats(std::string& out, const ValueStats& stats) {
     out += '}';
 }
 
+/// Per tile of `grid`, where `counts` holds for a texel of the set, inside `within`.
+template <typename Counts>
+std::vector<std::shared_ptr<const TileArea>> AreasOf(const TileGrid& grid, const MaskArea* within, const Counts& counts) {
+    std::vector<std::shared_ptr<const TileArea>> out(grid.Count());
+    for (uint32_t i = 0; i < grid.Count(); ++i) {
+        const uint32_t tx = i % grid.TilesX(), ty = i / grid.TilesX(), width = grid.TileWidth(tx), height = grid.TileHeight(ty);
+        const std::shared_ptr<const TileArea> before = within != nullptr ? within->tiles[i] : nullptr;
+        if (before && before->Count() == 0) {
+            out[i] = before;
+            continue;
+        }
+        const auto area = std::make_shared<TileArea>(width, height);
+        ForEachRange(height, [&](size_t first, size_t last) {
+            for (auto y = static_cast<uint32_t>(first); y < last; ++y) {
+                uint64_t* const row = area->Row(y);
+                const size_t texel = (size_t{ty} * kTileSize + y) * grid.width + size_t{tx} * kTileSize;
+                ForEachRun(before.get(), width, y, [&](uint32_t from, uint32_t to) {
+                    for (uint32_t x = from; x < to; ++x) row[x / 64] |= uint64_t{counts(texel + x)} << (x % 64);
+                });
+            }
+        });
+        out[i] = area->Count() == (before ? before->Count() : size_t{width} * height) ? before : area;
+    }
+    return out;
+}
+
 /// The effective mask of the material at the end of `path` (its own mask times every enclosing
-/// group's, from the material outward), each mask as the engine evaluates it.
+/// group's, from the material outward), each mask as the engine evaluates it. The groups come first: they
+/// say where the masks inside them count.
 render::Result<DiagnosticMap> EffectiveMask(const core::Project& project, const std::vector<const Layer*>& path,
                                             const core::Stack& stack, const DiagnosticRequest& request,
                                             const TemplateLibrary& templates, ITileStore& store, TileCache& cache) {
@@ -201,23 +229,51 @@ render::Result<DiagnosticMap> EffectiveMask(const core::Project& project, const 
     const core::TextureSet* set = FindSet(project, request.textureSet);
     render::Result<void> admitted = CheckTextureSet(cache.limits(), *set);
     if (!admitted) return render::Unexpected(admitted.error());
+    MaskRun alone;
+    MaskRun& run = request.run != nullptr ? *request.run : alone;
+    const bool areas = request.run != nullptr && frame->profile.production;
+    if (areas && !run.whole) {
+        HashWriter hash;
+        hash.Str("masks-within").Bytes({reinterpret_cast<const char*>(run.within.data()), run.within.size()});
+        run.whole.emplace(run.within.empty() ? std::vector<std::shared_ptr<const TileArea>>(frame->grid.Count())
+                                             : AreasOf(frame->grid, nullptr, [&](size_t t) { return run.within[t] != 0; }),
+                          hash.Finish());
+    }
     EvalEnvironment env{store, cache, request.resources.get(), request.geometry.get()};
     env.procedurals = request.procedurals.get();
+    env.production = std::move(run.production);
+    size_t kept = 0;  // the groups of the last mask that are around this one too
+    while (kept < run.groups.size() && kept + 1 < path.size() && run.groups[kept].uid == path[kept]->uid) ++kept;
+    run.groups.resize(kept);
     DiagnosticMap effective;
-    for (auto it = path.rbegin(); it != path.rend(); ++it) {
-        render::Result<DagLayer> layer = BuildLayerMask(project, *frame, (*it)->uid);
+    for (size_t i = kept; i < path.size(); ++i) {
+        render::Result<DagLayer> layer = BuildLayerMask(project, *frame, path[i]->uid);
         if (!layer) return render::Unexpected(layer.error());
-        render::Result<ChannelResult> mask = EvaluateLayerMask(*frame, *layer, env);
+        const MaskArea* area = !areas ? nullptr : run.groups.empty() ? &*run.whole : &run.groups.back().area;
+        render::Result<ChannelResult> mask = EvaluateLayerMask(*frame, *layer, env, area);
         render::Result<void> ended = EndEvaluation(store, cache);
         if (!mask) return render::Unexpected(mask.error());
         if (!ended) return render::Unexpected(ended.error());
-        DiagnosticMap values = MapOf(*mask);
-        if (it == path.rbegin()) {
+        DiagnosticMap values = MapOf(*mask, area, i + 1 == path.size() ? std::move(run.spare) : std::vector<float>());
+        if (i + 1 == path.size()) {
             effective = std::move(values);
-            continue;
+            break;
         }
-        for (size_t i = 0; i < effective.values.size(); ++i) effective.values[i] = effective.values[i] * values.values[i];
+        MaskArea inside;
+        if (areas) {
+            HashWriter hash;
+            hash.Sub(area->hash).U64(static_cast<uint64_t>(path[i]->uid)).F32(layer->mask).Sub(layer->maskStack ? layer->maskStack->hash : Digest{});
+            inside = {AreasOf(frame->grid, area, [&](size_t t) { return values.values[t] > 0.0f; }), hash.Finish()};
+        }
+        run.groups.push_back({path[i]->uid, std::move(values), std::move(inside)});
     }
+    for (auto group = run.groups.rbegin(); group != run.groups.rend(); ++group) {
+        ForEachRange(effective.values.size(), [&](size_t first, size_t last) {
+            for (size_t t = first; t < last; ++t) effective.values[t] = effective.values[t] * group->mask.values[t];
+        });
+    }
+    env.production.KeepShared();
+    run.production = std::move(env.production);
     return effective;
 }
 
@@ -429,30 +485,36 @@ render::Result<DiagnosticMapId> ParseMapName(std::string_view name) {
     return EvalFail(EvalErrorKind::NotFound, "no map named \"" + std::string(name) + "\"");
 }
 
-DiagnosticMap MapOf(const ChannelResult& result) {
+DiagnosticMap MapOf(const ChannelResult& result, const MaskArea* area, std::vector<float> spare) {
     const TileFormat& format = result.tileFormat;
     const uint32_t channels = format.channels;
     const uint32_t bytes = format.BytesPerChannel();
-    DiagnosticMap map{result.width, result.height, channels, {}};
+    DiagnosticMap map{result.width, result.height, channels, std::move(spare)};
+    ForEachRange(map.values.size(), [&](size_t first, size_t last) { std::fill(map.values.data() + first, map.values.data() + last, 0.0f); });
     map.values.resize(size_t{result.width} * result.height * channels);
-    for (const TileResult& tile : result.tiles) {
+    for (size_t i = 0; i < result.tiles.size(); ++i) {
+        const TileResult& tile = result.tiles[i];
+        const TileArea* const texels = area != nullptr ? area->tiles[i].get() : nullptr;
+        const auto copy = [&](size_t y, uint32_t from, uint32_t to) {
+            for (uint32_t x = from; x < to; ++x) {
+                for (uint32_t c = 0; c < channels; ++c) {
+                    float value = 0.0f;
+                    if (tile.constant) {
+                        value = (*tile.constant)[c];
+                    } else {
+                        uint32_t stored = 0;
+                        std::memcpy(&stored, tile.texels.data() + ((y * tile.width + x) * channels + c) * bytes, bytes);
+                        value = format.encoding == render::TexelEncoding::Float16
+                                    ? arith::HalfToFloat(static_cast<uint16_t>(stored))
+                                    : OperandOf(stored, format, c);
+                    }
+                    map.values[((tile.y0 + y) * result.width + tile.x0 + x) * channels + c] = value;
+                }
+            }
+        };
         ForEachRange(tile.height, [&](size_t first, size_t last) {
             for (size_t y = first; y < last; ++y) {
-                for (uint32_t x = 0; x < tile.width; ++x) {
-                    for (uint32_t c = 0; c < channels; ++c) {
-                        float value = 0.0f;
-                        if (tile.constant) {
-                            value = (*tile.constant)[c];
-                        } else {
-                            uint32_t stored = 0;
-                            std::memcpy(&stored, tile.texels.data() + ((y * tile.width + x) * channels + c) * bytes, bytes);
-                            value = format.encoding == render::TexelEncoding::Float16
-                                        ? arith::HalfToFloat(static_cast<uint16_t>(stored))
-                                        : OperandOf(stored, format, c);
-                        }
-                        map.values[((tile.y0 + y) * result.width + tile.x0 + x) * channels + c] = value;
-                    }
-                }
+                ForEachRun(texels, tile.width, static_cast<uint32_t>(y), [&](uint32_t from, uint32_t to) { copy(y, from, to); });
             }
         });
     }

@@ -7,6 +7,7 @@
 #include <set>
 
 #include "evaluator/parallel.h"
+#include "evaluator/tile_area.h"
 #include "export/write.h"
 #include "mesh/import_error.h"
 #include "python/diagnostics.h"
@@ -79,19 +80,25 @@ std::map<ChannelType, Showing> ShowingOf(const Painted& painted) {
     return out;
 }
 
-/// `values` of the sheet of `width` texels, by squares of `step`: their means.
-std::vector<float> Means(const std::vector<float>& values, std::size_t width, std::size_t step) {
-    const std::size_t columns = width / step, rows = values.size() / width / step;
+/// The means of `value(t)` over the squares of `step` texels of a sheet, which is 0 outside `filled`.
+template <typename Value>
+std::vector<float> Means(const evaluator::TileArea& filled, std::size_t width, std::size_t height, std::size_t step, const Value& value) {
+    const std::size_t columns = width / step, rows = height / step;
     std::vector<float> out(columns * rows);
     evaluator::ForEachRange(rows, [&](std::size_t first, std::size_t last) {
+        std::vector<double> sums(columns);
         for (std::size_t y = first; y < last; ++y) {
-            for (std::size_t x = 0; x < columns; ++x) {
-                double sum = 0.0;
-                for (std::size_t row = y * step; row < (y + 1) * step; ++row) {
-                    for (std::size_t column = x * step; column < (x + 1) * step; ++column) sum += values[row * width + column];
-                }
-                out[y * columns + x] = static_cast<float>(sum / static_cast<double>(step * step));
+            std::ranges::fill(sums, 0.0);
+            for (std::size_t row = y * step; row < (y + 1) * step; ++row) {
+                filled.ForEachRun(static_cast<std::uint32_t>(row), [&](std::size_t from, std::size_t to) {
+                    for (std::size_t x = from / step; x < columns && x * step < to; ++x) {
+                        for (std::size_t column = std::max(from, x * step); column < std::min(to, (x + 1) * step); ++column) {
+                            sums[x] += double{value(row * width + column)};
+                        }
+                    }
+                });
             }
+            for (std::size_t x = 0; x < columns; ++x) out[y * columns + x] = static_cast<float>(sums[x] / static_cast<double>(step * step));
         }
     });
     return out;
@@ -149,14 +156,17 @@ json::Array ReviewLayers(DiagnosticRun& run, const core::TextureSet& set, const 
     std::vector<Painted> layers;
     std::vector<const core::Layer*> groups;
     Collect(stack.root_layers, groups, layers);
-    const auto width = static_cast<std::size_t>(set.resolution.width), texels = width * static_cast<std::size_t>(set.resolution.height);
+    const auto width = static_cast<std::size_t>(set.resolution.width), height = static_cast<std::size_t>(set.resolution.height);
+    const std::size_t texels = width * height;
     const std::optional<exporter::Coverage> coverage = exporter::CoverageOf(set, run.inputs());
     const auto on = [&](std::size_t t) { return !coverage || coverage->covered[t] != 0; };
     std::size_t islands = 0;
     for (std::size_t t = 0; t < texels; ++t) islands += on(t) ? 1 : 0;
-    const std::size_t shorter = std::min(width, texels / width), longer = std::max(width, texels / width);
+    const std::size_t shorter = std::min(width, height), longer = std::max(width, height);
     const auto step = [&](std::size_t side) { return std::min(std::max<std::size_t>(longer / side, 1), shorter); };
 
+    evaluator::MaskRun masks;
+    if (coverage) masks.within = coverage->covered;
     std::map<ChannelType, std::vector<float>> light;  // per channel, how much of what lies here still shows
     std::vector<Seen> seen;
     json::Array out;
@@ -172,18 +182,31 @@ json::Array ReviewLayers(DiagnosticRun& run, const core::TextureSet& set, const 
             continue;
         }
         layer.showing = ShowingOf(painted);
-        std::vector<float> mask = run.Mask(painted.layer->uid).values;
-        evaluator::ForEachRange(texels, [&](std::size_t first, std::size_t last) {
-            for (std::size_t t = first; t < last; ++t) mask[t] = on(t) ? std::clamp(mask[t], 0.0f, 1.0f) : 0.0f;
+        std::vector<float> mask = run.Mask(painted.layer->uid, &masks).values;
+        // Most masks cover a small part of the sheet: what follows reads the runs of 64 texels that hold some of it.
+        evaluator::TileArea filled(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
+        evaluator::ForEachRange(height, [&](std::size_t first, std::size_t last) {
+            for (std::size_t y = first; y < last; ++y) {
+                for (std::size_t x = 0; x < width; ++x) {
+                    float& value = mask[y * width + x];
+                    value = on(y * width + x) ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
+                    if (value > 0.0f) filled.Row(static_cast<std::uint32_t>(y))[x / 64] = ~std::uint64_t{0};
+                }
+            }
         });
-        // Sums over rows, added in their order: the same on any number of threads.
-        const auto total = [&](const std::vector<float>* through) {
-            std::vector<double> rows(texels / width);
-            evaluator::ForEachRange(rows.size(), [&](std::size_t first, std::size_t last) {
+        const auto each = [&](const auto& body) {  // body(row, texel) over the filled runs, on several threads
+            evaluator::ForEachRange(height, [&](std::size_t first, std::size_t last) {
                 for (std::size_t y = first; y < last; ++y) {
-                    for (std::size_t t = y * width; t < (y + 1) * width; ++t) rows[y] += through ? double{mask[t]} * (*through)[t] : double{mask[t]};
+                    filled.ForEachRun(static_cast<std::uint32_t>(y), [&](std::size_t from, std::size_t to) {
+                        for (std::size_t t = y * width + from; t < y * width + to; ++t) body(y, t);
+                    });
                 }
             });
+        };
+        // Sums over rows, added in their order: the same on any number of threads.
+        const auto total = [&](const std::vector<float>* through) {
+            std::vector<double> rows(height);
+            each([&](std::size_t y, std::size_t t) { rows[y] += through ? double{mask[t]} * (*through)[t] : double{mask[t]}; });
             double sum = 0.0;
             for (const double row : rows) sum += row;
             return sum;
@@ -206,23 +229,19 @@ json::Array ReviewLayers(DiagnosticRun& run, const core::TextureSet& set, const 
 
         // The picture, before the layer hides anything itself.
         const auto over = layer.channel ? light.find(*layer.channel) : light.end();
-        std::vector<float> shown = mask;
-        if (over != light.end()) {
-            evaluator::ForEachRange(texels, [&](std::size_t first, std::size_t last) {
-                for (std::size_t t = first; t < last; ++t) shown[t] *= over->second[t];
-            });
-        }
         const std::size_t cell = step(review::kTileSide);
-        const std::vector<float> all = Means(mask, width, cell), part = Means(shown, width, cell);
+        const auto own = [&](std::size_t t) { return mask[t]; };
+        const std::vector<float> all = Means(filled, width, height, cell, own);
+        const std::vector<float> part = over == light.end() ? all : Means(filled, width, height, cell, [&](std::size_t t) { return mask[t] * over->second[t]; });
         review::Tile tile{layer.name + "  " + Percent(layer.visible), static_cast<std::uint32_t>(width / cell),
-                          static_cast<std::uint32_t>(texels / width / cell), {}};
+                          static_cast<std::uint32_t>(height / cell), {}};
         for (std::size_t i = 0; i < all.size(); ++i) {
             const auto code = [](float v) { return static_cast<std::uint8_t>(std::lround(255.0f * std::clamp(v, 0.0f, 1.0f))); };
             tile.rgb.insert(tile.rgb.end(), {code(all[i]), code(part[i]), code(part[i])});
         }
         tiles.push_back(std::move(tile));
 
-        layer.mask = Means(mask, width, step(kOverlapSide));
+        layer.mask = Means(filled, width, height, step(kOverlapSide), own);
         if (layer.channel && layer.visible < 0.9) {
             double sum = 0.0;
             for (const float m : layer.mask) sum += m;
@@ -248,10 +267,9 @@ json::Array ReviewLayers(DiagnosticRun& run, const core::TextureSet& set, const 
             if (!showing.covers) continue;
             std::vector<float>& through = light.try_emplace(channel, texels, 1.0f).first->second;
             const auto opacity = static_cast<float>(showing.opacity);
-            evaluator::ForEachRange(texels, [&](std::size_t first, std::size_t last) {
-                for (std::size_t t = first; t < last; ++t) through[t] *= 1.0f - opacity * mask[t];
-            });
+            each([&](std::size_t, std::size_t t) { through[t] *= 1.0f - opacity * mask[t]; });
         }
+        masks.spare = std::move(mask);
         seen.push_back(std::move(layer));
         out.push_back(std::move(entry));
     }
@@ -335,6 +353,7 @@ json::Object Reviewed(const ReviewRequest& request) {
     std::optional<mesh::ImageRgba16> id;
     id = request.id_map ? mesh::DecodePng(uv::ReadFile(*request.id_map)) : IdMapOf(run, *set);
     if (!request.names.empty() && !id) throw core::ValueError("the regions have names and the set has no ID map: give id_map");
+    if (!request.layers && !id && maps.empty()) throw core::ValueError("without the layers a review needs the exported maps or an ID map");
     if (request.accepted && (!id || maps.empty())) throw core::ValueError("the accepted ranges need the exported maps and an ID map");
 
     std::vector<review::Tile> tiles;
@@ -366,9 +385,11 @@ json::Object Reviewed(const ReviewRequest& request) {
     }
     report["maps"] = std::move(files);
     maps.clear();
-    json::Array hidden;
-    report["layers"] = ReviewLayers(run, *set, *stack, hidden, tiles);
-    report["hidden"] = std::move(hidden);
+    if (request.layers) {
+        json::Array hidden;
+        report["layers"] = ReviewLayers(run, *set, *stack, hidden, tiles);
+        report["hidden"] = std::move(hidden);
+    }
     fs::create_directories(request.out);
     if (!tiles.empty()) {
         uv::WriteFile(request.out / "paint-review.png", review::SheetPng(tiles));

@@ -287,3 +287,123 @@ result["refused"].append(raises(review, WORK + "/no", accepted=ranges))
     sheet = pixels(files / "a/paint-review.png")[..., ::-1]
     red = sheet[8 : 8 + 256, 8 + 2 * 264 : 8 + 2 * 264 + 256]
     assert (red[:, : SIZE // 2] == (200, 100, 50)).all() and (red[:, SIZE // 2 :] == 24).all()
+
+
+def test_the_maps_alone_are_reviewed_without_the_layers(facade: Run, files: Path) -> None:
+    """phase6_quick-review 1.2: the same regions and first pictures, and no mask is read."""
+    script = """
+asked = {"maps": WORK + "/maps", "id_map": WORK + "/id.png"}
+result = {"all": review(WORK + "/a", **asked), "quick": review(WORK + "/b", layers=False, **asked)}
+result["refused"] = raises(review, WORK + "/no", layers=False)
+"""
+    result = ok(facade(SETUP + STACK + script))
+    whole, quick = result["all"], result["quick"]
+    assert whole["regions"] and quick["regions"] == whole["regions"]
+    assert {"layers", "hidden"} & quick.keys() == set() and {"layers", "hidden"} <= whole.keys()
+    assert json.loads((files / "b/paint-review.json").read_text(encoding="utf-8")) == quick
+    sheets = [pixels(files / name / "paint-review.png") for name in "ab"]
+    # The ID map and the four maps stand first in both.
+    five = 8 + 5 * 264
+    assert sheets[1].shape == (8 + 286, five, 3)
+    np.testing.assert_array_equal(sheets[1][:286, : five - 8], sheets[0][:286, : five - 8])
+    assert result["refused"].startswith("ValueError: without the layers a review needs")
+    assert not (files / "no").exists()
+
+
+# Groups inside groups, each with a mask, and siblings before and after them: what a mask may leave
+# out depends on every group around it. One mask is blurred, which reads the whole sheet.
+NESTED = """
+def masked(node, *names, soft=False):
+    node.add_mask(ls.MaskBackground.Black)
+    at = ls.InsertPosition.inside_node(node, ls.NodeStack.Mask)
+    for name in names:
+        effect = ls.insert_fill(at)
+        effect.set_source(None, image(name))
+        if name != names[0]:
+            effect.set_blending_mode(ls.BlendingMode.Multiply)
+    if soft:
+        starter = resource.ResourceID("starter_assets", "blur/blur")
+        ls.insert_filter_effect(at, starter).get_source().set_parameters({"intensity": 6.0})
+    return node
+
+def group_of(at, name, *names):
+    group = ls.insert_group(at)
+    group.set_name(name)
+    return masked(group, *names) if names else group
+
+def inside(group):
+    return ls.InsertPosition.inside_node(group, ls.NodeStack.Substack)
+
+stack = production(mesh=MESH)
+masked(fill_of(top(stack), "Under", "BaseColor"), "0.png")
+outer = group_of(top(stack), "Outer", "half.png")
+masked(fill_of(inside(outer), "First", "BaseColor"), "1.png", "2.png")
+inner = group_of(inside(outer), "Inner", "3.png")
+masked(fill_of(inside(inner), "Deep", "BaseColor"), "4.png", soft=True)
+fill_of(inside(inner), "Plain", "Roughness")
+none = group_of(inside(outer), "Empty", "none.png")
+masked(fill_of(inside(none), "Lost", "BaseColor"), "0.png")
+bare = group_of(inside(outer), "Bare")
+masked(fill_of(inside(bare), "Last", "BaseColor"), "5.png")
+other = group_of(top(stack), "Other", "2.png")
+masked(fill_of(inside(other), "Over", "BaseColor"), "1.png", soft=True)
+"""
+
+
+@pytest.mark.parametrize("islands", ["whole", "triangle"])
+def test_masks_in_groups_are_the_ones_of_the_compositor(
+    facade: Run, files: Path, islands: str
+) -> None:
+    """phase6_quick-review 1.3: a review reads a mask only on the islands and where its groups let
+    it show. Its numbers are those of the masks `material_views` evaluates whole."""
+    rng = np.random.default_rng(12)
+    for index in range(6):
+        blocks = rng.integers(0, 3, (16, 16)).repeat(16, 0).repeat(16, 1)
+        noise = rng.integers(0, 256, (SIZE, SIZE))
+        mask = np.choose(blocks, [np.zeros_like(noise), noise, np.full_like(noise, 255)])
+        assert cv2.imwrite(str(files / f"{index}.png"), mask.astype(np.uint8))
+    assert cv2.imwrite(str(files / "none.png"), np.zeros((SIZE, SIZE), np.uint8))
+    covered = np.ones((SIZE, SIZE), bool)
+    mesh = "MESH = PLANE\n"
+    if islands == "triangle":
+        (files / "low.obj").write_text(
+            "v 0 0 0\nv 20 0 0\nv 0 0 -20\nvt 0.1 0.1\nvt 0.9 0.1\nvt 0.1 0.9\nvn 0 1 0\n"
+            "usemtl body\nf 1/1/1 2/2/1 3/3/1\n",
+            encoding="utf-8",
+        )
+        mesh = 'MESH = WORK + "/low.obj"\n'
+        centre = (np.arange(SIZE) + 0.5) / SIZE
+        u, v = np.meshgrid(centre, 1 - centre)
+        covered = (u > 0.1) & (v > 0.1) & (u + v < 1.0)
+    before, _, _ = STACK.partition("stack = production()")
+    script = """
+review = uzpainter.diagnostics.review_paint
+def paints(nodes):
+    for node in nodes:
+        if node.get_type() == ls.NodeType.GroupLayer:
+            yield from paints(node.sub_layers())
+        else:
+            yield node
+result = {"report": review(WORK + "/review"), "names": []}
+for node in paints(ls.get_root_layer_nodes(stack)):
+    values = uzpainter.diagnostics.material_views(node.uid())["mask"]["values"]
+    with open(WORK + "/" + node.get_name() + ".mask", "wb") as file:
+        file.write(values)
+    result["names"].append(node.get_name())
+"""
+    result = ok(facade(SETUP + mesh + before + NESTED + script))
+    layers = {layer["name"]: layer for layer in result["report"]["layers"]}
+    assert list(layers) == result["names"] and len(layers) >= 7
+    light: dict[str, Any] = {"BaseColor": 1.0, "SpecularRoughness": 1.0}
+    for name in result["names"]:
+        values = np.frombuffer((files / f"{name}.mask").read_bytes(), "<f4")
+        mask = np.clip(values.reshape(SIZE, SIZE).astype(np.float64), 0, 1)[covered]
+        assert layers[name]["share"] == pytest.approx(mask.mean(), abs=2e-3), name
+        for channel, shown in layers[name]["channels"].items():
+            if channel in light and mask.any():
+                visible = (mask * light[channel]).sum() / mask.sum()
+                assert shown == pytest.approx(visible, abs=2e-3), (name, channel)
+        for channel in layers[name]["channels"].keys() & light.keys():
+            light[channel] = light[channel] * (1 - mask)
+    assert layers["Lost"]["share"] == 0.0 and layers["Lost"]["visible"] == 0.0
+    assert min(layers[name]["share"] for name in ("First", "Deep", "Last", "Over")) > 0.02

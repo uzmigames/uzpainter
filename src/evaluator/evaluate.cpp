@@ -454,8 +454,14 @@ public:
         return Keep(*stack);
     }
 
-    /// The mask `layer` blends with on this tile (pinned until the end of the tile).
-    render::Result<Operand> RunMask(const DagLayer& layer) { return MaskOf(layer); }
+    /// The mask `layer` blends with on this tile (pinned until the end of the tile), made on `area` only.
+    render::Result<Operand> RunMask(const DagLayer& layer, const MaskArea* area) {
+        if (area != nullptr) {
+            m_area = {area->tiles[size_t{m_ty} * m_dag.grid.TilesX() + m_tx], area->hash};
+            if (m_area.texels && m_area.texels->Count() == 0) return Operand::Constant({0.0f, 0.0f, 0.0f}, 1.0f);
+        }
+        return MaskOf(layer);
+    }
 
 private:
     /// The texels a list, a mask or a content is evaluated on: where the masks of the groups around it,
@@ -1039,7 +1045,7 @@ render::Result<Operand> EvaluateIsolatedRoot(const ChannelDag& dag, EvalEnvironm
 }
 
 render::Result<ChannelResult> EvaluateLayerMask(const ChannelDag& frame, const DagLayer& layer,
-                                                EvalEnvironment& env) {
+                                                EvalEnvironment& env, const MaskArea* area) {
     ChannelResult result;
     result.channel = frame.channel;
     result.format = kMaskFormat;
@@ -1056,7 +1062,7 @@ render::Result<ChannelResult> EvaluateLayerMask(const ChannelDag& frame, const D
             ++result.stats.tiles;
             {
                 TileEvaluation evaluation(frame, tx, ty, env, result.stats);
-                render::Result<Operand> mask = evaluation.RunMask(layer);
+                render::Result<Operand> mask = evaluation.RunMask(layer, area);
                 if (!mask) return render::Unexpected(mask.error());
                 if (mask->kind == Operand::Kind::Constant) {
                     tile.constant = std::array<float, 3>{mask->value[0], mask->value[1], mask->value[2]};

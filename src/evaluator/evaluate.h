@@ -79,6 +79,13 @@ struct BitmapTextures {
     std::unordered_map<std::string, std::shared_ptr<const DecodedImage>> greyTextures{};
 };
 
+/// The texels a mask is evaluated on: per tile, in row order, its area (tile_area.h; null for the whole
+/// tile), and the hash of what the areas were made from.
+struct MaskArea {
+    std::vector<std::shared_ptr<const TileArea>> tiles;
+    Digest hash{};
+};
+
 struct EvalEnvironment {
     ITileStore& store;
     TileCache& cache;
@@ -126,8 +133,9 @@ struct PreparedBitmap {
 /// 16-bit raster as the layer blends with it, computed and cached by the same mask chain as a
 /// channel evaluation (the tiles one serves the other). The result's format is `kMaskFormat`
 /// (one channel); its `channel` is `frame`'s, which the mask does not depend on.
+/// With `area` it is evaluated there only, and what a tile holds outside its area is undefined.
 [[nodiscard]] render::Result<ChannelResult> EvaluateLayerMask(const ChannelDag& frame, const DagLayer& layer,
-                                                              EvalEnvironment& env);
+                                                              EvalEnvironment& env, const MaskArea* area = nullptr);
 
 /// The read-out of tile (`tx`, `ty`) before the channel's write rule (the virtual normal maps'
 /// input, height_to_normal.h): the isolated root composited over `base` in float32, a constant

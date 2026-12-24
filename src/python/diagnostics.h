@@ -67,8 +67,8 @@ public:
     /// The statistics of `map` inside the region of `material` (the source `regionStats/<map>/<material>`).
     [[nodiscard]] evaluator::RegionStats RegionStats(const evaluator::DiagnosticMapId& map, core::Id material);
 
-    /// The effective mask of `layer` (`evaluator::MaterialMaskOn`).
-    [[nodiscard]] evaluator::DiagnosticMap Mask(core::Id layer);
+    /// The effective mask of `layer` (`evaluator::MaterialMaskOn`); `masks` is for the ones of a stack in a row.
+    [[nodiscard]] evaluator::DiagnosticMap Mask(core::Id layer, evaluator::MaskRun* masks = nullptr);
     /// What the evaluation of the revision reads.
     [[nodiscard]] const exporter::SourceInputs& inputs() const { return m_evaluation->inputs; }
 

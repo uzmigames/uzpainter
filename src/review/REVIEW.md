@@ -11,14 +11,14 @@ hide, and what every mask looks like. It changes nothing in the project.
 import uzpainter
 report = uzpainter.diagnostics.review_paint(
     "review", maps="maps", names={"Plate": "#A02830", "Skin": "#38B048"}, id_map="Body_ID.png",
-    accepted=None, stack=None)
+    accepted=None, stack=None, layers=True)
 ```
 
-MCP: `paint_review {path, maps?, names?, id_map?, accepted?, texture_set?, stack?}`. Without Python or a server, on a saved project:
+MCP: `paint_review {path, maps?, names?, id_map?, accepted?, texture_set?, stack?, layers?}`. Without Python or a server, on a saved project:
 
 ```
 UzPainter.exe review Creature.uzp --out review --maps maps --names names.json [--id-map Body_ID.png]
-              [--accepted ranges.json] [--texture-set Body]
+              [--accepted ranges.json] [--texture-set Body] [--layers off]
 ```
 
 - `maps`: the folder of the exported PNG files. The last word of a name says what the file holds: `BaseColor`,
@@ -103,6 +103,16 @@ uses, times those of its groups. Only the texels of the UV islands count.
 
 A layer whose picture is transparent in places hides less than its mask says; the review does not read pictures.
 An instance is listed and not measured.
+
+**The maps alone.** `layers=False` (`--layers off`, `"layers": false`) leaves the layers out: the report has no `layers`
+and no `hidden`, the sheet has no picture of them, and the regions, the maps and `outside` are the same as with them. No
+mask is read: the Glutton with five maps of 4096 takes 14 s instead of a minute and a half. Use it while the maps are being
+tuned, and the whole review once at the end. It needs the exported maps or an ID map.
+
+**What a mask costs.** In a production project a mask is evaluated only on the UV islands and where the masks of the
+groups around it are above zero, and the sums read only the parts of the sheet it fills. The report is the same as when
+each mask is evaluated whole. On 2026-12-24, 8 threads: the Glutton (307 layers at 4096) 355 s before and 80 s after, the
+Colossus (134 layers at 4096) 133 s and 58 s.
 
 ## 6. The sheet
 

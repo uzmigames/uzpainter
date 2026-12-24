@@ -94,7 +94,8 @@ struct DiagnosticMap {
 
 /// The values of a channel result (evaluate.h): every stored sample as its operand, constant
 /// tiles as their constant.
-[[nodiscard]] DiagnosticMap MapOf(const ChannelResult& result);
+/// With `area`, 0 outside it. `spare`: memory to write them in, for a caller that reads one after the other.
+[[nodiscard]] DiagnosticMap MapOf(const ChannelResult& result, const MaskArea* area = nullptr, std::vector<float> spare = {});
 
 struct MaterialViews;
 
@@ -113,6 +114,8 @@ struct DiagnosticRequest {
     /// what a computation would give, bit for bit; B19, decision 246).
     std::shared_ptr<const MaterialViews> materialViews;
     std::shared_ptr<const IProceduralSourceProvider> procedurals{};
+    /// What the masks of the stack share, for a caller that reads many with `MaterialMaskOn`; may be null.
+    struct MaskRun* run = nullptr;
 };
 
 /// A copy of `project` with every node of `nodes` (layers or effects of the stack, at any depth)
@@ -215,7 +218,28 @@ struct MaterialViews {
                                                             const TemplateLibrary& templates, ITileStore& store,
                                                             TileCache& cache);
 
-/// The effective mask of `material` alone (MaterialViews::mask).
+/// The masks of one stack of one revision, read one after the other (`DiagnosticRequest::run`): what they have
+/// in common is made once, and in a production project a mask is evaluated only where it can count.
+struct MaskRun {
+    /// Where the caller reads the masks: not 0 at such a texel of the set. They are 0 elsewhere. Empty: everywhere.
+    std::vector<uint8_t> within;
+    /// The values of a mask the caller has done with, for the next one: new memory costs as much as reading it.
+    std::vector<float> spare;
+
+    // The evaluation's own, kept from one mask to the next:
+    ProductionCache production;
+    /// A group around the last mask: its mask, and where it and those around it are above zero.
+    struct Group {
+        core::Id uid = core::kNoId;
+        DiagnosticMap mask;
+        MaskArea area;
+    };
+    std::vector<Group> groups;       ///< the outermost first
+    std::optional<MaskArea> whole;   ///< `within` as an area
+};
+
+/// The effective mask of `material` alone (MaterialViews::mask); with a `MaskRun`, the same texels where that
+/// reads them.
 [[nodiscard]] render::Result<DiagnosticMap> MaterialMaskOn(const core::Project& project, core::Id material,
                                                            const DiagnosticRequest& request,
                                                            const TemplateLibrary& templates, ITileStore& store,

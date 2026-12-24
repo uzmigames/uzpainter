@@ -25,7 +25,7 @@ namespace json = core::json;
 
 constexpr const char* kReviewUsage =
     "usage: UzPainter.exe review <file.uzp> --out <dir> [--maps <dir>] [--id-map <id.png>] [--names <names.json>]\n"
-    "                     [--accepted <ranges.json>] [--texture-set <name>]\n";
+    "                     [--accepted <ranges.json>] [--texture-set <name>] [--layers on|off]\n";
 constexpr const char* kPaintUsage =
     "usage: UzPainter.exe paint <plan.json> --out <file.uzp> [--only <name>[,<name>...]] [--maps <dir>] [--size <texels>]\n";
 constexpr const char* kRecolorUsage = "usage: UzPainter.exe recolor <file.uzp> --palette <palette.json> --out <new.uzp>\n";
@@ -78,6 +78,9 @@ json::Object Review(const uv::Arguments& given) {
     request.id_map = File(given, "--id-map");
     if (const auto names = File(given, "--names")) request.names = RegionNames(json::Parse(uv::ReadFile(*names)));
     if (const auto accepted = File(given, "--accepted")) request.accepted = review::ParseAccepted(json::Parse(uv::ReadFile(*accepted)));
+    const std::string layers = Given(given, "--layers").value_or("on");
+    if (layers != "on" && layers != "off") throw uv::UsageError{"--layers is on or off, not " + layers};
+    request.layers = layers == "on";
     const Opened opened(given.input);
     const std::shared_ptr<OpenProject> open = Session::Get().Current();
     const auto project = Session::Get().ReadProjectOf(open);
@@ -214,7 +217,7 @@ struct Verb {
 };
 const std::array<Verb, 4>& Verbs() {
     static const std::array<Verb, 4> kVerbs{Verb{"paint", {"--out", "--only", "--maps", "--size"}, kPaintUsage, &PaintPlanOf},
-                                            Verb{"review", {"--out", "--maps", "--id-map", "--names", "--accepted", "--texture-set"}, kReviewUsage, &Review},
+                                            Verb{"review", {"--out", "--maps", "--id-map", "--names", "--accepted", "--texture-set", "--layers"}, kReviewUsage, &Review},
                                             Verb{"recolor", {"--palette", "--out"}, kRecolorUsage, &Recolor},
                                             Verb{"update", {"--out", "--maps", "--size", "--against", "--names"}, kUpdateUsage, &Update}};
     return kVerbs;

@@ -77,6 +77,9 @@ struct Recipe {
     float speckleCurvature = 0.0f;
 };
 
+/// Before the name of a pattern in `ProductionCache::mips`; a bitmap has its SHA-256 there.
+const std::string kPatternKey = "pattern/";
+
 constexpr float kUncapped = std::numeric_limits<float>::infinity();
 
 /// Tuned on one production asset (its baked maps at 4096 and the masks its accepted paint shows).
@@ -355,7 +358,7 @@ std::shared_ptr<const Mips> MipsOf(const DecodedImage& image, const RasterSource
 }
 
 std::shared_ptr<const Mips> PatternMips(std::string_view id, ProductionCache& cache) {
-    std::shared_ptr<const Mips>& made = cache.mips["pattern/" + std::string(id)];
+    std::shared_ptr<const Mips>& made = cache.mips[kPatternKey + std::string(id)];
     if (!made) {
         const std::shared_ptr<const ProductionPattern> pattern = ProductionPatternOf(id);
         auto mips = std::make_shared<Mips>();
@@ -865,6 +868,11 @@ std::shared_ptr<const DecodedImage> AtSetSize(std::shared_ptr<const DecodedImage
         }
     });
     return out;
+}
+
+void ProductionCache::KeepShared() {
+    std::erase_if(mips, [](const auto& each) { return !each.first.starts_with(kPatternKey); });
+    blurred.clear();
 }
 
 render::Result<DecodedImage> ProductionTile(
