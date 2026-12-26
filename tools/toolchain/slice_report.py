@@ -30,6 +30,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from tools.program import EXE
 from tools.toolchain.dll_closure import ClosureReport, check_folder, is_system
 from tools.toolchain.link_map import CORE_ARCHIVE, LIBCXX_ARCHIVES, LinkMapReport, build_and_map
 
@@ -260,17 +261,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         timeout=3600,
     )
     bin_dir = work / "dist" / "bin"
-    gpu = run_selftest(bin_dir / "UzPainter.exe", work / "run-gpu")
+    gpu = run_selftest(bin_dir / f"UzPainter{EXE}", work / "run-gpu")
 
     no_agility = work / "no-agility"
     shutil.copytree(bin_dir, no_agility)
     (no_agility / "D3D12" / "D3D12Core.dll").unlink()
-    failure = run_selftest(no_agility / "UzPainter.exe", work / "run-no-agility")
+    failure = run_selftest(no_agility / f"UzPainter{EXE}", work / "run-no-agility")
 
     reduced_copy = work / "reduced-env"
     shutil.copytree(bin_dir, reduced_copy)
     reduced = run_selftest(
-        reduced_copy / "UzPainter.exe",
+        reduced_copy / f"UzPainter{EXE}",
         work / "run-reduced-env",
         "--no-gpu",
         env=reduced_environment(work),

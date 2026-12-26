@@ -181,6 +181,32 @@ below against the selected commit, and runs the covering tests.
 | Author | UzmiGames (rulebook task `phase3.1_vulkan-compute-parity`, decision 313, branch `wt/vk-kernels`) |
 | Covering test | `tests/vendoring/test_modifications.py::test_vulkan_compute_bindings_in_the_fixed_slot_layout` |
 
+## UZP-MOD-014 — X11 surface and window on Linux
+
+| Field | Value |
+|---|---|
+| Id | UZP-MOD-014 |
+| Files | `engine/rhi/vulkan/vulkan_device.cpp`, `engine/rhi/vulkan/vulkan_format_helpers.h`, `engine/rhi/vulkan/vulkan_resources.cpp`, `engine/rhi/vulkan/vulkan_swapchain.cpp`, `platform/windows/platform_window.h` |
+| Reason | platform |
+| Description | On Linux the four Vulkan files include UzPainter's `platform/linux/xlib.h` (`src/platform/linux/`) before volk: Xlib's declarations without its macros `None`, `Bool`, `Status` and others, which rename enumerators of the core. The result of `vkCreateXlibSurfaceKHR` is `surfaceResult`, as in the Win32 branch. `PlatformWindow::GetNativeDisplayHandle` is implemented by `src/platform/linux/platform_window.cpp` and the class holds that file's `X11Window`. The Windows build preprocesses to the same code. |
+| Upstream behaviour | `engine/rhi/vulkan/vulkan_swapchain.cpp:12` includes `<X11/Xlib.h>` with its macros; `engine/rhi/vulkan/vulkan_swapchain.cpp:110` names the surface result `result`, which `engine/rhi/vulkan/vulkan_swapchain.cpp:150` declares again in the same scope, so the Linux branch does not compile; `platform/windows/platform_window.h:304` returns `nullptr` on every platform |
+| Date | 2026-12-25 |
+| Author | UzmiGames (decision 442) |
+| Covering test | `tests/vendoring/test_modifications.py::test_linux_branches_of_the_core` |
+
+## UZP-MOD-015 — Shader compiler on Linux
+
+| Field | Value |
+|---|---|
+| Id | UZP-MOD-015 |
+| Files | `engine/shader/shader_compiler.cpp`, `engine/shader/shader_compiler.h` |
+| Reason | platform |
+| Description | `ShaderCompiler` is also compiled on Linux: DXC is `libdxcompiler.so`, loaded with `dlopen`/`dlsym`, its COM types come from the `WinAdapter.h` of the DXC release, and UTF-8 converts to 32-bit `wchar_t`. There `GetVersion` adds the commit count and hash of the build, because a shared object has no file version resource. On Windows it behaves as before. |
+| Upstream behaviour | `engine/shader/shader_compiler.cpp:6` and `engine/shader/shader_compiler.h:20` compile the class on Windows only; `engine/shader/shader_compiler.cpp:129` loads DXC with `LoadLibraryW` |
+| Date | 2026-12-25 |
+| Author | UzmiGames (decision 442) |
+| Covering test | `tests/vendoring/test_modifications.py::test_linux_branches_of_the_core` |
+
 ## Behaviours kept on purpose
 
 - `DX12CommandList::FatalErrorLoop` still aborts the process after repeated RHI errors

@@ -179,7 +179,11 @@ BakeReceipt BuildReceipt(const BakeRequest& request, const BakeResult& result, c
     receipt.tools.backend_version = caps.embree_version;
     receipt.tools.isa_or_gpu = caps.isa;
     if (!result.ray_device.empty()) {
+#ifdef _WIN32
         receipt.tools.backend = core::BakerBackend::dx12_rt;
+#else
+        receipt.tools.backend = core::BakerBackend::vulkan_rt;
+#endif
         receipt.tools.backend_version = "inline ray queries, shader model 6.6";
         receipt.tools.isa_or_gpu = result.ray_device;
     }

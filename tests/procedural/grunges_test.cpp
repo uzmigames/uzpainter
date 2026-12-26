@@ -508,6 +508,7 @@ int RunGpu(const fs::path& dir, const fs::path& shipped) {
     std::optional<Fixture> fixture = LoadFixture(shipped);
     if (!fixture) return Finish();
     render::EngineOptions options;
+    options.device.backend = render::Backend::Dx12;
     options.kernelCacheRoot = dir / "kernel-cache";
     render::Engine engine(options);
     if (engine.DeviceError()) {

@@ -219,7 +219,8 @@ def history(tmp_path_factory: pytest.TempPathFactory) -> History:
 
 def _named(build: Build, name: str) -> dict[str, str]:
     """The cache files called `name` (an object: its stem with any object suffix)."""
-    names = {name} if "." in name else {name + suffix for suffix in OBJECT_SUFFIXES}
+    whole = "." in name or name == EXE
+    names = {name} if whole else {name + suffix for suffix in OBJECT_SUFFIXES}
     return {path: sha for path, sha in build.cache.items() if path.rsplit("/", 1)[-1] in names}
 
 

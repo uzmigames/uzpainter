@@ -6,7 +6,9 @@
 
 #include "json_text.h"
 
+#ifdef _WIN32
 #include "dx12_device.h"
+#endif
 
 #include <algorithm>
 #include <sstream>
@@ -162,9 +164,13 @@ ProbeReport EvaluateDx12RayQuery(uint32_t raytracingTier, uint32_t highestShader
                                      "; UzPainter's kernels target SM 6.6"});
     }
 
+#ifdef _WIN32
     const bool vendored = uz::DX12SupportsInlineRayQuery(
         static_cast<D3D12_RAYTRACING_TIER>(raytracingTier),
         static_cast<D3D_SHADER_MODEL>(highestShaderModel));
+#else
+    const bool vendored = tierOk && modelOk;  // the vendored DX12 device is not built here
+#endif
     report.executedChecks.push_back(
         {"DX12SupportsInlineRayQuery (UZP-MOD-004)", vendored, vendored ? "true" : "false"});
     if (vendored != report.unsupported.empty()) {

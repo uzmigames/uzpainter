@@ -47,7 +47,7 @@ namespace json = core::json;
 constexpr const char* kSymbol = "uzpainter.render.capture";
 
 std::mutex g_gpuMutex;
-render::Backend g_backend = render::Backend::Dx12;
+render::Backend g_backend = render::kDefaultBackend;
 render::Engine* g_engine = nullptr;
 std::optional<std::chrono::milliseconds> g_deadline;
 

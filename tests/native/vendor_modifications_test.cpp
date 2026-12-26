@@ -22,11 +22,15 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #define VK_NO_PROTOTYPES
+#ifdef _WIN32
 #define VK_USE_PLATFORM_WIN32_KHR
+#endif
 #include <volk.h>
 
+#ifdef _WIN32
 #include "dx12_device.h"
 #include "dx12_guids.h"
+#endif
 #include "log.h"
 #include "paths.h"
 #include "rhi.h"
@@ -39,9 +43,15 @@
 
 #include <spdlog/sinks/callback_sink.h>
 
+#ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
 #include <unknwn.h>
+#else
+#include "WinAdapter.h"
+
+#include <dlfcn.h>
+#endif
 
 #include <chrono>
 #include <cstdio>
@@ -60,6 +70,11 @@ using namespace uz;
 using Clock = std::chrono::steady_clock;
 
 constexpr int kExitSkip = 77;
+#ifdef _WIN32
+constexpr const char* kDxcompiler = "dxcompiler.dll";
+#else
+constexpr const char* kDxcompiler = "libdxcompiler.so";
+#endif
 
 int g_failures = 0;
 
@@ -144,7 +159,11 @@ int RunFactory() {
         Check(log.Contains(expected), "factory reports " + name + " as unsupported",
               "no log line '" + expected + "'");
     }
+#ifdef _WIN32
     for (RHIBackend backend : {RHIBackend::DX12, RHIBackend::Vulkan}) {
+#else
+    for (RHIBackend backend : {RHIBackend::Vulkan}) {
+#endif
         const std::string name = RHIBackendToString(backend);
         auto device = CreateDevice(backend);
         Check(device != nullptr, "factory creates " + name, "device creation failed (see log)");
@@ -200,6 +219,7 @@ void CheckTimeoutAndSignal(IRHIDevice& device, const std::string& backend) {
     device.DestroyFence(idle);
 }
 
+#ifdef _WIN32
 int RunFenceDX12() {
     using namespace std::chrono_literals;
     LogCapture log;
@@ -237,6 +257,7 @@ int RunFenceDX12() {
     device->DestroyFence(pending);
     return g_failures == 0 ? 0 : 1;
 }
+#endif
 
 /// Stand-in for vkWaitSemaphores installed in volk's function table.
 VKAPI_ATTR VkResult VKAPI_CALL LostWaitSemaphores(VkDevice, const VkSemaphoreWaitInfo*, uint64_t) {
@@ -374,6 +395,7 @@ int RunKhrEntryPoints() {
     return g_failures == 0 ? 0 : 1;
 }
 
+#ifdef _WIN32
 // ── UZP-MOD-004 ──────────────────────────────────────────────────────────────
 
 int RunRayQueryDecision() {
@@ -480,6 +502,7 @@ int RunAgility() {
     return g_failures == 0 ? 0 : 1;
 }
 
+#endif
 // ── UZP-MOD-006 ──────────────────────────────────────────────────────────────
 
 constexpr const char* kPlainKernel = R"(
@@ -532,7 +555,7 @@ bool CompileTo(ShaderCompiler& compiler, const char* source, bool rayQuery,
 int RunSpirv(const std::filesystem::path& outDir) {
     LogCapture log;
     ShaderCompiler compiler;
-    const bool ready = compiler.Init("dxcompiler.dll");
+    const bool ready = compiler.Init(kDxcompiler);
     Check(ready, "DXC loads from beside the exe");
     if (!ready) return 1;
     Info("DXC " + compiler.GetVersion());
@@ -593,10 +616,15 @@ void main(uint3 id : SV_DispatchThreadID) {
 
 /// DXC's text disassembly of a DXIL container, empty when it cannot be produced.
 std::string DisassembleDxil(const std::vector<uint8_t>& dxil) {
+#ifdef _WIN32
     HMODULE dxc = GetModuleHandleW(L"dxcompiler.dll");
     auto create = dxc ? reinterpret_cast<DxcCreateInstanceProc>(
                             reinterpret_cast<void*>(GetProcAddress(dxc, "DxcCreateInstance")))
                       : nullptr;
+#else
+    void* dxc = dlopen((GetExeDir() / kDxcompiler).c_str(), RTLD_NOW | RTLD_NOLOAD);
+    auto create = dxc ? reinterpret_cast<DxcCreateInstanceProc>(dlsym(dxc, "DxcCreateInstance")) : nullptr;
+#endif
     IDxcCompiler3* compiler = nullptr;
     if (!create || FAILED(create(CLSID_DxcCompiler, IID_IDxcCompiler3,
                                  reinterpret_cast<void**>(&compiler)))) {
@@ -629,7 +657,7 @@ void WriteFile(const std::filesystem::path& path, const void* data, size_t size)
 int RunIeee(const std::filesystem::path& outDir) {
     LogCapture log;
     ShaderCompiler compiler;
-    const bool ready = compiler.Init("dxcompiler.dll");
+    const bool ready = compiler.Init(kDxcompiler);
     Check(ready, "DXC loads from beside the exe");
     if (!ready) return 1;
     std::filesystem::create_directories(outDir);
@@ -667,12 +695,20 @@ int RunIeee(const std::filesystem::path& outDir) {
 int main(int argc, char** argv) {
     const std::string_view mode = argc > 1 ? argv[1] : "";
     if (mode == "factory") return RunFactory();
+#ifdef _WIN32
     if (mode == "fence" && argc > 2 && std::string_view(argv[2]) == "dx12") return RunFenceDX12();
+    if (mode == "rayquery-decision") return RunRayQueryDecision();
+    if (mode == "agility") return RunAgility();
+#else
+    if ((mode == "fence" && argc > 2 && std::string_view(argv[2]) == "dx12") || mode == "rayquery-decision" ||
+        mode == "agility") {
+        Info("DirectX 12 exists on Windows only");
+        return kExitSkip;
+    }
+#endif
     if (mode == "fence" && argc > 2 && std::string_view(argv[2]) == "vulkan") return RunFenceVulkan();
     if (mode == "submit-results") return RunSubmitResults();
     if (mode == "khr-entry-points") return RunKhrEntryPoints();
-    if (mode == "rayquery-decision") return RunRayQueryDecision();
-    if (mode == "agility") return RunAgility();
     if (mode == "spirv" && argc > 2) return RunSpirv(argv[2]);
     if (mode == "ieee" && argc > 2) return RunIeee(argv[2]);
     std::fprintf(stderr,

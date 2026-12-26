@@ -28,6 +28,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from tools.program import EXE
 from tools.toolchain.slice_report import run_selftest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -43,8 +44,10 @@ RAY_QUERY_EXTENSIONS = (
 def hide_vulkan_loader(folder: Path) -> None:
     """Hides the system Vulkan loader from `UzPainter.exe` in `folder`: Windows searches the
     executable's folder first, and a file there named `vulkan-1.dll` that is not a DLL ends the
-    search with an error, so the loader in `System32` is never reached."""
-    (folder / "vulkan-1.dll").write_bytes(b"not a DLL: hides the system Vulkan loader\n")
+    search with an error, so the loader in `System32` is never reached. On Linux the folder has
+    to be in `LD_LIBRARY_PATH` too."""
+    name = "vulkan-1.dll" if sys.platform == "win32" else "libvulkan.so.1"
+    (folder / name).write_bytes(b"not a DLL: hides the system Vulkan loader\n")
 
 
 def _cell(text: str) -> str:
@@ -239,12 +242,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         timeout=3600,
     )
     bin_dir = work / "dist" / "bin"
-    gpu = run_selftest(bin_dir / "UzPainter.exe", work / "run-gpu")
+    gpu = run_selftest(bin_dir / f"UzPainter{EXE}", work / "run-gpu")
 
     hidden_copy = work / "vulkan-hidden"
     shutil.copytree(bin_dir, hidden_copy)
     hide_vulkan_loader(hidden_copy)
-    hidden = run_selftest(hidden_copy / "UzPainter.exe", work / "run-vulkan-hidden")
+    hidden = run_selftest(hidden_copy / f"UzPainter{EXE}", work / "run-vulkan-hidden")
 
     text = render(work, gpu, hidden)
     args.out.parent.mkdir(parents=True, exist_ok=True)

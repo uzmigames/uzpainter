@@ -32,11 +32,16 @@ using procedural::FilterGateTestAccess;
 
 void Expect(bool okay, const std::string& message) { Require(okay, message); }
 
-/// Makes `link` a directory junction to `target` with `mklink /J`, which needs no privilege; both
-/// lie inside the test's work folder.
+/// Makes `link` a directory junction to `target` with `mklink /J`, which needs no privilege (on Linux a
+/// symbolic link); both lie inside the test's work folder.
 void Junction(const fs::path& link, const fs::path& target) {
+#ifndef _WIN32
+    fs::create_directory_symlink(target, link);
+    Expect(fs::is_directory(link), "create an authored junction");
+#else
     const std::wstring command = L"cmd /c mklink /J \"" + link.wstring() + L"\" \"" + target.wstring() + L"\" >nul";
     Expect(_wsystem(command.c_str()) == 0 && fs::is_directory(link), "create an authored junction");
+#endif
 }
 
 }  // namespace

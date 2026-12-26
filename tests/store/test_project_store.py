@@ -11,11 +11,14 @@ contains none of the hooks. No GPU is involved: everything runs on the CPU lane.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -69,7 +72,7 @@ def store_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """`uzp-store-tests.exe` of a fresh `zig build uzp-store-tests`."""
     prefix = tmp_path_factory.mktemp("uzp-store-tests")
     zig_build("uzp-store-tests", prefix)
-    return prefix / "bin" / "uzp-store-tests.exe"
+    return prefix / "bin" / f"uzp-store-tests{EXE}"
 
 
 def run(exe: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
@@ -99,7 +102,8 @@ def test_release_library_has_no_fault_hooks(tmp_path: Path) -> None:
     """2.9: the hooks are compiled into the test executable only; `uzp_store.lib` carries neither
     the fault VFS nor its source file, while the store and SQLite are in it."""
     zig_build("uzp-store", tmp_path)
-    library = (tmp_path / "lib" / "uzp_store.lib").read_bytes()
+    name = "uzp_store.lib" if os.name == "nt" else "libuzp_store.a"
+    library = (tmp_path / "lib" / name).read_bytes()
     assert b"checkpoint" in library and b"sqlite_schema" in library
     assert b"uzp-fault" not in library
     assert b"fault.cpp" not in library

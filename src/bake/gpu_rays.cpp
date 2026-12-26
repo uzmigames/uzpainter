@@ -3,12 +3,17 @@
 #include <algorithm>
 #include <bit>
 #include <cstring>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "render/engine_thread.h"
+#include "render/image_pass.h"
 #include "render/ray_query.h"
+#include "render/vulkan_qualification.h"
+#include "vulkan_command_list.h"
 
 namespace uzp::bake {
 
@@ -87,15 +92,19 @@ template <typename Out, typename In>
 render::Result<std::vector<Out>> Run(render::EngineContext& context, const render::RayScene& scene, const char* entry,
                                      std::span<const In> input, std::array<std::uint32_t, 12> constants,
                                      std::span<const std::uint32_t> table = {}) {
-    const render::Result<render::ComputeKernel> kernel = context.Kernel(Kernel(entry));
-    if (!kernel) return render::Unexpected(kernel.error());
     render::IDevice& device = context.Device();
+    const bool vulkan = device.GetBackend() == render::Backend::Vulkan;
+    const render::Result<render::ComputeKernel> kernel =
+        context.Kernel(vulkan ? render::image_pass_detail::VulkanEntryPoint(Kernel(entry)) : Kernel(entry));
+    if (!kernel) return render::Unexpected(kernel.error());
     Buffers buffers(device);
     const auto in = buffers.Input(input, "bake_rays_in");
     if (!in) return render::Unexpected(in.error());
+    std::optional<uz::RHIBufferHandle> ruleBuffer;
     if (!table.empty()) {
         const auto rules = buffers.Input(table, "bake_rays_table");
         if (!rules) return render::Unexpected(rules.error());
+        ruleBuffer = *rules;
         constants[1] = device.Rhi().GetBufferSRVIndex(*rules);
     }
     const std::uint64_t bytes = input.size() * sizeof(Out);
@@ -116,6 +125,15 @@ render::Result<std::vector<Out>> Run(render::EngineContext& context, const rende
         cmd.ResourceBarrier(&write, 1);
         cmd.SetPipeline(kernel->pipeline);
         cmd.SetRootConstants(render::kRootConstantsParam, root.data(), static_cast<std::uint32_t>(root.size()));
+        if (vulkan) {
+            // The slots of bake_rays.hlsl, from binding 64.
+            auto& bound = static_cast<uz::VulkanCommandList&>(cmd);
+            const bool meet = std::string_view(entry) == "MeetMain";
+            bound.SetComputeStorageBuffer(meet ? 0 : 3, *in);
+            bound.SetComputeStorageBuffer(meet ? 1 : 4, *out);
+            if (ruleBuffer) bound.SetComputeStorageBuffer(2, *ruleBuffer);
+            bound.SetComputeAccelerationStructure(scene.tlas);
+        }
         cmd.Dispatch((count + kGroup - 1) / kGroup, 1, 1);
         const uz::RHIBarrierDesc copy{uz::RHITextureHandle::Invalid(), *out, State::UnorderedAccess, State::CopySrc};
         cmd.ResourceBarrier(&copy, 1);
@@ -216,7 +234,8 @@ private:
 RayCasterFactory GpuRays(std::function<std::shared_ptr<render::Engine>()> engine) {
     return [make = std::move(engine)](const std::vector<const BakeMesh*>& meshes, const RayFilter& filter) -> std::unique_ptr<RayCaster> {
         const std::shared_ptr<render::Engine> engine = make ? make() : nullptr;
-        if (!engine || engine->DeviceError() || engine->Options().device.backend != render::Backend::Dx12) return nullptr;
+        if (!engine || engine->DeviceError() || engine->Options().device.backend != render::kDefaultBackend) return nullptr;
+        if (render::OnProcessor()) return nullptr;  // Embree is the faster way there
         const render::Result<render::CapabilityReport> card = engine->Capabilities();
         if (!card || !card->rayQuery) return nullptr;
         const auto built = engine->Submit(std::make_shared<const int>(0), [&](render::EngineContext& context, const int&) {

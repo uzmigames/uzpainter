@@ -632,6 +632,57 @@ UPSTREAM_CITATIONS: tuple[Citation, ...] = (
         r"Explicit unmap is not needed",
         "unmapping flushes nothing",
     ),
+    # UZP-MOD-014
+    _cite(
+        "engine/rhi/vulkan/vulkan_swapchain.cpp",
+        12,
+        12,
+        r"#include <X11/Xlib\.h>",
+        "the swapchain includes Xlib with its macros",
+    ),
+    _cite(
+        "engine/rhi/vulkan/vulkan_swapchain.cpp",
+        110,
+        110,
+        r"VkResult result = vkCreateXlibSurfaceKHR\(",
+        "the Xlib surface result is named `result`",
+    ),
+    _cite(
+        "engine/rhi/vulkan/vulkan_swapchain.cpp",
+        150,
+        150,
+        r"VkResult result = vkCreateSemaphore\(",
+        "the same scope declares `result` again",
+    ),
+    _cite(
+        "platform/windows/platform_window.h",
+        304,
+        304,
+        r"GetNativeDisplayHandle\(\) const \{ return nullptr; \}",
+        "no platform has a display handle",
+    ),
+    # UZP-MOD-015
+    _cite(
+        "engine/shader/shader_compiler.cpp",
+        6,
+        6,
+        r"#ifdef _WIN32",
+        "the shader compiler is compiled on Windows only",
+    ),
+    _cite(
+        "engine/shader/shader_compiler.h",
+        20,
+        20,
+        r"#ifdef _WIN32",
+        "the shader compiler is declared on Windows only",
+    ),
+    _cite(
+        "engine/shader/shader_compiler.cpp",
+        129,
+        129,
+        r"LoadLibraryW\(",
+        "DXC is loaded with LoadLibraryW",
+    ),
     # Kept on purpose
     _cite(
         "engine/rhi/dx12/dx12_command_list.cpp",

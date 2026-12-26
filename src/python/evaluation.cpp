@@ -25,7 +25,11 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <immintrin.h>
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 namespace uzp::python {
 
@@ -47,11 +51,15 @@ std::uint32_t FloatControl() { return _mm_getcsr() & ~std::uint32_t{0x3F}; }
 /// available, so keeping it never takes more than half of what would otherwise be free, nor more than
 /// half of the share the process was given.
 bool Affordable(RevisionEvaluation& evaluation) {
-    MEMORYSTATUSEX status{};
-    status.dwLength = sizeof(status);
     const std::uint64_t held = 4 * evaluation.cpu.store().AllocatedBytes();
     if (const auto given = core::HostMemory(); given && held > *given / 2) return false;
+#ifdef _WIN32
+    MEMORYSTATUSEX status{};
+    status.dwLength = sizeof(status);
     return GlobalMemoryStatusEx(&status) && held <= status.ullAvailPhys;
+#else
+    return held <= core::posix::AvailableMemory();
+#endif
 }
 
 /// The evaluation of `snapshot` read from `open`'s store, with an empty cache.

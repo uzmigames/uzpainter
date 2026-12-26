@@ -34,6 +34,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from tools.program import EXE
 from tools.toolchain.dll_closure import ClosureReport, check_folder, is_system
 from tools.toolchain.slice_report import reduced_environment, run_selftest
 from tools.vendoring.wheels import NOT_INSTALLED, WHEELS, read_wheels, site_packages_problems
@@ -87,7 +88,7 @@ def isolation_run(bin_dir: Path, work: Path) -> tuple[int, dict[str, Any], dict[
     env.pop("UZP_NO_GPU", None)
     out = work / "run-isolation"
     proc = subprocess.run(
-        [str(bin_dir / "UzPainter.exe"), "selftest", "--no-gpu", "--out-dir", str(out)],
+        [str(bin_dir / f"UzPainter{EXE}"), "selftest", "--no-gpu", "--out-dir", str(out)],
         cwd=evil,
         capture_output=True,
         text=True,
@@ -139,6 +140,7 @@ def render(
     start = _stage(report, "cpython-start")["details"]
     mcp = _stage(report, "cpython-mcp-sdk")["details"]
     passed = cpython_passed(report)
+    wheels = sum(wheel.runs_on(sys.platform == "win32") for wheel in WHEELS)
     lines = [
         "# Toolchain CPython boundary — owner's machine run",
         "",
@@ -164,7 +166,7 @@ def render(
         "(`thirdparty/cpython/`), headers and `python313.lib` from "
         "`python-3.13.16-amd64.zip` (`thirdparty/cpython-dev/`) |",
         "| pybind11 | 3.1.0 (`thirdparty/pybind11/`) |",
-        f"| MCP SDK | `mcp` {mcp['mcp_version']} with {len(WHEELS)} pinned wheels "
+        f"| MCP SDK | `mcp` {mcp['mcp_version']} with {wheels} pinned wheels "
         "(`thirdparty/python-wheels/`) |",
         f"| Installed distributions | {_cell(mcp['distributions'])} |",
         "",
@@ -323,18 +325,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         timeout=3600,
     )
     bin_dir = work / "dist" / "bin"
-    gpu = run_selftest(bin_dir / "UzPainter.exe", work / "run")
+    gpu = run_selftest(bin_dir / f"UzPainter{EXE}", work / "run")
     isolation = isolation_run(bin_dir, work)
 
     no_stdlib = work / "no-stdlib"
     shutil.copytree(bin_dir, no_stdlib)
     (no_stdlib / "python313.zip").unlink()
-    failure = run_selftest(no_stdlib / "UzPainter.exe", work / "run-no-stdlib", "--no-gpu")
+    failure = run_selftest(no_stdlib / f"UzPainter{EXE}", work / "run-no-stdlib", "--no-gpu")
 
     reduced_copy = work / "reduced-env"
     shutil.copytree(bin_dir, reduced_copy)
     reduced = run_selftest(
-        reduced_copy / "UzPainter.exe",
+        reduced_copy / f"UzPainter{EXE}",
         work / "run-reduced-env",
         "--no-gpu",
         env=reduced_environment(work),

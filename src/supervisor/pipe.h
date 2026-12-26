@@ -9,9 +9,13 @@
 // - A connecting process other than the supervisor (checked with `GetNamedPipeClientProcessId`) is
 //   disconnected and the worker keeps waiting for its supervisor.
 // - The handle is overlapped, so one thread may block in `Read` while another writes.
+//
+// On Linux it is a local stream socket with the same rules: a name already taken fails, the socket lies in a
+// folder only the current user may enter, and the client's process id comes from `SO_PEERCRED`.
 
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,15 +25,16 @@ namespace uzp::supervisor {
 
 class PipeServer {
 public:
-    /// Creates the pipe `\\.\pipe\<name>` (the full path is given). Empty and `error` set when it
+    /// Creates the pipe `\\.\pipe\<name>`, or the socket (the full path is given). Empty and `error` set when it
     /// cannot be created, for example because the name exists.
-    static std::unique_ptr<PipeServer> Create(const std::wstring& path, std::string& error);
+    static std::unique_ptr<PipeServer> Create(const std::filesystem::path& path, std::string& error);
     ~PipeServer();
     PipeServer(const PipeServer&) = delete;
     PipeServer& operator=(const PipeServer&) = delete;
 
     /// Waits until process `client_pid` connects, refusing every other client. Fails with a
-    /// reason when `timeout` passes first or `client_process` (a process handle) ends.
+    /// reason when `timeout` passes first or `client_process` (a process handle; on Linux a pointer to the descriptor of
+    /// `core::posix::OpenProcess`) ends.
     [[nodiscard]] bool Accept(std::uint32_t client_pid, void* client_process, std::chrono::milliseconds timeout,
                               std::string& error);
 

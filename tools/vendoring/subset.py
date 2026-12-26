@@ -357,8 +357,18 @@ THIRD_PARTY_PREFIXES: dict[str, str] = {
     "vulkan/": "Vulkan-Headers",
 }
 # Linux and macOS system headers inside `#elif defined(__linux__)` / `__APPLE__` branches;
-# never compiled for Windows.
-OTHER_PLATFORM_HEADERS = frozenset({"unistd.h", "X11/Xlib.h", "mach-o/dyld.h"})
+# never compiled for Windows. `platform/linux/xlib.h` is UzPainter's (`src/platform/linux/`,
+# decision 442) and `WinAdapter.h` the Linux DXC package's (`thirdparty/dxc-linux/`).
+OTHER_PLATFORM_HEADERS = frozenset(
+    {
+        "WinAdapter.h",
+        "X11/Xlib.h",
+        "dlfcn.h",
+        "mach-o/dyld.h",
+        "platform/linux/xlib.h",
+        "unistd.h",
+    }
+)
 
 
 def external_origin(spelling: str) -> str | None:
@@ -368,7 +378,7 @@ def external_origin(spelling: str) -> str | None:
     if spelling in WINDOWS_SDK_HEADERS:
         return "Windows SDK"
     if spelling in OTHER_PLATFORM_HEADERS:
-        return "non-Windows system header (platform branch not built)"
+        return "non-Windows header (platform branch the Windows build leaves out)"
     if spelling in THIRD_PARTY_HEADERS:
         return THIRD_PARTY_HEADERS[spelling]
     for prefix, origin in THIRD_PARTY_PREFIXES.items():

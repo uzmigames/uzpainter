@@ -788,7 +788,7 @@ int RunPrimitives() {
         if (!same && sqrtMismatch++ == 0) firstSqrt = Hex(Bits(x)) + ": " + Hex(Bits(got)) + " against " + Hex(Bits(want));
     };
     for (uint32_t e = 1; e < 255; ++e) {
-        for (int i = 0; i < 4096; ++i) checkSqrt(std::bit_cast<float>(e << 23 | (rng() & 0x7FFFFFu)));
+        for (int i = 0; i < 4096; ++i) checkSqrt(std::bit_cast<float>(e << 23 | static_cast<uint32_t>(rng() & 0x7FFFFFu)));
         checkSqrt(std::bit_cast<float>(e << 23));
         checkSqrt(std::bit_cast<float>(e << 23 | 0x7FFFFFu));
     }
@@ -1040,6 +1040,7 @@ render::Result<T> Get(std::future<render::Result<T>>& future) {
 
 int RunGpu(const fs::path& dir) {
     render::EngineOptions options;
+    options.device.backend = render::Backend::Dx12;
     options.kernelCacheRoot = dir / "kernel-cache";
     render::Engine engine(options);
     if (engine.DeviceError()) {

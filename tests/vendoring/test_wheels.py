@@ -25,6 +25,7 @@ import pytest
 import tools.vendoring.wheels as wheels_module
 from tools.vendoring.wheels import (
     FOLDER,
+    LINUX_ENVIRONMENT,
     NOT_INSTALLED,
     WHEELS,
     Wheel,
@@ -133,6 +134,30 @@ def test_closure_problems_follow_markers_and_extras() -> None:
     ]
 
 
+def test_closure_problems_of_the_other_system() -> None:
+    """The same requirements read for Linux: no `pywin32`, and what only Windows leaves out."""
+    root = _wheel(
+        "mcp", "2.3.0", ('pywin32>=311; sys_platform == "win32"', 'uvloop; os_name == "posix"')
+    )
+    uvloop = _wheel("uvloop", "0.22.0")
+    linux = [_metadata(*root), _metadata(*uvloop)]
+    assert closure_problems(linux, LINUX_ENVIRONMENT) == []
+    assert sorted(closure_problems(linux)) == [
+        'pywin32>=311; sys_platform == "win32" (required by mcp) is not pinned',
+        "uvloop is pinned but no requirement of the closure needs it",
+    ]
+
+
+def test_each_system_has_its_native_wheels() -> None:
+    """Every native wheel but `pywin32` is pinned for both systems at one version; the pure ones
+    serve both."""
+    windows, linux = ({w for w in WHEELS if w.runs_on(system)} for system in (True, False))
+    assert {w for w in WHEELS if not w.native} <= windows & linux
+    assert all(w.native for w in windows ^ linux)
+    pins = [{(w.project, w.version) for w in side if w.native} for side in (windows, linux)]
+    assert {project for project, _ in pins[0] - pins[1]} == {"pywin32"} and pins[1] <= pins[0]
+
+
 def test_site_packages_problems_detect_extra_missing_and_changed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -170,7 +195,8 @@ def test_site_packages_problems_detect_extra_missing_and_changed(
 def test_folder_matches_pins() -> None:
     """3.5: every wheel in the folder is pinned, hashes to its recorded SHA-256, names itself in
     METADATA and carries its recorded licence and notice files; the closure is complete and
-    minimal for CPython 3.13 on Windows x64; MANIFEST.json and ORIGIN.md are current."""
+    minimal for CPython 3.13 on Windows x64 and on Linux x64; MANIFEST.json and ORIGIN.md are
+    current."""
     assert folder_problems(REPO_ROOT) == []
 
 

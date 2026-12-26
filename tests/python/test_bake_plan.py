@@ -17,6 +17,7 @@ import pytest
 
 from tests.mesh.mesh_fixtures import GltfNode, Primitive, gltf_document, write_glb
 from tests.python.conftest import FACADE_PRELUDE
+from tests.python.test_bake_on_card import CARD, PROCESSOR
 from tests.python.test_production_bake import BAKE, creature
 from tests.python.test_production_profile import pixels
 from tests.python.test_pyapi_cli import painter  # noqa: F401
@@ -196,13 +197,13 @@ def test_the_card_chooses_the_rays_the_processor_chooses(bake: Bake, tmp_path: P
     given = {"parts": "parts.json", "legend": "legend.json", "loose": "Cloth"}
     reports = {
         backend: bake(backend, "--gpu-backend", backend, **given, rays_cm=[1, [0.2, 3]])
-        for backend in ("dx12", "vulkan")
+        for backend in (CARD, PROCESSOR)
     }
-    assert reports["vulkan"].pop("cast_by") == "processor" != reports["dx12"].pop("cast_by")
+    assert reports[PROCESSOR].pop("cast_by") == "processor" != reports[CARD].pop("cast_by")
     for report in reports.values():
         del report["seconds"]
-    assert reports["dx12"]["parts"] == reports["vulkan"]["parts"]
-    assert reports["dx12"]["maps"] == reports["vulkan"]["maps"]
+    assert reports[CARD]["parts"] == reports[PROCESSOR]["parts"]
+    assert reports[CARD]["maps"] == reports[PROCESSOR]["maps"]
 
 
 def test_texels_without_a_hit_take_the_nearest_one(bake: Bake, tmp_path: Path) -> None:

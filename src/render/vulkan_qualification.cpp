@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <limits>
 
 namespace uzp::render {
@@ -183,7 +184,11 @@ std::string VkResultText(int32_t result) {
 // ── Criteria ─────────────────────────────────────────────────────────────────
 
 const std::vector<std::string>& VulkanRequiredInstanceExtensions() {
+#ifdef _WIN32
     static const std::vector<std::string> names = {"VK_KHR_surface", "VK_KHR_win32_surface"};
+#else
+    static const std::vector<std::string> names = {"VK_KHR_surface", "VK_KHR_xlib_surface"};
+#endif
     return names;
 }
 
@@ -345,6 +350,15 @@ std::string VulkanQualification::Summary(const VulkanSurvey& survey) const {
     return text;
 }
 
+bool OnProcessor() {
+#ifdef _WIN32
+    return false;
+#else
+    const char* asked = std::getenv("UZP_VULKAN_SOFTWARE");
+    return asked != nullptr && std::string_view(asked) == "1";
+#endif
+}
+
 VulkanQualification QualifyVulkan(const VulkanSurvey& survey, uint32_t adapterIndex) {
     VulkanQualification q;
     q.adapterIndex = adapterIndex;
@@ -380,8 +394,8 @@ VulkanQualification QualifyVulkan(const VulkanSurvey& survey, uint32_t adapterIn
 
     q.device = order[adapterIndex];
     const VulkanDeviceRecord& device = survey.devices[*q.device];
-    check("device type", "discrete or integrated GPU", device.type,
-          device.type == "discrete" || device.type == "integrated");
+    check("device type", OnProcessor() ? "the processor (UZP_VULKAN_SOFTWARE=1)" : "discrete or integrated GPU", device.type,
+          OnProcessor() ? device.type == "cpu" : device.type == "discrete" || device.type == "integrated");
     check("device API version", ">= 1.2.0", VulkanVersionText(device.apiVersion),
           device.apiVersion >= VK_API_VERSION_1_2);
     for (const std::string& name : VulkanRequiredDeviceExtensions()) {
@@ -406,7 +420,8 @@ VulkanQualification QualifyVulkan(const VulkanSurvey& survey, uint32_t adapterIn
         const std::optional<uint64_t> value = device.Limit(limit.limit);
         check(std::string("limit ") + limit.limit + " (" + limit.why + ")",
               ">= " + std::to_string(limit.minimum), value ? std::to_string(*value) : "not queried",
-              value.has_value() && *value >= limit.minimum);
+              value.has_value() && (*value >= limit.minimum || (device.type == "cpu" && OnProcessor() &&
+                                                                std::string_view(limit.limit) == "maxStorageBufferRange")));
     }
     {
         // IEEE-strict SPIR-V (UZP-MOD-008) declares SignedZeroInfNanPreserve for 32-bit floats.

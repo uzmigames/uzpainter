@@ -23,12 +23,16 @@
 // point is the publication of the generation (`JobContext::Commit {generation, revision}`), so a
 // cancel during the fixed-name copies reports `stopped: after_commit` (jobs.h, decision 140).
 
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <shlobj.h>
+#endif
 
 #include <algorithm>
+#include <cstdlib>
+#include <fstream>
 #include <memory>
 #include <mutex>
 
@@ -83,6 +87,26 @@ struct ExportGpuTiles {
 
 std::string DefaultExportPath() {
     // Resolve redirected Documents without creating it or consulting another application's settings.
+#ifndef _WIN32
+    const auto variable = [](const char* name) {
+        const char* value = std::getenv(name);
+        return std::string(value ? value : "");
+    };
+    const std::filesystem::path home = variable("HOME");
+    std::filesystem::path documents = variable("XDG_DOCUMENTS_DIR");
+    // `user-dirs.dirs` holds lines such as XDG_DOCUMENTS_DIR="$HOME/Documentos".
+    const std::string config = variable("XDG_CONFIG_HOME");
+    std::ifstream dirs((config.empty() ? home / ".config" : std::filesystem::path(config)) / "user-dirs.dirs");
+    for (std::string line; documents.empty() && std::getline(dirs, line);) {
+        constexpr std::string_view kKey = "XDG_DOCUMENTS_DIR=\"";
+        if (!line.starts_with(kKey) || line.find('"', kKey.size()) == std::string::npos) continue;
+        const std::string value = line.substr(kKey.size(), line.find('"', kKey.size()) - kKey.size());
+        documents = value.starts_with("$HOME/") ? home / value.substr(6) : std::filesystem::path(value);
+    }
+    if (documents.empty()) documents = home / "Documents";
+    if (!documents.is_absolute()) throw ApiError("RuntimeError", "Cannot resolve the Documents folder: HOME is not set");
+    return exporter::Utf8String(documents / "UzPainter" / "export");
+#else
     static const GUID kDocuments = {0xFDD39AD0, 0x238F, 0x46AF, {0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7}};
     PWSTR folder = nullptr;
     const HRESULT status = SHGetKnownFolderPath(kDocuments, KF_FLAG_DONT_VERIFY, nullptr, &folder);
@@ -92,6 +116,7 @@ std::string DefaultExportPath() {
                                           std::to_string(static_cast<long>(status)) + ")");
     }
     return exporter::Utf8String(std::filesystem::path(folder) / L"UzPainter" / L"export");
+#endif
 }
 
 std::string ConfigText(const py::object& config) {

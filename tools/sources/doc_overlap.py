@@ -173,6 +173,8 @@ def default_doc_roots() -> list[Path]:
     Raises `DocumentationError` when only one family is present: a run with one family must
     never approve text checked against the other.
     """
+    if os.name != "nt" and PYTHON_DOC_ENV not in os.environ:
+        return []  # The default is a Windows path.
     expected = expected_doc_roots()
     missing = [family for family, root in expected.items() if not root.is_dir()]
     if len(missing) == len(expected):

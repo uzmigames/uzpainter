@@ -20,8 +20,10 @@ from jsonschema import Draft202012Validator
 
 from tests.supervisor.conftest import (
     BACKEND,
+    CRASH_FILE,
     GPU_UNAVAILABLE_ARGS,
     INSERT_FILL,
+    KILLED,
     PLANE,
     Mcp,
     Pipe,
@@ -248,7 +250,7 @@ def test_worker_killed_from_outside(painter: Path, tmp_path: Path, sessions: lis
         inspected["result"]["revision"] == revision and inspected["committed_revision"] == revision
     )
     recovery = recovery_after(session, 1)
-    assert recovery["cause"] == "terminated" and recovery["exit_code"] == 1
+    assert recovery["cause"] == "terminated" and recovery["exit_code"] == KILLED
     assert recovery["minidump"] is None  # a process terminated from outside writes none
     assert (
         recovery["old_pid"] == before["worker_pid"] and recovery["new_pid"] != recovery["old_pid"]
@@ -282,7 +284,7 @@ def test_native_fault_writes_a_minidump_and_relaunches(
     recovery = recovery_after(session, 1)
     assert recovery["cause"] == cause and recovery["old_pid"] == old
     dump = Path(recovery["minidump"])
-    assert dump.name == "crash.dmp" and dump.stat().st_size > 0
+    assert dump.name == CRASH_FILE and dump.stat().st_size > 0
     report = json.loads((dump.parent / "crash.json").read_text(encoding="utf-8", errors="replace"))
     assert report  # the crash handler's structured report beside the dump
     assert session.call("project_inspect")["result"]["revision"] == revision

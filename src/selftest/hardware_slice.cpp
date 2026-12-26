@@ -5,15 +5,21 @@
 #define NOMINMAX
 #include "hardware_slice.h"
 
+#ifdef _WIN32
 #include "dx12_device.h"
 #include "dx12_guids.h"
+#endif
 #include "rhi.h"
 #include "rhi_backend.h"
 #include "rhi_config.h"
 #include "shader_compiler.h"
 
+#include "render/kernel_cache.h"
+
+#ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -25,7 +31,9 @@
 namespace uzp::selftest {
 
 namespace fs = std::filesystem;
+#ifdef _WIN32
 using Microsoft::WRL::ComPtr;
+#endif
 
 std::vector<uint16_t> ExpectedPattern() {
     std::vector<uint16_t> pattern(static_cast<size_t>(kPatternWidth) * kPatternHeight);
@@ -74,6 +82,7 @@ void main(uint3 id : SV_DispatchThreadID) {
 }
 )";
 
+#ifdef _WIN32
 constexpr uint32_t kRootConstantsParam = 0;
 constexpr uint32_t kUavTableParam = 4;
 constexpr auto kGpuDeadline = std::chrono::seconds(10);
@@ -134,11 +143,18 @@ std::string Paths(const std::vector<fs::path>& paths) {
     for (const auto& p : paths) out += (out.empty() ? "" : ", ") + p.string();
     return out;
 }
+#else
+/// The outcome of a stage of the DX12 device (decision 442): the Vulkan slice covers this system.
+StageOutcome NoDx12() { return {StageStatus::Skipped, "DirectX 12 exists on Windows only", {}}; }
+#endif
 
 }  // namespace
 
 // ── dx12-device ──────────────────────────────────────────────────────────────
 
+#ifndef _WIN32
+StageOutcome RunDx12Device(SelftestContext&) { return NoDx12(); }
+#else
 StageOutcome RunDx12Device(SelftestContext& context) {
     const fs::path agility = context.exeDir / "D3D12" / "D3D12Core.dll";
     if (!fs::is_regular_file(agility)) {
@@ -225,18 +241,21 @@ StageOutcome RunDx12Device(SelftestContext& context) {
     context.device = std::move(device);
     return StageOutcome::Pass(std::move(details));
 }
+#endif
 
 // ── shader-compile ───────────────────────────────────────────────────────────
 
 StageOutcome RunShaderCompile(SelftestContext& context) {
-    const fs::path dxc = context.exeDir / "dxcompiler.dll";
+    const fs::path dxc = render::DefaultDxcompilerPath();
     uz::ShaderCompiler compiler;
     if (!compiler.Init(dxc.string())) {
         return StageOutcome::Fail("DXC failed to load from " + dxc.string());
     }
     Details details = {{"dxc_version", compiler.GetVersion()},
                        {"dxcompiler", dxc.string()},
+#ifdef _WIN32
                        {"dxcompiler_file_version", FileVersion(dxc)},
+#endif
                        {"profile", "cs_6_6"}};
 
     uz::ShaderCompileDesc desc;
@@ -267,8 +286,10 @@ StageOutcome RunShaderCompile(SelftestContext& context) {
                                   details);
     }
     details.emplace_back("spirv_bytes", std::to_string(spirv.bytecode.size()));
+#ifdef _WIN32
     // Whether DXC loaded the external validator, measured for the DXC row of 13 §5.
     details.emplace_back("dxil_dll_loaded", Paths(LoadedModules(L"dxil.dll")));
+#endif
 
     context.kernelDxil = std::move(dxil.bytecode);
     context.kernelSpirv = std::move(spirv.bytecode);
@@ -277,6 +298,9 @@ StageOutcome RunShaderCompile(SelftestContext& context) {
 
 // ── compute-readback ─────────────────────────────────────────────────────────
 
+#ifndef _WIN32
+StageOutcome RunComputeReadback(SelftestContext&) { return NoDx12(); }
+#else
 namespace {
 
 /// The slice's GPU objects, destroyed in reverse order unless the GPU is unrecoverable.
@@ -425,5 +449,6 @@ StageOutcome DispatchPattern16(uz::IRHIDevice& device, const std::vector<uint8_t
     pattern = std::move(data);
     return StageOutcome::Pass(std::move(details));
 }
+#endif
 
 }  // namespace uzp::selftest

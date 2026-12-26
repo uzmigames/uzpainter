@@ -1,0 +1,76 @@
+{
+  "library": "xorgproto headers",
+  "upstream": "https://gitlab.freedesktop.org/xorg/proto/xorgproto",
+  "version": "xorgproto-2025.1",
+  "commit": "c18d2bc22813793bba7f0e4e603c0104d7724802",
+  "archive_url": "https://www.x.org/releases/individual/proto/xorgproto-2025.1.tar.xz",
+  "archive_sha256": "56898c716c0578df8a2d828c9c3e5c528277705c0484381a81960fe1a67668e8",
+  "archive_root": "xorgproto-2025.1/",
+  "files": [
+    {
+      "path": "COPYING-kbproto",
+      "sha256": "883f26ebeffb29f955c1e2becdee284bce16c7139b1410f6f7331d3bd59bfc78",
+      "size": 1164
+    },
+    {
+      "path": "COPYING-x11proto",
+      "sha256": "da835951edc6e3b8d168d6afe7447c65d0b9a99937293cf3f288bba8244a9f86",
+      "size": 5256
+    },
+    {
+      "path": "include/X11/X.h",
+      "sha256": "3f3ce079a71d26784ea298a75a29fb8add6f0f409cf36850bea7d428fdb1a9fb",
+      "size": 20137
+    },
+    {
+      "path": "include/X11/Xatom.h",
+      "sha256": "4da0ace354f86d5ad38fd24b4bcdb2e28e17432e0637c3eb25ecddb444f89486",
+      "size": 2518
+    },
+    {
+      "path": "include/X11/Xfuncproto.h",
+      "sha256": "8ef8ff7c6e2703a3f23c7e8ac2a9881c90ab9685749f2fde6215852ac0462dce",
+      "size": 7946
+    },
+    {
+      "path": "include/X11/Xosdefs.h",
+      "sha256": "cab0a2d64c7d75dcc07718bbd07a6046be254cd9150fb810c1134ab551532b5b",
+      "size": 3115
+    },
+    {
+      "path": "include/X11/extensions/XKB.h",
+      "sha256": "fe1ad789175ca423f5ba8a9797853b076d9fe887c93912ec59dd371ea8ab78bd",
+      "size": 28212
+    },
+    {
+      "path": "include/X11/extensions/XKBstr.h",
+      "sha256": "37e7f96d1c6baa97fe7a3fde4c0de4685b886ad2b83aec252218cc757c3da46c",
+      "size": 19697
+    },
+    {
+      "path": "include/X11/keysym.h",
+      "sha256": "1a6abb208e617e38ee069f8b014518c3c2815f6a4e46e0fb384a7bfff64405c4",
+      "size": 2769
+    },
+    {
+      "path": "include/X11/keysymdef.h",
+      "sha256": "ebadfb6a3efef8fee1461fd905b3293af297ccfd8a080564f0b7e72a0e8816da",
+      "size": 186629
+    }
+  ],
+  "uzengine_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
+  "uzengine_dir": null,
+  "comparison": [],
+  "not_in_uzengine": [
+    "COPYING-kbproto",
+    "COPYING-x11proto",
+    "include/X11/X.h",
+    "include/X11/Xatom.h",
+    "include/X11/Xfuncproto.h",
+    "include/X11/Xosdefs.h",
+    "include/X11/extensions/XKB.h",
+    "include/X11/extensions/XKBstr.h",
+    "include/X11/keysym.h",
+    "include/X11/keysymdef.h"
+  ]
+}

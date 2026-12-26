@@ -80,6 +80,13 @@ IMPORTER_EXPORT = (
     "Rulebook task `phase1.16_export-processing-encoders`, run with "
     "`python -m tools.vendoring.import_thirdparty` for UzmiGames"
 )
+IMPORTER_LINUX = (
+    "Decision 442, run with `python -m tools.vendoring.import_thirdparty` for UzmiGames"
+)
+LINUX_UZENGINE_NOTE = (
+    "Selected for UzPainter's Linux build; UzEngine's tree at the commit has no copy of this "
+    "package, so there is nothing to compare."
+)
 IMPORTER_UZE = (
     "Rulebook task `phase3.1_uze-uztexture-writer`, run with "
     "`python -m tools.vendoring.import_thirdparty` for UzmiGames"
@@ -124,7 +131,8 @@ class Library:
     layout of `thirdparty/<folder>/` and, for the libraries UzEngine has, of UzEngine's
     `runtime/thirdparty/<uzengine_folder>/`. `uzengine_folder` is None when UzEngine's tree has
     no copy (`uzengine_note` says why); `core` is False for libraries of `UzPainter.exe` that the
-    render core does not use, which stay out of the render core's build lists."""
+    render core does not use, which stay out of the render core's build lists. `linux` is True for
+    the packages only the Linux build takes (decision 442), which stay out of both lists."""
 
     name: str
     folder: str
@@ -153,6 +161,7 @@ class Library:
     importer: str = IMPORTER
     local_changes: tuple[LocalChange, ...] = ()
     retrieved: str = RETRIEVED
+    linux: bool = False
 
     @property
     def path(self) -> str:
@@ -1362,6 +1371,252 @@ LIBRARIES += (
         ),
         retrieved="2026-10-23",
     ),
+    Library(
+        name="DXC for Linux",
+        folder="dxc-linux",
+        upstream="https://github.com/microsoft/DirectXShaderCompiler",
+        version="v1.9.2602",
+        commit="21d28f727ad395b59394815ef76012e432f7e4e5",
+        archive_url=(
+            "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2602/"
+            "linux_dxc_2026_02_20.x86_64.tar.gz"
+        ),
+        archive_name="linux_dxc_2026_02_20.x86_64.tar.gz",
+        archive_sha256="a1d3e3b5e1c5685b3eb27d5e8890e41d87df45def05112a2d6f1a63a931f7d60",
+        archive_root="./",
+        version_source="the Linux package of the release `thirdparty/dxc/` is taken from",
+        select=(
+            "include/dxc/WinAdapter.h",
+            "lib/libdxcompiler.so",
+            "LICENSE-LLVM.txt",
+            "ReleaseNotes.md",
+        ),
+        licence_files=("LICENSE-LLVM.txt",),
+        include_dirs=("include/dxc",),
+        licence=(
+            '`ReleaseNotes.md` "Licenses": `LICENSE-LLVM.txt` (University of Illinois/NCSA) for '
+            "all files but `d3d12shader.h`, which is not selected"
+        ),
+        role="shipped: `libdxcompiler.so` beside `UzPainter`; `WinAdapter.h` build-only",
+        features=(
+            "x86-64 library and `WinAdapter.h`, which `dxcapi.h` (`thirdparty/dxc/`) includes "
+            "outside Windows; no `libdxil.so`, since SPIR-V needs no DXIL validator"
+        ),
+        uzengine_folder=None,
+        uzengine_note=LINUX_UZENGINE_NOTE,
+        core=False,
+        importer=IMPORTER_LINUX,
+        retrieved="2026-12-25",
+        linux=True,
+    ),
+    Library(
+        name="Embree for Linux",
+        folder="embree-linux",
+        upstream="https://github.com/RenderKit/embree",
+        version="v4.4.1",
+        commit="f590db83ef6559387df7f6d8725c34fb7acf851d",
+        archive_url=(
+            "https://github.com/RenderKit/embree/releases/download/v4.4.1/"
+            "embree-4.4.1.x86_64.linux.tar.gz"
+        ),
+        archive_name="embree-4.4.1.x86_64.linux.tar.gz",
+        archive_sha256="aa506a55a581055e30cdc8819557dd4163ed514fc63ce4c1d66a6df82631be3f",
+        archive_root="",
+        version_source="the Linux package of the release `thirdparty/embree/` is taken from",
+        select=(
+            "lib64/libembree4.so.4",
+            "lib64/libtbb.so.12",
+            "share/doc/Embree_superbuild/LICENSE.txt",
+            "share/doc/Embree_superbuild/third-party-programs.txt",
+            "share/doc/Embree_superbuild/third-party-programs-TBB.txt",
+        ),
+        licence_files=(
+            "share/doc/Embree_superbuild/LICENSE.txt",
+            "share/doc/Embree_superbuild/third-party-programs.txt",
+            "share/doc/Embree_superbuild/third-party-programs-TBB.txt",
+        ),
+        include_dirs=(),
+        licence=(
+            "Apache-2.0 (`share/doc/Embree_superbuild/LICENSE.txt`); `libtbb.so.12` is oneTBB, "
+            "Apache-2.0, with its notices in `third-party-programs-TBB.txt`"
+        ),
+        role=(
+            "shipped: `libembree4.so.4` and `libtbb.so.12` beside `UzPainter`, loaded at run time "
+            "by the bakers and the `embree` stage of `selftest`"
+        ),
+        features=(
+            "Prebuilt x86-64 libraries with TBB tasking; the headers are those of "
+            "`thirdparty/embree/`, the same release"
+        ),
+        uzengine_folder=None,
+        uzengine_note=LINUX_UZENGINE_NOTE,
+        core=False,
+        importer=IMPORTER_LINUX,
+        retrieved="2026-12-25",
+        linux=True,
+    ),
+    Library(
+        name="CPython for Linux",
+        folder="cpython-linux",
+        upstream="https://github.com/astral-sh/python-build-standalone",
+        version="20261020",
+        commit="1c9267168e1a2c1e7634858a531c55978318a6b7",
+        archive_url=(
+            "https://github.com/astral-sh/python-build-standalone/releases/download/20261020/"
+            "cpython-3.13.16%2B20261020-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+        ),
+        archive_name=(
+            "cpython-3.13.16+20261020-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+        ),
+        archive_sha256="f326b7a386bf22def82e55dc3b95d2bef8b7c938b4c98ec32dd65433e7720b50",
+        archive_root="python/",
+        version_source=(
+            "UzPainter's selection: CPython 3.13.16, the release of `thirdparty/cpython/`; "
+            "python.org publishes no Linux binaries, and this build runs on any x86-64 glibc "
+            "distribution"
+        ),
+        select=(
+            "include/python3.13/*",
+            "lib/libpython3.13.so.1.0",
+            "lib/python3.13/LICENSE.txt",
+            "lib/python3.13/_sysconfigdata__linux_x86_64-linux-gnu.py",
+        ),
+        licence_files=("lib/python3.13/LICENSE.txt",),
+        include_dirs=("include/python3.13",),
+        licence="PSF License Version 2 with the historical licences (`lib/python3.13/LICENSE.txt`)",
+        role=(
+            "shipped: `libpython3.13.so.1.0`, which `UzPainter` links against, and the platform's "
+            "`_sysconfigdata` module; headers build-only"
+        ),
+        features=(
+            "The interpreter library, with the standard extension modules built in, and the C API "
+            "headers with the Linux `pyconfig.h`; the standard library is the `python313.zip` of "
+            "`thirdparty/cpython/`, the same release"
+        ),
+        uzengine_folder=None,
+        uzengine_note=LINUX_UZENGINE_NOTE,
+        release_blocker=(
+            "RB-CPYTHON-LINUX-NOTICES: the library contains OpenSSL, SQLite, libffi, zlib, bzip2, "
+            "xz, expat, mpdecimal and others, whose notices this package does not carry; they are "
+            "collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
+        ),
+        core=False,
+        importer=IMPORTER_LINUX,
+        retrieved="2026-12-25",
+        linux=True,
+    ),
+    Library(
+        name="libX11 headers",
+        folder="x11",
+        upstream="https://gitlab.freedesktop.org/xorg/lib/libx11",
+        version="libX11-1.8.13",
+        commit="6c75545a1deb51f5903992c52af6bc35cc9bc103",
+        archive_url="https://www.x.org/releases/individual/lib/libX11-1.8.13.tar.xz",
+        archive_name="libX11-1.8.13.tar.xz",
+        archive_sha256="69606f485c2c07c14ef64f75b7bb326d48587af33795d9ab3e607c0b5f94f11c",
+        archive_root="libX11-1.8.13/",
+        version_source="UzPainter's selection: the newest libX11 release on the retrieval date",
+        select=(
+            "include/X11/XKBlib.h",
+            "include/X11/Xlib.h",
+            "include/X11/Xutil.h",
+            "COPYING",
+        ),
+        licence_files=("COPYING",),
+        include_dirs=("include",),
+        licence="MIT and X11-style licences of its contributors (`COPYING`)",
+        role=(
+            "build-only: the types of the preview window (`src/platform/linux/`); the library is "
+            "the system's, loaded when a window opens"
+        ),
+        features="The three headers the window includes",
+        uzengine_folder=None,
+        uzengine_note=LINUX_UZENGINE_NOTE,
+        core=False,
+        importer=IMPORTER_LINUX,
+        retrieved="2026-12-25",
+        linux=True,
+    ),
+    Library(
+        name="xorgproto headers",
+        folder="xorgproto",
+        upstream="https://gitlab.freedesktop.org/xorg/proto/xorgproto",
+        version="xorgproto-2025.1",
+        commit="c18d2bc22813793bba7f0e4e603c0104d7724802",
+        archive_url="https://www.x.org/releases/individual/proto/xorgproto-2025.1.tar.xz",
+        archive_name="xorgproto-2025.1.tar.xz",
+        archive_sha256="56898c716c0578df8a2d828c9c3e5c528277705c0484381a81960fe1a67668e8",
+        archive_root="xorgproto-2025.1/",
+        version_source="UzPainter's selection: the newest xorgproto release on the retrieval date",
+        select=(
+            "include/X11/X.h",
+            "include/X11/Xatom.h",
+            "include/X11/Xfuncproto.h",
+            "include/X11/Xosdefs.h",
+            "include/X11/extensions/XKB.h",
+            "include/X11/extensions/XKBstr.h",
+            "include/X11/keysym.h",
+            "include/X11/keysymdef.h",
+            "COPYING-kbproto",
+            "COPYING-x11proto",
+        ),
+        licence_files=("COPYING-kbproto", "COPYING-x11proto"),
+        include_dirs=("include",),
+        licence="MIT and X11-style licences (`COPYING-x11proto`; `COPYING-kbproto` for `XKB*.h`)",
+        role="build-only: the protocol headers those of `thirdparty/x11/` include",
+        features="The headers reached from `src/platform/linux/` only",
+        uzengine_folder=None,
+        uzengine_note=LINUX_UZENGINE_NOTE,
+        core=False,
+        importer=IMPORTER_LINUX,
+        retrieved="2026-12-25",
+        linux=True,
+    ),
+    Library(
+        name="FreeType headers",
+        folder="freetype",
+        upstream="https://gitlab.freedesktop.org/freetype/freetype",
+        version="VER-2-14-2",
+        commit="f4205da14867c5387cd6a329b90ee10a6df6eeff",
+        archive_url="https://download.savannah.gnu.org/releases/freetype/freetype-2.14.2.tar.xz",
+        archive_name="freetype-2.14.2.tar.xz",
+        archive_sha256="4b62dcab4c920a1a860369933221814362e699e26f55792516d671e6ff55b5e1",
+        archive_root="freetype-2.14.2/",
+        version_source="UzPainter's selection: the newest FreeType release on the retrieval date",
+        select=(
+            "include/ft2build.h",
+            "include/freetype/config/ftconfig.h",
+            "include/freetype/config/ftheader.h",
+            "include/freetype/config/ftoption.h",
+            "include/freetype/config/ftstdlib.h",
+            "include/freetype/config/integer-types.h",
+            "include/freetype/config/mac-support.h",
+            "include/freetype/config/public-macros.h",
+            "include/freetype/freetype.h",
+            "include/freetype/fterrdef.h",
+            "include/freetype/fterrors.h",
+            "include/freetype/ftimage.h",
+            "include/freetype/ftmoderr.h",
+            "include/freetype/ftsystem.h",
+            "include/freetype/fttypes.h",
+            "LICENSE.TXT",
+            "docs/FTL.TXT",
+        ),
+        licence_files=("LICENSE.TXT", "docs/FTL.TXT"),
+        include_dirs=("include",),
+        licence="FreeType License (`docs/FTL.TXT`), chosen from the FTL/GPL-2.0 dual licence",
+        role=(
+            "build-only: the types of the labels' text (`src/platform/linux/posix_text.h`); "
+            "the library is the system's, loaded when a label is drawn"
+        ),
+        features="`freetype.h` and the headers it reaches",
+        uzengine_folder=None,
+        uzengine_note=LINUX_UZENGINE_NOTE,
+        core=False,
+        importer=IMPORTER_LINUX,
+        retrieved="2026-12-25",
+        linux=True,
+    ),
 )
 
 LIBRARY_BY_NAME = {lib.name: lib for lib in LIBRARIES}
@@ -1815,7 +2070,7 @@ def build_include_dirs(core: bool = True) -> list[str]:
     return [
         f"{lib.folder}/{d}".removesuffix("/.")
         for lib in LIBRARIES
-        if lib.core == core
+        if lib.core == core and not lib.linux
         for d in lib.include_dirs
     ]
 

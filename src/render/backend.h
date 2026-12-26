@@ -25,6 +25,13 @@ namespace uzp::render {
 /// to the other.
 enum class Backend : uint8_t { Dx12, Vulkan };
 
+/// The backend of every command that is given none. DirectX exists on Windows only.
+#ifdef _WIN32
+inline constexpr Backend kDefaultBackend = Backend::Dx12;
+#else
+inline constexpr Backend kDefaultBackend = Backend::Vulkan;
+#endif
+
 /// "dx12" or "vulkan", the spelling of `--gpu-backend` and of error reports.
 [[nodiscard]] std::string_view BackendName(Backend backend);
 [[nodiscard]] std::optional<Backend> ParseBackend(std::string_view name);

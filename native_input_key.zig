@@ -173,7 +173,8 @@ fn collect(state: *State, artifact: *Artifact) void {
     for (compile.root_module.getGraph().modules) |mod| {
         if (mod.root_source_file != null) fatal(compile, "has a Zig root source file", .{});
         if (mod.lib_paths.items.len != 0) fatal(compile, "has library paths", .{});
-        if (mod.rpaths.items.len != 0) fatal(compile, "has rpaths", .{});
+        // `$ORIGIN` (Linux) is a fixed string; any other run path names files the key does not hold.
+        for (mod.rpaths.items) |rpath| if (rpath != .special) fatal(compile, "has rpaths", .{});
         if (mod.frameworks.count() != 0) fatal(compile, "links frameworks", .{});
         for (mod.include_dirs.items) |include_dir| switch (include_dir) {
             .path, .path_system, .path_after => |path| addRoot(state, artifact, srcPath(state, compile, path, "an include directory")),

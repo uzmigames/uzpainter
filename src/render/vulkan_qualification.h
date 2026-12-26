@@ -187,6 +187,10 @@ struct VulkanQualification {
     [[nodiscard]] std::string Summary(const VulkanSurvey& survey) const;
 };
 
+/// Whether the processor draws (decision 442): Linux, with `UZP_VULKAN_SOFTWARE=1`. Then only Mesa's software Vulkan
+/// driver is loaded, so no GPU is touched, and it qualifies with the one limit it falls short of. False on Windows.
+[[nodiscard]] bool OnProcessor();
+
 /// Judges the device at `adapterIndex` of the vendored order. Instance criteria first; when one
 /// fails no device is judged.
 [[nodiscard]] VulkanQualification QualifyVulkan(const VulkanSurvey& survey, uint32_t adapterIndex);

@@ -1,10 +1,14 @@
 #include "snapshot_capture_validate.h"
 
+#ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <cstdint>
 #include <cstdio>
@@ -114,10 +118,14 @@ std::string SlotBytes(const json::Value& slot) {
 
 /// The SHA-256 of the running executable's file, read whole.
 std::string BinarySha256() {
+#ifdef _WIN32
     std::wstring name(32768, L'\0');
     const DWORD length = GetModuleFileNameW(nullptr, name.data(), static_cast<DWORD>(name.size()));
     Require(length != 0 && length != name.size(), kValidatorUnavailable);
     name.resize(length);
+#else
+    const fs::path name = core::posix::ExecutablePath();
+#endif
     const std::string bytes = ReadWhole(fs::path(name), kValidatorUnavailable);
     Require(!bytes.empty(), kValidatorUnavailable);
     return core::Sha256Hex(bytes);
@@ -236,9 +244,11 @@ std::string SnapshotCaptureValidatorCodeSha256() {
 }
 
 int RunSnapshotCaptureValidate() {
+#ifdef _WIN32
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);
     _setmode(_fileno(stderr), _O_BINARY);
+#endif
     std::string input;
     char buffer[4096];
     std::size_t count = 0;

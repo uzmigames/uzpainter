@@ -9,12 +9,14 @@ from pathlib import Path
 
 import pytest
 
+from tools.program import EXE
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_snapshot_usage_and_fixed_shipped_bridge(painter_bin: Path) -> None:
     result = subprocess.run(
-        [str(painter_bin / "UzPainter.exe"), "assets", "snapshot"],
+        [str(painter_bin / f"UzPainter{EXE}"), "assets", "snapshot"],
         capture_output=True,
         text=True,
         timeout=30,
@@ -34,7 +36,7 @@ def test_snapshot_preflight_preserves_project(
     tmp_path: Path,
     changed_mesh: bool,
 ) -> None:
-    exe = painter_bin / "UzPainter.exe"
+    exe = painter_bin / f"UzPainter{EXE}"
     mesh = tmp_path / "authored plane.obj"
     mesh.write_bytes(
         (ROOT / "parity/fixtures/meshes/plane.obj").read_bytes()

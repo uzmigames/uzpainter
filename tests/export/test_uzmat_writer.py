@@ -10,6 +10,8 @@ from typing import Any
 
 import pytest
 
+from tools.program import EXE
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -29,7 +31,7 @@ def material_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    return prefix / "bin" / "uzp-material-tests.exe"
+    return prefix / "bin" / f"uzp-material-tests{EXE}"
 
 
 def authored_spec() -> dict[str, Any]:

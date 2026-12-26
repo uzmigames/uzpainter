@@ -13,7 +13,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import subprocess
 import textwrap
 import time
@@ -24,8 +23,11 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from tests.python.conftest import JSON_PREFIX, PLANE, PROBE_IMAGES, REPO_ROOT
+from tests.supervisor.conftest import BREAK, NEW_GROUP
 from tools.capabilities.generate_capabilities import generate
+from tools.program import EXE
 
+BACKENDS = ["dx12", "vulkan"] if os.name == "nt" else ["vulkan"]
 SCHEMA = REPO_ROOT / "tools" / "capabilities" / "capabilities.schema.json"
 NON_ASCII = "ação ☃ 日本"  # outside every ANSI code page
 # The verbs whose own usage text names their options; `--help` names every one of them.
@@ -64,7 +66,7 @@ def painter(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "UzPainter.exe"
+    return prefix / "bin" / f"UzPainter{EXE}"
 
 
 def cli(exe: Path, *args: str) -> tuple[int, list[Any], str]:
@@ -110,8 +112,31 @@ def test_run_returns_the_result_with_both_streams(painter: Path, tmp_path: Path)
     assert report["result"] == {"ok": 1, "argv": ["a", "--gpu-backend", "b"]}
     assert report["stdout"] == "to stdout\n"
     assert report["stderr"] == "to stderr\n"
-    assert report["gpu_backend"] == "dx12"
+    assert report["gpu_backend"] == BACKENDS[0]
     assert "error" not in report
+
+
+def test_a_script_opens_files_of_any_name(
+    painter: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """File names outside ASCII work in the script's own calls, whatever the locale says."""
+    monkeypatch.setenv("LC_ALL", "C")
+    folder = tmp_path / NON_ASCII
+    folder.mkdir()
+    path = script(
+        tmp_path,
+        f"""
+        import os
+        folder = {folder.as_posix()!r}
+        with open(os.path.join(folder, {NON_ASCII!r}), "w", encoding="utf-8") as file:
+            file.write(folder)
+        result = [os.listdir(folder), os.path.isdir(os.path.realpath(folder))]
+        """,
+    )
+    status, (report,), stderr = cli(painter, "run", path)
+    assert status == 0, stderr
+    assert report["result"] == [[NON_ASCII], True]
+    assert (folder / NON_ASCII).read_text(encoding="utf-8") == folder.as_posix()
 
 
 def test_run_reports_a_raising_script_as_a_structured_failure(
@@ -352,7 +377,7 @@ def test_run_reports_a_host_failure_instead_of_crashing(painter: Path, tmp_path:
     (report,) = documents
     assert report["status"] == "host_error"
     assert report["error"]["type"] == "HostError" and report["error"]["message"]
-    assert report["gpu_backend"] == "dx12"
+    assert report["gpu_backend"] == BACKENDS[0]
 
 
 def test_cli_verbs_take_non_ascii_paths(painter: Path, tmp_path: Path) -> None:
@@ -427,7 +452,7 @@ def test_run_ctrl_break_interrupts_the_script(painter: Path, tmp_path: Path) -> 
         [str(painter), "run", path],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+        **NEW_GROUP,
     )
     try:
         deadline = time.monotonic() + 300
@@ -435,7 +460,7 @@ def test_run_ctrl_break_interrupts_the_script(painter: Path, tmp_path: Path) -> 
             assert process.poll() is None and time.monotonic() < deadline
             time.sleep(0.05)
         assert Path(f"{saved}.lock").exists()
-        os.kill(process.pid, signal.CTRL_BREAK_EVENT)
+        os.kill(process.pid, BREAK)
         out, err = process.communicate(timeout=120)
     finally:
         if process.poll() is None:
@@ -492,7 +517,7 @@ def test_help_prints_every_verb_and_option(painter: Path) -> None:
     assert unknown.stdout == "" and unknown.stderr == usage
 
 
-@pytest.mark.parametrize("backend", ["dx12", "vulkan"])
+@pytest.mark.parametrize("backend", BACKENDS)
 def test_run_with_an_unavailable_backend(painter: Path, tmp_path: Path, backend: str) -> None:
     """3.3 (decision 111): explicit device failure on either backend leaves CPU operations
     working: the script and project create, save and reopen succeed. The first Python call that
@@ -778,9 +803,14 @@ def test_cache_command_reports_and_clears(painter: Path, tmp_path: Path) -> None
 
 
 # The export of CACHE_EXPORT, then the share the process was given and the threads it holds.
-SHARE_EXPORT = (
-    CACHE_EXPORT
-    + """
+THREADS_AND_PRIORITY = (
+    """
+import os
+threads = len(os.listdir("/proc/self/task"))
+priority = os.getpriority(os.PRIO_PROCESS, 0)
+"""
+    if os.name != "nt"
+    else """
 import ctypes, os
 from ctypes import wintypes
 class Entry(ctypes.Structure):
@@ -797,8 +827,14 @@ while found:
 kernel.CloseHandle(snapshot)
 kernel.GetCurrentProcess.restype = ctypes.c_void_p
 kernel.GetPriorityClass.argtypes = [ctypes.c_void_p]
-result = {"files": result, "threads": threads,
-          "priority": kernel.GetPriorityClass(kernel.GetCurrentProcess()),
+priority = kernel.GetPriorityClass(kernel.GetCurrentProcess())
+"""
+)
+SHARE_EXPORT = (
+    CACHE_EXPORT
+    + THREADS_AND_PRIORITY
+    + """
+result = {"files": result, "threads": threads, "priority": priority,
           "share": [os.environ.get("UZP_THREADS"), os.environ.get("UZP_MEMORY_GB")]}
 """
 )
@@ -834,7 +870,7 @@ def test_a_process_takes_the_share_of_the_machine_it_is_given(
     whole = shared("whole", {})
     assert whole["files"] == alone["files"] == nine["files"]
     assert whole["threads"] - alone["threads"] == (os.cpu_count() or 2) // 2 - 1
-    below_normal = 0x4000
+    below_normal = 0x4000 if os.name == "nt" else 10  # the priority class; the nice value
     assert alone["priority"] == nine["priority"] == whole["priority"] == below_normal
 
     for args, env, option in (
@@ -946,11 +982,15 @@ config = {
                        "dithering": False, "paddingAlgorithm": "infinite"}}]}],
     "exportList": [{"rootPath": "uzp_plane"}]
 }
-kernel32 = ctypes.WinDLL("kernel32")
-kernel32.GetModuleHandleW.argtypes = [ctypes.c_wchar_p]
-kernel32.GetModuleHandleW.restype = ctypes.c_void_p
 def loaded():
     names = ("D3D12Core.dll", "vulkan-1.dll")
+    if os.name != "nt":
+        with open("/proc/self/maps") as maps:
+            text = maps.read()
+        return {name: name == "vulkan-1.dll" and "/libvulkan.so" in text for name in names}
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.GetModuleHandleW.argtypes = [ctypes.c_wchar_p]
+    kernel32.GetModuleHandleW.restype = ctypes.c_void_p
     return {name: bool(kernel32.GetModuleHandleW(name)) for name in names}
 if mode == "refused":
     before = loaded()
@@ -1002,7 +1042,7 @@ def run_cli_export(
     return report, destination
 
 
-@pytest.mark.parametrize("backend", ["dx12", "vulkan"])
+@pytest.mark.parametrize("backend", BACKENDS)
 def test_cli_export_refusal_and_paused_job_create_no_device(
     painter: Path, tmp_path: Path, backend: str
 ) -> None:
@@ -1031,7 +1071,7 @@ def test_cli_export_unavailable_fixture_keeps_cpu_and_joins_jobs(
 
 
 @pytest.mark.skipif(os.environ.get("UZP_NO_GPU") == "1", reason="CLI export hardware lane")
-@pytest.mark.parametrize("backend", ["dx12", "vulkan"])
+@pytest.mark.parametrize("backend", BACKENDS)
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_cli_export_uses_selected_gpu_and_equals_cpu(
     painter: Path, tmp_path: Path, backend: str, mode: str
@@ -1111,6 +1151,7 @@ result = {"job": job.id}
 """
 
 
+@pytest.mark.skipif(os.name != "nt", reason="suspends one thread of the program through kernel32")
 def test_cli_export_pause_during_host_wait_does_not_hang(painter: Path, tmp_path: Path) -> None:
     source = CLI_EXPORT.split('if mode == "refused":')[0] + CLI_PAUSE_RACE
     path = script(tmp_path, source)

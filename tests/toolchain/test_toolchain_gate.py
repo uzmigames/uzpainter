@@ -16,6 +16,9 @@ from typing import Any
 
 import pytest
 
+from tests.toolchain.test_selftest import WINDOWS
+from tools.program import EXE
+
 HARDWARE_SLICE = ("dx12-device", "shader-compile", "compute-readback", "png16", "embree")
 PROBES = ("dx12-ray-query", "vulkan-availability", "vulkan-ray-query", "warp")
 # The Vulkan hardware slice of decision 310 (`tests/toolchain/test_selftest.py`): its compute
@@ -34,6 +37,9 @@ CPYTHON = (
     "cpython-exceptions",
     "cpython-mcp-sdk",
 )
+# The stages and probes of DirectX 12, which exists on Windows only: skipped, or completed without
+# an adapter, elsewhere.
+DIRECTX = ("dx12-device", "compute-readback", "dx12-ray-query", "warp")
 NO_GPU_REASON = "no GPU: UZP_NO_GPU=1 (hosted CI has no GPU, decision 028"
 
 
@@ -62,13 +68,15 @@ def test_gate_on_the_owners_machine(painter_bin: Path, tmp_path: Path) -> None:
     directly; all from one build and one run."""
     if os.environ.get("UZP_NO_GPU") == "1":
         pytest.skip("UZP_NO_GPU=1: no GPU here (decision 028); runs on the owner's machine")
-    code, output, report = selftest(painter_bin / "UzPainter.exe", tmp_path, no_gpu=False)
+    code, output, report = selftest(painter_bin / f"UzPainter{EXE}", tmp_path, no_gpu=False)
     assert code == 0, output
-    assert report["result"] == "passed" and report["hardware_slice"] == "passed"
+    slice_result = "passed" if WINDOWS else "skipped"
+    assert report["result"] == "passed" and report["hardware_slice"] == slice_result
     stages = {s["name"]: s for s in report["stages"]}
     assert list(stages) == [*HARDWARE_SLICE, *PROBES, *VULKAN_SLICE, *CPYTHON]
     for name in HARDWARE_SLICE:
-        assert stages[name]["status"] == "passed" and stages[name]["hardware_slice"], name
+        expected = "passed" if WINDOWS or name not in DIRECTX else "skipped"
+        assert stages[name]["status"] == expected and stages[name]["hardware_slice"], name
     for name in (*PROBES, *VULKAN_SLICE):
         assert not stages[name]["hardware_slice"], name
         assert stages[name]["mandatory"] == (name in VULKAN_SLICE), name
@@ -80,7 +88,10 @@ def test_gate_on_the_owners_machine(painter_bin: Path, tmp_path: Path) -> None:
     assert set(probes) == set(PROBES)
     for probe in probes.values():
         assert probe["completed"] is True, probe
-        assert probe["verdict"] and probe["adapter"] and probe["executed_checks"], probe
+        if WINDOWS or probe["probe"] not in DIRECTX:
+            assert probe["verdict"] and probe["adapter"] and probe["executed_checks"], probe
+        else:
+            assert probe["verdict"] == "unsupported" and probe["qualified"] is False, probe
         # Every item not supported carries its reason.
         assert all(u["item"] and u["reason"] for u in probe["unsupported"]), probe
     assert probes["warp"]["backend"] == "dx12-warp"
@@ -90,7 +101,7 @@ def test_hosted_lane_without_gpu(painter_bin: Path, tmp_path: Path) -> None:
     """Hosted CI (decision 028): under `UZP_NO_GPU=1` every stage that needs a GPU, probes
     included, skips with the decision's reason; the CPU stages of the slice and the whole CPython
     boundary still run and pass, and the run passes."""
-    code, output, report = selftest(painter_bin / "UzPainter.exe", tmp_path, no_gpu=True)
+    code, output, report = selftest(painter_bin / f"UzPainter{EXE}", tmp_path, no_gpu=True)
     assert code == 0, output
     assert report["result"] == "passed" and report["hardware_slice"] == "skipped"
     stages = {s["name"]: s for s in report["stages"]}

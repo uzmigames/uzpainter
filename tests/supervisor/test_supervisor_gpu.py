@@ -44,6 +44,9 @@ def gpu_session(painter: Path, tmp_path: Path, sessions: list[Mcp], *args: str) 
 
 def loaded_modules(pid: int) -> set[str]:
     """The lower-case file names of the modules loaded in process `pid`."""
+    if os.name != "nt":
+        maps = Path(f"/proc/{pid}/maps").read_text().splitlines()
+        return {Path(line.split(maxsplit=5)[5]).name.lower() for line in maps if "/" in line}
     psapi = ctypes.WinDLL("psapi")
     kernel32 = ctypes.WinDLL("kernel32")
     handle = kernel32.OpenProcess(0x0400 | 0x0010, False, pid)
@@ -70,9 +73,10 @@ def test_only_the_worker_creates_the_device(
     """2.1: the supervisor never initialises a GPU device; the worker does."""
     session, _ = gpu_session(painter, tmp_path, sessions)
     status = session.status()
-    module = "d3d12core.dll" if BACKEND == "dx12" else "vulkan-1.dll"
-    assert module in loaded_modules(status["worker_pid"])
-    assert module not in loaded_modules(session.process.pid)
+    loader = "vulkan-1.dll" if os.name == "nt" else "libvulkan.so.1"
+    module = "d3d12core.dll" if BACKEND == "dx12" else loader
+    assert any(name.startswith(module) for name in loaded_modules(status["worker_pid"]))
+    assert not any(name.startswith(module) for name in loaded_modules(session.process.pid))
 
 
 def test_evaluation_returns_its_payload_by_path_and_hash(

@@ -59,8 +59,6 @@
 
 #include "log.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <atomic>
 #include <bit>

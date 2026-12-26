@@ -16,9 +16,38 @@ from pathlib import Path
 
 import pytest
 
-from tests.supervisor.conftest import INSERT_FILL, Pipe, make_project, wait_until_gone
+from python.uzpainter_supervisor.worker import FatalSupervisorError, pipe_path, private_folder
+from tests.supervisor.conftest import (
+    CRASH_FILE,
+    FAULT_NAME,
+    FAULTED,
+    INSERT_FILL,
+    Pipe,
+    make_project,
+    open_pipe,
+    pipe_of,
+    wait_until_gone,
+)
 
 KEY = {"idempotency_key": "k-1"}
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the temporary folder of Windows is the user's own")
+def test_the_folder_of_the_pipes_is_the_users_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run-time folder that is gone gives way to `/tmp`; one others may enter is refused."""
+    name = private_folder(tmp_path).name
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    folder = Path(pipe_path(1)).parent
+    assert folder == tmp_path / name and folder.stat().st_mode & 0o777 == 0o700
+    folder.chmod(0o755)
+    with pytest.raises(FatalSupervisorError, match="not a folder of the current user alone"):
+        pipe_path(1)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "gone"))
+    assert Path(pipe_path(1)).parent == Path("/tmp") / name
+    with pytest.raises(FatalSupervisorError, match="cannot be used"):
+        private_folder(tmp_path / "gone")
 
 
 def test_handshake_reports_the_worker(painter: Path, tmp_path: Path, pipes: list[Pipe]) -> None:
@@ -209,12 +238,12 @@ def test_crash_reports_go_to_a_crash_dir_outside_the_code_page(
     assert pipe.handshake["worker_pid"] == pipe.process.pid
     with pytest.raises(EOFError):  # the worker dies in the fault, before any reply
         pipe.call("test_fault", {"fault": "seh"})
-    assert pipe.process.wait(60) == 0xC0000005, pipe.log()
+    assert pipe.process.wait(60) == FAULTED, pipe.log()
     reports = list((folder / "crashes" / "crashes").iterdir())
     assert len(reports) == 1, reports
-    assert (reports[0] / "crash.dmp").stat().st_size > 0
+    assert (reports[0] / CRASH_FILE).stat().st_size > 0
     report = json.loads((reports[0] / "crash.json").read_text(encoding="utf-8", errors="replace"))
-    assert report["exception"]["name"] == "EXCEPTION_ACCESS_VIOLATION"
+    assert report["exception"]["name"] == FAULT_NAME
     assert (reports[0] / "crash.txt").stat().st_size > 0
 
 
@@ -223,7 +252,7 @@ def test_worker_accepts_only_its_supervisor(painter: Path, tmp_path: Path) -> No
     and a client reconnecting in a loop cannot hold the worker past its connect deadline."""
     stand_in = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
     try:
-        name = rf"\\.\pipe\uzpainter-{stand_in.pid}-{os.getpid()}"
+        name = pipe_of(stand_in.pid, os.getpid())
         log = tmp_path / "worker.log"
         with log.open("wb") as stderr:
             worker = subprocess.Popen(
@@ -248,7 +277,7 @@ def test_worker_accepts_only_its_supervisor(painter: Path, tmp_path: Path) -> No
             refused = 0
             while worker.poll() is None and time.monotonic() - started < 60:
                 try:
-                    with open(name, "r+b", buffering=0) as client:
+                    with open_pipe(name) as client:
                         refused += 1
                         try:
                             if client.read(1):
@@ -271,7 +300,7 @@ def test_worker_accepts_only_its_supervisor(painter: Path, tmp_path: Path) -> No
 def test_worker_exits_when_its_supervisor_process_ends(painter: Path, tmp_path: Path) -> None:
     """2.10: a worker whose supervisor process is gone before it connected exits (code 3)."""
     stand_in = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(3)"])
-    name = rf"\\.\pipe\uzpainter-{stand_in.pid}-1"
+    name = pipe_of(stand_in.pid, 1)
     worker = subprocess.Popen(
         [
             str(painter),

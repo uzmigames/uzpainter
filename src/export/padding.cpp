@@ -7,6 +7,7 @@
 #include "export/guards.h"
 #include "mesh/texturing_mesh.h"
 #include "uzp_core/types/errors.h"
+#include "uzp_core/types/processor.h"
 
 #include <algorithm>
 #include <array>
@@ -1513,6 +1514,45 @@ std::vector<RingTexel> RingOf(const Coverage& coverage) {
 }
 
 
+const bool kHasAvx2 = core::HasAvx2();
+/// Up to this many texels a side the jump flood's squared distances fit 32 bits.
+constexpr int kNarrowFlood = 16384;
+
+/// Row `y` of the jump flood's step `k`, one offset over the whole row at a time: each texel sees its
+/// candidates in the order of `kFloodOffsets`, so ties end as they do texel by texel.
+__attribute__((target("avx2"))) void FloodRowAvx2(const int32_t* seedY, const int32_t* seedX, int width, int height,
+                                                  int y, int k, int32_t* __restrict nearest,
+                                                  int32_t* __restrict nextY, int32_t* __restrict nextX) {
+    const auto take = [&](size_t row, int begin, int end, int shift) __attribute__((target("avx2"))) {
+        const int32_t* const fromY = seedY + row;
+        const int32_t* const fromX = seedX + row;
+#pragma clang loop vectorize(assume_safety)
+        for (int x = begin; x < end; ++x) {
+            const int32_t sy = fromY[x + shift], sx = fromX[x + shift];
+            const int32_t dy = sy - y, dx = sx - x;
+            const int32_t d = sy < 0 ? std::numeric_limits<int32_t>::max() : dy * dy + dx * dx;
+            const bool nearer = d < nearest[x];
+            nearest[x] = nearer ? d : nearest[x];
+            nextY[x] = nearer ? sy : nextY[x];
+            nextX[x] = nearer ? sx : nextX[x];
+        }
+    };
+    const auto start = [&](int row) { return static_cast<size_t>(row) * static_cast<size_t>(width); };
+    std::fill_n(nearest, width, std::numeric_limits<int32_t>::max());
+    std::fill_n(nextY, width, -1);
+    std::fill_n(nextX, width, -1);
+    take(start(y), 0, width, 0);
+    for (const auto& [dy, dx] : kFloodOffsets) {
+        // A read outside the image is clamped to its nearest edge texel (decision 285).
+        const size_t row = start(std::clamp(y + dy * k, 0, height - 1));
+        const int left = dx < 0 ? std::min(k, width) : 0;
+        const int right = dx > 0 ? std::max(width - k, 0) : width;
+        for (int x = 0; x < left; ++x) take(row, x, x + 1, -x);
+        take(row, left, right, dx * k);
+        for (int x = right; x < width; ++x) take(row, x, x + 1, width - 1 - x);
+    }
+}
+
 /// The jump flood (padding.h step 2): every texel that is not a `seed` copies the `channels` values
 /// of its seed among them; each step reads the previous step's seeds, clamped to the image.
 void JumpFlood(const Coverage& coverage, const std::vector<uint8_t>& seed, uint32_t channels,
@@ -1543,9 +1583,17 @@ void JumpFlood(const Coverage& coverage, const std::vector<uint8_t>& seed, uint3
     };
     std::vector<int32_t> nextY(texels);
     std::vector<int32_t> nextX(texels);
+    const bool wholeRows = kHasAvx2 && std::max(width, height) <= kNarrowFlood;
     for (int k = std::max(width, height) / 2; k >= 1; k /= 2) {
         evaluator::ForEachRange(coverage.height, [&](size_t first, size_t last) {
+            std::vector<int32_t> nearest(wholeRows ? coverage.width : 0);
             for (auto y = static_cast<int>(first); y < static_cast<int>(last); ++y) {
+                if (wholeRows) {
+                    const size_t row = index(y, 0);
+                    FloodRowAvx2(seedY.data(), seedX.data(), width, height, y, k, nearest.data(), nextY.data() + row,
+                                 nextX.data() + row);
+                    continue;
+                }
                 for (int x = 0; x < width; ++x) {
                     const size_t t = index(y, x);
                     int32_t bestY = seedY[t];

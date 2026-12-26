@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 
 from tools.parity.proc_cert.batch import Domain
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHIPPED = REPO_ROOT / "assets/procedural"
@@ -132,7 +133,7 @@ def material_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-proc-material-tests.exe"
+    return prefix / "bin" / f"uzp-proc-material-tests{EXE}"
 
 
 def run_case(exe: Path, case: str, work: Path) -> tuple[set[str], str]:

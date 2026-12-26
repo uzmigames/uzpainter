@@ -1,5 +1,6 @@
 #include "store/lock.h"
 
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -7,6 +8,17 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <cerrno>
+#include <fstream>
+
+#include "platform/linux/posix.h"
+#endif
 
 #include <sstream>
 #include <string>
@@ -23,6 +35,7 @@ std::string Utf8(const std::filesystem::path& path) {
     return std::string(text.begin(), text.end());
 }
 
+#ifdef _WIN32
 std::uint64_t Ticks(const FILETIME& time) {
     return (static_cast<std::uint64_t>(time.dwHighDateTime) << 32) | time.dwLowDateTime;
 }
@@ -57,6 +70,57 @@ HANDLE CreateLockFile(const std::filesystem::path& lock, const LockOwner& owner)
     }
     return file;
 }
+#else
+/// When the process started, in clock ticks since boot (field 22 of `/proc/<pid>/stat`); nothing once it ended.
+std::optional<std::uint64_t> StartTime(std::uint32_t pid) {
+    std::ifstream file("/proc/" + std::to_string(pid) + "/stat");
+    std::string line;
+    if (!std::getline(file, line)) return std::nullopt;
+    std::istringstream fields(line.substr(line.rfind(')') + 1));  // the program's name may hold spaces and parentheses
+    std::string field;
+    for (int i = 3; i <= 22; ++i) {
+        if (!(fields >> field) || (i == 3 && (field == "Z" || field == "X"))) return std::nullopt;
+    }
+    return std::stoull(field);
+}
+
+/// Opens the sidecar, holds it with `flock` and records `owner` in it; nothing while another process holds it. The
+/// kernel lets go of it however the owner ends, and the sidecar goes too, except after SIGKILL. A sidecar nobody holds is
+/// stale and is overwritten.
+void* CreateLockFile(const std::filesystem::path& lock, const LockOwner& owner) {
+    const auto fail = [&](const char* what, int file) {
+        const int error = errno;
+        if (file >= 0) ::close(file);
+        throw StoreError(StoreError::Code::io, std::string(what) + Utf8(lock) + " (error " + std::to_string(error) + ")");
+    };
+    for (;;) {
+        const int file = ::open(lock.c_str(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0666);
+        if (file < 0) fail("cannot create the lock ", file);
+        if (::flock(file, LOCK_EX | LOCK_NB) != 0) {
+            if (errno != EWOULDBLOCK) fail("cannot create the lock ", file);
+            ::close(file);
+            return nullptr;
+        }
+        // Its last owner may have deleted this name between the two calls: then the name is another file's, or free.
+        struct stat held{}, named{};
+        if (::fstat(file, &held) != 0) fail("cannot create the lock ", file);
+        if (::stat(lock.c_str(), &named) != 0 || held.st_ino != named.st_ino || held.st_dev != named.st_dev) {
+            ::close(file);
+            continue;
+        }
+        const std::string text = "pid=" + std::to_string(owner.pid) + "\nstarted=" + std::to_string(owner.started) + "\n";
+        if (::ftruncate(file, 0) != 0 || ::write(file, text.data(), text.size()) != static_cast<ssize_t>(text.size()) ||
+            ::fsync(file) != 0) {
+            const int error = errno;
+            ::unlink(lock.c_str());
+            errno = error;
+            fail("cannot write the lock ", file);
+        }
+        core::posix::EndingFiles::Add(lock);
+        return core::posix::HandleOf(file);
+    }
+}
+#endif
 
 }  // namespace
 
@@ -67,10 +131,16 @@ std::filesystem::path LockPath(const std::filesystem::path& project) {
 }
 
 LockOwner CurrentOwner() {
+#ifdef _WIN32
     return LockOwner{static_cast<std::uint32_t>(GetCurrentProcessId()), StartTime(GetCurrentProcess()).value_or(0)};
+#else
+    const auto pid = static_cast<std::uint32_t>(::getpid());
+    return LockOwner{pid, StartTime(pid).value_or(0)};
+#endif
 }
 
 std::optional<LockOwner> ReadLockOwner(const std::filesystem::path& lock) {
+#ifdef _WIN32
     // A held sidecar is open delete-on-close: only a reader that shares deletion may open it.
     const HANDLE file = CreateFileW(lock.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                                     nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -81,6 +151,13 @@ std::optional<LockOwner> ReadLockOwner(const std::filesystem::path& lock) {
     CloseHandle(file);
     if (!ok) return std::nullopt;
     bytes.resize(read);
+#else
+    std::ifstream file(lock, std::ios::binary);
+    if (!file) return std::nullopt;
+    std::string bytes(256, '\0');  // two short lines
+    file.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    bytes.resize(static_cast<std::size_t>(file.gcount()));
+#endif
     std::istringstream text(bytes);
     std::optional<std::uint64_t> pid, started;
     std::string line;
@@ -104,6 +181,7 @@ std::optional<LockOwner> ReadLockOwner(const std::filesystem::path& lock) {
 }
 
 bool OwnerAlive(const LockOwner& owner) {
+#ifdef _WIN32
     const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, owner.pid);
     if (process == nullptr) {
         // A process this user may not inspect exists; one that is gone cannot be opened at all.
@@ -113,11 +191,14 @@ bool OwnerAlive(const LockOwner& owner) {
     const std::optional<std::uint64_t> started = StartTime(process);
     CloseHandle(process);
     return running && started == owner.started;
+#else
+    return StartTime(owner.pid) == owner.started;
+#endif
 }
 
 ProjectLock ProjectLock::Acquire(const std::filesystem::path& project) {
     const std::filesystem::path lock = LockPath(project);
-    if (const HANDLE file = CreateLockFile(lock, CurrentOwner())) return ProjectLock(lock, file);
+    if (void* const file = CreateLockFile(lock, CurrentOwner())) return ProjectLock(lock, file);
     // Held: the recorded pid is diagnostics only (the holder may not have written it yet).
     const std::optional<LockOwner> owner = ReadLockOwner(lock);
     throw StoreError(StoreError::Code::locked, Utf8(project) + " is open in " +
@@ -141,7 +222,13 @@ ProjectLock::~ProjectLock() { Release(); }
 
 void ProjectLock::Release() noexcept {
     if (path_.empty()) return;
+#ifdef _WIN32
     CloseHandle(handle_);  // deletes the sidecar (delete-on-close)
+#else
+    core::posix::EndingFiles::Drop(path_);
+    ::unlink(path_.c_str());  // while it is still held: nobody can take a name that is about to go
+    ::close(core::posix::FileOf(handle_));
+#endif
     handle_ = nullptr;
     path_.clear();
 }

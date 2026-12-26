@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from tools.program import EXE
 from tools.vendoring import git
 from tools.vendoring.citations import failing_citations
 from tools.vendoring.closure import compute_closure
@@ -48,8 +49,14 @@ EXIT_SKIP = 77
 ADAPTER_CASES = frozenset({"factory", "fence", "submit-results", "khr-entry-points", "agility"})
 NO_GPU_ENV = "UZP_NO_GPU"
 TEST_SOURCE = REPO_ROOT / "tests" / "native" / "vendor_modifications_test.cpp"
+# The loader a Linux executable names (`-dynamic-linker`): the link writes the path, reads nothing.
+LOADER = "/lib64/ld-linux-x86-64.so.2"
 # An absolute path inside one argument (`protected_tokens` keeps known spaced folders whole).
-ABSOLUTE_PATH_RE = re.compile(r"[A-Za-z]:[\\/][^\"'<>|]*")
+ABSOLUTE_PATH_RE = re.compile(
+    r"[A-Za-z]:[\\/][^\"'<>|]*"
+    if os.name == "nt"
+    else r"(?:(?<=^)|(?<=^-[IL])|(?<=[=:]))/[^\"'<>|]*"
+)
 
 
 @dataclass(frozen=True)
@@ -60,7 +67,7 @@ class Build:
 
     @property
     def exe(self) -> Path:
-        return self.prefix / "bin" / "uzp-vendor-tests.exe"
+        return self.prefix / "bin" / f"uzp-vendor-tests{EXE}"
 
     def roots(self, toolchain: list[Path]) -> list[Path]:
         """The folders whose paths may have spaces and must stay whole when a line is split:
@@ -197,21 +204,25 @@ def test_log_split_keeps_a_spaced_tmp_path_whole() -> None:
     """Under a user name with spaces (`C:\\Users\\Ana Silva\\...`), the cache and prefix paths
     stay whole when the log is split: neither the outside-path scan nor the `-I` tokens see
     `C:\\Users\\Ana`. No build runs; the log is authored."""
-    work = Path(r"C:\Users\Ana Silva\AppData\Local\Temp\pytest-of-Ana Silva\pytest-1\standalone0")
+    if os.name == "nt":
+        home, zig = Path(r"C:\Users\Ana Silva\AppData\Local\Temp"), Path(r"C:\zig\zig.exe")
+    else:
+        home, zig = Path("/home/Ana Silva/tmp"), Path("/opt/zig/zig")
+    work = home / "pytest-of-Ana Silva" / "pytest-1" / "standalone0"
     cache, prefix = work / "cache", work / "out"
     tree = cache / "o" / ("a" * 32)
     source = REPO_ROOT / "thirdparty" / "spdlog" / "src" / "async.cpp"
     log = "\n".join(
         [
-            f"C:\\zig\\zig.exe clang {source} -I {tree} -I{REPO_ROOT / 'src'} -c "
+            f"{zig} clang {source} -I {tree} -I{REPO_ROOT / 'src'} -c "
             f"-o {cache / 'tmp' / 'async.obj'}",
             f"lld-link -OUT:{prefix / 'bin' / 'x.exe'} {cache / 'o' / 'b' / 'async.obj'}",
         ]
     )
     build = Build(log=log, cache=cache, prefix=prefix)
-    roots = build.roots([Path(r"C:\zig")])
+    roots = build.roots([zig.parent])
     assert build.absolute_paths(roots) == [
-        r"C:\zig\zig.exe",
+        str(zig),
         str(source),
         str(tree),
         str(REPO_ROOT / "src"),
@@ -231,7 +242,8 @@ def test_standalone_static_library_build(build: Build) -> None:
     `tmp_path`), and nothing names a UzEngine checkout. The only include folder the cache may
     supply is Zig's empty emitted include tree of a linked library, `<cache>/o/<32 hex>`
     (`tools/vendoring/vendor_check.py`)."""
-    assert (build.prefix / "lib" / "uzrendercore.lib").is_file()
+    library = "uzrendercore.lib" if os.name == "nt" else "libuzrendercore.a"
+    assert (build.prefix / "lib" / library).is_file()
     assert build.exe.is_file()
     assert not (REPO_ROOT / ".gitmodules").exists()
     assert "runtime.lib" not in build.log
@@ -242,6 +254,8 @@ def test_standalone_static_library_build(build: Build) -> None:
     uzengine = UZENGINE_REPO.resolve()
     outside: set[str] = set()
     for spelled in build.absolute_paths(roots):
+        if os.name != "nt" and spelled == LOADER:
+            continue
         path = Path(spelled.rstrip(".,;:)")).resolve()
         assert not _inside(path, [uzengine]), f"build log names the UzEngine checkout: {path}"
         if not _inside(path, [repo, *toolchain, build.cache.resolve(), build.prefix.resolve()]):
@@ -295,6 +309,12 @@ def test_standalone_static_library_build(build: Build) -> None:
     }
     vulkan_device = (VENDORED / "engine/rhi/vulkan/vulkan_device.cpp").read_text(encoding="utf-8")
     assert "#define VOLK_IMPLEMENTATION" in vulkan_device
+    if os.name != "nt":  # no DX12 there, and the platform sources but `input.cpp` are UzPainter's
+        core = VENDORED.resolve()
+        vendored_sources -= set((core / "engine/rhi/dx12").glob("*.cpp"))
+        vendored_sources -= set((core / "platform/windows").glob("*.cpp"))
+        vendored_sources |= {core / "platform/windows/input.cpp"}
+        vendored_sources |= set((repo / "src/platform/linux").glob("*.cpp"))
     expected = vendored_sources | thirdparty_sources | {TEST_SOURCE.resolve()}
     assert compiled == expected
     assert len(commands) == len(expected)
@@ -322,13 +342,13 @@ def test_no_engine_config_or_cvar_include() -> None:
 
 
 def test_factory_accepts_only_dx12_and_vulkan(build: Build, tmp_path: Path) -> None:
-    """3.2: DX11, Metal and Null are rejected with an explicit error; DX12 and Vulkan devices
-    are created."""
+    """3.2: DX11, Metal and Null are rejected with an explicit error; DX12 (on Windows) and Vulkan
+    devices are created."""
     passed, _, _ = _run(build, tmp_path, "factory")
     for name in ("DX11", "Metal", "Null"):
         assert f"factory rejects {name}" in passed
         assert f"factory reports {name} as unsupported" in passed
-    for name in ("DX12", "Vulkan"):
+    for name in ("DX12", "Vulkan") if os.name == "nt" else ("Vulkan",):
         assert f"factory creates {name}" in passed
         assert f"factory does not reject {name}" in passed
 
@@ -502,6 +522,28 @@ def test_vulkan_bindless_sampled_textures() -> None:
     assert "VulkanDevice::kBindlessTextureSet, 1, &bindless" in commands
 
 
+# ── UZP-MOD-014 / UZP-MOD-015 ─────────────────────────────────────────────────────────────
+
+
+def test_linux_branches_of_the_core(build: Build, tmp_path: Path) -> None:
+    """UZP-MOD-014, UZP-MOD-015: every core file that selects the Xlib surface takes Xlib through
+    `platform/linux/xlib.h`, the swapchain declares each result once, and the shader compiler is
+    built for both systems. On Linux the kernels of the SPIR-V case compile through it."""
+    for path in sorted((VENDORED / "engine/rhi/vulkan").iterdir()):
+        text = path.read_text(encoding="utf-8")
+        selected = "#define VK_USE_PLATFORM_XLIB_KHR\n"
+        assert text.count(selected) == text.count(f'{selected}#include "platform/linux/xlib.h"\n')
+        assert "<X11/" not in text, path.name
+    swapchain = (VENDORED / "engine/rhi/vulkan/vulkan_swapchain.cpp").read_text(encoding="utf-8")
+    assert "VkResult surfaceResult = vkCreateXlibSurfaceKHR(" in swapchain
+    for name in ("shader_compiler.cpp", "shader_compiler.h"):
+        text = (VENDORED / "engine/shader" / name).read_text(encoding="utf-8")
+        assert "#if defined(_WIN32) || defined(__linux__)\n" in text, name
+    if os.name != "nt":
+        passed, _, _ = _run(build, tmp_path, "spirv", str(tmp_path / "spv"))
+        assert "plain compiles to SPIR-V" in passed
+
+
 # ── UZP-MOD-004 (3.4) ─────────────────────────────────────────────────────────────────────
 
 
@@ -635,7 +677,7 @@ def test_notices_log_and_manifest_agree() -> None:
     """3.7: every modified file starts with its §4(b) notice, is logged with a covering test
     that exists, and its manifest entry carries the logged ids and its current hash."""
     log = load_log(REPO_ROOT)
-    assert [m.id for m in log] == [f"UZP-MOD-{n:03d}" for n in range(1, 14)]
+    assert [m.id for m in log] == [f"UZP-MOD-{n:03d}" for n in range(1, 16)]
     manifest = load(VENDORED / "MANIFEST.json")
     assert problems(REPO_ROOT, manifest, log) == []
     modified = {e.vendored_path for e in manifest.files if e.status == "modified"}

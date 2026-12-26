@@ -43,7 +43,6 @@ import numpy as np
 import pytest
 
 from tests.adapters.assets3d.wand import ASSETS3D, Wand
-from tests.desktop import PrivateDesktop
 from tests.preview.conftest import (
     BACKEND,
     JSON_PREFIX,
@@ -55,13 +54,11 @@ from tests.preview.conftest import (
 from tests.preview.conftest import PreviewSettling as Settling
 from tests.preview.test_preview_window import (
     INSERT_FILL,
-    SW_MINIMIZE,
     status,
-    user32,
     wait_for,
     windows_of,
 )
-from tests.supervisor.conftest import Pipe
+from tests.supervisor.conftest import Pipe, PrivateDesktop
 from tools.parity.fit.decode import decode
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -352,7 +349,7 @@ def test_wand_v1_export_with_the_preview_minimised_and_stalled(
     try:
         pipe = session.pipe
         (hwnd,) = wait_for(lambda: windows_of(pipe.process.pid, desktop))
-        user32.ShowWindow(hwnd, SW_MINIMIZE)
+        desktop.minimize(hwnd)
         assert session.evaluate() == baseline["evaluated"]
         wait_for(lambda: status(pipe)["frames_taken"] >= 1)
 

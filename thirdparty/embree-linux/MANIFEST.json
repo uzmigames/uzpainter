@@ -1,0 +1,46 @@
+{
+  "library": "Embree for Linux",
+  "upstream": "https://github.com/RenderKit/embree",
+  "version": "v4.4.1",
+  "commit": "f590db83ef6559387df7f6d8725c34fb7acf851d",
+  "archive_url": "https://github.com/RenderKit/embree/releases/download/v4.4.1/embree-4.4.1.x86_64.linux.tar.gz",
+  "archive_sha256": "aa506a55a581055e30cdc8819557dd4163ed514fc63ce4c1d66a6df82631be3f",
+  "archive_root": "",
+  "files": [
+    {
+      "path": "lib64/libembree4.so.4",
+      "sha256": "312b0fed82731a23469dc79daba366cdbe0c34b459b327b0bcdc0c3fef723b43",
+      "size": 36858536
+    },
+    {
+      "path": "lib64/libtbb.so.12",
+      "sha256": "4e29156ffc1ea9880dc46a95bb802ffceaa1dc190ecf9b635e1657d1b541a43a",
+      "size": 2444960
+    },
+    {
+      "path": "share/doc/Embree_superbuild/LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size": 11358
+    },
+    {
+      "path": "share/doc/Embree_superbuild/third-party-programs-TBB.txt",
+      "sha256": "12dde7e20fd8439d0b17ad2eb33a5aeb2442f7f4f1ea52692a2401e75bb513ca",
+      "size": 46979
+    },
+    {
+      "path": "share/doc/Embree_superbuild/third-party-programs.txt",
+      "sha256": "29688ddc73ea2369e7e94f37f4794bf1b5ccd549b73d0debc022c4533c854a42",
+      "size": 111266
+    }
+  ],
+  "uzengine_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
+  "uzengine_dir": null,
+  "comparison": [],
+  "not_in_uzengine": [
+    "lib64/libembree4.so.4",
+    "lib64/libtbb.so.12",
+    "share/doc/Embree_superbuild/LICENSE.txt",
+    "share/doc/Embree_superbuild/third-party-programs-TBB.txt",
+    "share/doc/Embree_superbuild/third-party-programs.txt"
+  ]
+}

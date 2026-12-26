@@ -5,6 +5,7 @@
 #define NOMINMAX
 #include "probes.h"
 
+#ifdef _WIN32
 #include "hardware_slice.h"
 
 #include "dx12_device.h"
@@ -324,3 +325,29 @@ ProbeReport ProbeWarp(SelftestContext& context) {
 }
 
 }  // namespace uzp::selftest
+
+#else
+
+namespace uzp::selftest {
+
+namespace {
+
+/// DirectX 12 as an unsupported item of this system (decision 442).
+ProbeReport NoDx12(const char* probe, const char* backend) {
+    ProbeReport report;
+    report.probe = probe;
+    report.backend = backend;
+    report.completed = true;
+    report.verdict = "unsupported";
+    report.unsupported.push_back({"DirectX 12", "it exists on Windows only"});
+    return report;
+}
+
+}  // namespace
+
+ProbeReport ProbeDx12RayQuery(SelftestContext&) { return NoDx12("dx12-ray-query", "dx12"); }
+ProbeReport ProbeWarp(SelftestContext&) { return NoDx12("warp", "dx12-warp"); }
+
+}  // namespace uzp::selftest
+
+#endif

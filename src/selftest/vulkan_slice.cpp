@@ -7,13 +7,16 @@
 
 #include "hardware_slice.h"
 
+#include "render/kernel_cache.h"
 #include "render/ray_query.h"
 #include "render/vulkan_backend.h"
 #include "render/vulkan_kernels.h"
 
+#ifdef _WIN32
 #include "dx12_device.h"
 
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -30,7 +33,10 @@ constexpr uint32_t kOddWidth = 1023;
 constexpr uint32_t kOddHeight = 3;
 
 /// The LUID of the DX12 slice's adapter in the Vulkan record's spelling; empty without it.
-std::string Dx12Luid(const SelftestContext& context) {
+std::string Dx12Luid([[maybe_unused]] const SelftestContext& context) {
+#ifndef _WIN32
+    return {};
+#else
     if (!context.device) return {};
     LUID luid{};
     static_cast<uz::DX12Device*>(context.device.get())->GetDevice()->GetAdapterLuid(&luid);
@@ -38,6 +44,7 @@ std::string Dx12Luid(const SelftestContext& context) {
     std::snprintf(buf, sizeof(buf), "%08lX%08lX", static_cast<unsigned long>(luid.HighPart),
                   static_cast<unsigned long>(luid.LowPart));
     return buf;
+#endif
 }
 
 std::string Join(const std::vector<std::string>& items) {
@@ -132,7 +139,7 @@ StageOutcome RunVulkanDevice(SelftestContext& context) {
 
 StageOutcome RunVulkanComputeReadback(SelftestContext& context) {
     render::VulkanDevice& device = *context.vulkanDevice;
-    const std::filesystem::path dxc = context.exeDir / "dxcompiler.dll";
+    const std::filesystem::path dxc = render::DefaultDxcompilerPath();
     Details details = {{"width", std::to_string(kPatternWidth)},
                        {"height", std::to_string(kPatternHeight)},
                        {"odd_width", std::to_string(kOddWidth) + "x" + std::to_string(kOddHeight)},
@@ -217,7 +224,7 @@ StageOutcome RunVulkanRayQueryTrace(SelftestContext& context) {
     }
     std::vector<std::string> failures;
     render::Result<std::vector<uint8_t>> spirv =
-        render::CompileRayCastKernel(render::KernelTarget::Spirv, context.exeDir / "dxcompiler.dll");
+        render::CompileRayCastKernel(render::KernelTarget::Spirv, render::DefaultDxcompilerPath());
     if (!spirv) return StageOutcome::Fail(spirv.error().Describe(), details);
     const render::SpirvFacts facts = render::InspectSpirv(*spirv);
     const std::vector<std::string> extensions = render::SpirvExtensions(*spirv);

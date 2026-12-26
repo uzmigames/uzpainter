@@ -9,8 +9,8 @@ Settling evidence (task phase2.3_realtime-preview, decision 162): a test that se
 preview gate carries `@pytest.mark.preview_settling(<case>, ...)`. With
 `UZP_PREVIEW_SETTLING_REPORT=<path>` the run merges each tagged test's result, run time and the
 timings it gave `preview_settling.metric` into that report (`tools/parity/settling/preview.py`).
-Worker GPU cases select `UZP_PREVIEW_BACKEND=dx12|vulkan` (DX12 by default). An explicitly
-selected backend must be ready; an unavailable device fails that hardware lane."""
+Worker GPU cases select `UZP_PREVIEW_BACKEND=dx12|vulkan` (DX12 by default, on Linux Vulkan). An
+explicitly selected backend must be ready; an unavailable device fails that hardware lane."""
 
 from __future__ import annotations
 
@@ -27,14 +27,19 @@ from typing import Any
 
 import pytest
 
-from tests.desktop import PrivateDesktop
-from tests.supervisor.conftest import Pipe, painter, pipes  # noqa: F401  (fixtures)
+from tests.supervisor.conftest import (  # noqa: F401  (fixtures)
+    Pipe,
+    PrivateDesktop,
+    painter,
+    pipes,
+)
 from tools.parity.settling import preview as settling_report
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXIT_SKIP = 77
 NO_GPU = os.environ.get("UZP_NO_GPU") == "1"
-BACKEND = os.environ.get("UZP_PREVIEW_BACKEND", "dx12")
+BACKEND = os.environ.get("UZP_PREVIEW_BACKEND", "dx12" if os.name == "nt" else "vulkan")
 if BACKEND not in {"dx12", "vulkan"}:
     raise ValueError(f"unsupported UZP_PREVIEW_BACKEND: {BACKEND}")
 GOLDENS = REPO_ROOT / "tests" / "preview" / "viewport-goldens.json"
@@ -70,7 +75,7 @@ def preview_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-preview-tests.exe"
+    return prefix / "bin" / f"uzp-preview-tests{EXE}"
 
 
 def run_case(exe: Path, case: str, *args: str, gpu: bool = False) -> tuple[set[str], str]:

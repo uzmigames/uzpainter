@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 
 from tests.export.conftest import export_tests as export_tests
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PLANE = REPO_ROOT / "parity" / "fixtures" / "meshes" / "plane.obj"
@@ -126,7 +127,7 @@ def pyapi_runner(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-pyapi-tests.exe"
+    return prefix / "bin" / f"uzp-pyapi-tests{EXE}"
 
 
 def _private_report(command: list[str], directory: Path) -> dict[str, Any]:

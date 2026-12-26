@@ -1,17 +1,22 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#endif
 #include "render/capabilities.h"
 
 #include "render/device.h"
 #include "render/ray_query.h"
 #include "render/vulkan_backend.h"
 
+#include "rhi_config.h"
+
+#ifdef _WIN32
 #include "dx12_device.h"
 #include "dx12_guids.h"
 #include "dx12_resource_creation.h"
-#include "rhi_config.h"
 
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cstdio>
@@ -21,7 +26,9 @@ namespace uzp::render {
 
 namespace {
 
+#ifdef _WIN32
 using Microsoft::WRL::ComPtr;
+#endif
 
 struct NamedFormat {
     uz::RHIFormat format;
@@ -63,6 +70,7 @@ constexpr NamedFormat kFormats[] = {
     {uz::RHIFormat::RGBA16Unorm, "RGBA16Unorm"},
 };
 
+#ifdef _WIN32
 std::string Utf8(const wchar_t* wide) {
     const int size = WideCharToMultiByte(CP_UTF8, 0, wide, -1, nullptr, 0, nullptr, nullptr);
     if (size <= 1) return {};
@@ -70,6 +78,7 @@ std::string Utf8(const wchar_t* wide) {
     WideCharToMultiByte(CP_UTF8, 0, wide, -1, out.data(), size, nullptr, nullptr);
     return out;
 }
+#endif
 
 std::string JsonString(std::string_view text) {
     std::string out = "\"";
@@ -96,6 +105,7 @@ std::string Hex(uint32_t value, int digits) {
     return buf;
 }
 
+#ifdef _WIN32
 FormatCapability QueryFormat(ID3D12Device* device, const NamedFormat& named) {
     FormatCapability format;
     format.format = named.format;
@@ -186,6 +196,7 @@ Result<CapabilityReport> QueryDx12(Dx12Device& device, const AdmissionPolicy& po
     report.admission = DeriveAdmissionBudget(report.vram, report.descriptors, policy);
     return report;
 }
+#endif
 
 }  // namespace
 
@@ -303,7 +314,11 @@ Result<CapabilityReport> QueryCapabilities(IDevice& device, const AdmissionPolic
         }
         return report;
     }
+#ifdef _WIN32
     return QueryDx12(static_cast<Dx12Device&>(device), policy);
+#else
+    return Fail(ErrorCode::GpuBackendUnavailable, device.GetBackend(), "DirectX 12 exists on Windows only");
+#endif
 }
 
 }  // namespace uzp::render

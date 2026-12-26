@@ -13,7 +13,11 @@
 
 #include <pybind11/embed.h>
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <filesystem>
 #include <string>
@@ -28,6 +32,9 @@ namespace {
 
 constexpr const char* kStart = "cpython-start";
 
+#ifdef _WIN32
+constexpr const char* kLibraryFile = "python313.dll";
+
 std::string Utf8(const std::wstring& wide) {
     if (wide.empty()) return {};
     const int size = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
@@ -37,6 +44,9 @@ std::string Utf8(const std::wstring& wide) {
                         nullptr, nullptr);
     return out;
 }
+#else
+constexpr const char* kLibraryFile = "libpython3.13.so.1.0";
+#endif
 
 /// "<type name>: <message>" of a Python exception; for an exception group, followed by its
 /// sub-exceptions (recursively) in brackets.
@@ -67,7 +77,11 @@ std::vector<std::string> RunScript(const SelftestContext& context, const std::st
                                    Details& details, py::dict& globals) {
     globals["__builtins__"] = py::module_::import("builtins");
     globals["__name__"] = "__uzpainter_selftest__";
+#ifdef _WIN32
     globals["exe_dir"] = Utf8(context.exeDir.wstring());
+#else
+    globals["exe_dir"] = context.exeDir.string();
+#endif
     globals["facts"] = py::dict();
     globals["problems"] = py::list();
     std::vector<std::string> problems;
@@ -222,7 +236,7 @@ import importlib.metadata
 import mcp
 from mcp import Client
 from mcp.server.mcpserver import MCPServer
-import pydantic, pydantic_core, rpds, _cffi_backend, pywintypes
+import pydantic, pydantic_core, rpds, _cffi_backend
 from cryptography.hazmat.bindings import _rust
 
 facts['mcp_version'] = importlib.metadata.version('mcp')
@@ -235,12 +249,14 @@ native = {
     'rpds': rpds.rpds,
     'cffi': _cffi_backend,
     'cryptography': _rust,
-    'pywin32': pywintypes,
 }
+if os.name == 'nt':
+    import pywintypes
+    native['pywin32'] = pywintypes
 for wheel, module in native.items():
     path = module.__file__
     facts['native_' + wheel] = os.path.relpath(path, exe_dir)
-    if not inside(path, site_packages) or not path.lower().endswith(('.pyd', '.dll')):
+    if not inside(path, site_packages) or not path.lower().endswith(('.pyd', '.dll', '.so')):
         problems.append(f'native module of {wheel} is not a binary in Lib\\site-packages: {path}')
 facts['distributions'] = ', '.join(sorted(
     f"{d.metadata['Name']} {d.version}" for d in importlib.metadata.distributions()))
@@ -272,14 +288,20 @@ for name, module in sorted(sys.modules.items()):
 }  // namespace
 
 StageOutcome RunCpythonStart(SelftestContext& context) {
+#ifdef _WIN32
     HMODULE dll = GetModuleHandleW(L"python313.dll");
     wchar_t dllPath[MAX_PATH] = {};
     if (dll) GetModuleFileNameW(dll, dllPath, MAX_PATH);
     Details details = {{"python313_dll", Utf8(dllPath)}};
-    const std::filesystem::path expected = context.exeDir / L"python313.dll";
+#else
+    const std::filesystem::path dllPath = core::posix::ModulePath(reinterpret_cast<const void*>(&Py_GetVersion));
+    const bool dll = !dllPath.empty();
+    Details details = {{"python313_dll", dllPath.string()}};
+#endif
+    const std::filesystem::path expected = context.exeDir / kLibraryFile;
     std::error_code ec;
     if (!dll || !std::filesystem::equivalent(dllPath, expected, ec)) {
-        return StageOutcome::Fail("python313.dll is not loaded from " + expected.string(),
+        return StageOutcome::Fail(std::string(kLibraryFile) + " is not loaded from " + expected.string(),
                                   details);
     }
     const std::string startError = python::Start();

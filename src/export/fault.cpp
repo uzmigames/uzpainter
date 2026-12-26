@@ -5,6 +5,7 @@
 
 #if defined(UZP_EXPORT_FAULT_HOOKS)
 
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -12,6 +13,9 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <array>
 #include <stdexcept>
@@ -61,8 +65,12 @@ bool Fails(Point point, std::size_t index) { return g_point == point && g_index 
 
 void Reach(Point point, std::size_t index) {
     if (!Fails(point, index)) return;
+#ifdef _WIN32
     TerminateProcess(GetCurrentProcess(), kKillExitCode);
     ExitProcess(kKillExitCode);
+#else
+    core::posix::Exit(kKillExitCode);
+#endif
 }
 
 }  // namespace uzp::exporter::fault

@@ -12,7 +12,11 @@
 
 #include <embree4/rtcore.h>
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
 
 #include <cmath>
 #include <filesystem>
@@ -22,6 +26,9 @@
 namespace uzp::selftest {
 
 namespace {
+
+#ifdef _WIN32
+constexpr const char* kEmbreeFile = "embree4.dll";
 
 std::string LastErrorText(DWORD code) {
     wchar_t* text = nullptr;
@@ -40,6 +47,12 @@ std::string LastErrorText(DWORD code) {
     }
     return out;
 }
+#else
+constexpr const char* kEmbreeFile = "libembree4.so.4";
+
+using HMODULE = void*;
+void* GetProcAddress(void* module, const char* name) { return ::dlsym(module, name); }
+#endif
 
 /// The part of Embree's C API the stage uses, resolved from the loaded DLL.
 struct EmbreeApi {
@@ -89,8 +102,14 @@ std::string F(float v) { return std::to_string(v); }
 }  // namespace
 
 StageOutcome RunEmbree(SelftestContext& context) {
-    const std::filesystem::path dll = context.exeDir / "embree4.dll";
+    const std::filesystem::path dll = context.exeDir / kEmbreeFile;
     Details details = {{"embree4", dll.string()}};
+#ifndef _WIN32
+    // The loader does not look beside the library for what it needs, so TBB comes first.
+    ::dlopen((context.exeDir / "libtbb.so.12").c_str(), RTLD_NOW | RTLD_GLOBAL);
+    void* module = ::dlopen(dll.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!module) return StageOutcome::Fail(std::string("Embree failed to load: ") + ::dlerror(), details);
+#else
     HMODULE module = LoadLibraryExW(dll.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
     if (!module) {
         return StageOutcome::Fail("embree4.dll failed to load from " + dll.string() + ": " +
@@ -99,6 +118,7 @@ StageOutcome RunEmbree(SelftestContext& context) {
                                       "MSVCP140.dll, VCRUNTIME140.dll)",
                                   details);
     }
+#endif
     EmbreeApi api;
     std::string missing;
     Resolve(module, "rtcNewDevice", api.newDevice, missing);
@@ -115,7 +135,7 @@ StageOutcome RunEmbree(SelftestContext& context) {
     Resolve(module, "rtcAttachGeometry", api.attachGeometry, missing);
     Resolve(module, "rtcIntersect1", api.intersect1, missing);
     if (!missing.empty()) {
-        return StageOutcome::Fail("embree4.dll does not export " + missing, details);
+        return StageOutcome::Fail(std::string(kEmbreeFile) + " does not export " + missing, details);
     }
 
     RTCDevice device = api.newDevice(nullptr);

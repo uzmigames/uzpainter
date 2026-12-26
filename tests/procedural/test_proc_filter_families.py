@@ -30,6 +30,7 @@ from typing import Any
 import pytest
 
 from tools.parity.proc_cert.batch import Domain, load_batch
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHIPPED = REPO_ROOT / "assets/procedural"
@@ -66,7 +67,7 @@ def filter_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-proc-filter-tests.exe"
+    return prefix / "bin" / f"uzp-proc-filter-tests{EXE}"
 
 
 def run_case(exe: Path, case: str, work: Path) -> set[str]:

@@ -28,6 +28,7 @@ from tests.mesh.mesh_fixtures import (
     gltf_document,
     write_glb,
 )
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -49,7 +50,7 @@ def exe(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-uv-tests.exe"
+    return prefix / "bin" / f"uzp-uv-tests{EXE}"
 
 
 # ---------------------------------------------------------------------------------------------

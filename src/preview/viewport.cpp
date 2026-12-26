@@ -1,5 +1,7 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#endif
 #include "preview/viewport.h"
 
 #include "preview/visibility.h"
@@ -17,8 +19,12 @@
 #include <numbers>
 #include <span>
 
+#ifdef _WIN32
 #include <dxgi1_6.h>
 #include <wrl/client.h>
+#else
+#include "render/vulkan_backend.h"
+#endif
 
 namespace uzp::preview {
 
@@ -262,6 +268,11 @@ CameraPose PoseOf(const OrbitCamera& camera) {
 }
 
 std::string DriverVersion(uint32_t adapterIndex) {
+#ifndef _WIN32
+    const render::VulkanSurvey survey = render::SurveyVulkan();
+    const std::vector<size_t> order = render::VulkanVendoredOrder(survey.devices);
+    return adapterIndex < order.size() ? survey.devices[order[adapterIndex]].driverVersionName : "unknown";
+#else
     Microsoft::WRL::ComPtr<IDXGIFactory6> factory;
     if (FAILED(CreateDXGIFactory2(0, IID_PPV_ARGS(&factory)))) return "unknown";
     Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter;
@@ -274,6 +285,7 @@ std::string DriverVersion(uint32_t adapterIndex) {
     const uint64_t v = static_cast<uint64_t>(umd.QuadPart);
     return std::to_string(v >> 48) + "." + std::to_string((v >> 32) & 0xFFFF) + "." + std::to_string((v >> 16) & 0xFFFF) +
            "." + std::to_string(v & 0xFFFF);
+#endif
 }
 
 OrbitCamera FitCamera(const mesh::TexturingMesh& mesh) {
