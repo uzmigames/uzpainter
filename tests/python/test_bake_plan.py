@@ -141,6 +141,24 @@ def test_a_longer_ray_serves_what_the_shorter_one_missed(bake: Bake, tmp_path: P
     assert (ao[:, :STRIP] == 65535).all() and (ao[:, STRIP : 3 * STRIP] == 0).all()
 
 
+def test_a_triangle_without_area_in_the_uv_changes_no_texel(bake: Bake, tmp_path: Path) -> None:
+    """Its corners have no tangent of their own, which the normal map needs; it covers no texel."""
+    bake("plain", maps=["Normal", "ID"])
+    strips = [plate(s, 0.0, 0) for s in range(4)]
+    point = Primitive(
+        positions=[(0.6, 0.0, 0.0), (0.6, 0.0, 0.1), (0.7, 0.0, 0.0)],
+        indices=[0, 1, 2],
+        normals=[(0.0, 1.0, 0.0)] * 3,
+        uvs=[(0.5, 0.5)] * 3,
+        material=0,
+    )
+    write(tmp_path / "low.glb", [*strips, point], {"Body": (200, 200, 200)})
+    bake("with", maps=["Normal", "ID"])
+    for name in ("Test_Normal.png", "Test_ID.png"):
+        shown_with = (tmp_path / "with" / name).read_bytes()
+        assert shown_with == (tmp_path / "plain" / name).read_bytes(), name
+
+
 def test_a_longer_ray_counts_only_on_what_the_part_may_show(bake: Bake, tmp_path: Path) -> None:
     given = {"parts": "parts.json", "legend": "legend.json"}
     report = bake("own", **given)
