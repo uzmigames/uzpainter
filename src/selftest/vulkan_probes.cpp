@@ -10,7 +10,13 @@
 
 #include <volk.h>
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <dlfcn.h>
+
+#include "platform/linux/posix.h"
+#endif
 
 #include <cstdio>
 #include <memory>
@@ -27,6 +33,7 @@ std::string Hex(uint32_t value, int digits) {
     return buf;
 }
 
+#ifdef _WIN32
 /// The system's text for an error code, in US English when the system has it.
 std::string SystemMessage(DWORD code) {
     constexpr DWORD kFlags =
@@ -67,6 +74,13 @@ std::string ModulePath(HMODULE module) {
                         nullptr);
     return out;
 }
+#endif
+
+#ifdef _WIN32
+void CloseLoader(HMODULE library) { FreeLibrary(library); }
+#else
+void CloseLoader(void* library) { ::dlclose(library); }
+#endif
 
 const char* TypeName(VkPhysicalDeviceType type) {
     switch (type) {
@@ -85,7 +99,9 @@ std::string DriverVersionName(uint32_t vendor, uint32_t version) {
         return std::to_string(version >> 22) + "." + std::to_string((version >> 14) & 0xFF) + "." +
                std::to_string((version >> 6) & 0xFF) + "." + std::to_string(version & 0x3F);
     }
+#ifdef _WIN32
     if (vendor == 0x8086) return std::to_string(version >> 14) + "." + std::to_string(version & 0x3FFF);
+#endif
     return VulkanVersionName(version);
 }
 
@@ -199,6 +215,16 @@ VulkanDeviceInfo Describe(VkPhysicalDevice physical) {
 VulkanProbeState Gather() {
     VulkanProbeState state;
     VulkanLoaderInfo& loader = state.loader;
+#ifndef _WIN32
+    void* library = ::dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (!library) {
+        loader.error = std::string("the Vulkan loader could not be loaded: ") + ::dlerror();
+        return state;
+    }
+    void* const entry = ::dlsym(library, "vkGetInstanceProcAddr");
+    loader.path = core::posix::ModulePath(entry).string();
+    auto getInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(entry);
+#else
     HMODULE library = LoadLibraryW(L"vulkan-1.dll");
     if (!library) {
         const DWORD code = GetLastError();
@@ -209,9 +235,10 @@ VulkanProbeState Gather() {
     loader.path = ModulePath(library);
     auto getInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
         reinterpret_cast<void*>(GetProcAddress(library, "vkGetInstanceProcAddr")));
+#endif
     if (!getInstanceProcAddr) {
         loader.error = "the Vulkan loader " + loader.path + " exports no vkGetInstanceProcAddr";
-        FreeLibrary(library);
+        CloseLoader(library);
         return state;
     }
     loader.loaded = true;
@@ -243,7 +270,7 @@ VulkanProbeState Gather() {
         }
     }
     volkFinalize();
-    FreeLibrary(library);
+    CloseLoader(library);
 
     if (!state.devices.empty()) {
         const size_t selected = SelectedVulkanDevice(state.devices);

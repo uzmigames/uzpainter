@@ -22,7 +22,7 @@ class DX12Device;
 namespace uzp::render {
 
 struct DeviceOptions {
-    Backend backend = Backend::Dx12;
+    Backend backend = kDefaultBackend;
     /// Adapter index in DXGI's high-performance order or the Vulkan survey's vendored order.
     uint32_t adapterIndex = 0;
     /// Backend validation layer (development only).

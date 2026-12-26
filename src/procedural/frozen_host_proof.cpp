@@ -21,9 +21,13 @@
 #include "uzp_core/manifest/manifest.h"
 #include "uzp_core/manifest/sha256.h"
 
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 namespace uzp::procedural {
 namespace {
@@ -54,11 +58,16 @@ void Require(bool condition, const std::string& reason) {
 /// The SHA-256 of the running executable's file, read whole: a short or failed read refuses rather
 /// than hashing part of it.
 std::string BinarySha256() {
+#ifdef _WIN32
     std::wstring name(32768, L'\0');
     const DWORD length = GetModuleFileNameW(nullptr, name.data(), static_cast<DWORD>(name.size()));
     Require(length != 0 && length != name.size(), "cannot locate the running executable");
     name.resize(length);
     const std::filesystem::path path(name);
+#else
+    const std::filesystem::path path = core::posix::ExecutablePath();
+    Require(!path.empty(), "cannot locate the running executable");
+#endif
     std::error_code error;
     const std::uintmax_t size = std::filesystem::file_size(path, error);
     Require(!error && size > 0, "cannot size the running executable");

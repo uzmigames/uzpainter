@@ -13,7 +13,20 @@
     "python_version": "3.13",
     "sys_platform": "win32"
   },
-  "resolve_command": "python -m pip download mcp==2.3.0 --only-binary=:all: --platform win_amd64 --python-version 3.13 --implementation cp --abi cp313 --abi abi3 --abi none -d <dir>",
+  "linux_environment": {
+    "implementation_name": "cpython",
+    "implementation_version": "3.13.16",
+    "os_name": "posix",
+    "platform_machine": "x86_64",
+    "platform_python_implementation": "CPython",
+    "platform_release": "5.14",
+    "platform_system": "Linux",
+    "platform_version": "1",
+    "python_full_version": "3.13.16",
+    "python_version": "3.13",
+    "sys_platform": "linux"
+  },
+  "resolve_command": "python -m pip download mcp==2.3.0 --only-binary=:all: --platform win_amd64 --python-version 3.13 --implementation cp --abi cp313 --abi abi3 --abi none -d <dir>; on Linux with --platform manylinux2014_x86_64",
   "wheels": [
     {
       "filename": "annotated_types-0.8.0-py3-none-any.whl",
@@ -55,6 +68,19 @@
       "release_blocker": null
     },
     {
+      "filename": "cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "project": "cffi",
+      "version": "2.1.1",
+      "url": "https://files.pythonhosted.org/packages/95/95/86342356ff5953b3fb06f7ef7c5bee212d45e770abc7218d451b9148313c/cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256": "a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2",
+      "native": true,
+      "licence": "MIT-0",
+      "licence_files": [
+        "cffi-2.1.1.dist-info/licenses/LICENSE"
+      ],
+      "release_blocker": "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
+    },
+    {
       "filename": "cffi-2.1.1-cp313-cp313-win_amd64.whl",
       "project": "cffi",
       "version": "2.1.1",
@@ -79,6 +105,21 @@
         "click-8.5.0.dist-info/licenses/LICENSE.txt"
       ],
       "release_blocker": null
+    },
+    {
+      "filename": "cryptography-50.0.2-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "project": "cryptography",
+      "version": "50.0.2",
+      "url": "https://files.pythonhosted.org/packages/21/69/64cef1f702bf6657e0cc186ed1a2891d50d29fb41586b254e1c07adea261/cryptography-50.0.2-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256": "630ebfea3bf689d075f82316324ff7433dc447fe6bc1bfc76524b74b4a9567d2",
+      "native": true,
+      "licence": "Apache-2.0 OR BSD-3-Clause",
+      "licence_files": [
+        "cryptography-50.0.2.dist-info/licenses/LICENSE",
+        "cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE",
+        "cryptography-50.0.2.dist-info/licenses/LICENSE.BSD"
+      ],
+      "release_blocker": "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
     },
     {
       "filename": "cryptography-50.0.2-cp311-abi3-win_amd64.whl",
@@ -239,6 +280,19 @@
       "release_blocker": null
     },
     {
+      "filename": "pydantic_core-2.50.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "project": "pydantic_core",
+      "version": "2.50.0",
+      "url": "https://files.pythonhosted.org/packages/c9/93/a4ef199535547aaa7c5d2cbf009a1d6a2b252885b14c6e70404e1c661716/pydantic_core-2.50.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sha256": "e58acd43ac8d3905659c1d5309318dd576243e723dd7c3b5dd4f555479b77d4b",
+      "native": true,
+      "licence": "MIT",
+      "licence_files": [
+        "pydantic_core-2.50.0.dist-info/licenses/LICENSE"
+      ],
+      "release_blocker": "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
+    },
+    {
       "filename": "pydantic_core-2.50.0-cp313-cp313-win_amd64.whl",
       "project": "pydantic_core",
       "version": "2.50.0",
@@ -310,6 +364,19 @@
         "referencing-0.37.0.dist-info/licenses/COPYING"
       ],
       "release_blocker": null
+    },
+    {
+      "filename": "rpds_py-2026.9.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "project": "rpds_py",
+      "version": "2026.9.1",
+      "url": "https://files.pythonhosted.org/packages/a0/36/76fab39973ee11e7f9f357c55138197bb01c86f6502cb76487e3b4f42db0/rpds_py-2026.9.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sha256": "7868b85224291c6cb6759f9b5adb9745f486d226f62b16a614dd5a2a5ab2b35b",
+      "native": true,
+      "licence": "MIT",
+      "licence_files": [
+        "rpds_py-2026.9.1.dist-info/licenses/LICENSE"
+      ],
+      "release_blocker": "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
     },
     {
       "filename": "rpds_py-2026.9.1-cp313-cp313-win_amd64.whl",

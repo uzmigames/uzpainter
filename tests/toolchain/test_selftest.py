@@ -13,12 +13,14 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import zlib
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tools.program import EXE
 from tools.toolchain.dll_closure import VC_RUNTIME, check_folder
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +36,8 @@ VULKAN_SLICE = (
 # acceptance (decision 310 §9), `vulkan-ray-query-trace` since phase3.2's (decision 421).
 VULKAN_MANDATORY = VULKAN_SLICE
 WIDTH, HEIGHT = 100, 64
+WINDOWS = sys.platform == "win32"
+directx_only = pytest.mark.skipif(not WINDOWS, reason="DirectX 12 exists on Windows only")
 
 
 def pattern_value(x: int, y: int) -> int:
@@ -116,6 +120,7 @@ def decode_png16_gray(data: bytes) -> tuple[int, int, list[int]]:
 # ── 3.1 Hardware slice on the owner's machine ────────────────────────────────────────────
 
 
+@directx_only
 def test_hardware_slice_green(painter_bin: Path, tmp_path: Path) -> None:
     """3.1: every mandatory stage passes on the DX12 hardware adapter; the report lists adapter,
     driver, OS build, Zig and DXC versions."""
@@ -123,7 +128,7 @@ def test_hardware_slice_green(painter_bin: Path, tmp_path: Path) -> None:
         pytest.skip(
             "UZP_NO_GPU=1: no GPU on this runner (decision 028); runs on the owner's machine"
         )
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path)
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path)
     assert code == 0, output
     assert report["result"] == "passed" and report["hardware_slice"] == "passed"
     by_name = stages(report)
@@ -159,10 +164,10 @@ def test_vulkan_hardware_slice_green(painter_bin: Path, tmp_path: Path) -> None:
         pytest.skip(
             "UZP_NO_GPU=1: no GPU on this runner (decision 028); runs on the owner's machine"
         )
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path)
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path)
     assert code == 0, output
     assert report["vulkan_hardware_slice"] == "passed", output
-    assert report["hardware_slice"] == "passed"
+    assert report["hardware_slice"] == ("passed" if WINDOWS else "skipped")
     by_name = stages(report)
     assert [n for n, s in by_name.items() if s["vulkan_hardware_slice"]] == list(VULKAN_SLICE)
     for name in VULKAN_SLICE:
@@ -182,7 +187,9 @@ def test_vulkan_hardware_slice_green(painter_bin: Path, tmp_path: Path) -> None:
         assert readback[f"{kernel}.mismatches"] == "0"
         assert readback[f"{kernel}.odd.mismatches"] == "0"
     assert readback["pattern16.equals_cpu_pattern"] == "yes"
-    assert readback["pattern16.equals_dx12_readback"] == "yes"
+    assert readback["pattern16.equals_dx12_readback"] == (
+        "yes" if WINDOWS else "not run (no DX12 readback)"
+    )
     png = by_name["vulkan-png16"]["details"]
     assert png["source"] == "vulkan-readback"
     width, height, samples = decode_png16_gray(
@@ -204,7 +211,7 @@ def test_vulkan_ray_query_slice_green(painter_bin: Path, tmp_path: Path) -> None
         pytest.skip(
             "UZP_NO_GPU=1: no GPU on this runner (decision 028); runs on the owner's machine"
         )
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path)
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path)
     assert code == 0, output
     by_name = stages(report)
     stage = by_name["vulkan-ray-query-trace"]
@@ -227,7 +234,7 @@ def test_vulkan_ray_query_slice_green(painter_bin: Path, tmp_path: Path) -> None
 
 
 def test_no_gpu_run_skips_gpu_stages_with_reason(painter_bin: Path, tmp_path: Path) -> None:
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path, "--no-gpu")
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path, "--no-gpu")
     assert code == 0, output
     assert report["result"] == "passed" and report["hardware_slice"] == "skipped"
     assert report["environment"]["gpu_stages"] == "skipped"
@@ -246,7 +253,7 @@ def test_no_gpu_run_skips_gpu_stages_with_reason(painter_bin: Path, tmp_path: Pa
 
 def test_uzp_no_gpu_environment_skips_with_reason(painter_bin: Path, tmp_path: Path) -> None:
     proc = subprocess.run(
-        [str(painter_bin / "UzPainter.exe"), "selftest", "--out-dir", str(tmp_path)],
+        [str(painter_bin / f"UzPainter{EXE}"), "selftest", "--out-dir", str(tmp_path)],
         capture_output=True,
         text=True,
         timeout=600,
@@ -265,7 +272,7 @@ def test_uzp_no_gpu_environment_skips_with_reason(painter_bin: Path, tmp_path: P
 
 def test_usage_error(painter_bin: Path) -> None:
     proc = subprocess.run(
-        [str(painter_bin / "UzPainter.exe"), "selftest", "--bogus"],
+        [str(painter_bin / f"UzPainter{EXE}"), "selftest", "--bogus"],
         capture_output=True,
         text=True,
         timeout=60,
@@ -277,13 +284,14 @@ def test_usage_error(painter_bin: Path) -> None:
 # ── 3.2 Failure path: Agility runtime missing ─────────────────────────────────────────────
 
 
+@directx_only
 def test_missing_agility_runtime_fails_device_stage(painter_bin: Path, tmp_path: Path) -> None:
     """3.2: without `D3D12\\D3D12Core.dll` the device stage fails with an explicit reason and
     `selftest` exits non-zero. (The check precedes device creation, so it needs no GPU.)"""
     folder = tmp_path / "bin"
     shutil.copytree(painter_bin, folder)
     (folder / "D3D12" / "D3D12Core.dll").unlink()
-    code, output, report = run_selftest(folder / "UzPainter.exe", tmp_path / "out")
+    code, output, report = run_selftest(folder / f"UzPainter{EXE}", tmp_path / "out")
     assert code == 1, output
     assert report["result"] == "failed" and report["hardware_slice"] == "failed"
     device = stages(report)["dx12-device"]
@@ -304,11 +312,12 @@ def test_png16_round_trip_is_bit_exact(painter_bin: Path, tmp_path: Path) -> Non
     independently of spng; the pattern cannot survive an 8-bit truncation."""
     gpu = os.environ.get("UZP_NO_GPU") != "1"
     args = () if gpu else ("--no-gpu",)
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path, *args)
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path, *args)
     assert code == 0, output
     png16 = stages(report)["png16"]
     assert png16["status"] == "passed"
-    assert png16["details"]["source"] == ("gpu-readback" if gpu else "cpu-pattern")
+    # The readback of this stage is DirectX 12's; `vulkan-png16` is the Vulkan one.
+    assert png16["details"]["source"] == ("gpu-readback" if gpu and WINDOWS else "cpu-pattern")
     width, height, samples = decode_png16_gray((tmp_path / "selftest-pattern16.png").read_bytes())
     expected = [pattern_value(x, y) for y in range(HEIGHT) for x in range(WIDTH)]
     assert (width, height) == (WIDTH, HEIGHT)
@@ -325,7 +334,7 @@ def test_out_dir_outside_the_code_page(painter_bin: Path, tmp_path: Path) -> Non
     environment = dict(os.environ)
     environment.pop("UZP_NO_GPU", None)
     proc = subprocess.run(
-        [str(painter_bin / "UzPainter.exe"), "selftest", "--out-dir", str(out_dir), "--no-gpu"],
+        [str(painter_bin / f"UzPainter{EXE}"), "selftest", "--out-dir", str(out_dir), "--no-gpu"],
         capture_output=True,
         timeout=600,
         env=environment,
@@ -348,6 +357,7 @@ def test_out_dir_outside_the_code_page(painter_bin: Path, tmp_path: Path) -> Non
 # ── 2.9 / 3.5 Closure of the built folder and start without SDK paths ─────────────────────
 
 
+@pytest.mark.skipif(not WINDOWS, reason="reads the imports of Windows binaries")
 def test_built_folder_matches_allowlist(painter_bin: Path) -> None:
     """3.5, static half: the built output folder matches the allowlist and every import resolves
     inside it or to a Windows system DLL, the Visual C++ runtime the prebuilt Embree DLLs import
@@ -394,7 +404,7 @@ def test_built_folder_matches_allowlist(painter_bin: Path) -> None:
 
 
 def test_starts_without_sdk_or_tool_paths(painter_bin: Path, tmp_path: Path) -> None:
-    """3.5, local half: the copied folder starts with an environment reduced to the Windows
+    """3.5, local half: the copied folder starts with an environment reduced to the system's
     folders (no SDK, Vulkan SDK, Python or Zig on PATH) and runs the non-GPU stages. The run on
     a clean machine itself is the owner's (pending, see the hardware-slice report)."""
     folder = tmp_path / "UzPainter"
@@ -408,8 +418,10 @@ def test_starts_without_sdk_or_tool_paths(painter_bin: Path, tmp_path: Path) -> 
         "TMP": str(tmp_path),
         "PATH": f"{system_root}\\System32;{system_root}",
     }
+    if not WINDOWS:
+        env = {"HOME": str(tmp_path), "TMPDIR": str(tmp_path), "PATH": "/usr/bin:/bin"}
     code, output, report = run_selftest(
-        folder / "UzPainter.exe", tmp_path / "out", "--no-gpu", env=env
+        folder / f"UzPainter{EXE}", tmp_path / "out", "--no-gpu", env=env
     )
     assert code == 0, output
     for stage in stages(report).values():

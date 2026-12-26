@@ -1263,6 +1263,14 @@ RayRules SecondaryRules(const Context& ctx) {
 /// Sub-samples a band hands to a `RayCaster` at a time: enough for the card, little memory.
 constexpr std::uint32_t kBandSamples = 1u << 19;
 
+/// The longest side of the triangle's bounds.
+float TriangleSize(const BakeMesh& mesh, std::uint32_t triangle) {
+    const std::uint32_t* corner = mesh.indices.data() + std::size_t{triangle} * 3;
+    const Float3 &a = mesh.positions[corner[0]], &b = mesh.positions[corner[1]], &c = mesh.positions[corner[2]];
+    const auto side = [](float p, float q, float r) { return std::max({p, q, r}) - std::min({p, q, r}); };
+    return std::max({side(a.x, b.x, c.x), side(a.y, b.y, c.y), side(a.z, b.z, c.z)});
+}
+
 std::array<float, 3> Floats(const Vec3d& v) {
     return {static_cast<float>(v.x), static_cast<float>(v.y), static_cast<float>(v.z)};
 }
@@ -1404,7 +1412,7 @@ void BakeBands(const Context& ctx, RayCaster& caster, JobControl& control, std::
                 const std::optional<HighPoint> point = TakeMeeting(ctx, x, y, s, ray, at, row.sums[x], counts[y]);
                 if (!point || !gathers) continue;
                 const Turn turn = TexelTurn(static_cast<std::size_t>(y) * width + x);
-                row.points.push_back({Floats(point->position), turn.first, Floats(point->normal), turn.second, at.mesh, at.triangle, s.sub, 0});
+                row.points.push_back({Floats(point->position), turn.first, Floats(point->normal), turn.second, at.mesh, at.triangle, s.sub, TriangleSize(*ctx.high[at.mesh], at.triangle)});
                 row.point_x.push_back(x);
             }
             row.samples = {};

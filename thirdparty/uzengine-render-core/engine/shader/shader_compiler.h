@@ -1,4 +1,4 @@
-// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-006, UZP-MOD-008. Original: UzEngine runtime/engine/shader/shader_compiler.h at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
+// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-006, UZP-MOD-008, UZP-MOD-015. Original: UzEngine runtime/engine/shader/shader_compiler.h at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
 
 /// UzEngine Shader Compiler
 ///
@@ -19,7 +19,7 @@
 
 #pragma once
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
 
 #include <cstdint>
 #include <string>
@@ -193,11 +193,11 @@ private:
     /// Returns the DXC target profile string (e.g., "vs_6_6", "ps_6_0").
     static std::wstring GetTargetProfile(ShaderStageCompile stage, ShaderModelCompile model);
 
-    void* m_dxcModule = nullptr;         ///< HMODULE for dxcompiler.dll
+    void* m_dxcModule = nullptr;         ///< HMODULE for dxcompiler.dll, `dlopen` handle on Linux
     IDxcCompiler3* m_compiler = nullptr;
     IDxcUtils* m_utils = nullptr;
 };
 
 } // namespace uz
 
-#endif // _WIN32
+#endif // _WIN32 || __linux__

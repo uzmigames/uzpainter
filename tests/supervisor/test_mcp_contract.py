@@ -21,7 +21,6 @@ import itertools
 import json
 import os
 import shutil
-import signal
 import socket
 import sqlite3
 import subprocess
@@ -32,7 +31,7 @@ from typing import Any
 
 import pytest
 
-from tests.supervisor.conftest import PLANE, Mcp, wait_until_gone
+from tests.supervisor.conftest import BREAK, NEW_GROUP, PLANE, Mcp, wait_until_gone
 from tests.supervisor.test_supervisor_transports import TOKEN, Http, free_port
 from tests.supervisor.test_typed_tools import GAP_CALLS
 
@@ -110,7 +109,7 @@ class Supervisor:
             stdin=subprocess.DEVNULL,
             stdout=self._log,
             stderr=self._log,
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+            **NEW_GROUP,
         )
         deadline = time.monotonic() + 120
         while "mcp http listening on" not in self.log_path.read_text(errors="replace"):
@@ -138,7 +137,7 @@ class Supervisor:
         if self.session is not None:
             return self.session.close()
         if self.process.poll() is None:
-            os.kill(self.process.pid, signal.CTRL_BREAK_EVENT)
+            os.kill(self.process.pid, BREAK)
         try:
             return self.process.wait(60)
         finally:

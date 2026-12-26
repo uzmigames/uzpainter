@@ -339,10 +339,11 @@ def test_unneeded_tracy_patch_not_applied() -> None:
 
 
 def test_licence_inventory_status() -> None:
-    """DXC's `dxil.dll` and the Agility SDK distribution terms are named release blockers,
-    recorded in each ORIGIN.md and in the inventory of `docs/licensing-and-clean-room.md`."""
+    """DXC's `dxil.dll`, the Agility SDK distribution terms and the notices of the Linux CPython are
+    named release blockers, recorded in each ORIGIN.md and in the inventory of
+    `docs/licensing-and-clean-room.md`."""
     blocked = {lib.name for lib in LIBRARIES if lib.release_blocker}
-    assert blocked == {"DXC", "Agility SDK"}
+    assert blocked == {"DXC", "Agility SDK", "CPython for Linux"}
     inventory = (REPO_ROOT / "docs" / "licensing-and-clean-room.md").read_text(encoding="utf-8")
     for lib in LIBRARIES:
         origin = (REPO_ROOT / lib.path / "ORIGIN.md").read_text(encoding="utf-8")

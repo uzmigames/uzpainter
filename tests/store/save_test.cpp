@@ -13,7 +13,9 @@
 //                                                   hold-lock (keep the project open until <target> exists)
 // Cases that need an interrupted or a concurrent worker start this executable again as a child.
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -47,6 +49,12 @@
 #include "uzp_core/transaction/transaction.h"
 #include "uzp_core/types/errors.h"
 #include "../no_error_dialogs.h"
+#include "../posix_child.h"
+#ifndef _WIN32
+#include <sys/file.h>
+
+#include "platform/linux/posix.h"
+#endif
 
 namespace {
 
@@ -126,6 +134,14 @@ void WriteBytes(const fs::path& path, std::string_view bytes) {
 
 /// Opens `lock` the way `ProjectLock` holds it (write access, sharing reads only) with `content`.
 HANDLE HoldSidecar(const fs::path& lock, const std::string& content) {
+#ifndef _WIN32
+    const int file = ::open(lock.c_str(), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    if (file < 0 || ::flock(file, LOCK_EX | LOCK_NB) != 0 ||
+        ::write(file, content.data(), content.size()) != static_cast<ssize_t>(content.size())) {
+        throw Failure{"cannot hold the lock sidecar"};
+    }
+    return file;
+#else
     const HANDLE file = CreateFileW(lock.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
                                     FILE_ATTRIBUTE_NORMAL, nullptr);
     DWORD written = 0;
@@ -134,6 +150,7 @@ HANDLE HoldSidecar(const fs::path& lock, const std::string& content) {
         throw Failure{"cannot hold the lock sidecar"};
     }
     return file;
+#endif
 }
 
 fs::path With(const fs::path& path, const char* suffix) {
@@ -348,6 +365,7 @@ void CheckReachability(Container& c) {
 
 // ── Child processes ─────────────────────────────────────────────────────────────────────────
 
+#ifdef _WIN32
 /// Starts this executable with `args`; the caller waits on the handle.
 HANDLE StartChild(const std::vector<std::string>& args) {
     char exe[MAX_PATH];
@@ -371,6 +389,7 @@ DWORD Wait(HANDLE process) {
     CloseHandle(process);
     return code;
 }
+#endif
 
 DWORD RunChild(const std::vector<std::string>& args) { return Wait(StartChild(args)); }
 
@@ -1017,8 +1036,15 @@ void LockSidecar() {
         const auto refused = EXPECT_THROW(StoreError, ProjectStore::Open(path));
         CHECK(refused.code() == StoreError::Code::locked && Contains(refused.what(), "another process"));
         CHECK(EXPECT_THROW(StoreError, ProjectLock::Acquire(path)).code() == StoreError::Code::locked);
-        CHECK(!DeleteFileW(LockPath(path).c_str()) && ReadBytes(LockPath(path)) == content);
+#ifdef _WIN32
+        CHECK(!DeleteFileW(LockPath(path).c_str()));
+#endif
+        CHECK(ReadBytes(LockPath(path)) == content);
+#ifdef _WIN32
         CloseHandle(held);
+#else
+        ::close(held);
+#endif
         Session s = OpenSession(path);
         CHECK(ReadLockOwner(LockPath(path)) == CurrentOwner());
         s.Close();
@@ -1064,7 +1090,11 @@ int Child(const std::string& action, const fs::path& path, const fs::path& targe
         fault::Arm(fault::Fault::kill_during_vacuum);
         s.store->SaveAs(*s.doc, target);
     } else if (action == "kill-holding-lock") {
+#ifdef _WIN32
         TerminateProcess(GetCurrentProcess(), kKilled);
+#else
+        uzp::core::posix::Exit(kKilled);
+#endif
     } else if (action == "hold-lock") {
         for (int i = 0; i < 6000 && !fs::exists(target); ++i) Sleep(50);
         s.Close();

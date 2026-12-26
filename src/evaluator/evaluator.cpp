@@ -1,6 +1,10 @@
 #include "evaluator/evaluator.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <algorithm>
 #include <limits>
@@ -278,9 +282,13 @@ void Evaluator::Shutdown() {
 AdmissionLimits HostLimits() {
     constexpr uint64_t kAnyTiles = std::numeric_limits<uint64_t>::max();
     if (const std::optional<uint64_t> given = core::HostMemory()) return {*given / 8, kAnyTiles, true};
+#ifdef _WIN32
     MEMORYSTATUSEX status{};
     status.dwLength = sizeof(status);
     const uint64_t available = GlobalMemoryStatusEx(&status) ? std::min(status.ullAvailPhys, status.ullAvailPageFile) : 0;
+#else
+    const uint64_t available = core::posix::AvailableMemory();
+#endif
     return {std::max(available / 8, uint64_t{4} << 30), kAnyTiles};
 }
 

@@ -73,7 +73,11 @@ void PrintJson(std::FILE* out, const json::Object& object) {
 /// default ends the process at once (exit status 0xC000013A). Requires the GIL.
 void InterruptOnConsoleBreak() {
     const pybind11::module_ signal = pybind11::module_::import("signal");
+#ifdef _WIN32
     for (const char* name : {"SIGINT", "SIGBREAK"}) {
+#else
+    for (const char* name : {"SIGINT", "SIGTERM"}) {
+#endif
         signal.attr("signal")(signal.attr(name), signal.attr("default_int_handler"));
     }
 }
@@ -178,13 +182,13 @@ int RunRunCommand(const std::vector<std::string>& args, std::FILE* out, std::FIL
     if (profile) Session::Get().SetNewProjectProfile(*profile);
     // Before the interpreter starts: no script code runs outside the required mode.
     if (production) assets3d::Require();
-    const std::string backend_name(render::BackendName(backend.value_or(render::Backend::Dx12)));
+    const std::string backend_name(render::BackendName(backend.value_or(render::kDefaultBackend)));
     // Export and viewport calls acquire their devices lazily on the selected backend.
     std::unique_ptr<render::Engine> unavailable_engine;
 #if UZP_HOST_FAULT_HOOKS
     if (test_gpu_unavailable) {
         render::EngineOptions options;
-        options.device.backend = backend.value_or(render::Backend::Dx12);
+        options.device.backend = backend.value_or(render::kDefaultBackend);
         options.createDevice = [chosen = options.device.backend]() -> render::Result<std::unique_ptr<render::IDevice>> {
             return render::Fail(render::ErrorCode::GpuBackendUnavailable, chosen,
                                 "device creation disabled by --test-gpu-unavailable");
@@ -195,18 +199,18 @@ int RunRunCommand(const std::vector<std::string>& args, std::FILE* out, std::FIL
     if (test_gpu_unavailable) {
         SetExportGpu(nullptr);  // Explicit Debug fixture preserves CPU-only operations.
     } else {
-        SetExportGpuFactory([chosen = backend.value_or(render::Backend::Dx12), deadline] {
+        SetExportGpuFactory([chosen = backend.value_or(render::kDefaultBackend), deadline] {
             render::EngineOptions options;
             options.device.backend = chosen;
             if (deadline) options.requestDeadline = *deadline;
             return std::make_shared<render::Engine>(options);
         });
     }
-    SetCaptureGpu(backend.value_or(render::Backend::Dx12), unavailable_engine.get(), deadline);
+    SetCaptureGpu(backend.value_or(render::kDefaultBackend), unavailable_engine.get(), deadline);
     struct ResetCapture {
         render::Backend backend;
         ~ResetCapture() { SetExportGpu(nullptr); SetCaptureGpu(backend, nullptr); }
-    } reset_capture{backend.value_or(render::Backend::Dx12)};
+    } reset_capture{backend.value_or(render::kDefaultBackend)};
 
     const std::string error = Start();
     if (!error.empty()) {

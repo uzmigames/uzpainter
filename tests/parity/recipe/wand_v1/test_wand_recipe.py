@@ -35,6 +35,7 @@ from tests.parity.tier1.wand_v1.runner import built
 from tools.parity.fit.decode import decode
 from tools.parity.recipe_rebuild import write_report
 from tools.parity.schemas import Schema, validation_errors
+from tools.program import EXE
 
 REPORT_ENV = "UZP_RECIPE_REBUILD_REPORT"  # repository-relative path of the report to write
 F32 = npt.NDArray[np.float32]
@@ -65,7 +66,7 @@ def painter(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "UzPainter.exe"
+    return prefix / "bin" / f"UzPainter{EXE}"
 
 
 @pytest.fixture(scope="module")

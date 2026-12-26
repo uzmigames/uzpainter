@@ -8,10 +8,18 @@
 
 #include "uzp_core/manifest/sha256.h"
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <cerrno>
+#endif
 
 namespace uzp::procedural {
 namespace {
@@ -146,6 +154,9 @@ bool KnownOrUnknown(const Value& value) {
 
 // ── Fenced reads ─────────────────────────────────────────────────────────────────────────────────
 
+using Native = fs::path::string_type;
+
+#ifdef _WIN32
 struct Handle {
     HANDLE value = INVALID_HANDLE_VALUE;
     explicit Handle(HANDLE h) : value(h) {}
@@ -174,7 +185,7 @@ std::optional<std::wstring> FinalPath(HANDLE handle) {
 }
 
 /// `path` lies strictly inside the folder whose final path is `root` (ordinal, case-insensitive).
-bool Inside(const std::wstring& path, const std::wstring& root) {
+bool Inside(const Native& path, const Native& root) {
     return path.size() > root.size() + 1 && path[root.size()] == L'\\' &&
            CompareStringOrdinal(path.c_str(), static_cast<int>(root.size()), root.c_str(), static_cast<int>(root.size()),
                                 TRUE) == CSTR_EQUAL;
@@ -182,7 +193,7 @@ bool Inside(const std::wstring& path, const std::wstring& root) {
 
 /// The whole regular file opened at `path` without following a reparse point, when its handle's
 /// final path lies inside `fence` (empty: no fence); nothing otherwise.
-std::optional<std::string> ReadHandle(const fs::path& path, const std::wstring& fence) {
+std::optional<std::string> ReadHandle(const fs::path& path, const Native& fence) {
     Handle file(CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                             FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
     if (file.value == INVALID_HANDLE_VALUE) return std::nullopt;
@@ -208,12 +219,67 @@ std::optional<std::string> ReadHandle(const fs::path& path, const std::wstring& 
     if (!ReadFile(file.value, &extra, 1, &more, nullptr) || more != 0) return std::nullopt;
     return bytes;
 }
+#else
+struct Handle {
+    int value = -1;
+    explicit Handle(int file) : value(file) {}
+    Handle(const Handle&) = delete;
+    Handle& operator=(const Handle&) = delete;
+    ~Handle() {
+        if (value >= 0) ::close(value);
+    }
+};
+
+/// True when `path` is missing, unreadable or a symbolic link.
+bool ReparseOrMissing(const fs::path& path) {
+    struct stat status {};
+    return ::lstat(path.c_str(), &status) != 0 || S_ISLNK(status.st_mode);
+}
+
+/// The path of the file `handle` holds, every link resolved, or nothing.
+std::optional<Native> FinalPath(int handle) {
+    std::error_code error;
+    const fs::path path = fs::read_symlink("/proc/self/fd/" + std::to_string(handle), error);
+    if (error || !path.is_absolute()) return std::nullopt;
+    return path.native();
+}
+
+/// `path` lies strictly inside the folder whose final path is `root`.
+bool Inside(const Native& path, const Native& root) {
+    return path.size() > root.size() + 1 && path[root.size()] == '/' && path.starts_with(root);
+}
+
+/// The whole regular file opened at `path` without following a link, when its handle's final path
+/// lies inside `fence` (empty: no fence); nothing otherwise.
+std::optional<std::string> ReadHandle(const fs::path& path, const Native& fence) {
+    Handle file(::open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+    struct stat status {};
+    if (file.value < 0 || ::fstat(file.value, &status) != 0 || !S_ISREG(status.st_mode)) return std::nullopt;
+    if (!fence.empty()) {
+        const auto resolved = FinalPath(file.value);
+        if (!resolved || !Inside(*resolved, fence)) return std::nullopt;
+    }
+    // One byte more than the size, so a file that grew is refused like one that shrank.
+    std::string bytes(static_cast<std::size_t>(status.st_size) + 1, '\0');
+    std::size_t done = 0;
+    while (done < bytes.size()) {
+        const ssize_t read = ::read(file.value, bytes.data() + done, bytes.size() - done);
+        if (read < 0 && errno == EINTR) continue;
+        if (read < 0) return std::nullopt;
+        if (read == 0) break;
+        done += static_cast<std::size_t>(read);
+    }
+    if (done + 1 != bytes.size()) return std::nullopt;
+    bytes.pop_back();
+    return bytes;
+}
+#endif
 
 fs::path Component(std::string_view text) { return fs::path(std::u8string(text.begin(), text.end())); }
 
 /// The file at `parts` under `root`, every folder between them not a reparse point, read through
 /// a handle fenced inside `final_root`.
-std::optional<std::string> ReadFenced(const fs::path& root, const std::wstring& final_root,
+std::optional<std::string> ReadFenced(const fs::path& root, const Native& final_root,
                                       const std::vector<std::string>& parts) {
     fs::path path = root;
     for (std::size_t i = 0; i + 1 < parts.size(); ++i) {
@@ -406,6 +472,7 @@ std::expected<OracleStoreReader, ImportRefusal> OracleStoreReader::Open(const fs
             if (fs::exists(ancestor / ".git", error) && fs::exists(ancestor / "build.zig", error)) return refused();
             if (ancestor == ancestor.parent_path()) break;
         }
+#ifdef _WIN32
         Handle folder(CreateFileW(absolute.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                                   nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
         if (folder.value == INVALID_HANDLE_VALUE) return refused();
@@ -414,6 +481,10 @@ std::expected<OracleStoreReader, ImportRefusal> OracleStoreReader::Open(const fs
             (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
             return refused();
         }
+#else
+        Handle folder(::open(absolute.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+        if (folder.value < 0) return refused();
+#endif
         const auto final_root = FinalPath(folder.value);
         if (!final_root) return refused();
         const auto marker = ReadFenced(absolute, *final_root, {"store.json"});
@@ -499,7 +570,7 @@ std::optional<std::string> OracleStoreReader::Blob(std::string_view sha256, std:
 std::optional<std::string> OracleStoreReader::RegistryBytes() const {
     try {
         if (observe_) observe_("registry");
-        return ReadHandle(registry_, std::wstring());
+        return ReadHandle(registry_, Native());
     } catch (const std::exception&) {
         return std::nullopt;
     }

@@ -1,9 +1,9 @@
 """The rays of a production bake on the graphics card (`src/bake/gpu_rays.h`) against the ones the
 processor casts: the same creature baked both ways by `UzPainter.exe run`.
 
-The backend chooses the way: DirectX casts on the card, Vulkan has no caster and leaves the rays to
-the processor. The card works in single precision, so the maps agree to a small distance, not to
-the byte."""
+The backend chooses the way: on Windows DirectX casts on the card, Vulkan has no caster and leaves
+the rays to the processor; on Linux Vulkan casts, and without DirectX the processor does. The card
+works in single precision, so the maps agree to a small distance, not to the byte."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from tests.python.test_production_bake import BAKE, creature
 from tests.python.test_production_profile import pixels
 from tests.python.test_pyapi_cli import painter  # noqa: F401
 
+CARD, PROCESSOR = ("dx12", "vulkan") if os.name == "nt" else ("vulkan", "dx12")
 NAMES = {
     "normal_base": "RGB",
     "ambient_occlusion": "L",
@@ -83,10 +84,10 @@ def test_the_card_bakes_what_the_processor_bakes(
     samples: str,
 ) -> None:
     creature(tmp_path, 0.01)
-    card = bake(painter, tmp_path, "dx12", samples)
-    processor = bake(painter, tmp_path, "vulkan", samples)
-    assert '"dx12_rt"' in card["recipe"] and '"embree"' not in card["recipe"]
-    assert '"embree"' in processor["recipe"] and '"dx12_rt"' not in processor["recipe"]
+    card = bake(painter, tmp_path, CARD, samples)
+    processor = bake(painter, tmp_path, PROCESSOR, samples)
+    assert f'"{CARD}_rt"' in card["recipe"] and '"embree"' not in card["recipe"]
+    assert '"embree"' in processor["recipe"] and '_rt"' not in processor["recipe"]
     for name, expected in processor["maps"].items():
         apart = np.abs(card["maps"][name] - expected)
         # A ray along an edge may fall on the other side of it: single texels, never an area.

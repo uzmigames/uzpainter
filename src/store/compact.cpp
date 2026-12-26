@@ -1,5 +1,6 @@
 #include "store/compact.h"
 
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -7,6 +8,9 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <algorithm>
 #include <utility>
@@ -276,19 +280,32 @@ void VacuumInto(Container& source, const std::filesystem::path& output) {
 
 void RenameFile(const std::filesystem::path& from, const std::filesystem::path& to, bool replace) {
     bool failed = false;
+#ifdef _WIN32
     DWORD error = 0;
+#else
+    int error = 0;
+#endif
 #if defined(UZP_STORE_FAULT_HOOKS)
     if (fault::BeforeRename()) {
         failed = true;
+#ifdef _WIN32
         error = ERROR_WRITE_FAULT;
+#else
+        error = EIO;
+#endif
     }
 #endif
     if (!failed) {
+#ifdef _WIN32
         const DWORD flags = MOVEFILE_WRITE_THROUGH | (replace ? MOVEFILE_REPLACE_EXISTING : 0);
         if (!MoveFileExW(from.c_str(), to.c_str(), flags)) {
             failed = true;
             error = GetLastError();
         }
+#else
+        error = core::posix::MoveFile(from, to, replace);
+        failed = error != 0;
+#endif
     }
     if (failed) {
         throw StoreError(StoreError::Code::io, "rename of " + Utf8(from) + " to " + Utf8(to) + " failed (error " +

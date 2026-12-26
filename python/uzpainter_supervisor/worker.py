@@ -32,6 +32,7 @@ import ctypes
 import itertools
 import logging
 import os
+import stat
 import subprocess
 import sys
 import time
@@ -71,6 +72,40 @@ def creation_flags() -> int:
     if kernel32.GetConsoleProcessList(processes, 1) == 0:
         flags |= subprocess.CREATE_NO_WINDOW
     return flags
+
+
+def launch_options() -> dict[str, Any]:
+    """`creation_flags`, or on Linux a session of the worker's own, out of the console's reach."""
+    return {"creationflags": creation_flags()} if os.name == "nt" else {"start_new_session": True}
+
+
+def private_folder(parent: Path) -> Path:
+    """The folder of `parent` that only the current user may enter, made if absent. On Linux the
+    temporary folder is everybody's; on Windows it is the user's own, and is returned as it is."""
+    if sys.platform == "win32":
+        return parent
+    folder = parent / f"uzpainter-{os.getuid()}"
+    try:
+        with contextlib.suppress(FileExistsError):
+            folder.mkdir(0o700)
+        status = folder.lstat()
+    except OSError as error:
+        raise FatalSupervisorError(f"{folder} cannot be used: {error.strerror}") from None
+    if not stat.S_ISDIR(status.st_mode) or status.st_uid != os.getuid() or status.st_mode & 0o077:
+        raise FatalSupervisorError(f"{folder} is not a folder of the current user alone")
+    return folder
+
+
+def pipe_path(number: int) -> str:
+    """The pipe of worker `number`. On Linux it is a socket in a folder only the user may enter, so
+    nobody else can wait there in the worker's place."""
+    name = f"uzpainter-{os.getpid()}-{number}"
+    if os.name == "nt":
+        return rf"\\.\pipe\{name}"
+    runtime = os.environ.get("XDG_RUNTIME_DIR", "")
+    # After `su` it names another user's folder, and after a logout one that is gone.
+    usable = runtime.startswith("/") and os.access(runtime, os.W_OK | os.X_OK)
+    return str(private_folder(Path(runtime if usable else "/tmp")) / name)
 
 
 @dataclass(frozen=True)
@@ -249,7 +284,7 @@ class Supervisor:
 
     async def _launch(self) -> _Generation:
         number = next(self._numbers)
-        pipe = rf"\\.\pipe\uzpainter-{os.getpid()}-{number}"
+        pipe = pipe_path(number)
         crash_dir = self.config.crash_root / f"{os.getpid()}-{number}"
         stdout: int = subprocess.DEVNULL
         with contextlib.suppress(AttributeError, OSError, ValueError):
@@ -259,7 +294,7 @@ class Supervisor:
             stdin=subprocess.DEVNULL,
             stdout=stdout,
             stderr=None,
-            creationflags=creation_flags(),
+            **launch_options(),
         )
         loop = asyncio.get_running_loop()
         generation = _Generation(
@@ -288,14 +323,15 @@ class Supervisor:
 
     async def _connect(self, generation: _Generation) -> None:
         loop = asyncio.get_running_loop()
+        connect: Any = getattr(
+            loop, "create_pipe_connection" if os.name == "nt" else "create_unix_connection"
+        )
         while True:
             if generation.process.returncode is not None:
                 raise ConnectionError(f"the worker exited with {generation.process.returncode}")
             try:
-                transport, _ = await loop.create_pipe_connection(  # type: ignore[attr-defined]
-                    lambda: _PipeProtocol(generation), generation.pipe
-                )
-            except FileNotFoundError:
+                transport, _ = await connect(lambda: _PipeProtocol(generation), generation.pipe)
+            except (FileNotFoundError, ConnectionRefusedError):  # bound, not listening yet (Linux)
                 await asyncio.sleep(0.02)
                 continue
             except OSError as error:
@@ -553,5 +589,7 @@ def _interrupted(request_id: str, recovery: Recovery) -> dict[str, Any]:
 
 
 def _newest_minidump(crash_dir: Path) -> str | None:
-    dumps = sorted(crash_dir.glob("crashes/*/crash.dmp"), key=lambda path: path.stat().st_mtime)
+    """The newest crash's minidump, or on Linux its text report."""
+    name = "crash.dmp" if os.name == "nt" else "crash.txt"
+    dumps = sorted(crash_dir.glob(f"crashes/*/{name}"), key=lambda path: path.stat().st_mtime)
     return str(dumps[-1]) if dumps else None

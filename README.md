@@ -51,7 +51,8 @@ UzPainter is **in development** (no versioned release yet) — see [`CHANGELOG.m
 |----------|--------|
 | **Windows 10/11 x64** | Only target. DX12 is the implemented GPU backend (Shader Model 6.6) |
 | **Vulkan (Windows)** | Planned second backend. Selecting it currently reports GPU operations unavailable; implementation and hardware qualification remain open |
-| **Linux / macOS** | Out of scope |
+| **Linux x64** | Proposed (decision 442): the same sources and recipe, with Vulkan as the GPU backend (tested on AMD only) |
+| **macOS** | Out of scope |
 
 ### Acceptance gates
 
@@ -148,6 +149,16 @@ It is not a single-file executable. This development build is not the final rele
 ```powershell
 .\zig-out\bin\UzPainter.exe selftest --no-gpu
 ```
+
+On Linux x64 the same command builds with the same Zig and Python, and installs `UzPainter` into `zig-out/bin`:
+
+```bash
+zig build painter
+./zig-out/bin/UzPainter selftest
+```
+
+There the GPU work runs on Vulkan, and `UZP_VULKAN_SOFTWARE=1` runs it on the processor (Mesa's lavapipe). The report is
+`~/.cache/UzPainter/selftest/selftest-report.json`.
 
 Skipping GPU checks does not qualify a GPU backend. For toolchain details, backend requirements
 and packaging constraints, see the [build and runtime contract](docs/architecture/13-engine-integration.md).

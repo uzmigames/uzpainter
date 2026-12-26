@@ -126,7 +126,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     libs = [LIBRARY_BY_NAME[n] for n in args.library] if args.library else list(LIBRARIES)
-    if not git.has_commit(args.uzengine, UZENGINE_COMMIT):
+    compared_with_uzengine = any(lib.uzengine_dir for lib in libs)
+    if compared_with_uzengine and not git.has_commit(args.uzengine, UZENGINE_COMMIT):
         print(f"UzEngine commit {UZENGINE_COMMIT} not found in {args.uzengine}", file=sys.stderr)
         return 1
 

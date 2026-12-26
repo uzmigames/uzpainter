@@ -130,8 +130,10 @@
 
 #include "log.h"
 #include "zlib.h"
+#ifdef _WIN32
 #include "D3D12MemAlloc.h"
 #include "dx12_device.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -156,7 +158,9 @@
 #include <thread>
 #include <tuple>
 #include <vector>
+#ifdef _WIN32
 #include <wrl/client.h>
+#endif
 
 #include <xmmintrin.h>
 #include "../no_error_dialogs.h"
@@ -2528,6 +2532,11 @@ int WriteResults(const fs::path& out, const std::vector<std::pair<ChannelType, r
 /// `vulkan-kernel-sweep`: the engine runs on the qualified Vulkan device of adapter index 0
 /// (decision 313; product paths still refuse Vulkan, decision 310).
 bool g_vulkan = false;
+#ifdef _WIN32
+constexpr bool kDirectX = true;
+#else
+constexpr bool kDirectX = false;  // no DX12 engine to compare the Vulkan one with
+#endif
 
 render::EngineOptions TestOptions(const fs::path& dir) {
     render::EngineOptions options;
@@ -2548,11 +2557,12 @@ render::EngineOptions TestOptions(const fs::path& dir) {
 
 bool NoAdapter(const render::Engine& engine) {
     if (!engine.DeviceError()) return false;
-    std::printf("SKIP no %s device: %s\n", g_vulkan ? "qualified Vulkan" : "DX12",
+    std::printf("SKIP no %s device: %s\n", g_vulkan ? "qualified Vulkan" : kDirectX ? "DX12" : "Vulkan",
                 engine.DeviceError()->Describe().c_str());
     return true;
 }
 
+#ifdef _WIN32
 uint64_t EvaluatorLiveAllocations(D3D12MA::Allocator& allocator) {
     D3D12MA::TotalStatistics stats{};
     allocator.CalculateStatistics(&stats);
@@ -2699,6 +2709,12 @@ int RunEvaluatorLifetime(const fs::path& assets, const fs::path& dir,
     }
     return Finish();
 }
+#else
+int RunEvaluatorLifetime(const fs::path&, const fs::path&, std::string_view) {
+    std::printf("SKIP the case observes DirectX 12, which exists on Windows only\n");
+    return kExitSkip;
+}
+#endif
 
 template <class T>
 std::future<T> Ready(T value) {
@@ -2720,7 +2736,7 @@ struct Dx12Twin {
 
     /// Starts the DX12 engine on Vulkan; false, after a failed check, when it does not start.
     bool Start(const fs::path& dir) {
-        if (!g_vulkan) return true;
+        if (!g_vulkan || !kDirectX) return true;
         render::EngineOptions options;
         options.kernelCacheRoot = dir / "kernel-cache-dx12";
         engine.emplace(options);
@@ -3238,7 +3254,7 @@ int RunKernelSweep(const fs::path& assets, const fs::path& dir) {
     if (NoAdapter(engine)) return kExitSkip;
     Info("adapter " + engine.Capabilities().value_or(render::CapabilityReport{}).adapter);
     std::optional<render::Engine> dx12;
-    if (g_vulkan) {
+    if (g_vulkan && kDirectX) {
         render::EngineOptions options;
         options.kernelCacheRoot = dir / "kernel-cache";
         dx12.emplace(options);
@@ -9598,6 +9614,12 @@ int main(int argc, char** argv) {
             mode == "evaluator-lifetime-stop-first") {
             code = RunEvaluatorLifetime(assets, dir, mode.substr(19));
         }
+#ifndef _WIN32
+        else if (mode.ends_with("-hardware")) {
+            std::printf("SKIP the case measures the GPU through DirectX 12, which exists on Windows only\n");
+            code = kExitSkip;
+        }
+#endif
         else if (mode == "gpu-vs-cpu") code = RunGpuVsCpu(assets, dir);
         else if (mode == "kernel-sweep") code = RunKernelSweep(assets, dir);
         else if (mode == "vulkan-kernel-spirv") code = RunVulkanKernelSpirv(dir);

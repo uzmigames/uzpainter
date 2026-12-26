@@ -28,7 +28,11 @@ bool Headless() {
     return value != nullptr && std::string_view(value) == "1";
 }
 
+#ifdef _WIN32
 void SetHeadless() { _putenv_s(kHeadlessEnv, "1"); }
+#else
+void SetHeadless() { ::setenv(kHeadlessEnv, "1", 1); }
+#endif
 
 bool IsPreviewCommand(std::string_view first) { return first == "--preview"; }
 
@@ -51,7 +55,7 @@ std::vector<std::string> EvaluateForPreview(const python::OpenProject& open, eva
 
 int RunPreviewCommand(const std::vector<std::string>& args, std::FILE* out, std::FILE* err) {
     std::optional<std::string> file;
-    render::Backend backend = render::Backend::Dx12;
+    render::Backend backend = render::kDefaultBackend;
     for (size_t i = 1; i < args.size(); ++i) {
         if (args[i] == "--gpu-backend" && i + 1 < args.size()) {
             const std::optional<render::Backend> parsed = render::ParseBackend(args[++i]);

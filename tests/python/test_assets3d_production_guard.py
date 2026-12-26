@@ -20,6 +20,7 @@ import pytest
 from tests.python.conftest import PLANE
 from tests.python.test_pyapi_cli import cli, script
 from tools.parity.schemas import REPO_ROOT
+from tools.program import EXE
 
 # An authored quad whose normals are zero: its certificate is `fail` (12-mesh-import.md §4).
 ZERO_NORMAL_OBJ = """o authored_zero_normals
@@ -69,7 +70,7 @@ def painter(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "UzPainter.exe"
+    return prefix / "bin" / f"UzPainter{EXE}"
 
 
 def admitted_report(painter: Path, tmp_path: Path, mesh: Path) -> dict[str, Any]:

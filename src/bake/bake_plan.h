@@ -22,7 +22,7 @@ struct BakePlanRequest {
     std::filesystem::path plan;
     std::filesystem::path out;          ///< the folder of `<name>_<map>.png` and `<name>_bake.json`
     std::optional<std::uint32_t> size;  ///< the side of the maps; the plan's without it
-    render::Backend backend = render::Backend::Dx12;  ///< Vulkan casts no rays: the processor does
+    render::Backend backend = render::kDefaultBackend;  ///< with one that is not the system's own, the processor casts the rays
 };
 
 /// Bakes the plan and returns the report it writes. Nothing is written unless every map was made. Throws

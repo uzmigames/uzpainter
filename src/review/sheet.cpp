@@ -1,6 +1,10 @@
 #include "review/sheet.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "platform/linux/posix_text.h"
+#endif
 
 #include <algorithm>
 #include <memory>
@@ -15,6 +19,7 @@ namespace {
 constexpr std::uint32_t kColumns = 8, kGap = 8, kLabel = 22;
 constexpr std::uint8_t kPaper = 24, kInk = 230;
 
+#ifdef _WIN32
 struct Delete {
     using pointer = HGDIOBJ;
     void operator()(HGDIOBJ object) const { DeleteObject(object); }
@@ -69,6 +74,34 @@ private:
     std::unique_ptr<HDC, DeleteContext> m_context;
     const std::uint8_t* m_bits = nullptr;
 };
+#else
+/// Draws lines of text on a bitmap of its own.
+class Lettering {
+public:
+    explicit Lettering(std::uint32_t width) : m_width(width), m_font(14) {}
+
+    /// The line of `text`: `width` x `kLabel` greys.
+    std::vector<std::uint8_t> Line(const std::string& text) {
+        std::u32string line = core::posix::CodePoints(text);
+        if (m_font.Width(line) > static_cast<int>(m_width)) {
+            while (!line.empty() && m_font.Width(line + U"…") > static_cast<int>(m_width)) line.pop_back();
+            line += U"…";
+        }
+        std::vector<std::uint8_t> out(std::size_t{m_width} * kLabel, kPaper);
+        const int baseline = (static_cast<int>(kLabel) - m_font.Ascent() - m_font.Descent()) / 2 + m_font.Ascent();
+        m_font.Draw(line, 0, baseline, [&](int x, int y, std::uint8_t cover) {
+            if (x < 0 || y < 0 || x >= static_cast<int>(m_width) || y >= static_cast<int>(kLabel)) return;
+            std::uint8_t& texel = out[static_cast<std::size_t>(y) * m_width + static_cast<std::size_t>(x)];
+            texel = static_cast<std::uint8_t>(texel + (kInk - texel) * cover / 255);
+        });
+        return out;
+    }
+
+private:
+    std::uint32_t m_width;
+    core::posix::Font m_font;
+};
+#endif
 
 /// `image` at most `kTileSide` on a side, each texel the mean of the ones it covers that `taken` takes.
 template <class Taken>

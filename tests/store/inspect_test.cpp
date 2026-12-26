@@ -13,7 +13,9 @@
 //                                                   decode <png> as plane format <format>, write its texels
 //   uzp-store-inspect-tests cli <verb> [args...]    run a store verb of UzPainter.exe (`cli.h`)
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -46,6 +48,7 @@
 #include "uzp_core/transaction/transaction.h"
 #include "uzp_core/types/errors.h"
 #include "../no_error_dialogs.h"
+#include "../posix_child.h"
 
 namespace {
 
@@ -300,6 +303,7 @@ Fixture MakeFixture(const fs::path& dir, bool portable = true) {
 
 // ── Child processes ────────────────────────────────────────────────────────────────────────
 
+#ifdef _WIN32
 HANDLE StartChild(const std::vector<std::string>& args) {
     char exe[MAX_PATH];
     GetModuleFileNameA(nullptr, exe, MAX_PATH);
@@ -321,6 +325,16 @@ DWORD Wait(HANDLE process) {
     GetExitCodeProcess(process, &code);
     CloseHandle(process);
     return code;
+}
+#endif
+
+int OpenToWrite(std::FILE** file, const fs::path& path) {
+#ifdef _WIN32
+    return _wfopen_s(file, path.c_str(), L"wb");
+#else
+    *file = std::fopen(path.c_str(), "wb");
+    return *file ? 0 : errno;
+#endif
 }
 
 // ── Cases ──────────────────────────────────────────────────────────────────────────────────
@@ -402,7 +416,7 @@ void InspectFields() {
     // The CLI prints the same report; usage errors exit 2.
     const fs::path out = dir / "inspect.json";
     std::FILE* file = nullptr;
-    CHECK(_wfopen_s(&file, out.c_str(), L"wb") == 0);
+    CHECK(OpenToWrite(&file, out) == 0);
     const int status = RunStoreCommand({"inspect", Utf8(f.path), "--verify"}, file, stderr);
     std::fclose(file);
     CHECK(status == kCliOk);
@@ -447,7 +461,7 @@ void InspectWhileLocked() {
     CHECK(Contains(json::WriteCanonical(dump.at("recipe")), "\"chunk_root\":\""));  // bound planes: their content
     const fs::path printed_path = dir / "recipe.json";
     std::FILE* printed_file = nullptr;
-    CHECK(_wfopen_s(&printed_file, printed_path.c_str(), L"wb") == 0);
+    CHECK(OpenToWrite(&printed_file, printed_path) == 0);
     const int printed_status = RunStoreCommand({"inspect", Utf8(f.path), "--recipe"}, printed_file, stderr, &host);
     std::fclose(printed_file);
     CHECK(printed_status == kCliOk && json::Parse(ReadBytes(printed_path)) == json::Value(dump));
@@ -516,7 +530,7 @@ void Damage(const fs::path& path, const std::string& sql) {
 std::string CliVerify(const fs::path& dir, const fs::path& project, int& status) {
     const fs::path out = dir / "verify.json";
     std::FILE* file = nullptr;
-    if (_wfopen_s(&file, out.c_str(), L"wb") != 0) throw Failure{"cannot write verify.json"};
+    if (OpenToWrite(&file, out) != 0) throw Failure{"cannot write verify.json"};
     status = RunStoreCommand({"inspect", Utf8(project), "--verify"}, file, stderr);
     std::fclose(file);
     return ReadBytes(out);

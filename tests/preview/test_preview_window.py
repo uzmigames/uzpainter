@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import shutil
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -29,20 +30,26 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
-from tests.desktop import PrivateDesktop, WindowRecorder, visible_windows
+if sys.platform == "win32":
+    from tests.desktop import PrivateDesktop, WindowRecorder, visible_windows
+else:
+    from tests.desktop_x11 import PrivateDesktop, WindowRecorder, visible_windows
 from tests.preview.conftest import BACKEND, ENVIRONMENT, NO_GPU, SPHERE, ocio_bundle, require_gpu
 from tests.supervisor.conftest import JSON_PREFIX, Pipe, make_project
 
 pytestmark = pytest.mark.skipif(
     NO_GPU, reason="UZP_NO_GPU=1: needs a GPU adapter and a desktop session (decision 028)"
 )
-ON_SCREEN = os.environ.get("UZP_SCREEN_TESTS") == "1" and os.environ.get("UZP_HEADLESS") != "1"
+ON_SCREEN = (
+    sys.platform == "win32"
+    and os.environ.get("UZP_SCREEN_TESTS") == "1"
+    and os.environ.get("UZP_HEADLESS") != "1"
+)
 
 WORKER = ("--gpu-backend", BACKEND, "--allow-python", "--test-faults")
 TITLE = "UzPainter preview"
 SW_MINIMIZE = 6
 SW_RESTORE = 9
-WM_CLOSE = 0x0010
 SWP_NOMOVE = 0x0002
 SWP_NOZORDER = 0x0004
 SWP_NOACTIVATE = 0x0010
@@ -78,7 +85,8 @@ ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
 result = None
 """
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
+if sys.platform == "win32":
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
 
 
 def windows_of(pid: int, desktop: PrivateDesktop | None) -> list[int]:
@@ -222,14 +230,14 @@ def test_window_lifecycle_during_evaluation_changes_nothing(
     pipes.append(pipe)
     (hwnd,) = wait_for(lambda: windows_of(pipe.process.pid, desktop))
     run = Run(pipe, project, tmp_path / "export-window")
-    user32.ShowWindow(hwnd, SW_MINIMIZE)
+    desktop.minimize(hwnd)
     first = run.evaluate("BaseColor")
-    user32.ShowWindow(hwnd, SW_RESTORE)
-    user32.SetWindowPos(hwnd, 0, 0, 0, 640, 360, SWP_NOMOVE | SWP_NOZORDER)
+    desktop.restore(hwnd)
+    desktop.resize(hwnd, 640, 360)
     run.python(INSERT_FILL)
-    user32.SetWindowPos(hwnd, 0, 0, 0, 1100, 700, SWP_NOMOVE | SWP_NOZORDER)
+    desktop.resize(hwnd, 1100, 700)
     second = run.evaluate("BaseColor")
-    user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+    desktop.ask_to_close(hwnd)
     exported = run.export()
     wait_for(lambda: not status(pipe)["window_open"])
     assert not windows_of(pipe.process.pid, desktop)
@@ -243,6 +251,23 @@ def test_window_lifecycle_during_evaluation_changes_nothing(
     # A Legacy project (every project UzPainter creates today) is shown as the unsupported
     # configuration of decision 038, never drawn.
     assert "decision 038" in status(pipe)["last_error"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows always has a font")
+def test_a_system_without_fonts_still_has_a_window(
+    painter: Path,
+    tmp_path: Path,
+    pipes: list[Pipe],
+    desktop: PrivateDesktop,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The window opens without its text, and the worker goes on."""
+    monkeypatch.setenv("UZP_FONT", str(tmp_path / "absent.ttf"))
+    pipe = Pipe(painter, tmp_path, *WORKER, "--preview", desktop=desktop)
+    pipes.append(pipe)
+    wait_for(lambda: windows_of(pipe.process.pid, desktop))
+    wait_for(lambda: status(pipe)["presents"])
+    assert status(pipe)["window_open"]
 
 
 def test_the_previews_evaluation_never_delays_or_changes_the_workers_results(
@@ -677,7 +702,7 @@ def test_standalone_preview_opens_and_closes(
     try:
         (hwnd,) = wait_for(lambda: windows_of(process.pid, desktop))
         time.sleep(1.0)
-        user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+        desktop.ask_to_close(hwnd)
         out, err = process.communicate(timeout=120)
     finally:
         process.kill()

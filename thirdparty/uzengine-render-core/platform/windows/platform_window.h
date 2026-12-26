@@ -1,3 +1,5 @@
+// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-014. Original: UzEngine runtime/platform/windows/platform_window.h at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
+
 #pragma once
 
 /// UzEngine Platform Window — Native Win32 implementation.
@@ -300,8 +302,12 @@ class PlatformWindow {
     /// Provided for API parity with Linux/X11.
     ///
     /// # Returns
-    /// Always `nullptr` on Windows and macOS.
+    /// Always `nullptr` on Windows and macOS. On Linux, the window's `Display*`, or `nullptr` without a window.
+#if defined(__linux__)
+    [[nodiscard]] NativeDisplayHandle GetNativeDisplayHandle() const;
+#else
     [[nodiscard]] NativeDisplayHandle GetNativeDisplayHandle() const { return nullptr; }
+#endif
 
     /// Returns the current DPI scale factor for this window.
     ///
@@ -395,6 +401,10 @@ class PlatformWindow {
     void* m_nsWindow = nullptr;    ///< NSWindow* (stored as void* to avoid ObjC in header)
     void* m_nsView = nullptr;      ///< NSView* with CAMetalLayer backing
     void* m_appDelegate = nullptr; ///< UZWindowDelegate* (NSWindowDelegate impl)
+#endif
+#if defined(__linux__)
+    struct X11Window;
+    X11Window* m_x11 = nullptr;    ///< The X11 connection and window (platform/linux/platform_window.cpp)
 #endif
 
     InputSystem* m_input = nullptr;

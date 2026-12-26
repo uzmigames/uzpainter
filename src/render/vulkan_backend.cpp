@@ -1,7 +1,11 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#endif
 #define VK_NO_PROTOTYPES
+#ifdef _WIN32
 #define VK_USE_PLATFORM_WIN32_KHR
+#endif
 #include "render/vulkan_backend.h"
 
 #include <volk.h>
@@ -22,6 +26,8 @@
 #include "vulkan_resources.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <filesystem>
 #include <cstdio>
 #include <cstring>
 #include <utility>
@@ -328,12 +334,35 @@ std::string_view VulkanTeardownName(VulkanTeardown teardown) {
 
 // ── Survey ───────────────────────────────────────────────────────────────────
 
+#ifndef _WIN32
+/// The software driver's manifests are the only ones the loader reads; it passes over one of another architecture. An
+/// explicit `VK_DRIVER_FILES` stays.
+void LoadProcessorDriverOnly() {
+    std::string manifests;
+    for (const char* folder : {"/etc/vulkan/icd.d", "/usr/local/share/vulkan/icd.d", "/usr/share/vulkan/icd.d"}) {
+        std::error_code ec;
+        for (std::filesystem::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+            if (it->path().filename().string().starts_with("lvp_icd")) manifests += (manifests.empty() ? "" : ":") + it->path().string();
+        }
+    }
+    if (!manifests.empty()) ::setenv("VK_DRIVER_FILES", manifests.c_str(), 0);
+}
+#endif
+
 VulkanSurvey SurveyVulkan() {
+#ifndef _WIN32
+    if (OnProcessor()) LoadProcessorDriverOnly();
+#endif
     VulkanSurvey survey;
     VulkanInstanceRecord& instance = survey.instance;
     const VkResult loaded = volkInitialize();
     if (loaded != VK_SUCCESS) {
-        instance.loaderError = "the Vulkan loader vulkan-1.dll could not be loaded (volkInitialize: " +
+#ifdef _WIN32
+        constexpr const char* kLoader = "vulkan-1.dll";
+#else
+        constexpr const char* kLoader = "libvulkan.so.1";
+#endif
+        instance.loaderError = std::string("the Vulkan loader ") + kLoader + " could not be loaded (volkInitialize: " +
                                VkResultText(loaded) + ")";
         return survey;
     }

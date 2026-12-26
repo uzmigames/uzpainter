@@ -1,6 +1,7 @@
 """Explicit Debug-only unavailable-device fixture (phase3.1 item 2.1)."""
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -19,7 +20,9 @@ def test_unavailable_fixture_arguments(backend: str, tmp_path: Path) -> None:
     assert parsed.gpu_backend == backend
     with pytest.raises(_UsageError, match="--test-gpu-unavailable needs a Debug build"):
         parse_args(args, hooks_compiled=False)
-    assert not parse_args([], hooks_compiled=False).test_gpu_unavailable
+    default = parse_args([], hooks_compiled=False)
+    assert not default.test_gpu_unavailable
+    assert default.gpu_backend == ("dx12" if os.name == "nt" else "vulkan")
     normal = WorkerConfig("UzPainter.exe", backend, False, None, tmp_path, tmp_path, False)
     assert "--test-gpu-unavailable" not in normal.argv("pipe", tmp_path)
     forced = WorkerConfig(

@@ -37,19 +37,26 @@
 #include "uv/cli.h"
 #include "uzp_core/types/host_share.h"
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cwchar>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
 #include <shellapi.h>
 #include <werapi.h>
+#else
+#include <sys/resource.h>
+#endif
 
 namespace {
 
@@ -61,16 +68,22 @@ namespace {
 /// (src/supervisor/worker.cpp), which write the minidump. A DLL that fails to load before main()
 /// is the launcher's error mode to silence (adapters/assets3d/client.py does).
 void SuppressErrorDialogs() {
+#ifdef _WIN32
     SetErrorMode(GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     WerSetFlags(WER_FAULT_REPORTING_NO_UI);
     _set_abort_behavior(0, _CALL_REPORTFAULT);
+#endif
 }
 
 /// Leaves the processor to the programs in use. A priority somebody chose for this process stays.
 void YieldToThePerson() {
+#ifdef _WIN32
     if (GetPriorityClass(GetCurrentProcess()) == NORMAL_PRIORITY_CLASS) {
         SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     }
+#else
+    if (getpriority(PRIO_PROCESS, 0) == 0) setpriority(PRIO_PROCESS, 0, 10);
+#endif
 }
 
 constexpr const char* kUsage =
@@ -139,6 +152,7 @@ constexpr const char* kUsage =
     "Any verb also takes --no-cache (before a --): no persistent cache is read or written, here or in\n"
     "the processes it starts; UZP_NO_CACHE=1 does the same.\n";
 
+#ifdef _WIN32
 /// The arguments after the program name in UTF-8, as every verb reads them. `main`'s `argv` holds
 /// them in the ANSI code page, which loses every character outside it. None when the command line
 /// cannot be split or is not valid UTF-16.
@@ -162,6 +176,28 @@ std::optional<std::vector<std::string>> Utf8Arguments() {
     LocalFree(wide);
     return args;
 }
+#else
+/// The arguments after the program name, which are UTF-8 as every verb reads them. None when one is not.
+std::optional<std::vector<std::string>> Utf8Arguments(int argc, char** argv) {
+    std::vector<std::string> args(argv + std::min(argc, 1), argv + argc);
+    for (const std::string& arg : args) {
+        for (std::size_t i = 0; i < arg.size();) {
+            const auto lead = static_cast<unsigned char>(arg[i++]);
+            const std::size_t more = lead < 0x80 ? 0 : (lead >> 5) == 0x6 ? 1 : (lead >> 4) == 0xE ? 2 : (lead >> 3) == 0x1E ? 3 : 4;
+            if (more > arg.size() - i) return std::nullopt;
+            char32_t code = more == 0 ? lead : lead & (0x3Fu >> more);
+            for (std::size_t k = 0; k < more; ++k, ++i) {
+                const auto next = static_cast<unsigned char>(arg[i]);
+                if ((next >> 6) != 0x2) return std::nullopt;
+                code = code << 6 | (next & 0x3Fu);
+            }
+            constexpr std::array<char32_t, 4> kFirst{0, 0x80, 0x800, 0x10000};  // a shorter form exists below it
+            if (more == 4 || code < kFirst[more] || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return std::nullopt;
+        }
+    }
+    return args;
+}
+#endif
 
 /// Removes every `--no-cache` before a `--` from `args`; true when there was one.
 bool TakeNoCache(std::vector<std::string>& args) {
@@ -187,21 +223,22 @@ bool TakeLeadingOptions(std::vector<std::string>& args) {
             args.erase(args.begin());
             continue;
         }
-        const wchar_t* variable = args.front() == "--threads"     ? uzp::core::kThreadsVariable
+        const uzp::core::NativeChar* variable = args.front() == "--threads"     ? uzp::core::kThreadsVariable
                                   : args.front() == "--memory-gb" ? uzp::core::kMemoryVariable
                                                                   : nullptr;
         if (variable == nullptr) break;
         const std::string value = args.size() > 1 ? args[1] : "";
-        if (value.empty() || _wputenv_s(variable, std::wstring(value.begin(), value.end()).c_str()) != 0 ||
+        if (value.empty() || !uzp::core::SetEnvironment(variable, value) ||
             !uzp::core::ShareIsValid(variable)) {
             std::fprintf(stderr, "%s takes a whole number from 1 to %u\n", args.front().c_str(), uzp::core::kMaxShare);
             return false;
         }
         args.erase(args.begin(), args.begin() + 2);
     }
-    for (const wchar_t* variable : {uzp::core::kThreadsVariable, uzp::core::kMemoryVariable}) {
+    for (const uzp::core::NativeChar* variable : {uzp::core::kThreadsVariable, uzp::core::kMemoryVariable}) {
         if (uzp::core::ShareIsValid(variable)) continue;
-        std::fprintf(stderr, "%ls must be a whole number from 1 to %u\n", variable, uzp::core::kMaxShare);
+        std::fprintf(stderr, "%s must be a whole number from 1 to %u\n", std::filesystem::path(variable).string().c_str(),
+                     uzp::core::kMaxShare);
         return false;
     }
     return true;
@@ -209,16 +246,26 @@ bool TakeLeadingOptions(std::vector<std::string>& args) {
 
 }  // namespace
 
+#ifdef _WIN32
 int main() {
     SuppressErrorDialogs();
     std::optional<std::vector<std::string>> arguments = Utf8Arguments();
+#else
+int main(int argc, char** argv) {
+    SuppressErrorDialogs();
+    std::optional<std::vector<std::string>> arguments = Utf8Arguments(argc, argv);
+#endif
     if (!arguments) {
+#ifdef _WIN32
         std::fprintf(stderr, "UzPainter.exe: the command line is not valid UTF-16\n");
+#else
+        std::fprintf(stderr, "UzPainter: the command line is not valid UTF-8\n");
+#endif
         return uzp::selftest::kExitUsage;
     }
     std::vector<std::string>& args = *arguments;
     // The variable carries `--no-cache` to the processes this one starts (the MCP worker).
-    if (TakeNoCache(args)) _wputenv(L"UZP_NO_CACHE=1");
+    if (TakeNoCache(args)) (void)uzp::core::SetEnvironment(UZP_NATIVE("UZP_NO_CACHE"), "1");
     if (!uzp::render::CachesDisabledByEnvironment()) uzp::render::EnableCaches(uzp::render::DefaultCacheRoot());
     if (!TakeLeadingOptions(args)) return uzp::selftest::kExitUsage;
     if (args.size() == 1 && args.front() == "--help") {

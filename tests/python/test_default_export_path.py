@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ctypes
 import json
+import subprocess
+import sys
 import uuid
 from ctypes import wintypes
 from pathlib import Path
@@ -12,7 +14,13 @@ from tests.python.conftest import Run
 
 
 def documents_folder() -> Path:
-    """Read Windows' Documents location without creating or verifying the directory."""
+    """Read Windows' Documents location without creating or verifying the directory; on Linux the
+    one `xdg-user-dir` reports."""
+    if sys.platform != "win32":
+        command = ["xdg-user-dir", "DOCUMENTS"]
+        return Path(
+            subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+        )
     folder_id = (ctypes.c_byte * 16).from_buffer_copy(
         uuid.UUID("FDD39AD0-238F-46AF-ADB4-6C85480369C7").bytes_le
     )

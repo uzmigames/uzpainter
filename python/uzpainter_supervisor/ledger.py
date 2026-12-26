@@ -39,7 +39,11 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_PATH = (
-    Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    (
+        Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+        if os.name == "nt"
+        else Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    )
     / "UzPainter"
     / "supervisor"
     / "ledger.sqlite3"
@@ -122,6 +126,13 @@ def now_utc() -> str:
 def process_identity(pid: int) -> str | None:
     """`<pid>:<creation time>` of a running process, or None when `pid` is not running: a
     reused process id gets another creation time."""
+    if os.name != "nt":
+        try:
+            stat = Path(f"/proc/{pid}/stat").read_bytes()
+        except OSError:
+            return None
+        fields = stat.rpartition(b")")[2].split()  # the name before it may hold spaces
+        return None if fields[0] in (b"Z", b"X") else f"{pid}:{fields[19].decode()}"
     query_limited_information = 0x1000
     kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined,unused-ignore]
     handle = kernel32.OpenProcess(query_limited_information, False, pid)
@@ -150,6 +161,8 @@ def identity_alive(identity: str) -> bool:
 
 def pid_alive(pid: int) -> bool:
     """Whether process `pid` is running (a lease of an ended process is stale)."""
+    if os.name != "nt":
+        return process_identity(pid) is not None
     synchronize = 0x00100000
     kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined,unused-ignore]
     handle = kernel32.OpenProcess(synchronize, False, pid)

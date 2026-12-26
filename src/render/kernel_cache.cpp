@@ -1,12 +1,18 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#endif
 #include "render/kernel_cache.h"
 
 #include "render/xxhash64.h"
 #include "shader_compiler.h"
 
+#ifdef _WIN32
 #include <windows.h>
 #include <shlobj.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -78,6 +84,7 @@ constexpr size_t kHeaderSize = 32;
 
 enum class EntryState : uint8_t { Absent, Valid, Corrupt };
 
+#ifdef _WIN32
 // The atomic-write suffix can exceed MAX_PATH even when the final include path fits.
 // Extended Win32 paths require absolute paths and backslashes, including for the CRT.
 fs::path IoPath(const fs::path& path) {
@@ -86,6 +93,9 @@ fs::path IoPath(const fs::path& path) {
     if (value.starts_with(L"\\\\")) return L"\\\\?\\UNC\\" + value.substr(2);
     return L"\\\\?\\" + value;
 }
+#else
+fs::path IoPath(const fs::path& path) { return fs::absolute(path).lexically_normal(); }
+#endif
 
 uint64_t LoadU64(const uint8_t* p) {
     uint64_t v;
@@ -123,9 +133,14 @@ bool WriteAtomically(const fs::path& path, std::string_view data) {
     std::error_code ec;
     fs::create_directories(IoPath(path.parent_path()), ec);
     if (ec) return false;
+#ifdef _WIN32
+    const auto process = GetCurrentProcessId();
+#else
+    const auto process = ::getpid();
+#endif
     const fs::path temp =
         path.parent_path() /
-        (path.filename().string() + ".tmp-" + std::to_string(GetCurrentProcessId()) + "-" +
+        (path.filename().string() + ".tmp-" + std::to_string(process) + "-" +
          std::to_string(std::hash<std::thread::id>{}(std::this_thread::get_id())));
     {
         std::ofstream file(IoPath(temp), std::ios::binary | std::ios::trunc);
@@ -136,7 +151,11 @@ bool WriteAtomically(const fs::path& path, std::string_view data) {
             return false;
         }
     }
+#ifdef _WIN32
     if (!MoveFileExW(IoPath(temp).c_str(), IoPath(path).c_str(), MOVEFILE_REPLACE_EXISTING)) {
+#else
+    if (::rename(IoPath(temp).c_str(), IoPath(path).c_str()) != 0) {
+#endif
         fs::remove(IoPath(temp), ec);
         return false;
     }
@@ -153,6 +172,7 @@ bool WriteEntry(const fs::path& path, uint64_t key, const std::vector<uint8_t>& 
     return WriteAtomically(path, data);
 }
 
+#ifdef _WIN32
 std::string FileVersion(const fs::path& file) {
     DWORD handle = 0;
     const DWORD size = GetFileVersionInfoSizeW(file.c_str(), &handle);
@@ -169,6 +189,29 @@ std::string FileVersion(const fs::path& file) {
            std::to_string(HIWORD(info->dwFileVersionLS)) + "." +
            std::to_string(LOWORD(info->dwFileVersionLS));
 }
+#else
+/// `-Gis` marks the arithmetic of SPIR-V exact (`NoContraction`), but not its conversions, and Mesa's
+/// drivers then drop the rounding of a double that becomes a float32 and a double again. The same
+/// mark on every conversion keeps it: the kernels give the bytes of their CPU references.
+void MarkConversionsExact(std::vector<uint8_t>& spirv) {
+    constexpr uint32_t kOpDecorate = 71;
+    constexpr uint32_t kOpFConvert = 115;
+    constexpr uint32_t kNoContraction = 42;
+    std::vector<uint32_t> words(spirv.size() / 4);
+    std::memcpy(words.data(), spirv.data(), words.size() * 4);
+    size_t decorations = 0;
+    std::vector<uint32_t> marks;
+    for (size_t i = 5; i < words.size() && (words[i] >> 16) != 0; i += words[i] >> 16) {
+        const uint32_t opcode = words[i] & 0xFFFF;
+        if (opcode == kOpDecorate && decorations == 0) decorations = i;
+        if (opcode == kOpFConvert) marks.insert(marks.end(), {3u << 16 | kOpDecorate, words[i + 2], kNoContraction});
+    }
+    if (decorations == 0 || marks.empty()) return;
+    words.insert(words.begin() + static_cast<std::ptrdiff_t>(decorations), marks.begin(), marks.end());
+    spirv.resize(words.size() * 4);
+    std::memcpy(spirv.data(), words.data(), spirv.size());
+}
+#endif
 
 }  // namespace
 
@@ -197,6 +240,10 @@ uint64_t KernelKey(const KernelSource& source, KernelTarget target,
 // ── Locations ────────────────────────────────────────────────────────────────
 
 fs::path DefaultKernelCacheRoot() {
+#ifndef _WIN32
+    const fs::path user = core::posix::UserFolder();
+    return user.empty() ? user : user / "kernel-cache";
+#else
     // FOLDERID_LocalAppData {F1B32785-6FBA-4FCF-9D55-7B8E7F157091}.
     static const GUID kLocalAppData = {
         0xF1B32785, 0x6FBA, 0x4FCF, {0x9D, 0x55, 0x7B, 0x8E, 0x7F, 0x15, 0x70, 0x91}};
@@ -207,9 +254,13 @@ fs::path DefaultKernelCacheRoot() {
     }
     CoTaskMemFree(folder);
     return root;
+#endif
 }
 
 fs::path DefaultDxcompilerPath() {
+#ifndef _WIN32
+    return core::posix::ExecutablePath().parent_path() / "libdxcompiler.so";
+#else
     std::wstring exe(MAX_PATH, L'\0');
     for (;;) {
         const DWORD length = GetModuleFileNameW(nullptr, exe.data(), static_cast<DWORD>(exe.size()));
@@ -220,6 +271,7 @@ fs::path DefaultDxcompilerPath() {
         exe.resize(exe.size() * 2);
     }
     return fs::path(exe).parent_path() / L"dxcompiler.dll";
+#endif
 }
 
 // ── DxcKernelCompiler ────────────────────────────────────────────────────────
@@ -231,8 +283,12 @@ Result<std::unique_ptr<DxcKernelCompiler>> DxcKernelCompiler::Load(const fs::pat
         return Fail(ErrorCode::KernelCompileFailed, std::nullopt,
                     "DXC could not be loaded from " + dxcompiler.string());
     }
+#ifdef _WIN32
     self->m_version =
         "dxc " + self->m_compiler->GetVersion() + ", dxcompiler.dll " + FileVersion(dxcompiler);
+#else
+    self->m_version = "dxc " + self->m_compiler->GetVersion() + ", exact conversions";  // GetVersion names the commit
+#endif
     return self;
 }
 
@@ -274,6 +330,9 @@ Result<std::vector<uint8_t>> DxcKernelCompiler::Compile(const KernelSource& sour
                     what + ": DXC returned no " + std::string(KernelTargetName(target)) +
                         " container");
     }
+#ifndef _WIN32
+    if (target != KernelTarget::Dxil) MarkConversionsExact(result.bytecode);
+#endif
     return std::move(result.bytecode);
 }
 

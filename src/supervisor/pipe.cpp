@@ -6,6 +6,7 @@
 #include <mutex>
 #include <vector>
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -60,7 +61,7 @@ struct PipeServer::Impl {
 PipeServer::PipeServer(std::unique_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 PipeServer::~PipeServer() = default;
 
-std::unique_ptr<PipeServer> PipeServer::Create(const std::wstring& path, std::string& error) {
+std::unique_ptr<PipeServer> PipeServer::Create(const std::filesystem::path& path, std::string& error) {
     const std::wstring sid = CurrentUserSid();
     if (sid.empty()) {
         error = LastError("reading the current user's SID");
@@ -176,3 +177,144 @@ bool PipeServer::Write(std::string_view bytes) {
 }
 
 }  // namespace uzp::supervisor
+
+#else
+
+#include <poll.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#include <cerrno>
+#include <cstring>
+
+namespace uzp::supervisor {
+
+namespace {
+
+constexpr std::size_t kBufferBytes = 1 << 16;
+
+std::string LastError(const char* what) { return std::string(what) + " failed (" + std::strerror(errno) + ")"; }
+
+}  // namespace
+
+struct PipeServer::Impl {
+    int listener = -1;
+    int pipe = -1;
+    std::string path;
+    std::mutex write_mutex;
+
+    ~Impl() {
+        StopListening();
+        if (pipe >= 0) ::close(pipe);
+    }
+    void StopListening() {
+        if (listener < 0) return;
+        ::unlink(path.c_str());
+        ::close(listener);
+        listener = -1;
+    }
+};
+
+PipeServer::PipeServer(std::unique_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+PipeServer::~PipeServer() = default;
+
+std::unique_ptr<PipeServer> PipeServer::Create(const std::filesystem::path& path, std::string& error) {
+    sockaddr_un address{};
+    address.sun_family = AF_UNIX;
+    if (path.native().size() >= sizeof(address.sun_path)) {
+        error = "the socket's path has more than " + std::to_string(sizeof(address.sun_path) - 1) + " bytes";
+        return nullptr;
+    }
+    std::memcpy(address.sun_path, path.c_str(), path.native().size() + 1);
+    // The folder is what keeps other users out: a link, or one they own or may enter, is refused.
+    const std::filesystem::path folder = path.parent_path();
+    struct stat status {};
+    if (::mkdir(folder.c_str(), 0700) != 0 && errno != EEXIST) {
+        error = LastError("creating the socket's folder");
+        return nullptr;
+    }
+    if (::lstat(folder.c_str(), &status) != 0 || !S_ISDIR(status.st_mode) || status.st_uid != ::getuid() ||
+        (status.st_mode & 077) != 0) {
+        error = folder.string() + " is not a folder of the current user alone";
+        return nullptr;
+    }
+    auto impl = std::make_unique<Impl>();
+    const int listener = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    if (listener < 0 || ::bind(listener, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0) {
+        error = LastError("binding the socket");
+        if (listener >= 0) ::close(listener);
+        return nullptr;
+    }
+    impl->path = path.native();
+    impl->listener = listener;
+    if (::listen(listener, 4) != 0) {
+        error = LastError("listening on the socket");
+        return nullptr;
+    }
+    return std::unique_ptr<PipeServer>(new PipeServer(std::move(impl)));
+}
+
+bool PipeServer::Accept(std::uint32_t client_pid, void* client_process, std::chrono::milliseconds timeout,
+                        std::string& error) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    for (;;) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+        pollfd waits[2] = {{m_impl->listener, POLLIN, 0}, {client_process ? *static_cast<const int*>(client_process) : -1, POLLIN, 0}};
+        const int ready = ::poll(waits, 2, static_cast<int>(std::clamp<long long>(left.count(), 0, 1'000'000'000)));
+        if (ready < 0 && errno == EINTR) continue;
+        // Checked before every client: a refused one that connects again at once must not keep the
+        // worker waiting past its deadline or past its supervisor's end.
+        if (waits[1].revents != 0) {
+            error = "the supervisor process ended before it connected";
+            return false;
+        }
+        if (ready <= 0 || left.count() <= 0) {
+            error = "the supervisor did not connect in time";
+            return false;
+        }
+        const int client = ::accept4(m_impl->listener, nullptr, nullptr, SOCK_CLOEXEC);
+        if (client < 0) {
+            if (errno == EAGAIN || errno == EINTR || errno == ECONNABORTED) continue;
+            error = LastError("accept4");
+            return false;
+        }
+        ucred peer{};
+        socklen_t size = sizeof(peer);
+        if (::getsockopt(client, SOL_SOCKET, SO_PEERCRED, &peer, &size) == 0 && peer.uid == ::getuid() &&
+            static_cast<std::uint32_t>(peer.pid) == client_pid) {
+            m_impl->pipe = client;
+            m_impl->StopListening();  // one client only
+            return true;
+        }
+        ++m_refused;
+        ::close(client);
+    }
+}
+
+std::optional<std::string> PipeServer::Read() {
+    std::string buffer(kBufferBytes, '\0');
+    for (;;) {
+        const ssize_t count = ::recv(m_impl->pipe, buffer.data(), buffer.size(), 0);
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) return std::nullopt;  // the client closed its end
+        buffer.resize(static_cast<std::size_t>(count));
+        return buffer;
+    }
+}
+
+bool PipeServer::Write(std::string_view bytes) {
+    std::lock_guard lock(m_impl->write_mutex);
+    while (!bytes.empty()) {
+        const ssize_t written = ::send(m_impl->pipe, bytes.data(), bytes.size(), MSG_NOSIGNAL);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) return false;
+        bytes.remove_prefix(static_cast<std::size_t>(written));
+    }
+    return true;
+}
+
+}  // namespace uzp::supervisor
+
+#endif

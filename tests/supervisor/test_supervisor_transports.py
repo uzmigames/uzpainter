@@ -10,13 +10,11 @@ test_registry.py, test_roots.py and test_transport_http.py.
 
 from __future__ import annotations
 
-import _winapi
 import base64
 import hashlib
 import json
 import os
 import shutil
-import signal
 import socket
 import sqlite3
 import subprocess
@@ -28,7 +26,15 @@ from typing import Any
 
 import pytest
 
-from tests.supervisor.conftest import Mcp, make_project, wait_until_gone
+from tests.supervisor.conftest import (
+    BREAK,
+    NEW_GROUP,
+    Mcp,
+    drop_junction,
+    make_junction,
+    make_project,
+    wait_until_gone,
+)
 
 BASE = ("--gpu-backend", "vulkan", "--test-gpu-unavailable", "--test-faults")
 TOKEN = "phase2.5-test-token"
@@ -159,7 +165,7 @@ def test_roots_confine_paths_and_never_echo_them(
     inside = projects / "plane.uzp"
     shutil.copy(made, inside)
     shutil.copy(made, outside / "plane.uzp")
-    _winapi.CreateJunction(str(outside), str(projects / "link"))
+    make_junction(outside, projects / "link")
     session = Mcp(
         painter,
         tmp_path,
@@ -185,7 +191,10 @@ def test_roots_confine_paths_and_never_echo_them(
     assert not [line for line in session.stdout_lines for echo in echoes if echo in line]
     assert ledger_rows(session.ledger, "SELECT tool FROM job") == []
 
-    opened = session.call("project_open", {"path": inside.as_uri().upper(), "wait": True})
+    # The case of a letter counts in a name on Linux, and in the scheme of a URI nowhere.
+    uri = inside.as_uri()
+    uri = uri.upper() if os.name == "nt" else uri.replace("file:", "FILE:")
+    opened = session.call("project_open", {"path": uri, "wait": True})
     assert "result" in opened, opened
     assert Path(opened["receipt"]["project"]).resolve() == inside.resolve()
     revision = opened["result"]["revision"]
@@ -232,7 +241,7 @@ def test_roots_confine_paths_and_never_echo_them(
         )
         assert process.returncode == 2, (roots, process.stderr)
         assert process.stdout == b""
-    os.rmdir(projects / "link")
+    drop_junction(projects / "link")
 
 
 def test_run_python_is_an_opt_in_with_partial_change_receipts(
@@ -419,7 +428,7 @@ def test_http_transport_guards_and_reconnect(painter: Path, tmp_path: Path) -> N
         stdin=subprocess.DEVNULL,
         stdout=log,
         stderr=log,
-        creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+        **NEW_GROUP,
     )
     try:
         deadline = time.monotonic() + 120
@@ -476,7 +485,7 @@ def test_http_transport_guards_and_reconnect(painter: Path, tmp_path: Path) -> N
         assert again.call("lease_release")["result"] == {"released": "agent-a"}
         assert "result" in other.call("lease_acquire", {"owner": "agent-b"})
 
-        os.kill(process.pid, signal.CTRL_BREAK_EVENT)
+        os.kill(process.pid, BREAK)
         assert process.wait(60) == 0
     finally:
         if process.poll() is None:
@@ -500,7 +509,7 @@ def test_console_break_stops_stdio_through_the_shutdown_of_http(
     (no -wal/-shm left); the project then reopens with the commit."""
     project = make_project(painter, tmp_path)
     lock = project.with_name(project.name + ".lock")
-    session = Mcp(painter, tmp_path, *BASE, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+    session = Mcp(painter, tmp_path, *BASE, options=NEW_GROUP)
     try:
         revision = session.call("project_open", {"path": str(project), "wait": True})["result"][
             "revision"
@@ -510,7 +519,7 @@ def test_console_break_stops_stdio_through_the_shutdown_of_http(
         )
         worker = session.status()["worker_pid"]
         assert lock.is_file()
-        os.kill(session.process.pid, signal.CTRL_BREAK_EVENT)
+        os.kill(session.process.pid, BREAK)
         assert session.process.wait(60) == 0, session.log()
     finally:
         session.close()

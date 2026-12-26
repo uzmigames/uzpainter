@@ -3,10 +3,11 @@ beside `UzPainter.exe` (`docs/architecture/11-mcp-server.md`, `13-engine-integra
 `docs/licensing-and-clean-room.md` §3; task `phase0.7_toolchain-cpython`).
 
 The embeddable CPython package has no pip, so the closure is vendored as wheels: every wheel the
-root requirement `ROOT_REQUIREMENT` needs on CPython 3.13 for Windows x64 (resolved once with
-`RESOLVE_COMMAND`, then pinned here) is taken from PyPI by URL and SHA-256 and kept byte-equal in
-`thirdparty/python-wheels/` with `MANIFEST.json` and `ORIGIN.md`. `zig build painter` unpacks the
-wheels into `zig-out/bin/Lib/site-packages/` (`build.zig`, `installWheels`).
+root requirement `ROOT_REQUIREMENT` needs on CPython 3.13 for Windows x64 and for Linux x64
+(decision 442; resolved once per system with `RESOLVE_COMMAND`, then pinned here) is taken from
+PyPI by URL and SHA-256 and kept byte-equal in `thirdparty/python-wheels/` with `MANIFEST.json` and
+`ORIGIN.md`. `zig build painter` unpacks the wheels of the system it builds for into
+`zig-out/bin/Lib/site-packages/` (`build.zig`, `installWheels`).
 
     python -m tools.vendoring.wheels import [--cache <dir>]
     python -m tools.vendoring.wheels check [--site-packages <dir>]
@@ -45,10 +46,11 @@ FOLDER = "thirdparty/python-wheels"
 METADATA_FILES = frozenset({"MANIFEST.json", "ORIGIN.md"})
 ROOT_REQUIREMENT = "mcp==2.3.0"
 PYPI_FILES = "https://files.pythonhosted.org/packages/"
-RETRIEVED = "2026-10-10"
+RETRIEVED = "2026-10-10; the `manylinux` wheels 2026-12-25"
 RESOLVE_COMMAND = (
     "python -m pip download mcp==2.3.0 --only-binary=:all: --platform win_amd64 "
-    "--python-version 3.13 --implementation cp --abi cp313 --abi abi3 --abi none -d <dir>"
+    "--python-version 3.13 --implementation cp --abi cp313 --abi abi3 --abi none -d <dir>; "
+    "on Linux with --platform manylinux2014_x86_64"
 )
 IMPORTER = (
     "Rulebook task `phase0.7_toolchain-cpython`, run with `python -m tools.vendoring.wheels "
@@ -68,6 +70,16 @@ TARGET_ENVIRONMENT: dict[str, str] = {
     "python_full_version": "3.13.16",
     "python_version": "3.13",
     "sys_platform": "win32",
+}
+# The same interpreter on Linux x64 (`thirdparty/cpython-linux/`, decision 442).
+LINUX_ENVIRONMENT: dict[str, str] = {
+    **TARGET_ENVIRONMENT,
+    "os_name": "posix",
+    "platform_machine": "x86_64",
+    "platform_release": "5.14",
+    "platform_system": "Linux",
+    "platform_version": "1",
+    "sys_platform": "linux",
 }
 # Wheel content not installed into site-packages: console scripts (`<name>.data/scripts/`), and
 # the top-level folders below with the reason. `build.zig` (`wheel_folders_not_installed`) removes
@@ -126,6 +138,11 @@ class Wheel:
     def native(self) -> bool:
         return not self.filename.endswith("-none-any.whl")
 
+    def runs_on(self, windows: bool) -> bool:
+        """Whether that system's program holds the wheel; `build.zig` (`InstallWheels.foreign`)
+        tells them apart by the same tags."""
+        return ("manylinux" if windows else "win_amd64") not in self.filename
+
 
 WHEELS: tuple[Wheel, ...] = (
     Wheel(
@@ -150,6 +167,14 @@ WHEELS: tuple[Wheel, ...] = (
         licence_files=("LICENSE",),
     ),
     Wheel(
+        "cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "95/95/86342356ff5953b3fb06f7ef7c5bee212d45e770abc7218d451b9148313c/",
+        "a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2",
+        licence="MIT-0",
+        licence_files=("LICENSE",),
+        release_blocker=RB_NATIVE_NOTICES,
+    ),
+    Wheel(
         "cffi-2.1.1-cp313-cp313-win_amd64.whl",
         "60/a6/8b149b2c3f2e11aaa1618ef64500b45f50f22c57a977a4dff1aff1f91042/",
         "1aa5645c30469b09530c4ebca77ebf8f17618293c58f8549cb1a543a50236e7d",
@@ -163,6 +188,15 @@ WHEELS: tuple[Wheel, ...] = (
         "255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360",
         licence="BSD-3-Clause",
         licence_files=("LICENSE.txt",),
+    ),
+    Wheel(
+        "cryptography-50.0.2-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "21/69/64cef1f702bf6657e0cc186ed1a2891d50d29fb41586b254e1c07adea261/",
+        "630ebfea3bf689d075f82316324ff7433dc447fe6bc1bfc76524b74b4a9567d2",
+        licence="Apache-2.0 OR BSD-3-Clause",
+        licence_files=("LICENSE", "LICENSE.APACHE", "LICENSE.BSD"),
+        notes=("The Linux wheel statically links OpenSSL, as the Windows one does.",),
+        release_blocker=RB_NATIVE_NOTICES,
     ),
     Wheel(
         "cryptography-50.0.2-cp311-abi3-win_amd64.whl",
@@ -258,6 +292,14 @@ WHEELS: tuple[Wheel, ...] = (
         licence_files=("LICENSE",),
     ),
     Wheel(
+        "pydantic_core-2.50.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "c9/93/a4ef199535547aaa7c5d2cbf009a1d6a2b252885b14c6e70404e1c661716/",
+        "e58acd43ac8d3905659c1d5309318dd576243e723dd7c3b5dd4f555479b77d4b",
+        licence="MIT",
+        licence_files=("LICENSE",),
+        release_blocker=RB_NATIVE_NOTICES,
+    ),
+    Wheel(
         "pydantic_core-2.50.0-cp313-cp313-win_amd64.whl",
         "5e/50/dbdb3ba6699d494e59db2f145aeb97990e28d1503bc9f7bdd57eb4c15677/",
         "4f96ccd9368ecbf6685d8f6981584ab72b4f0ffd20685e747737e7e340277b8d",
@@ -319,6 +361,14 @@ WHEELS: tuple[Wheel, ...] = (
         "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231",
         licence="MIT",
         licence_files=("COPYING",),
+    ),
+    Wheel(
+        "rpds_py-2026.9.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "a0/36/76fab39973ee11e7f9f357c55138197bb01c86f6502cb76487e3b4f42db0/",
+        "7868b85224291c6cb6759f9b5adb9745f486d226f62b16a614dd5a2a5ab2b35b",
+        licence="MIT",
+        licence_files=("LICENSE",),
+        release_blocker=RB_NATIVE_NOTICES,
     ),
     Wheel(
         "rpds_py-2026.9.1-cp313-cp313-win_amd64.whl",
@@ -411,8 +461,11 @@ def wheel_problems(wheel: Wheel, data: bytes) -> list[str]:
     return problems
 
 
-def closure_problems(metadatas: Sequence[email.message.Message]) -> list[str]:
-    """The pinned wheels against the requirements they declare for `TARGET_ENVIRONMENT`,
+def closure_problems(
+    metadatas: Sequence[email.message.Message],
+    environment: Mapping[str, str] = TARGET_ENVIRONMENT,
+) -> list[str]:
+    """The pinned wheels against the requirements they declare for `environment`,
     starting from `ROOT_REQUIREMENT`: every requirement reached (with the extras requested)
     must be pinned at a version its specifier allows, and every pinned wheel must be reached."""
     by_project = {canonicalize_name(str(m["Name"])): m for m in metadatas}
@@ -437,12 +490,12 @@ def closure_problems(metadatas: Sequence[email.message.Message]) -> list[str]:
                 dependency = Requirement(line)
                 marker = dependency.marker
                 if extra == "":
-                    wanted = marker is None or marker.evaluate({**TARGET_ENVIRONMENT, "extra": ""})
+                    wanted = marker is None or marker.evaluate({**environment, "extra": ""})
                 else:
                     wanted = (
                         marker is not None
-                        and marker.evaluate({**TARGET_ENVIRONMENT, "extra": extra})
-                        and not marker.evaluate({**TARGET_ENVIRONMENT, "extra": ""})
+                        and marker.evaluate({**environment, "extra": extra})
+                        and not marker.evaluate({**environment, "extra": ""})
                     )
                 if wanted:
                     pending.append((dependency, label))
@@ -451,6 +504,17 @@ def closure_problems(metadatas: Sequence[email.message.Message]) -> list[str]:
         for project in sorted(set(by_project) - set(reached))
     ]
     return problems
+
+
+def closures_problems(datas: Mapping[str, bytes]) -> list[str]:
+    """`closure_problems` of each system's wheels."""
+    return [
+        problem
+        for windows, environment in ((True, TARGET_ENVIRONMENT), (False, LINUX_ENVIRONMENT))
+        for problem in closure_problems(
+            [metadata(datas[w.filename], w) for w in WHEELS if w.runs_on(windows)], environment
+        )
+    ]
 
 
 def installed_files(wheel: Wheel, data: bytes) -> dict[str, tuple[str, int]]:
@@ -485,11 +549,12 @@ def record_digest(data: bytes) -> str:
 
 
 def site_packages_problems(site_packages: Path, wheels: Mapping[str, bytes]) -> list[str]:
-    """An installed `Lib\\site-packages\\` against the wheels: every file of every `RECORD`
-    present with its hash and size, and no other file (`__pycache__` folders excepted)."""
+    """An installed `Lib\\site-packages\\` against this system's wheels: every file of every
+    `RECORD` present with its hash and size, and no other file (`__pycache__` folders excepted)."""
     expected: dict[str, tuple[str, int]] = {}
     for wheel in WHEELS:
-        expected.update(installed_files(wheel, wheels[wheel.filename]))
+        if wheel.runs_on(sys.platform == "win32"):
+            expected.update(installed_files(wheel, wheels[wheel.filename]))
     problems: list[str] = []
     for path, (digest, size) in sorted(expected.items()):
         target = site_packages / path
@@ -531,6 +596,7 @@ def manifest() -> dict[str, object]:
     return {
         "root_requirement": ROOT_REQUIREMENT,
         "target_environment": TARGET_ENVIRONMENT,
+        "linux_environment": LINUX_ENVIRONMENT,
         "resolve_command": RESOLVE_COMMAND,
         "wheels": [
             {
@@ -561,13 +627,18 @@ def render_origin(sizes: Mapping[str, int]) -> str:
         f"| Root requirement | `{ROOT_REQUIREMENT}` |",
         "| Target | CPython 3.13.16, Windows x64 (`thirdparty/cpython/`): "
         + ", ".join(f"`{k}` = `{v}`" for k, v in TARGET_ENVIRONMENT.items())
+        + "; and Linux x64 (`thirdparty/cpython-linux/`, decision 442): "
+        + ", ".join(
+            f"`{k}` = `{v}`" for k, v in LINUX_ENVIRONMENT.items() if TARGET_ENVIRONMENT[k] != v
+        )
         + " |",
         f"| Resolved with | `{RESOLVE_COMMAND}` (pip is unsupported in the embeddable package; "
         "the resolution is pinned below and re-checked by `closure_problems`) |",
         f"| Retrieved | {RETRIEVED} |",
         f"| Importer | {IMPORTER} |",
         "| Distribution role | shipped: unpacked into `Lib\\site-packages\\` beside "
-        "`UzPainter.exe` by `zig build painter`, without console scripts "
+        "`UzPainter.exe` by `zig build painter`, the native ones of the system it builds for, "
+        "without console scripts "
         "(`<name>.data/scripts/`) and without "
         + "; ".join(f"`{folder}/` ({why})" for folder, why in NOT_INSTALLED.items())
         + "; the wheels themselves are build inputs |",
@@ -626,7 +697,7 @@ def folder_problems(repo_root: Path) -> list[str]:
     ]
     if problems:
         return problems
-    problems += closure_problems([metadata(datas[w.filename], w) for w in WHEELS])
+    problems += closures_problems(datas)
     recorded = json.loads((root / "MANIFEST.json").read_text(encoding="utf-8"))
     if recorded != manifest():
         problems.append(f"{FOLDER}/MANIFEST.json differs from the pinned table")
@@ -651,7 +722,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.action == "import":
         datas = {w.filename: fetch(w, args.cache) for w in WHEELS}
         problems = [p for w in WHEELS for p in wheel_problems(w, datas[w.filename])]
-        problems += closure_problems([metadata(datas[w.filename], w) for w in WHEELS])
+        problems += closures_problems(datas)
         if problems:
             print("\n".join(problems), file=sys.stderr)
             return 1

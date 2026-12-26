@@ -11,7 +11,9 @@
 //                                           exit code 77
 // Cases that need an interrupted process start this executable again as a child.
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -47,6 +49,7 @@
 #include "uzp_core/types/errors.h"
 #include "../filter_observation_v2_fixture.h"
 #include "../no_error_dialogs.h"
+#include "../posix_child.h"
 
 namespace {
 
@@ -222,6 +225,9 @@ std::string StoredManifest(Container& c, std::int64_t revision) {
 
 /// Runs this executable again with `args`; returns its exit code.
 DWORD RunChild(const std::vector<std::string>& args) {
+#ifndef _WIN32
+    return Wait(StartChild(args));
+#else
     char exe[MAX_PATH];
     GetModuleFileNameA(nullptr, exe, MAX_PATH);
     std::string command = std::string("\"") + exe + "\"";
@@ -238,6 +244,7 @@ DWORD RunChild(const std::vector<std::string>& args) {
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     return code;
+#endif
 }
 
 // ── 2.2 Schema, journal mode, foreign keys, zstd payloads ───────────────────────────────────

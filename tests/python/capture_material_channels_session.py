@@ -41,6 +41,7 @@ from tools.parity.recorder.output import work_root
 from tools.parity.recorder.session import REMOTE_HOST, REMOTE_PORT, HttpTransport, PainterSession
 from tools.parity.store.store import locate
 from tools.parity.tier0_semantics.material_channels import requests
+from tools.program import EXE
 
 ROOT = Path(__file__).resolve().parents[2]
 PLANE = ROOT / "parity/fixtures/meshes/plane.obj"
@@ -80,7 +81,7 @@ def test_capture_and_record_in_one_session(tmp_path_factory: pytest.TempPathFact
     prefix = tmp_path_factory.mktemp("painter")
     build = run([zig, "build", "painter", "--prefix", str(prefix)], 3600)
     assert build.returncode == 0, build.stdout + build.stderr
-    exe = prefix / "bin" / "UzPainter.exe"
+    exe = prefix / "bin" / f"UzPainter{EXE}"
     work = tmp_path_factory.mktemp("capture")
     projects = {family: work / f"material-channels-{family}.uzp" for family in MATERIAL_URLS}
     for family, project in projects.items():

@@ -37,18 +37,26 @@
 #include "render/engine_thread.h"
 #include "render/kernel_cache.h"
 #include "render/texture_readback.h"
+#include "render/vulkan_qualification.h"
 #include "render/xxhash64.h"
 
 #include "image_passes_test.h"
 
+#include "log.h"
+
+#ifdef _WIN32
 #include "D3D12MemAlloc.h"
 #include "dx12_device.h"
 #include "dx12_guids.h"
 #include "dx12_resource_creation.h"
 #include "dx12_resources.h"
-#include "log.h"
 
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+
+#include <dlfcn.h>
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -58,6 +66,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -70,7 +79,9 @@
 namespace {
 
 using namespace uzp::render;
+#ifdef _WIN32
 using Microsoft::WRL::ComPtr;
+#endif
 namespace fs = std::filesystem;
 using Ms = std::chrono::milliseconds;
 
@@ -380,11 +391,16 @@ int RunKernelCache(const fs::path& dir) {
 
     // The default folder is under the user's local app-data folder.
     const fs::path defaultRoot = DefaultKernelCacheRoot();
+#ifdef _WIN32
     wchar_t localAppData[MAX_PATH] = {};
     GetEnvironmentVariableW(L"LOCALAPPDATA", localAppData, MAX_PATH);
     Check(!defaultRoot.empty() && defaultRoot == fs::path(localAppData) / "UzPainter" / "kernel-cache",
           "the default cache folder is %LOCALAPPDATA%\\UzPainter\\kernel-cache",
           defaultRoot.string());
+#else
+    Check(!defaultRoot.empty() && defaultRoot == uzp::core::posix::UserFolder() / "kernel-cache",
+          "the default cache folder is in the user's UzPainter folder", defaultRoot.string());
+#endif
     Info("default kernel cache " + defaultRoot.string());
     return Finish();
 }
@@ -508,10 +524,10 @@ EngineOptions TestOptions(const fs::path& dir) {
     return options;
 }
 
-/// Exit code 77 when the engine has no DX12 device (no hardware adapter on this machine).
+/// Exit code 77 when the engine has no device of the platform's backend (no hardware adapter on this machine).
 bool NoAdapter(const Engine& engine) {
     if (!engine.DeviceError()) return false;
-    std::printf("SKIP no DX12 device: %s\n", engine.DeviceError()->Describe().c_str());
+    std::printf("SKIP no device: %s\n", engine.DeviceError()->Describe().c_str());
     return true;
 }
 
@@ -541,7 +557,7 @@ int RunDispatch(const fs::path& dir) {
         });
     Result<std::vector<float>> values = Get(future);
     Check(onEngineThread, "the request ran on the engine thread, not the caller's");
-    Check(values.has_value(), "the DXIL kernel dispatches and reads back", Describe(values));
+    Check(values.has_value(), "the kernel dispatches and reads back", Describe(values));
     if (!values) return Finish();
     std::string first;
     const size_t mismatches = Mismatches(*values, *snapshot, first);
@@ -563,16 +579,18 @@ int RunDispatch(const fs::path& dir) {
     Result<std::unique_ptr<DxcKernelCompiler>> dxc = DxcKernelCompiler::Load(DefaultDxcompilerPath());
     if (dxc) {
         KernelCache cache(**dxc, dir / "kernel-cache");
-        Result<CompiledKernel> dxil = cache.Get(RampSource(), KernelTarget::Dxil);
+        Result<CompiledKernel> dispatched = cache.Get(
+            RampSource(), kDefaultBackend == Backend::Dx12 ? KernelTarget::Dxil : KernelTarget::Spirv);
         Result<CompiledKernel> spirv = cache.Get(RampSource(), KernelTarget::Spirv);
-        Check(dxil && dxil->cacheHit, "the dispatched DXIL kernel is in the cache folder",
-              Describe(dxil));
+        Check(dispatched && dispatched->cacheHit, "the dispatched kernel is in the cache folder",
+              Describe(dispatched));
         Check(spirv && spirv->bytecode.size() > 4, "the same source compiles to SPIR-V",
               Describe(spirv));
     }
     return Finish();
 }
 
+#ifdef _WIN32
 // ── deadline ─────────────────────────────────────────────────────────────────
 
 int RunDeadline(const fs::path& dir) {
@@ -784,14 +802,23 @@ int RunDeviceRemoved(const fs::path& dir) {
     return Finish();
 }
 
+#endif
 // ── unavailable ──────────────────────────────────────────────────────────────
 
+#ifdef _WIN32
+constexpr const wchar_t* kDirectXRuntime = L"D3D12Core.dll";
+constexpr const wchar_t* kVulkanLoader = L"vulkan-1.dll";
 bool Loaded(const wchar_t* module) { return GetModuleHandleW(module) != nullptr; }
+#else
+constexpr const char* kDirectXRuntime = "libd3d12core.so";
+constexpr const char* kVulkanLoader = "libvulkan.so.1";
+bool Loaded(const char* module) { return dlopen(module, RTLD_LAZY | RTLD_NOLOAD) != nullptr; }
+#endif
 
 // The Vulkan failure is injected at the engine's device boundary, independent of hardware.
 // The missing DX12 index separately checks the real factory's adapter lookup failure.
 int RunUnavailable(const fs::path& dir) {
-    Check(!Loaded(L"D3D12Core.dll") && !Loaded(L"vulkan-1.dll"),
+    Check(!Loaded(kDirectXRuntime) && !Loaded(kVulkanLoader),
           "no GPU runtime is loaded before the test");
     struct Case {
         const char* name;
@@ -806,7 +833,11 @@ int RunUnavailable(const fs::path& dir) {
     missingAdapter.adapterIndex = 64;
     const Case cases[] = {
         {"vulkan", vulkan, Backend::Vulkan, "unavailable-device fixture"},
+#ifdef _WIN32
         {"dx12 adapter 64", missingAdapter, Backend::Dx12, "no DXGI adapter at index 64"},
+#else
+        {"dx12", missingAdapter, Backend::Dx12, "DirectX 12 exists on Windows only"},
+#endif
     };
     for (const Case& c : cases) {
         EngineOptions options = TestOptions(dir);
@@ -840,8 +871,8 @@ int RunUnavailable(const fs::path& dir) {
         Info(name + ": " + Describe(error));
     }
     // Neither request created a device of any backend.
-    Check(!Loaded(L"D3D12Core.dll"), "no DX12 device was created (D3D12Core.dll not loaded)");
-    Check(!Loaded(L"vulkan-1.dll"), "no Vulkan device was created (vulkan-1.dll not loaded)");
+    Check(!Loaded(kDirectXRuntime), "no DX12 device was created (D3D12Core.dll not loaded)");
+    Check(!Loaded(kVulkanLoader), "no Vulkan device was created (vulkan-1.dll not loaded)");
     return Finish();
 }
 
@@ -888,25 +919,27 @@ int RunCapabilities(const fs::path& dir) {
     Check(report.has_value(), "the capability query runs at startup", Describe(report));
     if (!report) return Finish();
     std::printf("REPORT %s\n", report->ToJson().c_str());
-    Check(report->backend == Backend::Dx12 && !report->adapter.empty(),
-          "the report names the DX12 adapter", report->adapter);
-    Check(!report->driver.empty() && report->driver != "unknown", "the report names the active DX12 driver",
+    Check(report->backend == kDefaultBackend && !report->adapter.empty(),
+          "the report names the adapter", report->adapter);
+    Check(!report->driver.empty() && report->driver != "unknown", "the report names the active driver",
           report->driver);
     Check(!report->softwareAdapter, "the adapter is a hardware adapter");
-    Check(report->formats.size() == 31, "every RHI format is reported",
-          std::to_string(report->formats.size()));
+    // Vulkan reports the formats its device records (`VulkanRecordedFormats`), no depth format among them.
+    const bool dx12 = report->backend == Backend::Dx12;
+    Check(report->formats.size() == (dx12 ? 31 : VulkanRecordedFormats().size()),
+          "every format of the backend is reported", std::to_string(report->formats.size()));
     const FormatCapability* rgba16 = report->Find(uz::RHIFormat::RGBA16Float);
     Check(rgba16 && rgba16->texture2D && rgba16->shaderResource && rgba16->unorderedAccess,
           "RGBA16Float supports copy, shader_resource and unordered_access");
     const FormatCapability* depth = report->Find(uz::RHIFormat::D32Float);
-    Check(depth && depth->depthStencil && !depth->unorderedAccess,
+    Check(dx12 ? depth && depth->depthStencil && !depth->unorderedAccess : depth == nullptr,
           "D32Float is a depth format without UAV");
     Check(report->vram.budgetBytes > 0 && report->vram.budgetBytes >= report->vram.usageBytes,
           "the VRAM budget is reported", std::to_string(report->vram.budgetBytes));
     Check(report->descriptors.shaderResources > 0 && report->descriptors.samplers > 0,
           "descriptor capacities are reported");
-    const AdmissionBudget derived =
-        DeriveAdmissionBudget(report->vram, report->descriptors, report->policy);
+    AdmissionBudget derived = DeriveAdmissionBudget(report->vram, report->descriptors, report->policy);
+    if (!dx12) derived.maxTilesByDescriptors = std::numeric_limits<uint64_t>::max();  // DeriveVulkanAdmissionBudget
     Check(report->admission.bytes == derived.bytes && report->admission.bytes > 0 &&
               report->admission.maxTilesByDescriptors == derived.maxTilesByDescriptors,
           "the admission budget is derived from the reported budget",
@@ -965,6 +998,7 @@ constexpr uz::RHIFormat kReadableFormats[] = {
 
 std::string Name(uz::RHIFormat format) { return std::string(FormatName(format)); }
 
+#ifdef _WIN32
 /// Deterministic bytes (xorshift64*): every bit pattern of a channel, NaNs and denormals of the
 /// float formats included, occurs.
 std::vector<std::byte> PatternBytes(size_t count, uint64_t seed) {
@@ -1144,6 +1178,7 @@ std::vector<uz::RHIFormat> TextureFormats(const Engine& engine) {
     }
     return formats;
 }
+#endif
 
 // ── readback-layout ──────────────────────────────────────────────────────────
 
@@ -1192,10 +1227,12 @@ int RunReadbackLayout() {
               uz::BytesPerTexel(uz::RHIFormat::RG16Unorm) == 4 &&
               uz::BytesPerTexel(uz::RHIFormat::RGBA16Unorm) == 8,
           "UZP-MOD-009: the RHI sizes the 16-bit unorm formats");
+#ifdef _WIN32
     Check(uz::ToDxgiFormat(uz::RHIFormat::R16Unorm) == DXGI_FORMAT_R16_UNORM &&
               uz::ToDxgiFormat(uz::RHIFormat::RG16Unorm) == DXGI_FORMAT_R16G16_UNORM &&
               uz::ToDxgiFormat(uz::RHIFormat::RGBA16Unorm) == DXGI_FORMAT_R16G16B16A16_UNORM,
           "UZP-MOD-009: the 16-bit unorm formats map to their DXGI formats");
+#endif
     const uz::RHIFormat unreadable[] = {uz::RHIFormat::Unknown, uz::RHIFormat::BC1Unorm,
                                         uz::RHIFormat::BC7Srgb, uz::RHIFormat::D16Unorm,
                                         uz::RHIFormat::D32Float, uz::RHIFormat::D24UnormS8Uint};
@@ -1205,6 +1242,7 @@ int RunReadbackLayout() {
     return Finish();
 }
 
+#ifdef _WIN32
 // ── readback-pitch ───────────────────────────────────────────────────────────
 
 int RunReadbackPitch(const fs::path& dir) {
@@ -1843,6 +1881,7 @@ int RunReadbackKernel(const fs::path& dir) {
     }
     return Finish();
 }
+#endif
 
 }  // namespace
 
@@ -1882,18 +1921,26 @@ int main(int argc, char** argv) {
     int code = 2;
     if (mode == "kernel-cache") code = RunKernelCache(dir);
     else if (mode == "dispatch") code = RunDispatch(dir);
+    else if (mode == "unavailable") code = RunUnavailable(dir);
+    else if (mode == "vulkan-product-factory") code = RunVulkanProductFactory(dir);
+    else if (mode == "capabilities") code = RunCapabilities(dir);
+#ifdef _WIN32
     else if (mode == "deadline") code = RunDeadline(dir);
     else if (mode == "deferred-release") code = RunDeferredRelease(dir, false);
     else if (mode == "deferred-release-stalled") code = RunDeferredRelease(dir, true);
     else if (mode == "device-removed") code = RunDeviceRemoved(dir);
-    else if (mode == "unavailable") code = RunUnavailable(dir);
-    else if (mode == "vulkan-product-factory") code = RunVulkanProductFactory(dir);
-    else if (mode == "capabilities") code = RunCapabilities(dir);
     else if (mode == "readback-pitch") code = RunReadbackPitch(dir);
     else if (mode == "readback-exact") code = RunReadbackExact(dir);
     else if (mode == "readback-drain") code = RunReadbackDrain(dir);
     else if (mode == "readback-failure") code = RunReadbackFailure(dir);
     else if (mode == "readback-kernel") code = RunReadbackKernel(dir);
+#else
+    else if (mode == "deadline" || mode.starts_with("deferred-release") || mode == "device-removed" ||
+             mode.starts_with("readback-")) {
+        std::printf("SKIP the case drives DirectX 12, which exists on Windows only\n");
+        code = kExitSkip;
+    }
+#endif
     else if (const int uv = RunUvRasterCase(mode, dir); uv >= 0) code = uv;
     else if (const int rayQuery = RunRayQueryCase(mode, dir); rayQuery >= 0) code = rayQuery;
     else if (const int vulkan = RunVulkanCase(mode, dir); vulkan >= 0) code = vulkan;

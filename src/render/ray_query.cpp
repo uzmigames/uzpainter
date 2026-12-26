@@ -1,14 +1,18 @@
 // UzPainter's backend-neutral inline-ray-query layer (ray_query.h).
 
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#endif
 #include "render/ray_query.h"
 
 #include "render/device.h"
 #include "mesh/texturing_mesh.h"
 #include "render/vulkan_backend.h"
 
+#ifdef _WIN32
 #include "dx12_device.h"
+#endif
 #include "shader_compiler.h"
 #include "vulkan_command_list.h"
 #include "vulkan_device.h"
@@ -178,6 +182,7 @@ RayQuerySupport QueryRayQuerySupport(IDevice& device) {
         support.missing = native.RayQueryMissing();
         return support;
     }
+#ifdef _WIN32
     auto& dx12 = static_cast<Dx12Device&>(device);
     support.accelerationStructures = dx12.Native().SupportsRayTracing();
     support.inlineRayQuery = dx12.Native().SupportsInlineRayQuery();
@@ -193,6 +198,7 @@ RayQuerySupport QueryRayQuerySupport(IDevice& device) {
         support.missing.push_back("Shader Model 6.6");
     }
     if (!support.inlineRayQuery && support.missing.empty()) support.missing.push_back("inline ray queries (device)");
+#endif
     return support;
 }
 
