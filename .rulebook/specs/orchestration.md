@@ -149,6 +149,8 @@ When you delegate:
 
 - One subagent per independent part. Run independent subagents in parallel;
   run dependent ones in order.
+- Name the technique when the work has one: the subagent runs
+  `rulebook learn brief <technique>` before starting and reports what it learned.
 - Brief completely: the rulebook task id (if any), the goal, the files or areas
   involved, decisions already made, the constraints, and the report format. A
   complete brief saves the subagent from re-reading what you already know.
@@ -156,6 +158,13 @@ When you delegate:
   general-purpose: its fixed context is about half (~20k vs ~38k tokens).
 - Ask for a short structured report: outcome, files changed, checks run, open
   risks. No prose dump.
+- An agent that works on requests of the operator gets their words, all of them, and
+  their ids at the start of its description (`r3: new layout`). The journal then knows
+  who has what: it names requests nobody is on, and gives the words back when the
+  agent returns.
+- **A report is not a result.** Hold what came back against the operator's words, wish by
+  wish, and look at it (picture, running program, test) before saying it is done. What
+  is missing goes back to the agent in the same turn.
 - Read the report rather than re-reading the files it covers. If it is unclear,
   ask the agent (`SendMessage`) before re-doing its work.
 - Progress: one line to the operator after each dispatch (what went out, to
@@ -208,4 +217,48 @@ Close-out follows the release, not each task:
   gate (type-check → lint → full suite) runs before a commit batch and before
   push.
 - **Commits** — commit a batch of related work once the full gate is green.
+
+## 8. Session journal
+
+Hooks write `.rulebook/sessions/<session-id>.jsonl`: prompts (as requests `r1`,
+`r2`, …), subagents with their final report, the last message of each turn. Each
+event is on disk before work goes on. The hooks hold the end of a turn only once, for something learned that is not written down or a request that waits for nobody; what they cannot
+know is yours to record with `rulebook_session`.
+
+- **Closing.** A lone prompt closes when its turn ends with no agent running.
+  Requests that overlap (a prompt sent while another is in progress, or while
+  agents run) stay open and come back as "Still open from before" on each prompt
+  until `checkpoint` closes them: `done:["r3: outcome"]`. A dropped request is
+  closed too, with the reason.
+- **Waiting.** A request that needs the operator's answer (an approval, a choice)
+  stays open: `wait:["r3: push to main?"]`, then the question box (AskUserQuestion),
+  all open questions in one: the operator overlooks one that stands only in the text.
+  An agent cannot open the box; it hands its question to the main session. It comes back as
+  waiting, not as unfinished, on each prompt until `done` closes it.
+- **Learning.** A prompt that corrects or accepts a result is marked, and asked for
+  until `learned:["r3: what, where"]` answers it; `"r3: nothing new, because …"` is an
+  answer too. Give it to an agent when the lesson, the rule and the guide all change.
+- **Splitting.** A prompt with several requests: `checkpoint` with one `add`
+  entry each, before starting. The same for anything you leave for later. An
+  entry says what is wanted; progress and what is missing go in `summary`,
+  because an entry keeps its first wording.
+- **Keeping.** `summary` is where things stand now, and the next one replaces it.
+  It names what is still running (a build, a long job), and where its output goes.
+  What the next session must not rediscover goes in `keep`, one entry each: the
+  operator's rules and refusals, a decision and its reason, a block, the exact
+  build or test command, the uncommitted files that are yours. Kept facts come
+  back after compaction and move along with `resume`; `done:["k2"]` drops one.
+- **Parallel work.** Register what each agent does before dispatching:
+  `rulebook_task` for multi-phase work, an `add` entry otherwise. On hand-back,
+  close it with the outcome and put decisions and the next step in `summary`.
+  The journal keeps the agent's last words, not your conclusions. An agent shown
+  as `stopped` ended a turn; it may only have been waiting for a job of its own.
+- **Continuing.** At session start, unfinished sessions of this project are
+  listed. When the operator says to continue one: `resume` with its id moves its
+  open work here and returns its checkpoints, agent reports, last message and
+  transcript path. The disk wins over the journal: check `git status` and the
+  files first, and re-dispatch interrupted agents only for what is missing.
+- **Other windows.** A session listed as active is still open elsewhere. Do not
+  repeat its work or edit the files it is changing; resume it only when the
+  operator says that window is abandoned.
 <!-- ORCHESTRATION:END -->
