@@ -14,7 +14,7 @@ UzPainter.exe selftest
 
 The installer is not signed, so Windows SmartScreen asks before it runs. A GPU with DirectX 12 and Shader Model 6.6 is needed for the GPU commands.
 
-<p align="center"><img src="https://raw.githubusercontent.com/uzmigames/uzpainter/{{TAG}}/docs/media/breakdown.jpg" alt="The Abyssal Gargoyle as mesh, as clay and painted in UzPainter" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/uzmigames/uzpainter/{{TAG}}/docs/media/breakdown.jpg" alt="The Abyssal Glutton: final paint, base color, roughness, normal and wireframe on one figure" width="100%"></p>
 
 What changed: [CHANGELOG](https://github.com/uzmigames/uzpainter/blob/{{TAG}}/CHANGELOG.md). How to use it: [README](https://github.com/uzmigames/uzpainter/blob/{{TAG}}/README.md).
 

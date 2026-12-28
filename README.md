@@ -24,7 +24,7 @@ UzPainter textures game models with nobody at the brush. An AI agent, or a scrip
 We wrote it to stop depending on Adobe Substance 3D Painter. Since December 2026 it is the only painter in the [UZMI GAMES](https://github.com/uzmigames) creature pipeline, and it is open source.
 
 <p align="center">
-  <img src="docs/media/breakdown.jpg" alt="The Abyssal Gargoyle as a wireframe mesh, as clay, and painted" width="100%">
+  <img src="docs/media/breakdown.jpg" alt="The Abyssal Glutton: final paint, base color, roughness, normal and wireframe on one figure" width="100%">
 </p>
 
 ## Painted in UzPainter
@@ -50,16 +50,31 @@ Every creature on this page went through it, from demons with molten rock under 
   <img src="docs/media/glutton.jpg" alt="The Abyssal Glutton in his larder" width="100%">
 </p>
 
-One horse, four coats:
+### One horse, five coats, a wardrobe of tack
+
+<p align="center">
+  <img src="docs/media/horse-portrait.jpg" alt="Portrait of the bay Destrier" width="100%">
+</p>
+
+Coat, leather, steel, brocade and heraldry: each coat, saddle and suit of armour is an UzPainter project of its own.
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/media/horse-bay.jpg" alt="Destrier, bay"></td>
-    <td align="center" width="50%"><img src="docs/media/horse-raven.jpg" alt="Destrier, raven"></td>
+    <td align="center" width="50%"><img src="docs/media/horse-tournament.jpg" alt="Destrier: Tournament"><br>Tournament</td>
+    <td align="center" width="50%"><img src="docs/media/horse-armour.jpg" alt="Destrier: War armour"><br>War armour</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/media/horse-bay.jpg" alt="Destrier: Bay"><br>Bay</td>
+    <td align="center" width="33%"><img src="docs/media/horse-raven.jpg" alt="Destrier: Raven"><br>Raven</td>
+    <td align="center" width="33%"><img src="docs/media/horse-white.jpg" alt="Destrier: White, Noble saddle"><br>White, Noble saddle</td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="docs/media/horse-dapple.jpg" alt="Destrier, dapple grey"></td>
-    <td align="center" width="50%"><img src="docs/media/horse-palomino.jpg" alt="Destrier, palomino"></td>
+    <td align="center" width="33%"><img src="docs/media/horse-dapple.jpg" alt="Destrier: Dapple grey"><br>Dapple grey</td>
+    <td align="center" width="33%"><img src="docs/media/horse-palomino.jpg" alt="Destrier: Palomino, Traveller saddle"><br>Palomino, Traveller saddle</td>
+    <td align="center" width="33%"><img src="docs/media/horse-saddle.jpg" alt="Destrier: The War saddle"><br>The War saddle</td>
   </tr>
 </table>
 
@@ -96,7 +111,7 @@ A paint plan reads like a list of materials:
 And this is what comes out:
 
 <p align="center">
-  <img src="docs/media/maps.jpg" alt="Base color, normal, ORM and emissive maps of the Abyssal Colossus" width="100%">
+  <img src="docs/media/maps.jpg" alt="Base color, normal and ORM maps of the Abyssal Glutton" width="100%">
 </p>
 
 Formats: [UV](src/uv/UV.md), [bake](src/bake/BAKE.md), [masks and transfer](src/surface/SURFACE.md), [paint plan](src/python/PAINT.md), [review](src/review/REVIEW.md), [palettes](src/python/PALETTE.md), [looks](src/preview/PREVIEW.md#looks-uzpainterexe-look).
