@@ -1,0 +1,26 @@
+<!-- Builds the MSI from zig-out/release (WiX 5, from NuGet; needs the .NET SDK only):
+       zig build release -Doptimize=ReleaseFast
+       dotnet build tools/installer/UzPainter.wixproj -c Release
+     writes zig-out/installer/UzPainter-<version>-windows-x64.msi. The version is that of build.zig.zon. WiX 5 is the
+     last one without the maintenance fee of WiX 6 and later. -->
+<Project>
+  <PropertyGroup>
+    <RepoDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\'))</RepoDir>
+    <InstallerOut Condition="'$(InstallerOut)' == ''">$(RepoDir)zig-out\installer\</InstallerOut>
+    <BaseIntermediateOutputPath>$(InstallerOut)obj\</BaseIntermediateOutputPath>
+    <OutputPath>$(InstallerOut)</OutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="WixToolset.Sdk" Version="5.0.2" />
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <ReleaseDir Condition="'$(ReleaseDir)' == ''">$(RepoDir)zig-out\release</ReleaseDir>
+    <ProductVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(RepoDir)build.zig.zon')), '\.version = "([0-9.]+)"').Groups[1].Value)</ProductVersion>
+    <OutputName>UzPainter-$(ProductVersion)-windows-x64</OutputName>
+    <DefineConstants>ProductVersion=$(ProductVersion);ReleaseDir=$(ReleaseDir);RepoDir=$(RepoDir)</DefineConstants>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="WixToolset.Sdk" Version="5.0.2" />
+</Project>

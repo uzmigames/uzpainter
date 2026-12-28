@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The installer of UzPainter for Windows x64: the folder of `zig build release` in Program Files, its bin folder on
+     PATH. UzPainter.wixproj says how to build it. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!-- UpgradeCode is what makes a new version replace the installed one: it never changes. -->
+  <Package Name="UzPainter" Manufacturer="UZMI GAMES" Version="$(ProductVersion)" UpgradeCode="06BB1DD1-25E0-4390-BF96-D4D1F751FB48" Scope="perMachine">
+    <SummaryInformation Description="UzPainter $(ProductVersion)" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of UzPainter is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="UzPainter.ico" SourceFile="$(RepoDir)src\UzPainter.ico" />
+    <Property Id="ARPPRODUCTICON" Value="UzPainter.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/uzmigames/uzpainter" />
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <WixVariable Id="WixUIBannerBmp" Value="banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="dialog.bmp" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="StudioFolder" Name="UzmiGames">
+        <Directory Id="INSTALLFOLDER" Name="UzPainter" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <Files Include="$(ReleaseDir)\**" Directory="INSTALLFOLDER" />
+      <Component Directory="INSTALLFOLDER">
+        <RegistryValue Root="HKLM" Key="Software\UzmiGames\UzPainter" Name="InstallDir" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]bin" Part="last" System="yes" />
+      </Component>
+    </Feature>
+  </Package>
+</Wix>

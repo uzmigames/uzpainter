@@ -1,8 +1,11 @@
 name: Release
 
+# A `v*` tag builds the version, its MSI and its zip, and drafts the GitHub release. Started by hand
+# it does the same without a release: the files are then the artifact of the run.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,8 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  draft-release:
-    name: Build, package and draft the release
+  release:
+    name: Build, install, package and draft the release
     runs-on: windows-latest
     timeout-minutes: 120
     # Only this job may write: it creates the draft release and uploads its files.
@@ -21,11 +24,28 @@ jobs:
       contents: write
     env:
       UZP_NO_GPU: "1"
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          # `UzPainter.exe --version` names the last commit that changed the program.
+          fetch-depth: 0
+
+      - name: The version, and the tag that has to name it
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content -Raw build.zig.zon), '\.version = "([0-9.]+)"').Groups[1].Value
+          if ($env:TAG -and $env:TAG -ne "v$version") { throw "The tag $env:TAG is not the version of build.zig.zon, $version." }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "NAME=UzPainter-$version-windows-x64" >> $env:GITHUB_ENV
+
+      # The bytecode of the installed Python files is named for this Python, the embedded one's version.
+      - name: Python
+        uses: actions/setup-python@v7.0.0
+        with:
+          python-version: "3.13"
 
       # No cache: the release is built from an empty Zig cache.
       - name: Zig 0.15.2
@@ -34,40 +54,59 @@ jobs:
           version: 0.15.2
           use-cache: false
 
-      # The default build mode, the one the test suite verifies; the frozen release build mode
-      # belongs to phase5.2_packaging.
-      - name: zig build painter --prefix
-        shell: pwsh
-        run: zig build -j4 painter --prefix "$env:RUNNER_TEMP\UzPainter" --summary failures
+      - name: zig build release
+        run: zig build -j4 release -Doptimize=ReleaseFast --summary failures
 
-      - name: UzPainter.exe selftest --no-gpu (installed prefix)
-        shell: pwsh
-        run: '& "$env:RUNNER_TEMP\UzPainter\bin\UzPainter.exe" selftest --no-gpu --out-dir "$env:RUNNER_TEMP\selftest"'
+      - name: Build the MSI
+        run: dotnet build tools/installer/UzPainter.wixproj -c Release
 
-      - name: Package the prefix as a zip with its SHA-256
+      - name: Install the MSI, run the installed program, remove it
         shell: pwsh
         run: |
-          $zip = "UzPainter-$env:TAG-windows-x64.zip"
-          # ZipFile streams each file (Compress-Archive runs out of memory on large prefixes).
+          function Invoke-Msi([string[]] $Arguments) {
+            $done = Start-Process msiexec -ArgumentList ($Arguments + '/qn', '/norestart', '/l*v', "`"$env:RUNNER_TEMP\msi.log`"") -Wait -PassThru
+            if ($done.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\msi.log" -Tail 80; throw "msiexec $Arguments ended with $($done.ExitCode)" }
+          }
+          $msi = "`"$PWD\zig-out\installer\$env:NAME.msi`""
+          $folder = "$env:ProgramFiles\UzmiGames\UzPainter"
+          Invoke-Msi '/i', $msi
+          $reported = (& "$folder\bin\UzPainter.exe" --version | ConvertFrom-Json)
+          $reported
+          if ($reported.version -ne $env:VERSION -or $reported.uncommitted_changes) { throw "The installed program is not version $env:VERSION of a clean checkout." }
+          if ([Environment]::GetEnvironmentVariable('PATH', 'Machine') -notlike "*$folder\bin*") { throw 'The program is not on PATH.' }
+          & "$folder\bin\UzPainter.exe" selftest --no-gpu --out-dir "$env:RUNNER_TEMP\selftest"
+          if ($LASTEXITCODE -ne 0) { throw "selftest ended with $LASTEXITCODE" }
+          Invoke-Msi '/x', $msi
+          if (Test-Path "$folder\bin\UzPainter.exe") { throw 'The program is still there after it was removed.' }
+
+      - name: Collect the MSI, the zip and their SHA-256
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item "zig-out/installer/$env:NAME.msi" dist
+          # ZipFile streams each file (Compress-Archive runs out of memory on large folders).
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          [IO.Compression.ZipFile]::CreateFromDirectory("$env:RUNNER_TEMP\UzPainter", "$PWD\$zip", [IO.Compression.CompressionLevel]::Optimal, $false)
-          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
-          # sha256sum format with an LF line end, so `sha256sum -c` checks it on any system.
-          [IO.File]::WriteAllText("$PWD\$zip.sha256", "$hash  $zip`n")
-          Get-Content "$zip.sha256"
-          "ZIP=$zip" >> $env:GITHUB_ENV
+          [IO.Compression.ZipFile]::CreateFromDirectory("$PWD\zig-out\release", "$PWD\dist\$env:NAME.zip", [IO.Compression.CompressionLevel]::Optimal, $false)
+          # sha256sum format with LF line ends, so `sha256sum -c` checks it on any system.
+          $lines = Get-ChildItem dist | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 $_).Hash.ToLowerInvariant())  $($_.Name)`n" }
+          [IO.File]::WriteAllText("$PWD\dist\SHA256SUMS.txt", -join $lines)
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Keep the files with the run
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ env.NAME }}
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
 
       # Draft only: nothing is published until the owner publishes it by hand.
       - name: Create the draft release
+        if: env.TAG != ''
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = @"
-          Draft built by .github/workflows/release.yml from $env:TAG ($env:GITHUB_SHA): ``zig build painter`` (Zig 0.15.2, Windows x64), CPU selftest passed.
-
-          Not for publication while the release blockers of docs/licensing-and-clean-room.md are open: RB-VCRT-TERMS, RB-AGILITY-TERMS, RB-DXC-DXIL, RB-WHEEL-NATIVE-NOTICES.
-
-          SHA-256: see $env:ZIP.sha256.
-          "@
-          gh release create $env:TAG $env:ZIP "$env:ZIP.sha256" --draft --verify-tag --title "UzPainter $env:TAG" --notes $notes
+          $notes = (Get-Content -Raw .github/release-notes.md).Replace('{{TAG}}', $env:TAG).Replace('{{NAME}}', $env:NAME).Replace('{{VERSION}}', $env:VERSION)
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\notes.md", $notes)
+          gh release create $env:TAG (Get-ChildItem dist).FullName --draft --verify-tag --title "UzPainter $env:VERSION" --notes-file "$env:RUNNER_TEMP\notes.md"
