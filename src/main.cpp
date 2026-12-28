@@ -10,7 +10,8 @@
 // pictures of a painted model `look` (src/preview/look_cli.h), the mesh maps `bake`, the paint plan `paint`, the paint
 // review `review`, the colour variants `recolor` and `update` (src/python/project_cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
-// from the wide command line. `--help` prints the usage on stdout (exit status 0); a usage error
+// from the wide command line. `--version` prints the build as JSON (docs/release-folder.md); `--help`
+// prints the usage on stdout (exit status 0); a usage error
 // prints it on stderr (exit status 2). The persistent caches (src/render/disk_cache.h, decision 253)
 // are on for every verb unless `--no-cache` (anywhere before a `--`) or `UZP_NO_CACHE` turns them
 // off; `cache` reports and clears them. Three options stand before the command and hold for the process
@@ -18,6 +19,7 @@
 // set the share of the machine (`uzp_core/types/host_share.h`). Every command but the preview window
 // runs below normal priority, as do the processes it starts: what the person does comes first.
 
+#include "evaluator/profile.h"
 #include "export/cli.h"
 #include "preview/cli.h"
 #include "preview/look_cli.h"
@@ -28,6 +30,7 @@
 #include "python/recipe.h"
 #include "python/project_cli.h"
 #include "python/run.h"
+#include "python/session.h"
 #include "render/disk_cache.h"
 #include "selftest/harness.h"
 #include "store/cli.h"
@@ -135,6 +138,7 @@ constexpr const char* kUsage =
     "       UzPainter.exe --headless <command> ...  (no window: sets UZP_HEADLESS=1, which refuses --preview)\n"
     "       UzPainter.exe [--threads <n>] [--memory-gb <n>] <command> ...  (its share of the machine, so that\n"
     "                              several run side by side; also UZP_THREADS and UZP_MEMORY_GB)\n"
+    "       UzPainter.exe --version     (commit, build mode and production profile, as JSON)\n"
     "       UzPainter.exe --help\n"
     "Any verb also takes --no-cache (before a --): no persistent cache is read or written, here or in\n"
     "the processes it starts; UZP_NO_CACHE=1 does the same.\n";
@@ -223,6 +227,12 @@ int main() {
     if (!TakeLeadingOptions(args)) return uzp::selftest::kExitUsage;
     if (args.size() == 1 && args.front() == "--help") {
         std::fputs(kUsage, stdout);
+        return 0;
+    }
+    if (args.size() == 1 && args.front() == "--version") {
+        std::printf("{\"version\":\"%s\",\"commit\":\"%s\",\"uncommitted_changes\":%s,\"build_mode\":\"%s\",\"production_profile\":\"%.*s\"}\n",
+                    uzp::python::kAppVersion, UZP_COMMIT, UZP_UNCOMMITTED ? "true" : "false", UZP_BUILD_MODE,
+                    static_cast<int>(uzp::evaluator::kProfileProduction.size()), uzp::evaluator::kProfileProduction.data());
         return 0;
     }
     if (args.empty() || args.front() != "--preview") YieldToThePerson();

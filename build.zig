@@ -200,7 +200,6 @@ const spdlog_sources = [_][]const u8{
 
 /// UzPainter's own C++ sources, relative to `src/`, compiled into `UzPainter.exe`.
 const app_sources = [_][]const u8{
-    "main.cpp",
     "selftest/harness.cpp",
     "selftest/hardware_slice.cpp",
     "selftest/png16.cpp",
@@ -602,6 +601,13 @@ const procedural_generator_sources = [_][]const u8{
 /// compiled into `uzp-proc-grunge-tests.exe` with `procedural_sources`.
 const procedural_grunge_sources = [_][]const u8{"procedural/grunges.cpp"};
 
+/// The folder `zig build release` writes, under `zig-out/`.
+const release_dir = "release";
+/// What the program is built from: the commit `--version` names is the last that changed one of them.
+const program_paths = [_][]const u8{ "src", "python", "adapters", "assets", "thirdparty", "tools/capabilities", "parity/envelopes/registry.json", "parity/fixtures/meshes/plane.obj", "build.zig", "native_input_key.zig" };
+/// Ends of the names of the files under `thirdparty/` that carry a licence, a notice or an origin.
+const licence_files = [_][]const u8{ "LICENSE", "LICENSE.txt", "LICENSE.md", "LICENSE-CODE.txt", "LICENSE-LLVM.txt", "LICENSE-MIT", "LICENSE-MIT.txt", "LICENSE-MS.txt", "NOTICES.txt", "AUTHORS.txt", "third-party-programs.txt", "third-party-programs-TBB.txt", "ORIGIN.md" };
+
 /// The material family (`src/procedural/materials.h`, decision 334), relative to `src/`: compiled
 /// into `uzp-proc-material-tests.exe` with `procedural_sources`. `materials.cpp` embeds and includes
 /// `procedural/shaders/proc_materials.hlsli`, the kernel text both lanes compile.
@@ -916,6 +922,16 @@ pub fn build(b: *std.Build) void {
         .files = &.{agility_export_source},
         .flags = &cxx_flags,
     });
+    // `--version` alone names the commit, so a new commit compiles this file and no other.
+    const source_version = sourceVersion(b);
+    app_mod.addCSourceFiles(.{
+        .root = b.path("src"),
+        .files = &.{"main.cpp"},
+        .flags = &(cxx_flags ++ [_][]const u8{
+            b.fmt("-DUZP_COMMIT=\"{s}\"", .{source_version.commit}),
+            b.fmt("-DUZP_UNCOMMITTED={s}", .{if (source_version.uncommitted) "true" else "false"}),
+        } ++ app_defines),
+    });
     // zlib and spng (the selftest's PNG encoder, the bitmap decoder) come from `uzp_mesh`, which
     // compiles them with the same flags and is linked below with the mesh importers.
     app_mod.linkLibrary(core_lib);
@@ -933,6 +949,7 @@ pub fn build(b: *std.Build) void {
         .root_module = app_mod,
         .win32_manifest = b.path("src/UzPainter.manifest"),
     });
+    app_mod.addWin32ResourceFile(.{ .file = b.path("src/UzPainter.rc") });
 
     const painter_step = b.step("painter", "Build UzPainter.exe with its run-time files");
     painter_step.dependOn(&b.addInstallArtifact(app_exe, .{}).step);
@@ -954,7 +971,7 @@ pub fn build(b: *std.Build) void {
         .include_extensions = &facade_included,
     });
     painter_step.dependOn(&facade_install.step);
-    const wheels_install = InstallWheels.create(b, b.path(wheels_dir), "Lib/site-packages");
+    const wheels_install = InstallWheels.create(b, b.path(wheels_dir), .bin, "Lib/site-packages");
     painter_step.dependOn(&wheels_install.step);
 
     // ── Capability manifest (docs/architecture/10-python-api.md §3) ───────────────────────────
@@ -995,11 +1012,7 @@ pub fn build(b: *std.Build) void {
     // are named for the build's Python (`<module>.cpython-313.pyc` for 3.13, the embedded
     // interpreter's tag); another version's files are never read by it. The wheels' folder is
     // unpacked anew by every build, so this runs on every build too (about a second).
-    const bytecode = b.addSystemCommand(&.{ python, "-I", "-m", "compileall", "-q", "-j", "0", "--invalidation-mode", "checked-hash" });
-    bytecode.setName("compile the bytecode of bin/python and bin/Lib/site-packages");
-    bytecode.addArg(b.getInstallPath(.bin, "python"));
-    bytecode.addArg(b.getInstallPath(.bin, "Lib/site-packages"));
-    bytecode.has_side_effects = true;
+    const bytecode = addBytecode(b, python, .bin);
     bytecode.step.dependOn(&facade_install.step);
     bytecode.step.dependOn(&wheels_install.step);
     painter_step.dependOn(&bytecode.step);
@@ -1744,6 +1757,49 @@ pub fn build(b: *std.Build) void {
     });
     painter_step.dependOn(&install_environments.step);
 
+    // ── The folder users run (`docs/release-folder.md`) ───────────────────────────────────────────────
+
+    // Emptied first, so that it holds this build and nothing of an earlier one. What `painter`
+    // installs goes in as it is there, without debug files; test programs are not in that step.
+    const release_step = b.step("release", "Write zig-out/release: the program as users run it, with its adapters and licences");
+    if (optimize == .Debug) {
+        release_step.dependOn(&b.addFail("the release folder needs an optimized build: zig build release -Doptimize=ReleaseFast").step);
+    } else {
+        const emptied = b.addRemoveDirTree(.{ .cwd_relative = b.getInstallPath(.prefix, release_dir) });
+        const release_bin: std.Build.InstallDir = .{ .custom = release_dir ++ "/bin" };
+        const release_root: std.Build.InstallDir = .{ .custom = release_dir };
+        const release_wheels = InstallWheels.create(b, b.path(wheels_dir), release_bin, "Lib/site-packages");
+        const release_bytecode = addBytecode(b, python, release_bin);
+        release_bytecode.step.dependOn(&release_wheels.step);
+        for ([_]*std.Build.Step{
+            &release_wheels.step,
+            &b.addInstallFileWithDir(b.path("LICENSE"), release_root, "LICENSE").step,
+            &b.addInstallFileWithDir(b.path("NOTICE"), release_root, "NOTICE").step,
+            &b.addInstallDirectory(.{ .source_dir = b.path("adapters"), .install_dir = release_root, .install_subdir = "adapters", .include_extensions = &.{ ".py", ".md" } }).step,
+            &b.addInstallDirectory(.{ .source_dir = b.path("thirdparty"), .install_dir = release_root, .install_subdir = "LICENSES", .include_extensions = &licence_files }).step,
+        }) |step| {
+            step.dependOn(&emptied.step);
+            release_step.dependOn(step);
+        }
+        for ([_]*std.Build.Step{ painter_step, capabilities_step }) |source| for (source.dependencies.items) |step| {
+            const copy = if (step.cast(std.Build.Step.InstallArtifact)) |program|
+                &b.addInstallArtifact(program.artifact, .{ .dest_dir = .{ .override = release_bin }, .pdb_dir = .disabled, .implib_dir = .disabled }).step
+            else if (step.cast(std.Build.Step.InstallFile)) |file|
+                &b.addInstallFileWithDir(file.source, release_bin, file.dest_rel_path).step
+            else if (step.cast(std.Build.Step.InstallDir)) |dir| copy: {
+                var options = dir.options;
+                options.install_dir = release_bin;
+                break :copy &b.addInstallDirectory(options).step;
+            } else if (step == capabilities_step or step == &wheels_install.step or step == &bytecode.step)
+                continue
+            else
+                std.debug.panic("the release folder does not know how to hold \"{s}\"", .{step.name});
+            copy.dependOn(&emptied.step);
+            release_bytecode.step.dependOn(copy);
+        };
+        release_step.dependOn(&release_bytecode.step);
+    }
+
     const evaluator_tests_mod = b.createModule(.{
         .target = target,
         .optimize = optimize,
@@ -2469,7 +2525,31 @@ const EmbedInputs = struct {
     }
 };
 
-/// Installs every wheel of a folder into `<prefix>/bin/<subdir>` the way an installer lays out a
+/// The commit `UzPainter.exe --version` names: the last one that changed what the program is built
+/// from, so that the same sources give the same program. `unknown` outside a git checkout.
+const SourceVersion = struct { commit: []const u8, uncommitted: bool };
+fn sourceVersion(b: *std.Build) SourceVersion {
+    const unknown: SourceVersion = .{ .commit = "unknown", .uncommitted = false };
+    const root = b.build_root.path orelse ".";
+    var status: u8 = undefined;
+    const commit = b.runAllowFail(&([_][]const u8{ "git", "-C", root, "log", "-1", "--format=%H", "--" } ++ program_paths), &status, .Ignore) catch return unknown;
+    const changes = b.runAllowFail(&([_][]const u8{ "git", "-C", root, "status", "--porcelain", "--" } ++ program_paths), &status, .Ignore) catch return unknown;
+    const hash = std.mem.trim(u8, commit, " \r\n");
+    if (hash.len == 0) return unknown;
+    return .{ .commit = hash, .uncommitted = std.mem.trim(u8, changes, " \r\n").len != 0 };
+}
+
+/// Compiles the installed Python in `dir`.
+fn addBytecode(b: *std.Build, python: []const u8, dir: std.Build.InstallDir) *std.Build.Step.Run {
+    const run = b.addSystemCommand(&.{ python, "-I", "-m", "compileall", "-q", "-j", "0", "--invalidation-mode", "checked-hash" });
+    run.setName("compile the bytecode of python and Lib/site-packages");
+    run.addArg(b.getInstallPath(dir, "python"));
+    run.addArg(b.getInstallPath(dir, "Lib/site-packages"));
+    run.has_side_effects = true;
+    return run;
+}
+
+/// Installs every wheel of a folder into `<dir>/<subdir>` the way an installer lays out a
 /// wheel: its archive unpacked as is. The pinned wheels have no installation scheme besides
 /// console scripts (`<name>.data/scripts/`, checked by `tools/vendoring/wheels.py`), which are
 /// removed, as are `wheel_folders_not_installed`. The destination is emptied first, so files of
@@ -2477,18 +2557,20 @@ const EmbedInputs = struct {
 const InstallWheels = struct {
     step: std.Build.Step,
     source: std.Build.LazyPath,
+    dir: std.Build.InstallDir,
     subdir: []const u8,
 
-    fn create(b: *std.Build, source: std.Build.LazyPath, subdir: []const u8) *InstallWheels {
+    fn create(b: *std.Build, source: std.Build.LazyPath, dir: std.Build.InstallDir, subdir: []const u8) *InstallWheels {
         const self = b.allocator.create(InstallWheels) catch @panic("OOM");
         self.* = .{
             .step = std.Build.Step.init(.{
                 .id = .custom,
-                .name = b.fmt("install wheels to bin/{s}", .{subdir}),
+                .name = b.fmt("install wheels to {s}", .{subdir}),
                 .owner = b,
                 .makeFn = make,
             }),
             .source = source,
+            .dir = dir,
             .subdir = subdir,
         };
         source.addStepDependencies(&self.step);
@@ -2499,7 +2581,7 @@ const InstallWheels = struct {
         _ = options;
         const self: *InstallWheels = @fieldParentPtr("step", step);
         const b = step.owner;
-        const dest_path = b.getInstallPath(.bin, self.subdir);
+        const dest_path = b.getInstallPath(self.dir, self.subdir);
         std.fs.cwd().deleteTree(dest_path) catch |err| {
             return step.fail("cannot empty {s}: {s}", .{ dest_path, @errorName(err) });
         };

@@ -1,0 +1,3 @@
+// The icon of UzPainter.exe and of its preview window, the mark of the studio. The window
+// (thirdparty/uzengine-render-core/platform/windows/platform_window.cpp) loads the icon with id 1.
+1 ICON "UzPainter.ico"
