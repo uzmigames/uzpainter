@@ -46,9 +46,9 @@ def test_signature_tool_failure_raises(tmp_path: Path) -> None:
         signature(tmp_path / "absent.dll")
 
 
-def test_release_blocker_and_bytes_kept() -> None:
+def test_accepted_terms_and_bytes_kept() -> None:
     origin = (REPO_ROOT / FOLDER / "ORIGIN.md").read_text(encoding="utf-8")
-    assert "**release blocker** — RB-VCRT-TERMS" in origin
+    assert "RB-VCRT-TERMS cleared" in origin
     inventory = (REPO_ROOT / "docs" / "licensing-and-clean-room.md").read_text(encoding="utf-8")
     assert "RB-VCRT-TERMS" in inventory and f"{FOLDER}/" in inventory
     lines = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()

@@ -369,7 +369,6 @@ def test_built_folder_matches_allowlist(painter_bin: Path) -> None:
         "uzpainter.exe",
         "d3d12core.dll",
         "dxcompiler.dll",
-        "dxil.dll",
         "embree4.dll",
         "tbb12.dll",
         "msvcp140.dll",

@@ -65,7 +65,7 @@
       "licence_files": [
         "cffi-2.1.1.dist-info/licenses/LICENSE"
       ],
-      "release_blocker": "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
+      "release_blocker": null
     },
     {
       "filename": "click-8.5.0-py3-none-any.whl",
@@ -93,7 +93,7 @@
         "cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE",
         "cryptography-50.0.2.dist-info/licenses/LICENSE.BSD"
       ],
-      "release_blocker": "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
+      "release_blocker": null
     },
     {
       "filename": "h11-0.16.0-py3-none-any.whl",
@@ -249,7 +249,7 @@
       "licence_files": [
         "pydantic_core-2.50.0.dist-info/licenses/LICENSE"
       ],
-      "release_blocker": "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
+      "release_blocker": null
     },
     {
       "filename": "pyjwt-2.15.1-py3-none-any.whl",
@@ -322,7 +322,7 @@
       "licence_files": [
         "rpds_py-2026.9.1.dist-info/licenses/LICENSE"
       ],
-      "release_blocker": "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
+      "release_blocker": null
     },
     {
       "filename": "sse_starlette-3.5.0-py3-none-any.whl",

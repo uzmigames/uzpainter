@@ -13,27 +13,25 @@
 | Version source | UzEngine commit `380c142e481d`: `runtime/thirdparty/README.md` (1.9.2602); `scripts/setup.ps1` downloads the release asset `dxc_2026_02_20.zip` of tag `v1.9.2602` |
 | Licence | `ReleaseNotes.md` "Licenses": `LICENSE-MIT.txt` for `d3d12shader.h`, `LICENSE-LLVM.txt` (University of Illinois/NCSA) for all other files; the package also holds `LICENSE-MS.txt` (Microsoft Software License Terms "MICROSOFT DIRECTX SHADER COMPILER"), whose scope the notes do not state |
 | Licence files | `LICENSE-LLVM.txt`, `LICENSE-MIT.txt`, `LICENSE-MS.txt` (verbatim) |
-| Distribution role | shipped: `dxcompiler.dll` and `dxil.dll` beside `UzPainter.exe` (`13-engine-integration.md` §5); `dxcapi.h` build-only |
-| Selected features | x64 DLLs and `dxcapi.h` only (no `dxc.exe`, `dxv.exe`, import libraries, arm64/x86 builds or other headers); `dxcapi.h` includes only `WinAdapter.h` and `<dlfcn.h>`, both inside its non-Windows branch |
+| Distribution role | shipped: `dxcompiler.dll` beside `UzPainter.exe` (`13-engine-integration.md` §5); `dxcapi.h` build-only |
+| Selected features | x64 `dxcompiler.dll` and `dxcapi.h` only (no `dxil.dll`, `dxc.exe`, `dxv.exe`, import libraries, arm64/x86 builds or other headers); `dxcapi.h` includes only `WinAdapter.h` and `<dlfcn.h>`, both inside its non-Windows branch |
 | Include directories | `thirdparty/dxc/inc` |
 
 Every file below is byte-equal to the archive member at the same path; none was taken from a UzEngine tree. `MANIFEST.json` records the SHA-256 of each file.
 
 ## Licence inventory
 
-- Status: **release blocker** — RB-DXC-DXIL: redistribution of `dxil.dll` is not confirmed — `LICENSE-MS.txt` has no stated scope and refers to a distributables list absent from the package; resolve by written confirmation of the terms or by not shipping `dxil.dll`
+- Status: confirmed against the pinned package (licence text, notices, hash, features, role)
 - `dxcompiler.dll` and `dxcapi.h`: NCSA per the package's own licence table; redistribution with the licence text is permitted.
-- `dxil.dll`: the licence table puts it under NCSA, but `LICENSE-MS.txt`, the only text in the package that grants binary distribution of Microsoft code, permits distributing only "the object code form of the software listed in the distributables file list in the software", and the package contains no such list.
-- Since DXC 1.8.2505 the compiler always uses its internal validator instead of an external `DXIL.dll` (`ReleaseNotes.md`), so whether `dxil.dll` must ship at all is for `phase0.8_toolchain-slice` to measure.
+- `dxil.dll` is neither vendored nor shipped (RB-DXC-DXIL cleared 2026-12-27): `LICENSE-MS.txt` refers to a distributables list the package does not contain, and since DXC 1.8.2505 the compiler always uses its internal validator (`ReleaseNotes.md`).
 
-## Selected files (7)
+## Selected files (6)
 
 - `LICENSE-LLVM.txt` (1,979 bytes)
 - `LICENSE-MIT.txt` (1,093 bytes)
 - `LICENSE-MS.txt` (13,163 bytes)
 - `ReleaseNotes.md` (20,405 bytes)
 - `bin/x64/dxcompiler.dll` (17,951,808 bytes)
-- `bin/x64/dxil.dll` (1,503,304 bytes)
 - `inc/dxcapi.h` (54,636 bytes)
 
 ## Comparison with UzEngine's copy
@@ -46,9 +44,9 @@ UzEngine `runtime/thirdparty/dxc` at commit `380c142e481d56fe16b045f63315b42359e
 | line-endings | 19 |
 | different | 0 |
 | uzengine-only | 0 |
-| selected but absent from UzEngine's tree | 2 |
+| selected but absent from UzEngine's tree | 1 |
 
-UzEngine commits the package's text files only; its binaries (`*.dll`, `*.exe`, `*.lib`) are ignored by git and fetched by `scripts/setup.ps1`, so the two DLLs have no committed counterpart.
+UzEngine commits the package's text files only; its binaries (`*.dll`, `*.exe`, `*.lib`) are ignored by git and fetched by `scripts/setup.ps1`, so the DLL has no committed counterpart.
 
 Line endings only (equal after CRLF -> LF; UzEngine's blob stores LF where the upstream file has CRLF (`core.autocrlf=true` normalised the text on commit)):
 
@@ -75,6 +73,5 @@ Line endings only (equal after CRLF -> LF; UzEngine's blob stores LF where the u
 Selected files absent from UzEngine's tree at the commit:
 
 - `bin/x64/dxcompiler.dll`
-- `bin/x64/dxil.dll`
 
 UzEngine patches: none under this library at the commit.

@@ -33,11 +33,6 @@
       "size": 17951808
     },
     {
-      "path": "bin/x64/dxil.dll",
-      "sha256": "058f2f52a680c38b223a5615b7df969def21f77e577562e5099d971dede992de",
-      "size": 1503304
-    },
-    {
       "path": "inc/dxcapi.h",
       "sha256": "caf915a318579b0b48d51271d457107cecd4042e01d0f3308e498a18df24a546",
       "size": 54636
@@ -181,7 +176,6 @@
     }
   ],
   "not_in_uzengine": [
-    "bin/x64/dxcompiler.dll",
-    "bin/x64/dxil.dll"
+    "bin/x64/dxcompiler.dll"
   ]
 }

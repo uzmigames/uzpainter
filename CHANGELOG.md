@@ -8,7 +8,7 @@ built from it, task by task; start with the reading order in `docs/README.md`. T
 are historical evidence and are not implementation inputs until the approved-source
 index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-27
 
 ### Added
 
@@ -185,6 +185,29 @@ index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
   - the one-step RGB32F/RGB16 partial-coverage residual stays a divergence until a diagnostic recording.
 - Gate G0 record and checks (task `phase0.10_gate-g0`): written, but G0 is held open until every Phase 0 task closes.
 
+- For characters: a paint plan writes an `Opacity` map (hair cards), one plan serves several bodies (`"over"`), and a region or glow marked `"apart": true` stays out of the base and comes as its own files with its coverage as alpha. `UzPainter.exe maps` exports the maps of a finished project, or named root layers alone. `--normal opengl|directx` gives the Normal map of `paint`, `update` and `maps` in either format.
+- `UzPainter.exe recolor`, `uzpainter.layerstack.apply_palette` and the MCP tool `apply_palette` make the colour variant of a paint from one palette file: a colour, a hue shift, a ramp or an image per layer, a shift per group, light and opacity. The command writes a new project and leaves the original's bytes as they were (`src/python/PALETTE.md`).
+- `UzPainter.exe bake <plan.json>` makes the seven mesh maps of a texture set from one file, without a project. A texel a short ray leaves without a hit takes the next longer one, and with the regions of both meshes the longer ray counts only on a material that part may show. Regions come from the colours of the high's materials, in FBX, glTF and GLB, or from a file with one label per triangle.
+- `python -m adapters.assets3d plan <work folder> --out plan.json` writes a creature's painting data in Assets3D as one paint plan, so that `UzPainter.exe paint` corrects any number of its regions in one process.
+- The paint review measures the fine detail of each region of the exported maps, in texels and in centimetres, for the lightness, the roughness and the relief, and the share of wet texels. With a file of accepted ranges per material, the report and the contact sheet name what is outside (`src/review/REVIEW.md` §3 and §4)
+- `UzPainter.exe look` draws a painted model from many cameras without a window and without Blender, from a mesh and its maps or straight from a saved project: lit and base colour, on one sheet, with the concept beside them. It reads the views and the light of Assets3D. `--id` finds a close view of each region by itself. `--before` puts an earlier paint beside the new one and marks what changed.
+- A swatch layer of a paint plan takes `tone`, `rough` and `detail`, and `uzpainter.resource.toned_image` does the same for a script: the material gets the colour and the roughness of the concept and keeps its own pores, fibres and stains. Until now a flat fill had to cover it, which left as little as 5 to 12 % of the material visible. The report of `paint` gives `material_left`, that share by region.
+- `UzPainter.exe paint plan.json --out file.uzp` paints a whole creature from one JSON file (`uzpainter/paint/1`, `src/python/PAINT.md`): mesh, baked maps, regions by ID colour, layers, masks and glow. The same command repaints named regions of the project it made (`--only`) and exports the maps (`--maps`), at a small size for a quick look (`--size`). Everything wrong with a plan is said in one message, before anything changes.
+- `UzPainter.exe review`, `uzpainter.diagnostics.review_paint` and the MCP tool `paint_review` measure a paint: colour, value, saturation, roughness, metallic and glow of the exported maps per material of the ID map, how much of each layer the ones above leave visible, and a contact sheet of the maps and masks (`src/review/REVIEW.md`).
+- `UzPainter.exe masks`, `uzpainter.surface.part_masks` and the MCP tool `mesh_part_masks` compute 16-bit masks from a mesh and the names of its parts: the way along a horn or a claw, the distance in centimetres to another part or to a rim, and noise in space (`src/surface/SURFACE.md`).
+- `UzPainter.exe --threads <n> --memory-gb <n> <command>`, or `UZP_THREADS` and `UZP_MEMORY_GB`, gives a process its share of the machine, so that several exports and bakes run side by side. The results do not change.
+- `zig build release` writes the folder users run, `UzPainter.exe --version` says which sources it was built from, and `tools/installer` makes an MSI of that folder (`docs/release-folder.md`). A `v*` tag builds, installs, runs and removes the MSI on GitHub and drafts the release with it.
+- `UzPainter.exe`, its window and its installer carry the mark of the studio. The version is 0.1.0.
+- `UzPainter.exe masks` measures the high mesh and the baked maps: `relief` gives the furrows and ridges of a size in centimetres, `map` a baked map such as the AO, both between values or percentages of the region; `speckle` breaks a whole transition into spots, and a grain can run along the folds of the high (`folds_cm`). The masks of earlier recipes stay the same.
+- `UzPainter.exe paint --maps` says what a repaint changed: each map against the earlier one of the same size in the
+  folder, per region, with the share of the texels that changed by more than 2 codes (`over_2`, also in `update`).
+- The numbers of a region in `review` and in `changed` count only the UV islands. The texels between them hold the colour
+  of the nearest island, and a sixth of the claws of one creature was measured on skin.
+- A group exports as a smart material and a mask as a smart mask, each a folder with its images, and goes into any project in one transaction (`insert_smart_preset`, `smart_material_insert`, `smart_mask_insert`, `smart_export`); `apply_smart` runs a smart-material configuration of `painter_layer_stack.py` in one transaction (decision 438). A material's layers named `[slot <key>] ...` take a mask of the target (`slots`), and `open_slots` lists those still empty.
+- `UzPainter.exe transfer`, `uzpainter.surface.transfer_maps` and the MCP tool `mesh_transfer_maps` write maps painted on one mesh for the UVs of another in the same place, such as a level of detail: normals turned to the new tangents, connected pieces paired, padding, and a report of what found no source (`src/surface/SURFACE.md`).
+- `UzPainter.exe update` writes a copy of a finished project with the current version of UzPainter's own masks, exports its maps and lists what changed in each region (`src/python/PAINT.md` §5). The export receipt names the version of every own mask, and `paint --maps` writes an `Opacity` map when the texture set has the channel
+- `UzPainter.exe masks` draws veins, cells and rings: `veins` grows a tree over the surface from parts, ID colours or points, thicker where branches join; `cells` gives the cracks between irregular cells, which can thin out and start again; `around` the iris, the pupil and the rings of an eye. `round` gives any mask the profile of a height image. Sizes are in centimetres, there are no seams, and the masks of earlier recipes stay the same.
+
 ### Changed
 
 - Promoted the Painter 12.2.0 / JavaScript API 1.1.20 oracle envelope after a complete 301-golden refresh. Drift reports preserve the previous corpus; padding and Wand exports are unchanged, while changed readbacks and leather outputs require current-envelope revalidation.
@@ -196,6 +219,15 @@ index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
 - Wand R9 re-pinned to Assets3D `9a718b9` (decision 144): its route guard runs unadapted, and its 25 pinned inputs resolve from the private store when Assets3D's `_tmp` no longer has them.
 - Every phase1.24 exclusion has an owner (task `phase1.24_python-api-facade`, decision 117): P20-A/B go to `phase1.14` item 2.9, the reload-resources r2 residual to `phase5.2_parity-report-tiers` item 2.10, and the Dota 2 labels wait for the owner (question q1).
 - UzPainter docs follow Assets3D's 2026-10-11 reorganization (`Docs/Pipeline/...` → `Pipeline/...`, `Docs/Lessons`). Changed sources are re-pinned as new revisions in `docs/approved-sources.md` (decision 040).
+- A production project's bake casts its rays on the graphics card (DirectX 12 ray queries): AO and Curvature of a prop at 4096 take 36 s of processor time instead of 215 s, and half of the waiting. The maps differ from the processor's by at most 0.004 of an 8-bit step on average. With `--gpu-backend vulkan`, without such a card, or when the card fails, the processor casts them, with the bytes it always gave. The bake's receipt names the device.
+- A script that bakes a prop map by map no longer repeats the same work for each: the low and high meshes are parsed once, a map is compressed once instead of three times, and files are hashed with the processor's SHA instructions. One pass of seven maps of a character at 4096, exports included, takes 138 s instead of 230 s and a fifth less processor time; five maps of a prop at 2048 take 14 s instead of 24 s. The maps, the project's recipe and the exports are the same bytes.
+- A production export takes a third of the time and of the memory, with the same bytes in its files: five maps of a creature of 62 layers at 4096 in 73 to 85 s and 9 GB, from 242 s and 32 GB.
+- A production project is exported at any size, larger or smaller than its texture set (`sizeLog2`), and its set may have any size from 128 to 8192. The set is evaluated at the size of the file, with the mesh maps resampled to it; 8192 takes 226 s and 22 GB.
+- An export of a production project computes a layer only where its mask, and the masks of the groups around it, are above zero, instead of over the whole sheet. The files keep their bytes, and a finished creature takes about a quarter of the processor time at 2048 and 4096.
+- A look at a repainted region is faster and takes less memory: the reduced copies of the painted masks are made on every thread, a grey one is kept in one channel instead of three, those no longer read are dropped, and the padding around the UV islands is worked out once for all the files of a size. The files keep their bytes.
+- The review of a paint is two to four times as fast, with the same report: a mask is evaluated only on the UV islands and where the groups around it let it show. `--layers off` (`layers=False`, MCP `"layers": false`) reviews the regions and the maps alone, a finished creature in 14 s.
+- The release package no longer holds `dxil.dll`, which the shader compiler does not load. `LICENSES/python-wheels/NOTICES.txt` gives the licences of the code linked into the native Python wheels, and `MICROSOFT-TERMS.txt` and the installer show the terms for the Microsoft files.
+- The smart masks `Occlusion Strong`, `Edges Uber` and `Dirt Cavities` of a production project are at version 2: they keep the one-texel speckle of the baked maps, so that shadows, dirt and wear end in a wide broken band instead of a line. A project painted with version 1 keeps its texels.
 
 ### Fixed
 
@@ -217,6 +249,11 @@ index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
 - The Assets3D adapter carries the project as the absolute path `open` or `save_as` resolved, and a bundle directory as the `.uzp` it was imported into (task `phase1.24_python-api-facade`, decision 118).
 - The CPython start check accepts the app's own `python` folder on `sys.path`. `export-processing.json` publishes the r2 residuals of the phase1.18 processing entries.
 - Store inspect tests hung on a poisoned `.zig-cache` object: a header was saved during a running build, which gave a struct layout mismatch across translation units. Fixed by purging the poisoned entries, with no code change (decision 041). Parallel builders now use separate worktrees.
+- `cook-uzengine` cooks 8-bit sets of 256 pixels and up, and takes `--negative-z fail|mirror|rgb`; an export tries a file that another program holds again for five seconds before it fails.
+- The pictures of `look` and of the preview keep a steep relief. Slopes over about 45 degrees were drawn as a flat surface, which put smooth grey patches on the crust of a creature. A reflection that would point into the model now shows the light of the surface beside it (decision 441).
+- The release workflow built the program in Debug, which is too slow to paint with. It builds `ReleaseFast` now.
+- `UzPainter.exe uv unwrap` no longer takes every processor for minutes to place the islands. The same UVs come out, byte for byte: 34 meshes went from 1734 s of packing to 50 s, on a quarter of the threads (issue #1). Opening the parts takes less than half of the processor time it took.
+- Every command but the preview window runs below normal priority and takes half of the machine's threads unless `--threads` says otherwise. No result changes.
 
 ### Added (earlier)
 

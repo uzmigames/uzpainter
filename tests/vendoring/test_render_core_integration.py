@@ -128,7 +128,7 @@ def _inside(path: Path, root: Path) -> bool:
 def test_relocated_build_produces_library_and_tests(relocated: RelocatedBuild) -> None:
     assert (relocated.prefix / "lib" / "uzrendercore.lib").is_file()
     bin_dir = relocated.prefix / "bin"
-    for name in ("uzp-vendor-tests.exe", "dxcompiler.dll", "dxil.dll", "D3D12/D3D12Core.dll"):
+    for name in ("uzp-vendor-tests.exe", "dxcompiler.dll", "D3D12/D3D12Core.dll"):
         assert (bin_dir / name).is_file(), name
 
 

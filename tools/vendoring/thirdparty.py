@@ -499,12 +499,9 @@ LIBRARIES: tuple[Library, ...] = (
             "terms that protect the DLLs and Microsoft at least as much as `LICENSE.txt`; "
             "(ii) indemnify Microsoft. It also forbids trademark use suggesting endorsement.",
             'UzEngine\'s README lists the package as "MIT"; only the headers are MIT.',
-        ),
-        release_blocker=(
-            "RB-AGILITY-TERMS: redistribution of `D3D12Core.dll` is confirmed, but the "
-            "distribution requirements (end-user terms protecting Microsoft, indemnification) "
-            "are legal commitments only the owner can accept; the release packaging "
-            "(`phase5.2_packaging`) must carry those terms before a release"
+            "RB-AGILITY-TERMS cleared 2026-12-27: the owner accepted these requirements for "
+            "UzmiGames; `MICROSOFT-TERMS.txt` in the release folder and the licence the installer "
+            "shows carry the terms to users.",
         ),
     ),
     Library(
@@ -527,7 +524,6 @@ LIBRARIES: tuple[Library, ...] = (
         select=(
             "inc/dxcapi.h",
             "bin/x64/dxcompiler.dll",
-            "bin/x64/dxil.dll",
             "LICENSE-LLVM.txt",
             "LICENSE-MIT.txt",
             "LICENSE-MS.txt",
@@ -542,35 +538,28 @@ LIBRARIES: tuple[Library, ...] = (
             'SHADER COMPILER"), whose scope the notes do not state'
         ),
         role=(
-            "shipped: `dxcompiler.dll` and `dxil.dll` beside `UzPainter.exe` "
+            "shipped: `dxcompiler.dll` beside `UzPainter.exe` "
             "(`13-engine-integration.md` §5); `dxcapi.h` build-only"
         ),
         features=(
-            "x64 DLLs and `dxcapi.h` only (no `dxc.exe`, `dxv.exe`, import libraries, "
+            "x64 `dxcompiler.dll` and `dxcapi.h` only (no `dxil.dll`, `dxc.exe`, `dxv.exe`, "
+            "import libraries, "
             "arm64/x86 builds or other headers); `dxcapi.h` includes only `WinAdapter.h` and "
             "`<dlfcn.h>`, both inside its non-Windows branch"
         ),
         uzengine_folder="dxc",
         uzengine_note=(
             "UzEngine commits the package's text files only; its binaries (`*.dll`, `*.exe`, "
-            "`*.lib`) are ignored by git and fetched by `scripts/setup.ps1`, so the two DLLs "
-            "have no committed counterpart."
+            "`*.lib`) are ignored by git and fetched by `scripts/setup.ps1`, so the DLL "
+            "has no committed counterpart."
         ),
         licence_notes=(
             "`dxcompiler.dll` and `dxcapi.h`: NCSA per the package's own licence table; "
             "redistribution with the licence text is permitted.",
-            "`dxil.dll`: the licence table puts it under NCSA, but `LICENSE-MS.txt`, the only "
-            "text in the package that grants binary distribution of Microsoft code, permits "
-            'distributing only "the object code form of the software listed in the '
-            'distributables file list in the software", and the package contains no such list.',
-            "Since DXC 1.8.2505 the compiler always uses its internal validator instead of an "
-            "external `DXIL.dll` (`ReleaseNotes.md`), so whether `dxil.dll` must ship at all is "
-            "for `phase0.8_toolchain-slice` to measure.",
-        ),
-        release_blocker=(
-            "RB-DXC-DXIL: redistribution of `dxil.dll` is not confirmed — `LICENSE-MS.txt` has "
-            "no stated scope and refers to a distributables list absent from the package; "
-            "resolve by written confirmation of the terms or by not shipping `dxil.dll`"
+            "`dxil.dll` is neither vendored nor shipped (RB-DXC-DXIL cleared 2026-12-27): "
+            "`LICENSE-MS.txt` refers to a distributables list the package does not contain, and "
+            "since DXC 1.8.2505 the compiler always uses its internal validator "
+            "(`ReleaseNotes.md`).",
         ),
     ),
     Library(
@@ -865,8 +854,8 @@ LIBRARIES: tuple[Library, ...] = (
             "`python-3.13.16-amd64.zip` (`thirdparty/cpython-dev/`), whose SHA-256 python.org "
             "publishes in its signed release index `windows-3.13.16.json`.",
             "`vcruntime140.dll` and `vcruntime140_1.dll` are Microsoft Visual C++ Distributable "
-            "Code like `thirdparty/vc-runtime/`: their redistribution falls under release blocker "
-            "RB-VCRT-TERMS (`docs/licensing-and-clean-room.md` §3).",
+            "Code like `thirdparty/vc-runtime/`: their redistribution terms are accepted "
+            "(RB-VCRT-TERMS cleared 2026-12-27, `docs/licensing-and-clean-room.md` §3).",
         ),
         core=False,
         importer=IMPORTER_CPYTHON,

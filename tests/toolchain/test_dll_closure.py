@@ -3,7 +3,7 @@
 Unit tests on synthetic PE32+ images: an unlisted DLL in the import closure fails the check and
 names the DLL and its importer; a system DLL in the output folder fails; a Visual C++ runtime DLL
 is shipped only as measured. The import parser is also checked against a real binary of this
-repository (`thirdparty/dxc/bin/x64/dxil.dll`).
+repository (`thirdparty/dxc/bin/x64/dxcompiler.dll`).
 """
 
 from __future__ import annotations
@@ -81,8 +81,8 @@ def test_parse_rejects_non_pe() -> None:
 
 
 def test_parse_real_binary() -> None:
-    """The parser reads a real PE32+ DLL of the repository (DXC's validator)."""
-    imports = read_imports(REPO_ROOT / "thirdparty/dxc/bin/x64/dxil.dll")
+    """The parser reads a real PE32+ DLL of the repository (DXC)."""
+    imports = read_imports(REPO_ROOT / "thirdparty/dxc/bin/x64/dxcompiler.dll")
     assert "KERNEL32.dll" in imports.load_time
     assert all(is_system(name) for name in imports.load_time)
 

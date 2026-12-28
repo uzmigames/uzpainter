@@ -21,10 +21,11 @@ Every file below is byte-equal to the archive member at the same path; none was 
 
 ## Licence inventory
 
-- Status: **release blocker** — RB-AGILITY-TERMS: redistribution of `D3D12Core.dll` is confirmed, but the distribution requirements (end-user terms protecting Microsoft, indemnification) are legal commitments only the owner can accept; the release packaging (`phase5.2_packaging`) must carry those terms before a release
+- Status: confirmed against the pinned package (licence text, notices, hash, features, role)
 - `distributable files.txt` lists `D3D12Core.dll`, `d3d12SDKLayers.dll` and `d3dconfig.exe` as distributable, so `LICENSE.txt` ("Distributables") permits redistributing the two vendored DLLs in object-code form.
 - `LICENSE.txt` "Distribution Requirements" bind every distributor: add significant primary functionality; (i) require distributors and external end users to agree to terms that protect the DLLs and Microsoft at least as much as `LICENSE.txt`; (ii) indemnify Microsoft. It also forbids trademark use suggesting endorsement.
 - UzEngine's README lists the package as "MIT"; only the headers are MIT.
+- RB-AGILITY-TERMS cleared 2026-12-27: the owner accepted these requirements for UzmiGames; `MICROSOFT-TERMS.txt` in the release folder and the licence the installer shows carry the terms to users.
 
 ## Selected files (36)
 

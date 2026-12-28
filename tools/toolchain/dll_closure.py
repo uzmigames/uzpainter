@@ -41,7 +41,6 @@ SHIPPED: dict[str, str] = {
     "d3d12/d3d12core.dll": "Direct3D 12 Agility SDK runtime",
     "d3d12/d3d12sdklayers.dll": "Direct3D 12 Agility SDK debug layer (debug packages only)",
     "dxcompiler.dll": "DirectX Shader Compiler",
-    "dxil.dll": "DirectX Shader Compiler validator",
     "embree4.dll": "Embree 4.x release",
     "tbb12.dll": "Embree 4.x release (oneTBB tasking)",
     "python313.dll": "CPython 3.13 embeddable package",

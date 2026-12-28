@@ -23,7 +23,7 @@ Every file below is byte-equal to the archive member at the same path; none was 
 
 - Status: confirmed against the pinned package (licence text, notices, hash, features, role)
 - The package's `python313.dll`, `python3.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` and `LICENSE.txt` are byte-equal to those of `python-3.13.16-amd64.zip` (`thirdparty/cpython-dev/`), whose SHA-256 python.org publishes in its signed release index `windows-3.13.16.json`.
-- `vcruntime140.dll` and `vcruntime140_1.dll` are Microsoft Visual C++ Distributable Code like `thirdparty/vc-runtime/`: their redistribution falls under release blocker RB-VCRT-TERMS (`docs/licensing-and-clean-room.md` §3).
+- `vcruntime140.dll` and `vcruntime140_1.dll` are Microsoft Visual C++ Distributable Code like `thirdparty/vc-runtime/`: their redistribution terms are accepted (RB-VCRT-TERMS cleared 2026-12-27, `docs/licensing-and-clean-room.md` §3).
 
 ## Selected files (30)
 

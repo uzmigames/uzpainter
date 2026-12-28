@@ -44,11 +44,12 @@ SIGNER = (
     "L=Redmond, S=Washington, C=US"
 )
 RETRIEVED = "2026-10-10"
-RELEASE_BLOCKER = (
-    "RB-VCRT-TERMS: the files are Distributable Code of Microsoft Visual Studio 2022 "
+TERMS = (
+    "the files are Distributable Code of Microsoft Visual Studio 2022 "
     "(list: https://aka.ms/vs/17/redist.txt); redistributing them binds UzmiGames to the Visual "
-    "Studio licence terms for Distributable Code, which only the owner can accept; until then "
-    "they ship in development builds only"
+    "Studio licence terms for Distributable Code, which the owner "
+    "accepted on 2026-12-27 (RB-VCRT-TERMS cleared); `MICROSOFT-TERMS.txt` and the licence the "
+    "installer shows carry them to users"
 )
 
 
@@ -193,7 +194,7 @@ def render_origin(root: Path) -> str:
         "",
         "## Licence inventory",
         "",
-        f"- Status: **release blocker** — {RELEASE_BLOCKER}",
+        f"- Status: confirmed — {TERMS}",
         "",
         f"## Files ({len(FILES)})",
         "",

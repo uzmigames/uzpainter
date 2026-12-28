@@ -10,12 +10,11 @@
 | Importer | Rulebook task `phase0.7_toolchain-cpython`, run with `python -m tools.vendoring.wheels import` for UzmiGames |
 | Distribution role | shipped: unpacked into `Lib\site-packages\` beside `UzPainter.exe` by `zig build painter`, without console scripts (`<name>.data/scripts/`) and without `pythonwin/` (Pythonwin, pywin32's GUI IDE: `Pythonwin.exe`, `win32ui.pyd`, `win32uiole.pyd` and `dde.pyd` import the MFC runtime `mfc140u.dll`, which is not shipped (measured with `tools.toolchain.dll_closure`), so they could not load on a clean machine; the MCP SDK does not use them); `adodbapi/` (pywin32's ADO database package, the one LGPL-2.1 component of the closure; the MCP SDK does not use it); the wheels themselves are build inputs |
 
-Every wheel is byte-equal to the PyPI file at its URL (`MANIFEST.json`, `tools/vendoring/wheels.py`). Licence and notice files are the ones each wheel carries in `<dist-info>/licenses/`; they are installed with the wheel.
+Every wheel is byte-equal to the PyPI file at its URL (`MANIFEST.json`, `tools/vendoring/wheels.py`). Licence and notice files are the ones each wheel carries in `<dist-info>/licenses/`; they are installed with the wheel. `NOTICES.txt` holds the licences of the Rust crates and C libraries linked into the native wheels (`python -m tools.vendoring.wheel_notices`).
 
 ## Licence inventory
 
-- Status: **release blocker** — RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party code (Rust crates, C libraries) that its wheel does not enumerate; those notices are collected for the release `NOTICE` (`phase5.2_packaging`) before a release (wheels: `cffi`, `cryptography`, `pydantic_core`, `rpds_py`)
-- Every other wheel: confirmed against the pinned file (licence metadata, licence and notice files, hash).
+- Every wheel without a release blocker: confirmed against the pinned file (licence metadata, licence and notice files, hash).
 
 ## Wheels (29)
 

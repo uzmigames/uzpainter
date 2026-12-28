@@ -16,7 +16,7 @@ Microsoft publishes these files for app-local deployment in Visual Studio's redi
 
 ## Licence inventory
 
-- Status: **release blocker** — RB-VCRT-TERMS: the files are Distributable Code of Microsoft Visual Studio 2022 (list: https://aka.ms/vs/17/redist.txt); redistributing them binds UzmiGames to the Visual Studio licence terms for Distributable Code, which only the owner can accept; until then they ship in development builds only
+- Status: confirmed — the files are Distributable Code of Microsoft Visual Studio 2022 (list: https://aka.ms/vs/17/redist.txt); redistributing them binds UzmiGames to the Visual Studio licence terms for Distributable Code, which the owner accepted on 2026-12-27 (RB-VCRT-TERMS cleared); `MICROSOFT-TERMS.txt` and the licence the installer shows carry them to users
 
 ## Files (3)
 

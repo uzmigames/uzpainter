@@ -15,6 +15,7 @@ writes `zig-out/release`, emptied first:
 | `bin/` | `UzPainter.exe` and its run-time files: libraries, embedded Python, assets, `capabilities.json` |
 | `adapters/` | The pipeline adapters |
 | `LICENSE`, `NOTICE`, `LICENSES/` | The licence, the attribution, and the licence files of each third-party package |
+| `MICROSOFT-TERMS.txt` | The terms for the Microsoft files in `bin/`; the installer shows them with the licence (`python -m tools.installer.license_rtf` writes that text) |
 
 It holds no debug files and no test programs, writes nothing beside itself when it runs, and needs only Windows. A Debug
 build is refused: it is far too slow to paint with (`src/evaluator/PRODUCTION.md` §1).
@@ -44,4 +45,4 @@ The version stands in `build.zig.zon`, `pyproject.toml` and `kAppVersion` (`src/
 3. Push the tag `v<version>`. The workflow refuses a tag that is not the version, builds the folder and the MSI, installs
    it, runs the installed program, removes it, and drafts the release with the MSI, the zip and `SHA256SUMS.txt`. The page
    is `.github/release-notes.md`.
-4. Publish the draft by hand, once the release blockers of `docs/licensing-and-clean-room.md` are closed.
+4. Read the draft and publish it by hand. No release blocker of `docs/licensing-and-clean-room.md` may be open.

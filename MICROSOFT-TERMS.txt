@@ -1,0 +1,26 @@
+Terms for the Microsoft files in the UzPainter package
+
+UzPainter is licensed under the Apache License, Version 2.0 (LICENSE). The package also holds
+files of Microsoft Corporation, which are not under that licence. These terms cover those files
+alone and take nothing away from what the Apache License gives you for the rest.
+
+  bin\D3D12\D3D12Core.dll        Direct3D 12 Agility SDK
+  bin\msvcp140.dll               Microsoft Visual C++ runtime
+  bin\vcruntime140.dll           Microsoft Visual C++ runtime
+  bin\vcruntime140_1.dll         Microsoft Visual C++ runtime
+
+By installing, using or passing on these files you agree to the following. If you do not agree,
+do not install UzPainter, or remove it.
+
+1. For D3D12Core.dll, the Microsoft Software License Terms "MICROSOFT DIRECTX" apply between you
+   and Microsoft. Their text is in LICENSES\agility\LICENSE.txt, and the installer shows it.
+2. For the Visual C++ runtime, the terms of its Distributable Code apply (Microsoft Visual Studio
+   2022, https://aka.ms/vs/17/redist.txt), with at least the protection for Microsoft that the
+   text named in 1 gives: the files are licensed, not sold; you may use them on Windows, as part
+   of UzPainter, and pass them on only with it and under these terms; you may not reverse
+   engineer, decompile or disassemble them, except where the law allows it despite this limit; you
+   may not remove notices, or use Microsoft's trademarks as if Microsoft endorsed UzPainter.
+3. The files come "as is". Microsoft gives no warranty for them and no support through UzPainter,
+   and, as far as the law allows, is not liable for damages from their use.
+4. Whoever distributes these files in an application of their own takes on the distribution
+   requirements of the Microsoft terms themselves.

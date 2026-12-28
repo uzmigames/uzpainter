@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from tools.installer.license_rtf import SHOWN, TARGET, render
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RELEASE = REPO_ROOT / "zig-out" / "release"
 
@@ -39,10 +41,9 @@ def test_one_version_everywhere() -> None:
     assert f'\nversion = "{version()}"\n' in text("pyproject.toml")
 
 
-def test_the_licence_shown_is_the_licence() -> None:
-    body = text("tools/installer/License.rtf").split("\n", 1)[1].rstrip().removesuffix("}")
-    shown = body.replace("\\par\n", "\n").replace("\\{", "{").replace("\\}", "}")
-    assert shown.replace("\\\\", "\\").strip() == text("LICENSE").strip()
+def test_the_licence_shown_is_the_licence_and_the_microsoft_terms() -> None:
+    assert SHOWN == ("LICENSE", "MICROSOFT-TERMS.txt", "thirdparty/agility/LICENSE.txt")
+    assert text(TARGET) == render(REPO_ROOT)
 
 
 def test_the_release_page_shows_pictures_that_exist() -> None:

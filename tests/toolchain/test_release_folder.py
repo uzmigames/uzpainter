@@ -89,6 +89,7 @@ def test_the_folder_holds_what_users_run(release: Path) -> None:
         "LICENSE",
         "NOTICE",
         "LICENSES",
+        "MICROSOFT-TERMS.txt",
         "adapters",
         "bin",
     }
@@ -96,7 +97,7 @@ def test_the_folder_holds_what_users_run(release: Path) -> None:
     assert [f for f in files if f.endswith((".pdb", ".lib")) and "site-packages" not in f] == []
     programs = [f for f in files if f.endswith(".exe") and "site-packages" not in f]
     assert programs == ["bin/UzPainter.exe"]
-    assert not {"bin/old.dll", "bin/D3D12/d3d12SDKLayers.dll"} & set(files)
+    assert not {"bin/old.dll", "bin/dxil.dll", "bin/D3D12/d3d12SDKLayers.dll"} & set(files)
     assert {"bin/capabilities.json", "bin/D3D12/D3D12Core.dll", "adapters/assets3d/client.py"} <= {
         *files
     }

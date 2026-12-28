@@ -5,7 +5,7 @@
 //! library, the native tests of those modifications and `UzPainter.exe`. Steps:
 //!
 //! - `zig build render-core`  the static library only (`zig-out/lib/uzrendercore.lib`)
-//! - `zig build native-tests` the test executable with `dxcompiler.dll`, `dxil.dll` and the
+//! - `zig build native-tests` the test executable with `dxcompiler.dll` and the
 //!   Agility SDK's `D3D12\D3D12Core.dll` beside it (`zig-out/bin/`)
 //! - `zig build painter`      `UzPainter.exe` (`src/`, the render core and libc++ linked
 //!   statically) with the same run-time files plus Embree's `embree4.dll` and `tbb12.dll` and
@@ -735,7 +735,6 @@ const zstd_sources = [_][]const u8{
 /// (`13-engine-integration.md` §5): repository path, then the path below `bin/`.
 const dx_runtime_files = [_][2][]const u8{
     .{ "thirdparty/dxc/bin/x64/dxcompiler.dll", "dxcompiler.dll" },
-    .{ "thirdparty/dxc/bin/x64/dxil.dll", "dxil.dll" },
     .{ "thirdparty/agility/build/native/bin/x64/D3D12Core.dll", "D3D12/D3D12Core.dll" },
 };
 /// Embree, and the Visual C++ runtime its prebuilt DLLs import, app-local
@@ -1775,6 +1774,7 @@ pub fn build(b: *std.Build) void {
             &release_wheels.step,
             &b.addInstallFileWithDir(b.path("LICENSE"), release_root, "LICENSE").step,
             &b.addInstallFileWithDir(b.path("NOTICE"), release_root, "NOTICE").step,
+            &b.addInstallFileWithDir(b.path("MICROSOFT-TERMS.txt"), release_root, "MICROSOFT-TERMS.txt").step,
             &b.addInstallDirectory(.{ .source_dir = b.path("adapters"), .install_dir = release_root, .install_subdir = "adapters", .include_extensions = &.{ ".py", ".md" } }).step,
             &b.addInstallDirectory(.{ .source_dir = b.path("thirdparty"), .install_dir = release_root, .install_subdir = "LICENSES", .include_extensions = &licence_files }).step,
         }) |step| {

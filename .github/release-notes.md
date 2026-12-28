@@ -16,6 +16,6 @@ The installer is not signed, so Windows SmartScreen asks before it runs. A GPU w
 
 <p align="center"><img src="https://raw.githubusercontent.com/uzmigames/uzpainter/{{TAG}}/docs/media/breakdown.jpg" alt="The Abyssal Glutton: final paint, base color, roughness, normal and wireframe on one figure" width="100%"></p>
 
-What changed: [CHANGELOG](https://github.com/uzmigames/uzpainter/blob/{{TAG}}/CHANGELOG.md). How to use it: [README](https://github.com/uzmigames/uzpainter/blob/{{TAG}}/README.md).
+The package holds files of Microsoft (Direct3D 12 Agility SDK, Visual C++ runtime). Installing or using it means accepting [their terms](https://github.com/uzmigames/uzpainter/blob/{{TAG}}/MICROSOFT-TERMS.txt).
 
-> **Draft: read before publishing, then delete this block.** Open release blockers of `docs/licensing-and-clean-room.md`: RB-VCRT-TERMS, RB-AGILITY-TERMS, RB-DXC-DXIL, RB-WHEEL-NATIVE-NOTICES.
+What changed: [CHANGELOG](https://github.com/uzmigames/uzpainter/blob/{{TAG}}/CHANGELOG.md). How to use it: [README](https://github.com/uzmigames/uzpainter/blob/{{TAG}}/README.md).

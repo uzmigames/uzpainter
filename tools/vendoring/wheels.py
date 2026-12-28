@@ -42,7 +42,7 @@ from tools.vendoring.hashing import sha256_hex
 from tools.vendoring.thirdparty import default_cache
 
 FOLDER = "thirdparty/python-wheels"
-METADATA_FILES = frozenset({"MANIFEST.json", "ORIGIN.md"})
+METADATA_FILES = frozenset({"MANIFEST.json", "ORIGIN.md", "NOTICES.txt"})
 ROOT_REQUIREMENT = "mcp==2.3.0"
 PYPI_FILES = "https://files.pythonhosted.org/packages/"
 RETRIEVED = "2026-10-10"
@@ -85,12 +85,6 @@ NOT_INSTALLED: dict[str, str] = {
         "does not use it"
     ),
 }
-
-RB_NATIVE_NOTICES = (
-    "RB-WHEEL-NATIVE-NOTICES: a native extension may contain statically linked third-party "
-    "code (Rust crates, C libraries) that its wheel does not enumerate; those notices are "
-    "collected for the release `NOTICE` (`phase5.2_packaging`) before a release"
-)
 
 
 @dataclass(frozen=True)
@@ -155,7 +149,6 @@ WHEELS: tuple[Wheel, ...] = (
         "1aa5645c30469b09530c4ebca77ebf8f17618293c58f8549cb1a543a50236e7d",
         licence="MIT-0",
         licence_files=("LICENSE",),
-        release_blocker=RB_NATIVE_NOTICES,
     ),
     Wheel(
         "click-8.5.0-py3-none-any.whl",
@@ -177,7 +170,6 @@ WHEELS: tuple[Wheel, ...] = (
                 "wheels statically link OpenSSL."
             ),
         ),
-        release_blocker=RB_NATIVE_NOTICES,
     ),
     Wheel(
         "h11-0.16.0-py3-none-any.whl",
@@ -263,7 +255,6 @@ WHEELS: tuple[Wheel, ...] = (
         "4f96ccd9368ecbf6685d8f6981584ab72b4f0ffd20685e747737e7e340277b8d",
         licence="MIT",
         licence_files=("LICENSE",),
-        release_blocker=RB_NATIVE_NOTICES,
     ),
     Wheel(
         "pyjwt-2.15.1-py3-none-any.whl",
@@ -326,7 +317,6 @@ WHEELS: tuple[Wheel, ...] = (
         "3e93b2cd69a9830be33e03945cd7cda940a0a8bfcfbff41d6144f0cb0d3d8bd9",
         licence="MIT",
         licence_files=("LICENSE",),
-        release_blocker=RB_NATIVE_NOTICES,
     ),
     Wheel(
         "sse_starlette-3.5.0-py3-none-any.whl",
@@ -574,7 +564,9 @@ def render_origin(sizes: Mapping[str, int]) -> str:
         "",
         "Every wheel is byte-equal to the PyPI file at its URL (`MANIFEST.json`, "
         "`tools/vendoring/wheels.py`). Licence and notice files are the ones each wheel carries "
-        "in `<dist-info>/licenses/`; they are installed with the wheel.",
+        "in `<dist-info>/licenses/`; they are installed with the wheel. `NOTICES.txt` holds the "
+        "licences of the Rust crates and C libraries linked into the native wheels "
+        "(`python -m tools.vendoring.wheel_notices`).",
         "",
         "## Licence inventory",
         "",
@@ -584,8 +576,8 @@ def render_origin(sizes: Mapping[str, int]) -> str:
             names = ", ".join(f"`{w.project}`" for w in WHEELS if w.release_blocker == blocker)
             lines.append(f"- Status: **release blocker** — {blocker} (wheels: {names})")
     lines.append(
-        "- Every other wheel: confirmed against the pinned file (licence metadata, licence and "
-        "notice files, hash)."
+        "- Every wheel without a release blocker: confirmed against the pinned file "
+        "(licence metadata, licence and notice files, hash)."
     )
     lines += [
         "",
