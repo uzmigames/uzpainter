@@ -27,7 +27,7 @@
       <Files Include="$(ReleaseDir)\**" Directory="INSTALLFOLDER" />
       <Component Directory="INSTALLFOLDER">
         <RegistryValue Root="HKLM" Key="Software\UzmiGames\UzPainter" Name="InstallDir" Value="[INSTALLFOLDER]" KeyPath="yes" />
-        <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]bin" Part="last" System="yes" />
+        <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]bin" Action="set" Part="last" System="yes" />
       </Component>
     </Feature>
   </Package>
