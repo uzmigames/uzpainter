@@ -451,6 +451,11 @@ def refusal_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
             "native input key: twin and keyed share a root module; each artifact needs its own "
             "for its stamp (decision 394)",
         ),
+        (
+            ["-Drefuse=resource_include_path"],
+            "native input key: keyed compiles res/app.rc with flags or include paths, "
+            "which the key does not cover (decision 394)",
+        ),
     ],
 )
 def test_an_uncovered_configuration_fails_with_a_clear_message(
@@ -461,3 +466,18 @@ def test_an_uncovered_configuration_fails_with_a_clear_message(
     # The helper's own diagnostic (std.process.fatal), not some later or generic failure.
     assert f"error: {message}" in proc.stderr, proc.stderr[-4000:]
     assert not (refusal_root / "app" / "inventory.txt").exists()
+
+
+def test_a_resource_script_keys_what_lies_beside_it(refusal_root: Path) -> None:
+    """The icon a resource script names is an input of the executable (decision 442)."""
+    icon = refusal_root / "res" / "app.ico"
+    icon.parent.mkdir()
+    (refusal_root / "res" / "app.rc").write_text('1 ICON "app.ico"\n', encoding="utf-8")
+    inventories = []
+    for content in (b"one", b"two"):
+        icon.write_bytes(content)
+        proc = _zig_build(refusal_root, "-l", "-Dresource=true", "-Dinventory=inventory.txt")
+        assert proc.returncode == 0, proc.stderr[-4000:]
+        inventories.append((refusal_root / "inventory.txt").read_text(encoding="utf-8"))
+    assert "res/app.rc" in inventories[0] and "res/app.ico" in inventories[0]
+    assert inventories[0] != inventories[1]

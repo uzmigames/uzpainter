@@ -198,6 +198,17 @@ fn collect(state: *State, artifact: *Artifact) void {
                     addSource(state, artifact, path);
                 }
             },
+            // What a resource script names (its icon) lies beside it or below, so its directory is a
+            // root like that of a C source (decision 442).
+            .win32_resource_file => |resource| {
+                const path = srcPath(state, compile, resource.file, "a resource script");
+                if (resource.flags.len != 0 or resource.include_paths.len != 0) fatal(
+                    compile,
+                    "compiles {s} with flags or include paths, which the key does not cover",
+                    .{path},
+                );
+                addSource(state, artifact, path);
+            },
             .static_path => |path| addFile(state, artifact, srcPath(state, compile, path, "an object file")),
             .other_step, .system_lib => {},
             else => fatal(compile, "has a {s} link object", .{@tagName(link_object)}),

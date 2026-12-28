@@ -17,6 +17,7 @@ const Refusal = enum {
     generated_root,
     cwd_relative_root,
     shared_root_module,
+    resource_include_path,
 };
 
 pub fn build(b: *std.Build) void {
@@ -24,6 +25,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
     const inventory = b.option([]const u8, "inventory", "native input inventory file");
     const refuse = b.option(Refusal, "refuse", "Build a configuration the native input key must refuse") orelse .none;
+    const resource = b.option(bool, "resource", "Give the executable a resource script (res/)") orelse false;
     defer native_input_key.stampAll(b, .{ .inventory = inventory });
 
     const lib_mod = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true });
@@ -44,6 +46,7 @@ pub fn build(b: *std.Build) void {
     app_mod.addCSourceFiles(.{ .root = b.path("app"), .files = &.{ "app.c", "b.c" }, .flags = &.{"-std=c11"} });
     app_mod.linkLibrary(lib);
     switch (refuse) {
+        .resource_include_path => app_mod.addWin32ResourceFile(.{ .file = b.path("res/app.rc"), .include_paths = &.{b.path("lib/include")} }),
         .none, .include_dir_flag, .include_file_flag => {},
         .build_root_source => app_mod.addCSourceFile(.{ .file = b.path("root.c"), .flags = &.{"-std=c11"} }),
         .zig_out_root => app_mod.addIncludePath(b.path("zig-out/include")),
@@ -52,5 +55,6 @@ pub fn build(b: *std.Build) void {
         .cwd_relative_root => app_mod.addIncludePath(.{ .cwd_relative = "outside" }),
         .shared_root_module => b.installArtifact(b.addExecutable(.{ .name = "twin", .root_module = app_mod })),
     }
+    if (resource) app_mod.addWin32ResourceFile(.{ .file = b.path("res/app.rc") });
     b.installArtifact(b.addExecutable(.{ .name = "keyed", .root_module = app_mod }));
 }
