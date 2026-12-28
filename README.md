@@ -1,89 +1,303 @@
-# UzPainter
+<p align="center">
+  <img src="docs/media/hero.jpg" alt="UzPainter by UZMI GAMES: the Abyssal Glutton, painted in UzPainter" width="100%">
+</p>
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)]()
-[![Zig](https://img.shields.io/badge/Zig-0.15.2-orange.svg)]()
-[![Python](https://img.shields.io/badge/Python-3.13-yellow.svg)]()
-[![DX12](https://img.shields.io/badge/DX12-SM_6.6-green.svg)]()
-[![Platform](https://img.shields.io/badge/Windows-10%2F11_x64-lightgrey.svg)]()
+<p align="center">
+  <a href="https://github.com/uzmigames/uzpainter/actions/workflows/build.yml"><img src="https://github.com/uzmigames/uzpainter/actions/workflows/build.yml/badge.svg?branch=main" alt="Build"></a>
+  <a href="https://github.com/uzmigames/uzpainter/actions/workflows/tests.yml"><img src="https://github.com/uzmigames/uzpainter/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-e55d2c.svg" alt="Apache License 2.0"></a>
+  <img src="https://img.shields.io/badge/Windows-10%2F11_x64-e55d2c.svg" alt="Windows 10/11 x64">
+  <img src="https://img.shields.io/badge/DirectX_12-SM_6.6-e55d2c.svg" alt="DirectX 12, Shader Model 6.6">
+  <img src="https://img.shields.io/badge/MCP-71_tools-e55d2c.svg" alt="71 MCP tools">
+</p>
 
-Windows texturing tool for AI agents and automated pipelines. **The texture painter built to be operated by AI, with output parity as its acceptance rule.**
+<p align="center">
+  <a href="#install"><b>Install</b></a> ·
+  <a href="#from-mesh-to-painted">How it works</a> ·
+  <a href="#connect-an-ai-agent">Connect an AI agent</a> ·
+  <a href="#reference">Reference</a> ·
+  <a href="docs/README.md">Documentation</a>
+</p>
 
-UzPainter is a C++23 layer compositor, project store and exporter on a render core vendored from UzEngine. Agents work through typed MCP tools or Python scripts; an optional read-only viewport shows the result. The goal is to replace Adobe Substance 3D Painter in the UzmiGames Assets3D pipeline, preserving its texture outputs and matching its Iray renders under the project's parity contract. UzPainter is not yet a complete Painter replacement or a qualified release.
+UzPainter textures game models with nobody at the brush. An AI agent, or a script, gives it a mesh and a plan. It unwraps, bakes, builds the layers, paints, checks its own work and exports PBR maps, all from the command line, without opening a window.
 
-## Contents
+We wrote it to stop depending on Adobe Substance 3D Painter. Since December 2026 it is the only painter in the [UZMI GAMES](https://github.com/uzmigames) creature pipeline, and it is open source.
 
-- [Key Features](#key-features)
-- [Project Status](#project-status)
-- [Capabilities](#capabilities)
-- [Repository Layout](#repository-layout)
-- [Getting Started](#getting-started)
-- [Command-Line Reference](#command-line-reference)
-- [Projects and File Formats](#projects-and-file-formats)
-- [Python Scripting](#python-scripting)
-- [MCP Server](#mcp-server)
-- [Parity Testing](#parity-testing)
-- [Architecture](#architecture)
-- [Conventions](#conventions)
-- [AI-Driven Development](#ai-driven-development)
-- [Quality](#quality)
-- [Thirdparty Dependencies](#thirdparty-dependencies)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [License](#license)
+<p align="center">
+  <img src="docs/media/breakdown.jpg" alt="The Abyssal Gargoyle as a wireframe mesh, as clay, and painted" width="100%">
+</p>
 
-## Key Features
+## Painted in UzPainter
 
-- **Output parity** — acceptance is equal native decoded values against Painter's own exports; a non-zero difference fails unless a versioned owner exception covers it
-- **AI-operated** — typed MCP tools with jobs, idempotency keys and worker recovery; no command opens a window unless asked
-- **Scriptable** — embedded CPython 3.13 with a documented `substance_painter` facade subset over the native `uzpainter` module
-- **Self-contained projects** — `.uzp` files with revisions, save/reopen, recipe inspection and rebuild
-- **Standalone** — the render core is vendored (copied, not linked) from UzEngine; no UzEngine checkout or runtime dependency
-- **Vendored dependencies** — one `zig build` with a pinned toolchain; no separate Windows SDK installation
-- **Clean room** — behaviour is implemented from permitted public sources and black-box observations; no Adobe code or assets
-- **Inspectable** — `selftest`, `capabilities` and `inspect` print machine-readable JSON
+Every creature on this page went through it, from demons with molten rock under the skin to a farm hen.
 
-## Project Status
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/media/goatfiend.jpg" alt="Abyssal Goatfiend"><br>Abyssal Goatfiend</td>
+    <td align="center" width="25%"><img src="docs/media/gargoyle.jpg" alt="Abyssal Gargoyle"><br>Abyssal Gargoyle</td>
+    <td align="center" width="25%"><img src="docs/media/colossus.jpg" alt="Abyssal Colossus"><br>Abyssal Colossus</td>
+    <td align="center" width="25%"><img src="docs/media/imp.jpg" alt="Abyssal Imp"><br>Abyssal Imp</td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="docs/media/broodback.jpg" alt="Abyssal Broodback"><br>Abyssal Broodback</td>
+    <td align="center" width="25%"><img src="docs/media/hen.jpg" alt="Farm Hen"><br>Farm Hen</td>
+    <td align="center" width="25%"><img src="docs/media/sheep.jpg" alt="Farm Sheep"><br>Farm Sheep</td>
+    <td align="center" width="25%"><img src="docs/media/goat.jpg" alt="Farm Goat"><br>Farm Goat</td>
+  </tr>
+</table>
 
-UzPainter is **in development** (no versioned release yet) — see [`CHANGELOG.md`](CHANGELOG.md).
+<p align="center">
+  <img src="docs/media/glutton.jpg" alt="The Abyssal Glutton in his larder" width="100%">
+</p>
 
-| Platform | Status |
-|----------|--------|
-| **Windows 10/11 x64** | Only target. DX12 is the implemented GPU backend (Shader Model 6.6) |
-| **Vulkan (Windows)** | Planned second backend. Selecting it currently reports GPU operations unavailable; implementation and hardware qualification remain open |
-| **Linux / macOS** | Out of scope |
+One horse, four coats:
 
-### Acceptance gates
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/horse-bay.jpg" alt="Destrier, bay"></td>
+    <td align="center" width="50%"><img src="docs/media/horse-raven.jpg" alt="Destrier, raven"></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/horse-dapple.jpg" alt="Destrier, dapple grey"></td>
+    <td align="center" width="50%"><img src="docs/media/horse-palomino.jpg" alt="Destrier, palomino"></td>
+  </tr>
+</table>
 
-Status as of 2026-10-21. Gates measure usable results, not task counts.
+<p align="center">
+  <img src="docs/media/herd.jpg" alt="The Farm Ox and its colour variants in front of the barn" width="100%">
+</p>
 
-| Gate | State | What it establishes |
-|------|-------|---------------------|
-| **G0** — Contract and feasibility | Accepted ([record](parity/reports/phase0/gate-g0.md)) | Reference collection, test contract and initial feasibility evidence; not full implementation feasibility |
-| **G1** — Foundation and Wand | Open ([draft record](parity/reports/phase1/gate-g1.md)) | The Wand's complete exported maps must equal Painter's and remain byte-stable across runs |
-| **G2** — Production pilots | Open | Belt and Tunic parity, rebuilds and a complete MCP-only Belt round; implemented tooling alone does not close it |
-| **G3–G5** — Broader capability and release | Future gates | Native bake, procedurals, render parity, consumer integration, coverage and a qualified offline distribution |
+<sub>The models are assets of <i>Tales of Shadowland</i>, © UZMI GAMES, and are not part of this repository or its licence. They were painted in UzPainter; the pictures were rendered with the studio's own scene tools.</sub>
 
-**Active work:** the Wand v1 clauses of G1 (`phase1.25_pilot-wand`) — Tier 1 map equality and byte stability across two runs. Plan: [roadmap](docs/roadmap.md), [task index](docs/task-index.md). Schedule estimates are hypotheses, not delivery commitments.
+## From mesh to painted
 
-## Capabilities
+Six commands take a low-poly mesh to finished maps. The first four each read one JSON file, and every one writes a report the agent can read.
 
-Implemented features have different evidence and support limits. Use the
-[capability manifest guide](tools/capabilities/README.md) for individual operations and contexts.
+```powershell
+UzPainter.exe uv unwrap low.fbx --parts parts.json --out uv        # UVs, seams where nobody looks
+UzPainter.exe bake bake.json --out maps                            # mesh maps from the high poly
+UzPainter.exe masks uv\low.fbx --recipe masks.json --out masks     # masks that follow the surface
+UzPainter.exe paint plan.json --out Creature.uzp --maps textures   # the whole paint, from one plan
+UzPainter.exe review Creature.uzp --out review --maps textures     # every material, in numbers
+UzPainter.exe look Creature.uzp --out look                         # pictures from every side
+```
 
-| Area | Available now | Current limits |
-|------|---------------|----------------|
-| **Automation** | Embedded Python, a documented `substance_painter` facade subset, typed MCP tools, jobs and worker recovery | API coverage is partial; `run_python` requires `--allow-python` |
-| **Projects** | Self-contained `.uzp` files, revisions, save/reopen, recipe inspection and rebuild | No `.spp` reader; migration uses Painter's documented APIs |
-| **Texturing** | Fill layers, groups, masks, levels, blend modes, uniform and bitmap sources, supported UV projection cases | Colour conversion and texture filtering have bounded support and remaining parity gaps across combinations; consult capabilities and subsystem evidence |
-| **Export** | PNG and OpenEXR, supported PBR configurations, publication and receipts | Wand export is still under qualification, including UV-island padding |
-| **Preview and capture** | Read-only viewport, offscreen viewport captures and channel/mask captures | Preview is not render-parity evidence; the viewport and its captures need an OCIO project (Legacy is refused, decision 038); `painter_iray` is unavailable |
-| **Baking and procedurals** | Imported mesh maps; feasibility prototypes and private reference data | Native bakers, editable procedural families and the clean-room path tracer remain future work |
+A paint plan reads like a list of materials:
 
-Brush strokes are outside the agreed scope. Arbitrary `.sbsar` execution is unsupported. Unreal
-and UzEngine export integration, broader node coverage and release packaging still have open work.
+```json
+{"name": "Skin", "id": "skin", "layers": [
+  {"type": "swatch", "label": "Flesh", "swatch": "flesh", "tile_cm": 24},
+  {"type": "fill", "label": "Blood", "color": [120, 20, 24], "rough": 0.25, "op": 0.8,
+   "mask": {"type": "grunge", "name": "grunge_leaks", "tiling": 3, "levels": [0.4, 0.7]}},
+  {"type": "relief", "label": "Veins", "map": "H_veins.png", "op": 0.4}
+]}
+```
 
-## Repository Layout
+And this is what comes out:
+
+<p align="center">
+  <img src="docs/media/maps.jpg" alt="Base color, normal, ORM and emissive maps of the Abyssal Colossus" width="100%">
+</p>
+
+Formats: [UV](src/uv/UV.md), [bake](src/bake/BAKE.md), [masks and transfer](src/surface/SURFACE.md), [paint plan](src/python/PAINT.md), [review](src/review/REVIEW.md), [palettes](src/python/PALETTE.md), [looks](src/preview/PREVIEW.md#looks-uzpainterexe-look).
+
+### Fast enough to try again
+
+| Measured on an RTX 4090 | Time |
+|---|---|
+| Bake seven maps at 4096 from a high of 2.9 million triangles ([source](src/bake/BAKE.md)) | **12 s** |
+| Recolour a finished 62-layer creature from a 3 KB palette ([source](src/python/PALETTE.md)) | **3 s** |
+
+## What is inside
+
+- **Layers that stay editable.** Fills, groups, masks, levels, blend modes, smart masks and grunges, in a `.uzp` project that keeps its revisions. Repaint one region and leave the rest alone.
+- **Baking on the graphics card.** Ambient occlusion, curvature, thickness, position, normals and ID, with several ray lengths in one pass.
+- **Colour variants without repainting.** One palette file turns a finished creature into another and keeps its masks, relief and roughness.
+- **Export for real engines.** PNG, TGA, OpenEXR and DDS, with presets for Unreal Engine, glTF, Blender and UzEngine.
+- **Your Painter scripts.** A documented subset of the `substance_painter` Python API runs on the embedded CPython 3.13.
+- **Clean room.** Built from public sources and black-box observation. No Adobe code, no Adobe assets.
+
+## Install
+
+**With the installer.** Each version on the [Releases](https://github.com/uzmigames/uzpainter/releases) page has an MSI, which puts `UzPainter.exe` on `PATH`, and a zip that needs no installation. The first version, 0.1.0, is being prepared.
+
+**From source.** You need Windows 10/11 x64, [Zig 0.15.2](https://ziglang.org/download/0.15.2/release-notes.html) exactly and Python 3.13 on `PATH`. Everything else is in the repository.
+
+```powershell
+git clone https://github.com/uzmigames/uzpainter
+cd uzpainter
+zig build release -Doptimize=ReleaseFast
+.\zig-out\release\bin\UzPainter.exe selftest
+```
+
+`zig-out\release` is the whole program: keep the folder together and copy it where you like. GPU commands need DirectX 12 with Shader Model 6.6; `selftest --no-gpu` checks the rest without a card. To build the MSI, see [the release folder](docs/release-folder.md).
+
+## Connect an AI agent
+
+UzPainter is its own MCP server, with 71 typed tools for projects, layers, masks, bakes, exports and captures. For any MCP client:
+
+```json
+{
+  "mcpServers": {
+    "uzpainter": {
+      "command": "C:\\Program Files\\UzmiGames\\UzPainter\\bin\\UzPainter.exe",
+      "args": [
+        "--mcp", "--headless",
+        "--roots", "project=D:\\art;mesh=D:\\art;resource=D:\\art;export=D:\\art"
+      ]
+    }
+  }
+}
+```
+
+- **It survives faults.** A supervisor keeps the connection while the work runs in another process, which it can start again.
+- **Long work does not block.** Bakes, exports and captures are jobs with progress and cancellation.
+- **It stays in its folders.** Files outside `--roots` are refused, and arbitrary Python is off unless you pass `--allow-python`.
+- **It says what it cannot do.** `UzPainter.exe capabilities` lists every operation and its support, and an unsupported call fails instead of guessing.
+
+More in the [MCP contract](docs/architecture/11-mcp-server.md).
+
+## Status
+
+UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first version.
+
+| Area | Today |
+|---|---|
+| **Platform** | Windows 10/11 x64 with DirectX 12. Vulkan is not ready for GPU work. No Linux or macOS build |
+| **Quality bar** | The studio's asset review. Equality with Painter was the first goal and stopped being required in December 2026 ([decision 439](.rulebook/decisions/439-the-goal-is-to-produce-assets-without-painter-at-the-same-quality-and-equality-with-painter-is-no-longer-required.md)); three pilots passed it with approved exceptions ([G1](parity/reports/phase1/gate-g1.md), [G2](parity/reports/phase2/gate-g2.md)) |
+| **Same recipe, other tool** | Where a grunge or a smart mask is involved, the result is UzPainter's own pattern, not Painter's. The export receipt names each such use |
+| **Out of scope** | Brush strokes, an editing interface for people, `.spp` and `.sbsar` files |
+
+## Reference
+
+<details>
+<summary><b>Commands</b></summary>
+
+`UzPainter.exe --help` prints every option.
+
+| Command | Description |
+|---------|-------------|
+| `selftest [--out-dir <dir>] [--report <file>] [--no-gpu]` | Hardware, shader, readback and embedded-Python checks with a JSON report |
+| `inspect <file.uzp> [--revision N] [--verify \| --recipe]` | Print the project manifest, verify it, or dump its rebuild recipe |
+| `export-bundle <file.uzp> <dir\|file.zip> [--revision N]` | Write the project as ZIP + JSON + PNG for humans and tools |
+| `store-census --inputs <inputs.json> --assets-root <dir> --work <dir> --out <report.json> [--edits N]` | Project size census |
+| `export <file.uzp> --config <config.json> --app-version <version> --build <id>` | Export maps with a Painter-style JSON configuration |
+| `export --recover <exportPath> [--fixed-names <dir>]...` | Recover an interrupted export publication |
+| `run <script.py> [args...] [--gpu-backend dx12\|vulkan] [--gpu-deadline-ms <ms>] [-- args...]` | Run a Python script with the embedded API and facade |
+| `capabilities` | Print the capability manifest |
+| `assets list [--parity] [--library <dir>]` | List the procedural asset library |
+| `uv unwrap <low.fbx\|low.glb> --parts <parts.json> --out <dir>` | Write the UV of a finished low: one island per part, saved only if it meets the limits |
+| `uv check <mesh.fbx\|mesh.glb> [--parts <parts.json>]` | Measure the UV of a mesh with the same rules |
+| `masks <mesh> --recipe <masks.json> --out <dir> ...` | Masks computed on the surface: parts, distances, rims, veins ([SURFACE.md](src/surface/SURFACE.md)) |
+| `transfer <mesh> --from <painted mesh> --maps <dir> --out <dir> ...` | Bring finished maps to another mesh or another UV ([SURFACE.md](src/surface/SURFACE.md)) |
+| `id-map <mesh> --id <id.png> --out <dir> ...` | Repair the ID map of a bake |
+| `bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12\|vulkan]` | Bake the mesh maps of a texture set from one plan: rays of several lengths, regions, a report ([BAKE.md](src/bake/BAKE.md)) |
+| `paint <plan.json> --out <file.uzp> [--only <name>,...] [--maps <dir>] [--size <texels>]` | Paint a texture set from one plan, or repaint some of its regions ([PAINT.md](src/python/PAINT.md)) |
+| `maps <file.uzp> --out <dir> [--size <texels>] [--normal opengl\|directx] [--layer <name>,...]` | The maps of a saved project, or of single layers |
+| `review <file.uzp> --out <dir> ...` | Each material in numbers, hidden layers and every mask ([REVIEW.md](src/review/REVIEW.md)) |
+| `look <file.uzp> --out <dir> ...`, `look <mesh> --maps <dir> --out <dir> ...` | Pictures of a painted model from many cameras ([PREVIEW.md](src/preview/PREVIEW.md)) |
+| `recolor <file.uzp> --palette <palette.json> --out <new.uzp>` | The colour variant of a finished paint ([PALETTE.md](src/python/PALETTE.md)) |
+| `update <file.uzp> --out <new.uzp> ...` | Bring a finished paint to the current smart masks ([PAINT.md](src/python/PAINT.md)) |
+| `cook-uzengine --set <name> --out <dir> ...` | Write a UzEngine texture set from finished maps |
+| `cache info \| clear` | Inspect or clear the render caches |
+| `--preview <file.uzp> [--gpu-backend dx12\|vulkan] [--headless]` | Open the read-only preview window |
+| `--mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]] [--roots <kind>=<dir>;...] [--gpu-backend dx12\|vulkan] [--allow-python]` | Start the MCP server (stdio by default) |
+| `--version` | Version, commit, build mode and production profile, as JSON |
+
+| Option | Description |
+|--------|-------------|
+| `--headless` (or `UZP_HEADLESS=1`) | Refuse any window; a requested preview is a usage error. Set it for agents |
+| `--no-cache` (or `UZP_NO_CACHE=1`) | Disable the render caches for this process and its workers |
+| `--threads <n>` (or `UZP_THREADS`) | Before the command: the threads this process and its workers use, so that several run side by side; half of the machine's by default. The results keep their bytes |
+| `--memory-gb <n>` (or `UZP_MEMORY_GB`) | Before the command: the memory they plan with. Less of it computes more again, and never changes a result |
+| `--gpu-backend dx12\|vulkan` | One backend per process, fixed for its life; no silent fallback (default DX12) |
+
+No command opens a window unless `--preview` asks for one; captures render offscreen. Every other command
+runs below normal priority, so the programs in use stay quick while it works.
+
+</details>
+
+<details>
+<summary><b>Projects and file formats</b></summary>
+
+A **project** (`.uzp`) is a SQLite database holding revisions, content-addressed blobs and
+operation records; every payload is zstd-compressed. The container is an implementation detail:
+the **public schema is the JSON manifest**, which `inspect` prints and `export-bundle` writes.
+See [project file format](docs/architecture/09-project-file-format.md) and
+[project model](docs/architecture/03-project-model.md).
+
+| File | Encoding | Content |
+|------|----------|---------|
+| `.uzp` | SQLite + zstd | Project: revisions, manifests, blobs, operation records |
+| Manifest | JSON | Document: texture sets, stacks, channels, layer trees, sources, resources, mesh maps, bake settings |
+| Export configuration | JSON | Painter-style export settings ([`assets/export-presets/`](assets/export-presets/)) |
+| Project template | JSON | Channel set and storage format per channel ([`assets/templates/`](assets/templates/)) |
+| `capabilities.json` | JSON | Capability manifest generated at build time (`zig build capabilities`) |
+| `.uzmat` / `.uztexture` | JSON / binary | UzEngine export preset, written with UzPainter's own code |
+
+</details>
+
+<details>
+<summary><b>Python scripting</b></summary>
+
+`UzPainter.exe run <script.py>` hosts a script in the embedded CPython 3.13. Scripts written for
+Painter's documented Python API run against the `substance_painter` facade subset.
+
+| Package | Role |
+|---------|------|
+| `substance_painter` | Painter's documented modules; each re-exports documented names only |
+| `substance_painter_plugins` | Plugin loading for non-UI `startup/`, `plugins/` and `modules/` folders |
+| `uzpainter_facade` | Pure-Python implementation over the native `uzpainter` module |
+| `uzpainter` | Native module (pybind11) over the document, evaluator and exporter |
+
+A documented symbol that is not implemented raises `AttributeError` or `NotYetSupported`; the
+capability manifest lists it as a gap. Details: [Python API](docs/architecture/10-python-api.md),
+[facade](python/FACADE.md), [native module](src/python/PYAPI.md).
+
+</details>
+
+<details>
+<summary><b>Architecture</b></summary>
+
+**Processes.**
+
+One executable, two roles. The process an AI client launches is the one that survives faults:
+
+```
+AI client ──stdio / HTTP──→ UzPainter.exe --mcp            Supervisor
+                              │  MCP SDK on embedded CPython, command admission,
+                              │  mutation lease, durable job ledger
+                              │
+                              └──named pipe (JSON frames)──→ UzPainter.exe --worker
+                                                             One document, project store,
+                                                             RHI device, evaluator, bakers,
+                                                             exporter, embedded facade
+```
+
+`run`, the CLI verbs and `--preview` host the worker role directly in a single process.
+Details: [runtime topology](docs/architecture/02-runtime-topology.md).
+
+**Vendored render core.**
+
+```
+UzEngine (clean commit) ──copy once──→ thirdparty/uzengine-render-core/
+                                         RHI (DX12, Vulkan), shader compiler and cache,
+                                         .uztexture header, math, logging
+                                            │
+                                            └──→ src/render/   UzPainter's GPU layer
+                                                 (kernels, TextureReadback, UV raster)
+```
+
+There is no link against UzEngine, no submodule, no pin and no patch queue; the copy evolves
+independently and its modifications are listed in
+[`MODIFICATIONS.md`](thirdparty/uzengine-render-core/MODIFICATIONS.md).
+
+More: [system overview](docs/architecture/01-overview.md), [`docs/architecture/`](docs/architecture/).
+
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
 
 | Package | Description | Build |
 |---------|-------------|-------|
@@ -117,219 +331,10 @@ src/
 └── selftest/      Hardware, shader, readback and embedded-Python checks
 ```
 
-## Getting Started
+</details>
 
-Run these commands from the repository root in PowerShell.
-
-### Prerequisites
-
-- Windows 10/11 x64, the target platform
-- **[Zig 0.15.2](https://ziglang.org/download/0.15.2/release-notes.html) exactly**; the build rejects other versions
-- Python 3.13 on `PATH` for build-time capability generation and repository tooling
-- A compatible GPU and driver for GPU operations: DX12 with Shader Model 6.6
-
-Dependencies are vendored. No separate Windows SDK installation or UzEngine build is used.
-
-### Build
-
-```powershell
-zig build painter
-.\zig-out\bin\UzPainter.exe selftest
-.\zig-out\bin\UzPainter.exe capabilities
-```
-
-`zig build painter` installs the executable and its runtime files into `zig-out\bin`. Keep that
-folder together: the build includes embedded CPython, native libraries, Python packages and assets.
-It is not a single-file executable. This development build is not the final release qualification.
-
-`selftest` reports hardware, shader, readback and embedded-Python checks. Its default report is
-`%LOCALAPPDATA%\UzPainter\selftest\selftest-report.json`. To run only checks that need no GPU:
-
-```powershell
-.\zig-out\bin\UzPainter.exe selftest --no-gpu
-```
-
-Skipping GPU checks does not qualify a GPU backend. For toolchain details, backend requirements
-and packaging constraints, see the [build and runtime contract](docs/architecture/13-engine-integration.md).
-
-### Run
-
-The following commands use your own script, project and export configuration. Replace example
-paths and export identity values with yours.
-
-```powershell
-# Write the UV of a finished low, or measure the UV of any mesh (src/uv/UV.md).
-.\zig-out\bin\UzPainter.exe uv unwrap .\low.fbx --parts .\parts.json --out .\unwrapped
-.\zig-out\bin\UzPainter.exe uv check .\unwrapped\low.fbx
-
-# Host a script with the embedded API and compatibility facade.
-.\zig-out\bin\UzPainter.exe run .\paint.py --gpu-backend dx12
-
-# Inspect a saved project, or dump its rebuild recipe.
-.\zig-out\bin\UzPainter.exe inspect .\project.uzp
-.\zig-out\bin\UzPainter.exe inspect .\project.uzp --recipe
-
-# Export using a supported Painter-style JSON configuration.
-.\zig-out\bin\UzPainter.exe export .\project.uzp --config .\export.json --app-version "<version>" --build "<build-id>"
-
-# Open the optional read-only preview.
-.\zig-out\bin\UzPainter.exe --preview .\project.uzp --gpu-backend dx12
-```
-
-### Test
-
-Python tests run with pytest; the native C++ tests are built by `zig build` steps and driven by
-their pytest suites (for example `tests/render/` builds `zig build render-tests`).
-
-```powershell
-python -m pytest tests/<area>        # one subsystem's suite
-python -m ruff check <paths>         # lint
-python -m mypy                       # strict type-check (files from pyproject.toml)
-```
-
-GPU and oracle checks run locally on a qualified machine; see [Parity Testing](#parity-testing).
-
-## Command-Line Reference
-
-`UzPainter.exe --help` prints the usage below.
-
-| Command | Description |
-|---------|-------------|
-| `selftest [--out-dir <dir>] [--report <file>] [--no-gpu]` | Hardware, shader, readback and embedded-Python checks with a JSON report |
-| `inspect <file.uzp> [--revision N] [--verify \| --recipe]` | Print the project manifest, verify it, or dump its rebuild recipe |
-| `export-bundle <file.uzp> <dir\|file.zip> [--revision N]` | Write the project as ZIP + JSON + PNG for humans and tools |
-| `store-census --inputs <inputs.json> --assets-root <dir> --work <dir> --out <report.json> [--edits N]` | Project size census |
-| `export <file.uzp> --config <config.json> --app-version <version> --build <id>` | Export maps with a Painter-style JSON configuration |
-| `export --recover <exportPath> [--fixed-names <dir>]...` | Recover an interrupted export publication |
-| `run <script.py> [args...] [--gpu-backend dx12\|vulkan] [--gpu-deadline-ms <ms>] [-- args...]` | Run a Python script with the embedded API and facade |
-| `capabilities` | Print the capability manifest |
-| `assets list [--parity] [--library <dir>]` | List the procedural asset library |
-| `uv unwrap <low.fbx\|low.glb> --parts <parts.json> --out <dir>` | Write the UV of a finished low: one island per part, saved only if it meets the limits |
-| `uv check <mesh.fbx\|mesh.glb> [--parts <parts.json>]` | Measure the UV of a mesh with the same rules |
-| `bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12\|vulkan]` | Bake the mesh maps of a texture set from one plan: rays of several lengths, regions, a report ([BAKE.md](src/bake/BAKE.md)) |
-| `cache info \| clear` | Inspect or clear the render caches |
-| `--preview <file.uzp> [--gpu-backend dx12\|vulkan] [--headless]` | Open the read-only preview window |
-| `--mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]] [--roots <kind>=<dir>;...] [--gpu-backend dx12\|vulkan] [--allow-python]` | Start the MCP server (stdio by default) |
-
-### Global options
-
-| Option | Description |
-|--------|-------------|
-| `--headless` (or `UZP_HEADLESS=1`) | Refuse any window; a requested preview is a usage error. Set it for agents |
-| `--no-cache` (or `UZP_NO_CACHE=1`) | Disable the render caches for this process and its workers |
-| `--threads <n>` (or `UZP_THREADS`) | Before the command: the threads this process and its workers use, so that several run side by side; half of the machine's by default. The results keep their bytes |
-| `--memory-gb <n>` (or `UZP_MEMORY_GB`) | Before the command: the memory they plan with. Less of it computes more again, and never changes a result |
-| `--gpu-backend dx12\|vulkan` | One backend per process, fixed for its life; no silent fallback (default DX12) |
-
-No command opens a window unless `--preview` asks for one; captures render offscreen. Every other command
-runs below normal priority, so the programs in use stay quick while it works.
-
-## Projects and File Formats
-
-A **project** (`.uzp`) is a SQLite database holding revisions, content-addressed blobs and
-operation records; every payload is zstd-compressed. The container is an implementation detail:
-the **public schema is the JSON manifest**, which `inspect` prints and `export-bundle` writes.
-See [project file format](docs/architecture/09-project-file-format.md) and
-[project model](docs/architecture/03-project-model.md).
-
-| File | Encoding | Content |
-|------|----------|---------|
-| `.uzp` | SQLite + zstd | Project: revisions, manifests, blobs, operation records |
-| Manifest | JSON | Document: texture sets, stacks, channels, layer trees, sources, resources, mesh maps, bake settings |
-| Export configuration | JSON | Painter-style export settings ([`assets/export-presets/`](assets/export-presets/)) |
-| Project template | JSON | Channel set and storage format per channel ([`assets/templates/`](assets/templates/)) |
-| `capabilities.json` | JSON | Capability manifest generated at build time (`zig build capabilities`) |
-| `.uzmat` / `.uztexture` | JSON / binary | UzEngine export preset, written with UzPainter's own code |
-
-## Python Scripting
-
-`UzPainter.exe run <script.py>` hosts a script in the embedded CPython 3.13. Scripts written for
-Painter's documented Python API run against the `substance_painter` facade subset.
-
-| Package | Role |
-|---------|------|
-| `substance_painter` | Painter's documented modules; each re-exports documented names only |
-| `substance_painter_plugins` | Plugin loading for non-UI `startup/`, `plugins/` and `modules/` folders |
-| `uzpainter_facade` | Pure-Python implementation over the native `uzpainter` module |
-| `uzpainter` | Native module (pybind11) over the document, evaluator and exporter |
-
-A documented symbol that is not implemented raises `AttributeError` or `NotYetSupported`; the
-capability manifest lists it as a gap. Details: [Python API](docs/architecture/10-python-api.md),
-[facade](python/FACADE.md), [native module](src/python/PYAPI.md).
-
-## MCP Server
-
-Configure the absolute path to `zig-out\bin\UzPainter.exe` as the MCP client's server command,
-with `--mcp` as an argument. The server uses stdio; `--mcp-http` runs a resident HTTP instance.
-
-- **Typed tools** — project, texture set, resource, stack, recipe, baking and mesh families; capability gates are checked per argument value and fail closed
-- **Jobs** — long operations (bake, export, capture, import, reload) return a `job_id` with progress, cancellation and a terminal status
-- **Resources** — `uzpainter://capabilities` publishes the shipped capability manifest
-- **Roots** — file access is limited to the allowlisted `--roots`
-- **`run_python`** — arbitrary Python is disabled unless `--allow-python` is supplied
-
-See the [MCP contract](docs/architecture/11-mcp-server.md) for tools, jobs and roots.
-
-## Parity Testing
-
-Texture acceptance requires equal native decoded values. A non-zero difference is a failure unless
-an explicit, versioned owner exception covers it. Iray is stochastic: render acceptance requires
-measured references, a noise-floor analysis and approved exceptions. Preview images and passing
-micro-tests cannot stand in for production-pilot acceptance.
-
-| Tier | Compares |
-|------|----------|
-| **Tier 0 — Semantics** | Synthetic fixtures: blend modes, masks, projections, defaults, templates, API behaviour |
-| **Tier 1 — Recipes** | Assets3D stacks rebuilt from the same JSON and resources in both tools: exported maps |
-| **Tier 2a — Procedurals** | Certified procedural asset outputs |
-| **Tier 2b — Bakes** | Native baker hit/coverage evidence, then maps |
-| **Tier 3 — Renders** | Clean-room path tracer (`painter_iray`) against Painter Iray references |
-
-Painter outputs are private oracle data, never repository assets. Full parity checks need the
-owner's private store and qualified local environment; a fresh clone does not contain those goldens.
-Runtime operation does not require Painter, but recording new Painter references does.
-
-Contract and tooling: [parity contract](parity/CONTRACT.md), [testing architecture](docs/architecture/14-parity-testing.md),
-[private store](parity/STORE.md), [recorder](parity/RECORDER.md), [repository guard](parity/GUARD.md).
-
-## Architecture
-
-### Processes
-
-One executable, two roles. The process an AI client launches is the one that survives faults:
-
-```
-AI client ──stdio / HTTP──→ UzPainter.exe --mcp            Supervisor
-                              │  MCP SDK on embedded CPython, command admission,
-                              │  mutation lease, durable job ledger
-                              │
-                              └──named pipe (JSON frames)──→ UzPainter.exe --worker
-                                                             One document, project store,
-                                                             RHI device, evaluator, bakers,
-                                                             exporter, embedded facade
-```
-
-`run`, the CLI verbs and `--preview` host the worker role directly in a single process.
-Details: [runtime topology](docs/architecture/02-runtime-topology.md).
-
-### Vendored render core
-
-```
-UzEngine (clean commit) ──copy once──→ thirdparty/uzengine-render-core/
-                                         RHI (DX12, Vulkan), shader compiler and cache,
-                                         .uztexture header, math, logging
-                                            │
-                                            └──→ src/render/   UzPainter's GPU layer
-                                                 (kernels, TextureReadback, UV raster)
-```
-
-There is no link against UzEngine, no submodule, no pin and no patch queue; the copy evolves
-independently and its modifications are listed in
-[`MODIFICATIONS.md`](thirdparty/uzengine-render-core/MODIFICATIONS.md).
-
-More: [system overview](docs/architecture/01-overview.md), [`docs/architecture/`](docs/architecture/).
-
-## Conventions
+<details>
+<summary><b>Conventions</b></summary>
 
 | Category | Convention |
 |----------|------------|
@@ -340,34 +345,27 @@ More: [system overview](docs/architecture/01-overview.md), [`docs/architecture/`
 | Normal maps | OpenGL (+Y) for the Assets3D contract; the UzEngine preset writes DirectX |
 | GPU backend | One per process, part of every render receipt |
 
-## AI-Driven Development
+</details>
 
-The repository is set up so AI agents can work on it end to end:
+<details>
+<summary><b>Tests, parity evidence and CI</b></summary>
 
-- **MCP-first product** — the same typed operations serve agents and the pipeline; `capabilities` tells an agent what is supported before it calls
-- **Rulebook** — tasks, decisions and memory via the `rulebook` MCP server ([`.mcp.json`](.mcp.json)). Rules live in [`AGENTS.md`](AGENTS.md) and [`AGENTS.override.md`](AGENTS.override.md); tasks in `.rulebook/tasks/`, indexed in [`docs/task-index.md`](docs/task-index.md)
-- **Machine-readable evidence** — `selftest`, `capabilities`, `inspect` and export receipts are JSON
-- **Evidence gates** — each phase closes at a gate record under `parity/reports/`, never by task count
+```powershell
+zig build painter                    # development build, into zig-out\bin
+python -m pytest tests/<area>        # one subsystem's suite
+python -m ruff check <paths>         # lint
+python -m mypy                       # strict type-check (files from pyproject.toml)
+```
 
-## Quality
+The profiles that reproduce Painter exactly keep their recorded evidence and their tests. Painter outputs are private oracle data, never repository assets. Full parity checks need the
+owner's private store and qualified local environment; a fresh clone does not contain those goldens.
+Runtime operation does not require Painter, but recording new Painter references does.
 
-| Tool | Native (C++) | Python tooling and facade |
-|------|--------------|---------------------------|
-| **Build** | Zig 0.15.2 (`build.zig`) | — |
-| **Lint** | — | ruff |
-| **Type-check** | C++23 compiler | mypy `--strict` |
-| **Test** | Native test executables driven by pytest | pytest |
-| **Guard** | Pre-commit repository guard (`tools.parity.guard --staged`) | |
-| **CI** | Build, CPU tests, release draft ([CI](#ci)) | Lint, type-check, CPU tests, audit ([CI](#ci)) |
+Contract and tooling: [parity contract](parity/CONTRACT.md), [testing architecture](docs/architecture/14-parity-testing.md),
+[private store](parity/STORE.md), [recorder](parity/RECORDER.md), [repository guard](parity/GUARD.md).
 
-- **Local evidence** — GPU and oracle checks run on the owner's machine; the full local gate, rather than hosted parity CI, supplies acceptance evidence
-- **Repository guard** — blocks any commit that would record a private oracle output
-
-### CI
-
-GitHub-hosted runners have no GPU, no Painter, no private oracle store and no Assets3D checkout,
-so the workflows in `.github/workflows/` run only what is valid without them (`UZP_NO_GPU=1`).
-Python tool versions are pinned in `.github/ci-constraints.txt`.
+GitHub-hosted runners have no GPU, no Painter, no private oracle store and no Assets3D checkout, so the workflows run
+only what is valid without them (`UZP_NO_GPU=1`). Python tool versions are pinned in `.github/ci-constraints.txt`.
 
 | Workflow | Runner | Runs |
 |----------|--------|------|
@@ -377,15 +375,20 @@ Python tool versions are pinned in `.github/ci-constraints.txt`.
 | `build.yml` | Windows | `zig build painter`, every native test executable, `UzPainter.exe selftest --no-gpu` |
 | `tests.yml` | Windows | The CPU-only pytest subset seen passing in a CI-like run; excluded paths and reasons are listed in the file |
 | `audit.yml` | Ubuntu, Windows | `pip-audit` (CI packages, shipped wheels), the repository guard, vendoring and source checks; weekly as well |
-| `release.yml` | Windows | On a `v*` tag: a **draft** release with the zipped install prefix and its SHA-256 |
+| `release.yml` | Windows | On a `v*` tag, or by hand: the release folder, its MSI (installed, run and removed on the runner), the zip and their SHA-256; for a tag, a **draft** release with them ([release folder](docs/release-folder.md)) |
 
-## Thirdparty Dependencies
+</details>
+
+<details>
+<summary><b>Third-party dependencies</b></summary>
 
 All dependencies are vendored under [`thirdparty/`](thirdparty/), each with an `ORIGIN.md` and a
 `MANIFEST.json`: the UzEngine render core, CPython 3.13 (embeddable) and its wheels, pybind11,
 Agility SDK, DirectX-Headers, DirectXMath, DXC, D3D12MA, Vulkan-Headers, volk, VMA, SPIRV-Reflect,
 Embree, MikkTSpace, ufbx, fastgltf, simdjson, SQLite, zstd, zlib, spng, tinyexr, etcpak, spdlog,
 Tracy and the Visual C++ runtime. Attribution is in [`NOTICE`](NOTICE).
+
+</details>
 
 ## Documentation
 
@@ -419,3 +422,9 @@ Run the checks required by the affected subsystem. Commits follow Conventional C
 [licensing and clean-room policy](docs/licensing-and-clean-room.md).
 Behaviour is implemented from permitted public sources and black-box observations; Adobe code,
 assets and recorded outputs are not redistributed.
+
+<p align="center">
+  <br>
+  <img src="docs/media/uzmi.png" alt="UZMI GAMES" width="72"><br>
+  <sub>Made by <a href="https://github.com/uzmigames">UZMI GAMES</a></sub>
+</p>
