@@ -5,3 +5,8 @@ shoulder-2m: A = 2K, no detail, B = today: 4K, C = 2K + detail
 open-map-4.5m: A = today: 4K, B = 2K + detail, C = 2K, no detail
 dungeon-19m: A = 2K, no detail, B = today: 4K, C = 2K + detail
 far-20m: A = today: 4K, B = 2K, no detail, C = 2K + detail
+face-0.5m-gargoyle2: A = 4K + detail, B = 2K + detail, C = today: 4K
+shoulder-2m-gargoyle2: A = 4K + detail, B = 2K + detail, C = today: 4K
+face-0.5m-gnawer: A = 2K + detail, B = today: 2K, C = 1K + detail
+body-2m-gnawer: A = 1K + detail, B = today: 2K, C = 2K + detail
+open-map-4.5m-gnawer: A = 1K + detail, B = 2K + detail, C = today: 2K

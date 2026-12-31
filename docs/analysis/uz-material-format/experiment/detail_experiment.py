@@ -1,14 +1,18 @@
 # ruff: noqa: B023, B905, E501, E731
-"""The first experiment of the Uz surface format, as pictures only: no engine, no native code.
+"""The experiments of the Uz surface format, as pictures only: no engine, no native code.
 
     python detail_experiment.py            everything
     python detail_experiment.py tiles      one step: tiles, plane, face, shoulder, wide, compare, clean
+    python detail_experiment.py second     the second round: tiles, its views, compare
+    python detail_experiment.py gnawer     one step of it: gargoyle-face, gargoyle-shoulder, gnawer, second-compare
 
 A detail layer is arithmetic in the shader. Here the same arithmetic is done texel by texel into large maps, and
 `UzPainter.exe look` takes the picture. Three versions of the Abyssal Gargoyle, same mesh, views and light:
     today   the 4K masters
     plain   the masters at 2K
     detail  the masters at 2K, plus four shared 512 tiles laid by a 512 map of weights
+The second round (06-second-round.md) adds the 4K masters with detail, a smaller creature, a direction for each island
+and a new tile of vessels. The first round is left as it was, so that both can be run again.
 
 Everything is written beside this file. The large files start with "_", "Near_" or "Rest_" and are deleted at the end.
 """
@@ -21,13 +25,14 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import cv2
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, minimum_filter
 from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
-from scipy.spatial import cKDTree
+from scipy.sparse.csgraph import connected_components, minimum_spanning_tree
+from scipy.spatial import Delaunay, cKDTree
 
 HERE = Path(__file__).resolve().parent
 EXE = HERE.parents[3] / "zig-out/release/bin/UzPainter.exe"
@@ -60,6 +65,20 @@ STRENGTH = {
     "horn": (0.26, 0.45, 0.12),
     "crust": (0.30, 0.55, 0.10),
 }
+
+
+class Slot(NamedTuple):
+    """One of the four tiles of a material, and what the material says of it."""
+
+    tile: str
+    repeats: int
+    tone: float
+    relief: float
+    dull: float
+    turns: bool = False
+
+
+FIRST = tuple(Slot(name, REPEATS, *STRENGTH[name]) for name in SLOTS)
 # Which tile lies on each region of the ID map, and how much of it.
 REGIONS = {
     "Skin": ("skin", 1.0),
@@ -234,6 +253,80 @@ def vein_heights():
     return 0.6 * height + 0.5 * blur(vessel, 0.8), 0.25 * height - vessel, rough - 0.5 * vessel
 
 
+def vessel_heights():
+    """Few thin vessels that branch, soft, under a skin that hardly moves.
+
+    One tree over a net of random points that wraps, its short twigs taken off. A vessel is as thick as what hangs on
+    it, so there is no star and no root, which the eye would find again at every repeat."""
+    rng = np.random.default_rng(29)
+    across = 17
+    step, count = TILE / across, across**2
+    points = (
+        np.indices((across, across)).reshape(2, -1).T + rng.uniform(-0.1, 1.1, (count, 2))
+    ) * step
+    around = np.array([(y, x) for y in (0, -1, 1) for x in (0, -1, 1)]) * TILE
+    net = Delaunay((points[None] + around[:, None]).reshape(-1, 2)).simplices
+    pairs = np.vstack([net[:, [0, 1]], net[:, [1, 2]], net[:, [2, 0]]])
+    pairs = np.unique(np.sort(pairs[(pairs < count).any(1)] % count, 1), axis=0)
+
+    def toward(a, b):
+        return (b - a + TILE / 2) % TILE - TILE / 2
+
+    cost = np.linalg.norm(toward(points[pairs[:, 0]], points[pairs[:, 1]]), axis=1)
+    cost *= rng.uniform(0.4, 1.6, len(cost))
+    tree = minimum_spanning_tree(coo_matrix((cost, pairs.T), shape=(count, count))).tocoo()
+    near = [set() for _ in range(count)]
+    for a, b in zip(tree.row, tree.col):
+        near[a].add(int(b))
+        near[b].add(int(a))
+    for _ in range(2):
+        for a in [a for a in range(count) if len(near[a]) == 1]:
+            for b in near[a]:
+                near[b].discard(a)
+            near[a] = set()
+    for _ in range(4):  # drawn straighter: random points make corners
+        pull = [
+            toward(points[a], points[list(near[a])]).mean(0) if near[a] else 0 for a in range(count)
+        ]
+        points = points + 0.5 * np.array([p * np.ones(2) for p in pull])
+    order, before = [next(a for a in range(count) if near[a])], {}
+    for a in order:
+        for b in near[a]:
+            if b != before.get(a):
+                before[b] = a
+                order.append(b)
+    hangs = dict.fromkeys(order, 1)
+    for a in reversed(order[1:]):
+        hangs[before[a]] += hangs[a]
+    # Two sizes: the fine ones, and the few into which many run.
+    thick = {}
+    for a in order[1:]:
+        load = min(hangs[a], len(order) - hangs[a])
+        thick[a, before[a]] = thick[before[a], a] = np.interp(
+            load, (1, 6, 16, 40), (0.8, 1.1, 1.7, 2.3)
+        )
+    vessels = np.zeros((TILE, TILE))
+    for a in order:
+        middle = {b: points[a] + toward(points[a], points[b]) / 2 for b in near[a]}
+        main = max(near[a], key=lambda b: thick[a, b])
+        for b in near[a] - {main} or {None}:
+            tail, thin = (points[a], 0.4) if b is None else (middle[b], thick[a, b])
+            for t in np.linspace(0, 1, int(4 * step)):
+                y, x = (1 - t) ** 2 * tail + 2 * t * (1 - t) * points[a] + t**2 * middle[main]
+                radius = thin + (thick[a, main] - thin) * t
+                reach = int(3 * radius) + 2
+                rows, columns = (np.arange(int(c) - reach, int(c) + reach + 1) for c in (y, x))
+                far = np.hypot(rows[:, None] - y, columns[None] - x)
+                spot = np.ix_(rows % TILE, columns % TILE)
+                vessels[spot] = np.maximum(
+                    vessels[spot], radius * np.exp(-((far / (1.25 * radius)) ** 2))
+                )
+    # Here and there they lie deeper, and show less.
+    vessels = blur(vessels, 0.7) * np.clip(0.75 + 0.3 * noise(rng, 24), 0.2, 1.2)
+    under = 0.05 * noise(rng, 2.2) + 0.09 * noise(rng, 6)
+    return vessels + under, -vessels + 0.8 * under, -0.6 * vessels + 2 * under
+
+
 def swatch(name, part):
     image = read(SWATCHES / f"{name}_{part}.png")
     image = (
@@ -261,6 +354,7 @@ def make_tile(name):
         "veins": vein_heights,
         "horn": horn_heights,
         "crust": lambda: from_swatch("carapace"),
+        "vessels": vessel_heights,
     }[name]()
     height = blur(height, 0.6)
     slope = np.dstack(
@@ -269,14 +363,14 @@ def make_tile(name):
             np.roll(height, -1, 0) - np.roll(height, 1, 0),
         ]
     )
-    slope *= {"skin": 0.30, "veins": 0.24, "horn": 0.28, "crust": 0.38}[name] / np.sqrt(
-        (slope**2).mean()
-    )
+    slope *= {"skin": 0.30, "veins": 0.24, "horn": 0.28, "crust": 0.38, "vessels": 0.16}[
+        name
+    ] / np.sqrt((slope**2).mean())
     slope *= np.minimum(1, 1.6 / np.maximum(np.linalg.norm(slope, axis=2, keepdims=True), 1e-6))
     normal = unit(slope.astype(np.float32))
 
     def half(a):
-        a = np.clip((a - a.mean()) / a.std() * 0.17, -0.48, 0.48)
+        a = np.clip((a - a.mean()) / a.std() * (0.12 if name == "vessels" else 0.17), -0.48, 0.48)
         return a - a.mean() + 0.5
 
     # R light and dark, G normal Y, B roughness, A normal X, all around 0.5
@@ -284,9 +378,9 @@ def make_tile(name):
     return np.round(tile * 255).astype(np.uint8)
 
 
-def tiles():
+def tiles(names=SLOTS):
     sheet = []
-    for name in SLOTS:
+    for name in names:
         tile = make_tile(name)
         cv2.imwrite(str(HERE / f"tile-{name}.png"), tile[..., [2, 1, 0, 3]])
         jump = [
@@ -316,11 +410,12 @@ def read_tile(name, side):
 # The maps
 
 
-def add_detail(slope, colour, rough, weights, rows, columns, side):
-    """The shader of 03-proposal.md for one part of the sheet: the two largest weights of four."""
-    tile_side = TILE * side // FINEST
+def add_detail(slope, colour, rough, weights, rows, columns, side, slots, axis=(0.0, 1.0)):
+    """The shader of 03-proposal.md for one part of the sheet: the two largest weights of four.
+
+    `axis` is where the long way of this island points on the sheet (right, down); tiles with a direction are turned to it."""
     second = np.partition(weights, 2, axis=2)[..., 2:3]
-    for i, name in enumerate(SLOTS):
+    for i, slot in enumerate(slots):
         weight = np.where(
             (weights[..., i : i + 1] >= second) & (weights[..., i : i + 1] > 0.02),
             weights[..., i : i + 1],
@@ -328,35 +423,48 @@ def add_detail(slope, colour, rough, weights, rows, columns, side):
         )
         if not weight.any():
             continue
-        t = read_tile(name, tile_side)[np.ix_(rows % tile_side, columns % tile_side)]
-        tone, relief, dull = STRENGTH[name]
-        slope += slope_of(t[..., [3, 1]] * 2 - 1) * weight * relief
-        colour *= 1 + (t[..., 0:1] * 2 - 1) * weight * tone
-        rough += (t[..., 2:3] * 2 - 1) * weight * dull
+        tile_side = min(TILE, side // slot.repeats)
+        t = np.pad(read_tile(slot.tile, tile_side), ((0, 1), (0, 1), (0, 0)), mode="wrap")
+        dx, dy = axis if slot.turns else (0.0, 1.0)
+        x, y = np.meshgrid(columns + 0.5, rows + 0.5)
+        scale = tile_side * slot.repeats / side
+        across, along = (dy * x - dx * y) * scale - 0.5, (dx * x + dy * y) * scale - 0.5
+        t = cv2.remap(
+            t,
+            (across % tile_side).astype(np.float32),
+            (along % tile_side).astype(np.float32),
+            cv2.INTER_LINEAR,
+        )
+        s = slope_of(t[..., [3, 1]] * 2 - 1)
+        right, down = s[..., 0], -s[..., 1]
+        s = np.dstack([right * dy + down * dx, right * dx - down * dy])
+        slope += s * weight * slot.relief
+        colour *= 1 + (t[..., 0:1] * 2 - 1) * weight * slot.tone
+        rough += (t[..., 2:3] * 2 - 1) * weight * slot.dull
 
 
 class Source:
     """The masters of one version as the card would hold them, 8 bits a channel."""
 
-    def __init__(self, version):
+    def __init__(self, files, side, weights=None, slots=FIRST):
         colour, normal, orm, glow = (
-            read(MASTER.format(n))[..., :3] for n in ("BaseColor", "Normal", "ORM", "Emissive")
+            read(files.format(n))[..., :3] for n in ("BaseColor", "Normal", "ORM", "Emissive")
         )
-        if version != "today":
-            half = lambda a: cv2.resize(a, (2048, 2048), interpolation=cv2.INTER_AREA)
+        if side != len(colour):
+            half = lambda a: cv2.resize(a, (side, side), interpolation=cv2.INTER_AREA)
             colour, glow = (codes(to_srgb(half(CODES[a]))) for a in (colour, glow))
             n = half(normal.astype(np.float32) / 127.5 - 1)
             normal = codes(n / np.linalg.norm(n, axis=2, keepdims=True) / 2 + 0.5)
             orm = codes(half(orm.astype(np.float32) / 255))
         self.colour, self.glow = CODES[colour], CODES[glow]
         self.normal, self.orm = normal.astype(np.float32) / 127.5 - 1, orm.astype(np.float32) / 255
-        self.weights = weights() if version == "detail" else None
+        self.weights, self.slots = weights, slots
 
-    def bake(self, rects, side, sheet, name):
+    def bake(self, rects, side, sheet, name, axes=None):
         """Writes the maps of a sheet onto which `rects` (x, y, width, height, to x, to y) of the whole one are copied."""
         colour, glow, orm = (np.zeros((sheet, sheet, 3), np.uint8) for _ in range(3))
         normal = np.full((sheet, sheet, 3), (32768, 32768, 65535), np.uint16)
-        for x, y, w, h, tx, ty in rects:
+        for (x, y, w, h, tx, ty), axis in zip(rects, axes or [(0.0, 1.0)] * len(rects)):
             for top in range(0, h, 1024):
                 rows, columns = np.arange(y + top, y + min(top + 1024, h)), np.arange(x, x + w)
 
@@ -375,7 +483,17 @@ class Source:
                     slope_of(enlarged(self.normal)[..., :2]),
                 )
                 if self.weights is not None:
-                    add_detail(s, c, m[..., 1:2], enlarged(self.weights), rows, columns, side)
+                    add_detail(
+                        s,
+                        c,
+                        m[..., 1:2],
+                        enlarged(self.weights),
+                        rows,
+                        columns,
+                        side,
+                        self.slots,
+                        axis,
+                    )
                 to = np.s_[ty + top : ty + top + len(rows), tx : tx + w]
                 colour[to], glow[to], orm[to] = codes(to_srgb(c)), codes(to_srgb(g)), codes(m)
                 normal[to] = np.round((unit(s) / 2 + 0.5) * 65535).astype(np.uint16)
@@ -388,27 +506,38 @@ class Source:
             write(f"{name}_{word}.png", image, cv2.IMWRITE_PNG_COMPRESSION, 1)
 
 
-def weights():
-    """The `_detail` map: a quarter of the side of the 2K base, one weight for each slot."""
-    ids = read(ID_MAP)[..., :3].astype(int)
-    regions = json.loads(PLAN.read_text(encoding="utf-8"))["regions"]
-    away = np.stack([np.abs(ids - np.array(r["id"])).sum(2) for r in regions], -1)
-    which = np.where(away.min(2) <= 30, away.argmin(2), -1)
+def region_map(id_map, colours, tolerance=30):
+    """For each texel of the ID map the number of its region; texels of none take the nearest."""
+    ids = read(id_map)[..., :3].astype(int)
+    away = np.stack([np.abs(ids - np.array(c)).sum(2) for c in colours], -1)
+    which = np.where(away.min(2) <= tolerance, away.argmin(2), -1)
     rows, columns = distance_transform_edt(which < 0, return_distances=False, return_indices=True)
-    which = which[rows, columns]
+    return which[rows, columns]
+
+
+def lay(which, names, regions, order, side):
+    """The `_detail` map: a quarter of the side of the base, one weight for each slot."""
     out = np.zeros((*which.shape, 4), np.float32)
-    for i, region in enumerate(regions):
-        if REGIONS[region["name"]]:
-            slot, much = REGIONS[region["name"]]
-            out[which == i, SLOTS.index(slot)] = much
-    return codes(cv2.resize(out, (512, 512), interpolation=cv2.INTER_AREA)).astype(np.float32) / 255
+    for i, name in enumerate(names):
+        if regions[name]:
+            slot, much = regions[name]
+            out[which == i, order.index(slot)] = much
+    return (
+        codes(cv2.resize(out, (side, side), interpolation=cv2.INTER_AREA)).astype(np.float32) / 255
+    )
+
+
+def weights():
+    regions = json.loads(PLAN.read_text(encoding="utf-8"))["regions"]
+    which = region_map(ID_MAP, [r["id"] for r in regions])
+    return lay(which, [r["name"] for r in regions], REGIONS, SLOTS, 512)
 
 
 # The mesh
 
 
-def read_mesh():
-    data = MESH.read_bytes()
+def read_mesh(path=MESH):
+    data = path.read_bytes()
     length = struct.unpack_from("<I", data, 12)[0]
     head, body = json.loads(data[20 : 20 + length]), data[28 + length :]
 
@@ -532,9 +661,11 @@ def in_sight(corners, depths, reach):
     return seen
 
 
-def mesh_for(view, side, sheet=8192, pad=16):
-    """The mesh with the islands in view moved, not turned or scaled, onto a sheet of their own. Returns the rects."""
-    positions, normals, uv, triangles = read_mesh()
+def mesh_for(view, side, sheet=8192, pad=16, path=MESH):
+    """The mesh with the islands in view moved, not turned or scaled, onto a sheet of their own.
+
+    Returns the rects, and one triangle of each."""
+    positions, normals, uv, triangles = read_mesh(path)
     z_up = np.stack([positions[:, 0], -positions[:, 2], positions[:, 1]], 1) - np.array(view[2])
     right, up, toward = camera(view)
     corners = np.stack([z_up @ right, z_up @ up], 1)[triangles]
@@ -588,7 +719,7 @@ def mesh_for(view, side, sheet=8192, pad=16):
     print(
         f"{len(shown)} triangles in view, {len(rects)} pieces, {sum(r[2] * r[3] for r in rects) / sheet**2:.0%} of the sheet"
     )
-    return rects
+    return rects, np.flatnonzero(near)[np.unique(island, return_index=True)[1]]
 
 
 # The pictures
@@ -652,10 +783,14 @@ def render(step, versions=VERSIONS):
         )
         rects = [(0, 0, side, side, 0, 0)]
     else:
-        rects = mesh_for(VIEWS[names[0]], side)
+        rects, _ = mesh_for(VIEWS[names[0]], side)
     for version in versions:
         start = time.time()
-        source = Source(version)
+        source = Source(
+            MASTER,
+            4096 if version == "today" else 2048,
+            weights() if version == "detail" else None,
+        )
         if version == "today":
             source.bake(
                 [(0, 0, 2048, 2048, 0, 0)], 2048, 2048, "Rest"
@@ -694,7 +829,7 @@ def plane():
             np.zeros((side, side, 4), np.float32),
         )
         m, w[..., i] = m.astype(np.float32), 1
-        add_detail(s, c, m[..., 1:2], w, at, at, FINEST)
+        add_detail(s, c, m[..., 1:2], w, at, at, FINEST, FIRST)
         to = np.s_[i // 2 * side : (i // 2 + 1) * side, i % 2 * side : (i % 2 + 1) * side]
         colour[to], orm[to], normal[to] = (
             codes(to_srgb(c)),
@@ -737,33 +872,219 @@ def label(picture, text):
 
 
 def compare():
-    rng, key = (
-        random.Random(20261231),
-        ["Which version each letter is. Look at the pictures named *-ABC.jpg first.", ""],
-    )
+    unnamed(VIEWS, VERSIONS, NAMES, "", 20261231)
+
+
+def unnamed(views, versions, names, suffix, seed):
+    """The pictures side by side, once with letters in a shuffled order and once with names, and the key."""
+    rng, key_file = random.Random(seed), HERE / "which-is-which.txt"
+    head = ["Which version each letter is. Look at the pictures named *-ABC.jpg first.", ""]
+    key = key_file.read_text(encoding="utf-8").splitlines() if key_file.exists() else head
+    key = [k for k in key if k.split(":")[0] not in {n + suffix for n in views}]
     gap = lambda parts: np.hstack(
         [q for p in parts for q in (np.full((p.shape[0], 6, 3), 24, np.uint8), p)][1:]
     )
-    for name, view in VIEWS.items():
+    for name, view in views.items():
         x, y, w, h = view[4]
-        crops = {v: read(HERE / f"_{name}_{v}.png")[y : y + h, x : x + w] for v in VERSIONS}
-        order = list(VERSIONS)
+        crops = {v: read(HERE / f"_{name}{suffix}_{v}.png")[y : y + h, x : x + w] for v in versions}
+        order = list(versions)
         rng.shuffle(order)
         key.append(
-            f"{name}: " + ", ".join(f"{letter} = {NAMES[v]}" for letter, v in zip("ABC", order))
+            f"{name}{suffix}: "
+            + ", ".join(f"{letter} = {names[v]}" for letter, v in zip("ABC", order))
         )
         save_jpg(
-            f"{name}-ABC.jpg", gap([label(crops[v], letter) for letter, v in zip("ABC", order)])
+            f"{name}{suffix}-ABC.jpg",
+            gap([label(crops[v], letter) for letter, v in zip("ABC", order)]),
         )
-        save_jpg(f"{name}-named.jpg", gap([label(crops[v], NAMES[v]) for v in VERSIONS]))
-        light = {v: crops[v].astype(float).mean() for v in VERSIONS}
+        save_jpg(f"{name}{suffix}-named.jpg", gap([label(crops[v], names[v]) for v in versions]))
+        light = {v: crops[v].astype(float).mean() for v in versions}
         apart = lambda a, b: np.abs(crops[a].astype(float) - crops[b]).mean()
         print(
-            f"{name}: mean of 255 "
-            + " ".join(f"{v} {light[v]:.1f}" for v in VERSIONS)
-            + f"; mean difference today-plain {apart('today', 'plain'):.2f}, today-detail {apart('today', 'detail'):.2f}, plain-detail {apart('plain', 'detail'):.2f}"
+            f"{name}{suffix}: mean of 255 "
+            + " ".join(f"{v} {light[v]:.1f}" for v in versions)
+            + "; mean difference "
+            + ", ".join(
+                f"{p}-{q} {apart(p, q):.2f}"
+                for i, p in enumerate(versions)
+                for q in versions[i + 1 :]
+            )
         )
-    (HERE / "which-is-which.txt").write_text("\n".join(key) + "\n", encoding="utf-8")
+    key_file.write_text("\n".join(key) + "\n", encoding="utf-8")
+
+
+# The second round
+
+
+class Creature(NamedTuple):
+    mesh: Path
+    files: str  # today's maps
+    id_map: Path
+    colours: dict  # region: its colour on the ID map
+    regions: dict  # region: (tile, how much) or None
+    slots: tuple
+    versions: dict  # version: (side of the base, side of the weights or None)
+    names: dict
+
+
+GNAWER = ASSETS / "Creatures/Demons/Abyssal Gnawer"
+SHARED = ("skin", "vessels", "horn", "crust")
+
+
+def gargoyle():
+    plan = json.loads(PLAN.read_text(encoding="utf-8"))["regions"]
+    return Creature(
+        MESH,
+        MASTER,
+        ID_MAP,
+        {r["name"]: r["id"] for r in plan},
+        # The wing arm is flesh near the shoulder: skin and not bone fibres.
+        {**REGIONS, "Membrane": ("vessels", 1.0), "Strut": ("skin", 0.6)},
+        (
+            Slot("skin", 64, 0.16, 0.45, 0.10),
+            Slot("vessels", 32, 0.30, 0.55, 0.08),
+            Slot("horn", 64, 0.26, 0.45, 0.12, turns=True),
+            Slot("crust", 64, 0.30, 0.55, 0.10),
+        ),
+        {"today": (4096, None), "detail2k": (2048, 512), "detail4k": (4096, 1024)},
+        {"today": "today: 4K", "detail2k": "2K + detail", "detail4k": "4K + detail"},
+    )
+
+
+def gnawer():
+    work = GNAWER / "Project/00-Body/Stages"
+    legend = json.loads((work / "02-regions/a1/regions/legend.json").read_text(encoding="utf-8"))
+    return Creature(
+        GNAWER / "Final/SKM_AbyssalGnawer.glb",
+        str(GNAWER / "Final/T_AbyssalGnawer_Body_{}.png"),
+        work / "05-paint/a3/work/Body_PainterID.png",
+        {r["colour"]: r["rgb"] for r in legend["layers"]},
+        {
+            "skin": ("skin", 1.0),
+            "carapace": ("crust", 1.0),
+            "muscle": ("vessels", 1.0),
+            "teeth": ("horn", 0.7),
+            "horn": ("horn", 0.8),
+            "gum": ("skin", 0.4),
+            "lining": ("vessels", 0.8),
+            "tailring": ("horn", 0.5),
+        },
+        # One sheet covers 1.99 m: 16 repeats are 12.4 cm a tile, 0.243 mm a texel, as on the Gargoyle.
+        (
+            Slot("skin", 16, 0.16, 0.45, 0.10),
+            Slot("vessels", 16, 0.30, 0.55, 0.08),
+            Slot("horn", 16, 0.26, 0.45, 0.12, turns=True),
+            Slot("crust", 16, 0.30, 0.55, 0.10),
+        ),
+        {"today": (2048, None), "detail2k": (2048, 512), "detail1k": (1024, 256)},
+        {"today": "today: 2K", "detail2k": "2K + detail", "detail1k": "1K + detail"},
+    )
+
+
+GNAWER_VIEWS = {
+    "face-0.5m": (30, 5, (0.091, -0.397, 0.361), 0.5, (560, 200, 800, 1000)),
+    "body-2m": (60, 10, (0.10, 0.02, 0.42), 2.0, (560, 200, 800, 1000)),
+    "open-map-4.5m": (35, 25, (0.0, 0.05, 0.36), 4.5, (560, 300, 800, 760)),
+}
+# step: creature, its views, the side of the whole sheet the maps are baked for, the end of the names
+SECOND = {
+    "gargoyle-face": (gargoyle, {"face-0.5m": VIEWS["face-0.5m"]}, 32768, "-gargoyle2"),
+    "gargoyle-shoulder": (gargoyle, {"shoulder-2m": VIEWS["shoulder-2m"]}, 16384, "-gargoyle2"),
+    "gnawer": (gnawer, GNAWER_VIEWS, 8192, "-gnawer"),
+}
+
+
+def long_axes(creature, which, chosen):
+    """Where the long way of its part points on the sheet, for the island of each chosen triangle: (right, down).
+
+    A part is what hangs together in 3D within one region: a tooth, a horn. Its long axis is taken into the UV of each
+    triangle, and the island gets the mean. One direction for a whole island, so the tile is never torn inside it."""
+    positions, _, uv, triangles = read_mesh(creature.mesh)
+    positions, uv = positions.astype(float), uv.astype(float)
+    p, q = positions[triangles], uv[triangles]
+    middle = np.clip((q.mean(1) * len(which)).astype(int), 0, len(which) - 1)
+    region = which[middle[:, 1], middle[:, 0]]
+
+    def joined(values, digits, split=None):
+        """The number of the piece of each triangle: pieces share corners (and their region)."""
+        keys = np.round(values * digits).astype(np.int64).reshape(-1, values.shape[-1])
+        if split is not None:
+            keys = np.c_[keys, np.repeat(split, 3)]
+        same = np.unique(keys, axis=0, return_inverse=True)[1].reshape(-1, 3)
+        pairs = (np.r_[same[:, 0], same[:, 1]], np.r_[same[:, 1], same[:, 2]])
+        graph = coo_matrix((np.ones(len(same) * 2), pairs), shape=(same.max() + 1,) * 2)
+        return connected_components(graph, directed=False)[1][same[:, 0]], same
+
+    (part, same), (island, _) = joined(p, 1e5, region), joined(q, 1e6)
+    e, f = p[:, 1:] - p[:, :1], q[:, 1:] - q[:, :1]
+    area = np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)
+    centre = p.mean(1)
+    out, ratios = [], []
+    axes = {}
+    for i in np.unique(island[chosen]):
+        mine = np.flatnonzero(island == i)
+        # Of an island with several parts, the largest counts.
+        largest = np.unique(part[mine], return_inverse=True)
+        k = largest[0][np.bincount(largest[1].reshape(-1), area[mine]).argmax()]
+        body = part == k
+        offset = centre[body] - np.average(centre[body], 0, area[body])
+        spread, ways = np.linalg.eigh((offset * area[body, None]).T @ offset)
+        long, ratio = ways[:, 2], (spread[2] / max(spread[1], 1e-20)) ** 0.5
+        if ratio < 1.6:
+            # A short tooth is as wide as it is long. From the middle of its open rim to its own middle is its way up.
+            sides = np.sort(same[body][:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1)
+            _, first, times = np.unique(sides, axis=0, return_index=True, return_counts=True)
+            ends = p[body][:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2, 3)[first[times == 1]]
+            if len(ends):
+                up = np.average(centre[body], 0, area[body]) - ends.mean((0, 1))
+                size = (np.average((offset**2).sum(1), weights=area[body])) ** 0.5
+                if np.linalg.norm(up) > 0.35 * size:
+                    long = up / np.linalg.norm(up)
+        mine = mine[(part[mine] == k) & (area[mine] > 1e-12)]
+        # Edges are combinations of the two sides; the same combination of the UV sides is the way on the sheet.
+        share = np.einsum("nij,j->ni", np.linalg.pinv(e[mine].transpose(0, 2, 1)), long)
+        way = (np.einsum("ni,nij->nj", share, f[mine]) * area[mine, None]).sum(0)
+        axes[i] = way / max(np.linalg.norm(way), 1e-20), ratio
+    for t in chosen:
+        way, ratio = axes[island[t]]
+        out.append(tuple(way) if np.linalg.norm(way) > 0.5 else (0.0, 1.0))
+        ratios.append(ratio)
+    return out, np.array(ratios), region[chosen]
+
+
+def second(step, versions=None):
+    make, views, side, suffix = SECOND[step]
+    creature = make()
+    names = list(creature.colours)
+    which = region_map(creature.id_map, creature.colours.values())
+    for name, view in views.items():
+        rects, chosen = mesh_for(view, side, path=creature.mesh)
+        axes, ratios, region = long_axes(creature, which, chosen)
+        for i, n in enumerate(names):
+            if (region == i).any() and creature.regions[n] and creature.regions[n][0] == "horn":
+                turn = np.degrees([np.arctan2(*axes[k]) for k in np.flatnonzero(region == i)])
+                turn = np.abs((turn + 90) % 180 - 90)
+                print(
+                    f"{name} {n}: {len(turn)} islands, turned more than 30 degrees {(turn > 30).sum()}, "
+                    f"part less than 1.3 times as long as wide {(ratios[region == i] < 1.3).sum()}"
+                )
+        for version in versions or creature.versions:
+            start = time.time()
+            base, fine = creature.versions[version]
+            laid = None if fine is None else lay(which, names, creature.regions, SHARED, fine)
+            source = Source(creature.files, base, laid, creature.slots)
+            if not (HERE / "Rest_Normal.png").exists() or version == "today":
+                source.bake([(0, 0, 2048, 2048, 0, 0)], 2048, 2048, "Rest")
+            source.bake(rects, side, 8192, "Near", axes)
+            print(f"{step} {name} {version}: maps in {time.time() - start:.0f} s")
+            look({name: row(view)})
+            (HERE / f"{name}.png").replace(HERE / f"_{name}{suffix}_{version}.png")
+
+
+def second_compare():
+    for seed, (make, views, _, suffix) in enumerate(SECOND.values()):
+        creature = make()
+        unnamed(views, tuple(creature.versions), creature.names, suffix, 777 + seed)
 
 
 def clean():
@@ -786,15 +1107,22 @@ def main():
         **{s: (lambda s=s: render(s)) for s in STEPS},
         "compare": compare,
     }
-    asked = sys.argv[1:] or [*steps, "clean"]
+    late = {
+        "vessels": lambda: tiles(("vessels",)),
+        **{s: (lambda s=s: second(s)) for s in SECOND},
+        "second-compare": second_compare,
+    }
+    asked = sys.argv[1:] or [*steps, "second", "clean"]
+    asked = [s for a in asked for s in (late if a == "second" else [a])]
     for step in asked:
         start = time.time()
         if (
             ":" in step
         ):  # `face:detail` renders one version again, with the large files of a run that was not cleaned
             name, version = step.split(":")
-            steps[step] = lambda name=name, version=version: render(name, (version,))
-        {**steps, "clean": clean}[step]()
+            again = second if name in SECOND else render
+            steps[step] = lambda again=again, name=name, version=version: again(name, (version,))
+        {**steps, **late, "clean": clean}[step]()
         print(f"== {step}: {time.time() - start:.0f} s", flush=True)
 
 
