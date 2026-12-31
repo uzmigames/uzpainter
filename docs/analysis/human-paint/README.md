@@ -103,3 +103,12 @@ too hard; crow's feet thin beside the concept; no wet glints on the nose. Not ma
   The lamp and the film curve differ between the two pictures as well, so not all of the change is its work.
 - The colour of the maps is too even: in `look` its red and yellow vary by a fifth to a third of the concept's. [measured; the cure is not tried]
 - Weaker in the engine: yellow cheeks and temples (b 4 to 7 too high), red creases, lips 14 L too dark, bright nostrils. Causes not proved.
+
+## Ended here (the owner, 2026-12-31)
+
+"ainda ta ruim, mais vamos parar por aki n e funcao do uzpainter fazer isso": to paint a human face after a concept is not the work of UzPainter. No
+finished model uses these maps. What stays in the program is the tool: marks laid at a point by the paint plan and their library (`src/python/PAINT.md`, 9).
+
+If the face is taken up elsewhere: the head was near the concept from afar, and up close it stayed rubber in `look` and wax in the engine. The next step, not
+tried in a picture, was to keep the fine colour of the concept at full weight instead of a third (`MIX` in skin.py). The scripts read files of a scratch
+folder that were deleted: `project.py cameras` and `lay` make the first of them again.

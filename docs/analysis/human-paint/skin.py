@@ -25,6 +25,9 @@ NEW, OLD = OUT / "skin_new", OUT / "skin_old"
 LOOK = "zig-out/release/bin/UzPainter.exe"
 LIP_UP = np.array([47, 21, 14.5], np.float32)
 RNG = np.random.default_rng(1231)
+# how much of the fine picture of the concept the colour keeps (L; a and b), and the share of
+# our own pores in relief and colour
+MIX: dict[str, float] = {"L": 1.0, "ab": 1.0, "grain": 0.5, "dots": 0.0, "mottle": 0.0}
 # crow's feet behind the outer corner of the eye: angle (down is -), start, length, depth in mm
 CROW = ((-17, -3, 21, 0.30), (9, 7, 15, 0.12), (-7, 7, 20, 0.18), (-27, 5, 25, 0.26),
         (-43, 5, 27, 0.26), (-58, 8, 22, 0.18), (-36, 14, 16, 0.10))  # fmt: skip
@@ -191,12 +194,10 @@ def paint() -> None:
     line = line.astype(np.float32)
     free = np.exp(-line * 40) + 0.003
     wide = sheet.blur(lab * free[:, None], 5) / sheet.blur(free, 5)[:, None]
-    tight = sheet.blur(lab, 0.35)
-    keep = np.maximum(0.34 * free, 0.75 * lip * soft(-seam, -11, -7))
-    keep = np.maximum(keep, 0.6 * ear)
-    out = wide.copy()
-    out[:, 0] += (tight[:, 0] - wide[:, 0]) * keep
-    out[:, 1:] += (sheet.blur(lab[:, 1:], 1.0) - wide[:, 1:]) * np.maximum(keep, 0.7)[:, None]
+    # only a deep crease and the line of the mouth stay out: the grain itself is colour
+    flat = (1 - soft(line, 0.05, 0.16)) * soft(np.where(lip, seam, 9), 0.8, 2.2)
+    out = wide + (lab - wide) * flat[:, None] * [MIX["L"], MIX["ab"], MIX["ab"]]
+    out = out.astype(np.float32)
 
     # the crown, where no view looks: only wide colour
     crown = soft(y, 1768, 1784)[:, None]
@@ -214,7 +215,7 @@ def paint() -> None:
     dots = sheet.blur(dots.astype(np.float32), 0.13)
     dots = np.minimum(dots / np.percentile(dots[dots > 0.01], 97), 1.3)
     out[:, 1:] *= 1.18  # the haze of the shine in the views had greyed them
-    out[:, 0] -= 5 * dots - 1.5 * hair
+    out[:, 0] -= MIX["dots"] * 5 * dots - 1.5 * hair
     # below the nostrils the shade of the nose left scraps: the skin over the lip goes on
     lip_skin = soft(sheet.normal[:, 2], 0.45, 0.75) * soft(-y, -1652, -1647) * soft(y, 1635, 1641)
     lip_skin *= soft(-side, -27, -20) * soft(at[:, 2], 50, 56)
@@ -236,7 +237,7 @@ def paint() -> None:
     mouth *= soft(-side, -31, -22)
     upper = soft(at[:, 1] - crest, -0.4, 0.8)[:, None]
     tone = np.array([51, 19.5, 12], np.float32) * (1 - upper) + LIP_UP * upper
-    tone = tone + (out - sheet.blur(out, 3)) * [0.8, 0.5, 0.5]
+    tone = tone + (out - sheet.blur(out, 3))
     out += (tone.astype(np.float32) - out) * 0.8 * mouth[:, None]
 
     # relief in mm
@@ -252,7 +253,7 @@ def paint() -> None:
     seen_ = np.sqrt(sheet.blur(grain**2, 8) - sheet.blur(grain, 8) ** 2)
     mottle = np.clip(own, -2.5, 2.5).astype(np.float32)
     grain = grain + 0.7 * mottle * seen_
-    out[:, 0] += 1.1 * mottle  # the skin of the concept is mottled as fine as its pores
+    out[:, 0] += MIX["mottle"] * mottle  # the skin of the concept is mottled as fine as its pores
     # openings, wet rims, and low noise that parts the mirrored halves
     dark = soft(-sky, -0.14, -0.03)[:, None]
     out = out * (1 - dark) + (np.array([22, 14, 10], np.float32) + lip[:, None] * [10, 6, 3]) * dark
@@ -262,7 +263,7 @@ def paint() -> None:
 
     want = zone @ np.array([v[3] for v in ZONES.values()], np.float32)
     steep = np.sqrt(sheet.blur((slope(sheet, grain) ** 2).sum(1), 6))
-    grain = grain * want / np.maximum(steep, 1e-3) * (1 - 0.6 * ear) * soft(rim, 0.5, 3)
+    grain = MIX["grain"] * grain * want / np.maximum(steep, 1e-3) * (1 - 0.6 * ear) * soft(rim, 0.5, 3)
     sculpt = (
         z["high"]
         * soft(-y, -1756, -1742)
