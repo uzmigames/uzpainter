@@ -7,13 +7,13 @@ outside their root are refused without echoing them; the Windows path forms are 
 
 from __future__ import annotations
 
-import _winapi
 import os
 from pathlib import Path
 
 import pytest
 
 from python.uzpainter_supervisor.roots import OUTSIDE, PathRefused, Roots, RootsError
+from tests.supervisor.conftest import drop_junction, make_junction
 
 
 @pytest.fixture
@@ -55,7 +55,7 @@ def test_paths_inside_are_normalised(layout: tuple[Path, Path, Roots]) -> None:
     for form in (
         expected,
         str(root / "sub" / "a.uzp").replace("\\", "/"),
-        str(root / "sub" / "a.uzp").upper(),
+        str(root / "sub" / "a.uzp").upper() if os.name == "nt" else expected,
         "sub\\a.uzp",
         "sub/./x/../a.uzp",
         "\\\\?\\" + expected,
@@ -84,23 +84,23 @@ def test_a_reparse_point_out_of_the_root_is_refused(layout: tuple[Path, Path, Ro
     """A junction inside the root that points outside resolves outside: refused."""
     root, outside, roots = layout
     junction = root / "link"
-    _winapi.CreateJunction(str(outside), str(junction))
+    make_junction(outside, junction)
     try:
         assert junction.is_dir()
         error = refused(roots, "link\\a.uzp")
         assert error.reason == "the path resolves outside the project root"
         refused(roots, str(junction / "a.uzp"))
         inner = root / "inner"
-        _winapi.CreateJunction(str(root / "sub"), str(inner))
+        make_junction(root / "sub", inner)
         try:
             assert (
                 roots.canonical("inner\\a.uzp", "project", "/path").lower()
                 == str(root / "sub" / "a.uzp").lower()
             )
         finally:
-            os.rmdir(inner)
+            drop_junction(inner)
     finally:
-        os.rmdir(junction)
+        drop_junction(junction)
 
 
 def test_scrub_replaces_path_fields_outside_the_roots(layout: tuple[Path, Path, Roots]) -> None:

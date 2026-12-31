@@ -1,5 +1,7 @@
 #include "render/engine_thread.h"
 
+#include "render/vulkan_qualification.h"
+
 #include <cstdio>
 #include <exception>
 #include <string>
@@ -36,6 +38,8 @@ Result<ComputeKernel> EngineContext::Kernel(const KernelSource& source) {
 // ── Engine ───────────────────────────────────────────────────────────────────
 
 Engine::Engine(EngineOptions options) : m_options(std::move(options)) {
+    // The processor takes minutes where a GPU takes seconds; a deadline somebody chose stays.
+    if (OnProcessor() && m_options.requestDeadline == EngineOptions{}.requestDeadline) m_options.requestDeadline = std::chrono::minutes(30);
     std::promise<void> started;
     std::future<void> ready = started.get_future();
     m_thread = std::thread(&Engine::ThreadMain, this, std::move(started));

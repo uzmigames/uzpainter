@@ -67,7 +67,8 @@ space between the islands. Beyond that AO and ID are 0, the Normal map is flat a
 ## 4. The report
 
 `hit_fraction` and `hit_fraction_first_ray` are over the texels the UV covers; `rays` counts the texels of each distance;
-`without_hit_filled` those that took their neighbour's value. With regions: `regions_missing` (in the legend and not in the
+`without_hit_filled` those that took their neighbour's value; `triangles_without_uv_area` the triangles of the low that
+cover no texel (a low where none covers any is refused). With regions: `regions_missing` (in the legend and not in the
 map), `of_its_own_region`, and per part `hit`, `by_a_longer_ray`, `of_another_region`. `cast_by` names the card, or
 `processor`. `seconds` splits the time.
 

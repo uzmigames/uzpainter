@@ -41,6 +41,8 @@ NO_ERROR_DIALOGS = 0x8003
 def pytest_configure(config: pytest.Config) -> None:
     """No Windows error dialog from any program a test starts (decision 252): they inherit this
     error mode, which also covers a DLL that fails to load before their own `main()` runs."""
+    if os.name != "nt":
+        return
     kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined,unused-ignore]
     kernel32.SetErrorMode(kernel32.GetErrorMode() | NO_ERROR_DIALOGS)
 

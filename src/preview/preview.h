@@ -155,7 +155,7 @@ struct PreviewStatus {
 };
 
 struct PreviewOptions {
-    render::Backend backend = render::Backend::Dx12;
+    render::Backend backend = render::kDefaultBackend;
     /// At most one render per period (the low frame rate).
     std::chrono::milliseconds period{200};
     /// The window's title; tests find the window by it.

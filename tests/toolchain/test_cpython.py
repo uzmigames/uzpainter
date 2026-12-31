@@ -15,7 +15,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from tests.toolchain.test_selftest import run_selftest, stages
+from tests.toolchain.test_selftest import WINDOWS, run_selftest, stages
+from tools.program import EXE
 from tools.vendoring.wheels import read_wheels, site_packages_problems
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -51,20 +52,22 @@ def assert_all_passed(report: dict[str, Any], output: str) -> dict[str, dict[str
 def test_cpython_stages_pass(painter_bin: Path, tmp_path: Path) -> None:
     """3.1 (local half): every CPython stage passes; the interpreter is the pinned 3.13.16 from
     the folder's `python313.dll`, `uzpainter` is built in and the MCP SDK is the pinned 2.3.0."""
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path, "--no-gpu")
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path, "--no-gpu")
     assert code == 0, output
     by_name = assert_all_passed(report, output)
     start = by_name["cpython-start"]["details"]
     assert start["version_info"] == "3.13.16"
-    assert norm(start["python313_dll"]) == norm(painter_bin / "python313.dll")
+    library = "python313.dll" if WINDOWS else "libpython3.13.so.1.0"
+    assert norm(start["python313_dll"]) == norm(painter_bin / library)
     assert norm(start["prefix"]) == norm(painter_bin)
     uzpainter = by_name["cpython-uzpainter"]["details"]
     assert uzpainter["builtin"] == "True" and uzpainter["origin"] == "built-in"
     mcp = by_name["cpython-mcp-sdk"]["details"]
     assert mcp["mcp_version"] == "2.3.0"
     assert mcp["mcp_tools"] == "repeat" and mcp["mcp_call"] == "{'result': 'uzuzuz'}"
-    for wheel in ("pydantic_core", "rpds", "cffi", "cryptography", "pywin32"):
-        assert mcp["native_" + wheel].startswith("Lib\\site-packages\\"), mcp
+    wheels = ["pydantic_core", "rpds", "cffi", "cryptography", *(["pywin32"] if WINDOWS else [])]
+    for wheel in wheels:
+        assert mcp["native_" + wheel].startswith(os.path.join("Lib", "site-packages", "")), mcp
     for name in CPYTHON_STAGES:
         assert f"PASS {name}" in output
 
@@ -116,7 +119,7 @@ def test_isolated_from_user_python(painter_bin: Path, tmp_path: Path) -> None:
     env.pop("UZP_NO_GPU", None)
     out = tmp_path / "out"
     proc = subprocess.run(
-        [str(painter_bin / "UzPainter.exe"), "selftest", "--no-gpu", "--out-dir", str(out)],
+        [str(painter_bin / f"UzPainter{EXE}"), "selftest", "--no-gpu", "--out-dir", str(out)],
         cwd=evil,
         capture_output=True,
         text=True,
@@ -153,7 +156,7 @@ def test_buffer16_round_trip_every_value(painter_bin: Path, tmp_path: Path) -> N
     """3.3: every 16-bit value 0…65535 survives C++ → Python → C++ through the buffer protocol:
     131072 bytes compared byte for byte in C++, 65536 values compared in Python and in a bound
     function."""
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path, "--no-gpu")
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path, "--no-gpu")
     assert code == 0, output
     details = cpython_stages(report)["cpython-buffer16"]["details"]
     assert details["cpp_buffer_format"] == "H" and details["cpp_buffer_itemsize"] == "2"
@@ -171,7 +174,7 @@ def test_buffer16_round_trip_every_value(painter_bin: Path, tmp_path: Path) -> N
 def test_exceptions_keep_type_and_message(painter_bin: Path, tmp_path: Path) -> None:
     """3.4: Python exceptions reach C++ and C++ exceptions reach Python with type and message,
     and the interpreter stays usable afterwards (the next stage runs Python too)."""
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path, "--no-gpu")
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path, "--no-gpu")
     assert code == 0, output
     by_name = cpython_stages(report)
     details = by_name["cpython-exceptions"]["details"]
@@ -204,7 +207,7 @@ def test_missing_standard_library_fails_start(painter_bin: Path, tmp_path: Path)
     folder = tmp_path / "bin"
     shutil.copytree(painter_bin, folder)
     (folder / "python313.zip").unlink()
-    code, output, report = run_selftest(folder / "UzPainter.exe", tmp_path / "out", "--no-gpu")
+    code, output, report = run_selftest(folder / f"UzPainter{EXE}", tmp_path / "out", "--no-gpu")
     assert code == 1, output
     by_name = cpython_stages(report)
     assert by_name["cpython-start"]["status"] == "failed"
@@ -220,7 +223,7 @@ def test_missing_mcp_sdk_fails_its_stage(painter_bin: Path, tmp_path: Path) -> N
     folder = tmp_path / "bin"
     shutil.copytree(painter_bin, folder)
     shutil.rmtree(folder / "Lib/site-packages/mcp")
-    code, output, report = run_selftest(folder / "UzPainter.exe", tmp_path / "out", "--no-gpu")
+    code, output, report = run_selftest(folder / f"UzPainter{EXE}", tmp_path / "out", "--no-gpu")
     assert code == 1, output
     by_name = cpython_stages(report)
     mcp = by_name["cpython-mcp-sdk"]

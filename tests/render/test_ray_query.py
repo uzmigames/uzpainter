@@ -10,6 +10,7 @@ code 77). They qualify the ray-query path; they are no parity evidence for a Pai
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,8 @@ from tools.parity.raycast import build_report, kernel_sha256, report_problems
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COMMITTED_REPORT = REPO_ROOT / "parity" / "reports" / "phase3" / "ray-cast.json"
+# The two backends are compared where DirectX 12 exists.
+BACKENDS = ("dx12", "vulkan") if os.name == "nt" else ("vulkan",)
 FIXTURES = ("plane", "sphere", "bevelled-cube", "opacity-pair")
 
 
@@ -134,17 +137,20 @@ def test_ray_cast_fixtures_on_both_backends(render_tests: Path, tmp_path: Path) 
     rays hit at its distance; the DX12 and Vulkan records are compared field by field and every
     differing ray is listed in a report of numbers, identifiers and digests only."""
     passed = _gpu(render_tests, "ray-cast-fixtures", tmp_path)
-    raw = json.loads((tmp_path / "ray-cast-raw.json").read_text(encoding="utf-8"))
-    report = build_report(raw, kernel_sha256(), "phase3.2_vulkan-ray-tracing")
-    assert report_problems(report) == []
-    assert [f["id"] for f in report["fixtures"]] == list(FIXTURES)
     for fixture in FIXTURES:
-        for backend in ("dx12", "vulkan"):
+        for backend in BACKENDS:
             assert {
                 f"{backend} {fixture}: two builds and traces give byte-identical records",
                 f"{backend} {fixture}: interior and miss rays equal the CPU reference",
                 f"{backend} {fixture}: edge and vertex rays hit at the reference distance",
             } <= passed
+    if "dx12" not in BACKENDS:
+        return
+    raw = json.loads((tmp_path / "ray-cast-raw.json").read_text(encoding="utf-8"))
+    report = build_report(raw, kernel_sha256(), "phase3.2_vulkan-ray-tracing")
+    assert report_problems(report) == []
+    assert [f["id"] for f in report["fixtures"]] == list(FIXTURES)
+    for fixture in FIXTURES:
         assert f"{fixture}: DX12 and Vulkan give the same records" in passed
     assert report["outcome"] == "pass"
 
@@ -202,13 +208,16 @@ def test_bindless_textures_on_both_backends(render_tests: Path, tmp_path: Path) 
     their mip sizes and level counts, twice byte-identical; a released Vulkan slot goes to the next
     texture, which reads its own texels; DX12 and Vulkan give byte-identical results."""
     passed = _gpu(render_tests, "bindless-textures", tmp_path)
+    if "dx12" in BACKENDS:
+        assert {
+            "the DX12 device is created",
+            "DX12 and Vulkan gather byte-identical results",
+        } | _bindless("dx12") <= passed
     assert {
-        "the DX12 device is created",
         "this machine's Vulkan device qualifies",
         "the qualified Vulkan device is created",
         "vulkan: the SPIR-V declares RuntimeDescriptorArray and ShaderNonUniform",
         "vulkan: the texture array is in descriptor set 1",
         "vulkan: the destroyed texture's slot is given to the next texture",
         "after its work completed the Vulkan device is destroyed",
-        "DX12 and Vulkan gather byte-identical results",
-    } | _bindless("dx12") | _bindless("vulkan") <= passed
+    } | _bindless("vulkan") <= passed

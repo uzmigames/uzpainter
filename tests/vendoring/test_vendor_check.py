@@ -8,6 +8,7 @@ the defect breaks.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -17,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from tools.program import EXE
 from tools.vendoring.hashing import sha256_hex
 from tools.vendoring.manifest import verbatim_entry
 from tools.vendoring.modifications import notice
@@ -249,13 +251,21 @@ def test_command_line_reports_each_rule(repo: Path, capsys: pytest.CaptureFixtur
 
 # ── Build-path rule ────────────────────────────────────────────────────────────────────────
 
-ZIG_DIR = Path(r"C:\zig\zig-x86_64-windows-0.15.2")
-CACHE = Path(r"C:\Users\ci\AppData\Local\zig")
-SDK = Path(r"C:\Program Files (x86)\Windows Kits\10")
+# The authored logs name the folders as the system the tests run on spells them.
+if os.name == "nt":
+    ZIG_DIR = Path(r"C:\zig\zig-x86_64-windows-0.15.2")
+    CACHE = Path(r"C:\Users\ci\AppData\Local\zig")
+    SDK = Path(r"C:\Program Files (x86)\Windows Kits\10")
+    ELSEWHERE, UZENGINE = Path(r"D:\libs"), Path(r"E:\UzmiGames\UzEngine")
+else:
+    ZIG_DIR = Path("/opt/zig/zig-x86_64-linux-0.15.2")
+    CACHE = Path("/home/ci/.cache/zig")
+    SDK = Path("/opt/Program Files (x86)/Windows Kits/10")
+    ELSEWHERE, UZENGINE = Path("/srv/libs"), Path("/srv/UzmiGames/UzEngine")
 
 
 def _compile(*args: str) -> str:
-    return f"{ZIG_DIR}\\zig.exe clang++ src.cpp -std=c++23 {' '.join(args)} -c -o src.obj"
+    return f"{ZIG_DIR / f'zig{EXE}'} clang++ src.cpp -std=c++23 {' '.join(args)} -c -o src.obj"
 
 
 def _check(tmp_path: Path, log: str, repo_root: Path | None = None) -> list[Violation]:
@@ -298,11 +308,11 @@ def test_repository_toolchain_and_sdk_paths_pass(tmp_path: Path) -> None:
         [
             _compile(
                 "-I thirdparty/spdlog/include",
-                r"-I .zig-cache\o\abc",
-                f"-isystem {ZIG_DIR}\\lib\\libcxx\\include",
-                f"-isystem {SDK}\\Include\\10.0.26100.0\\um",
+                f"-I {Path('.zig-cache/o/abc')}",
+                f"-isystem {ZIG_DIR / 'lib/libcxx/include'}",
+                f"-isystem {SDK / 'Include/10.0.26100.0/um'}",
             ),
-            f"lld-link {CACHE}\\o\\abc\\kernel32.lib -LIBPATH:{SDK}\\Lib\\10.0.26100.0\\um\\x64",
+            f"lld-link {CACHE / 'o/abc/kernel32.lib'} -LIBPATH:{SDK / 'Lib/10.0.26100.0/um/x64'}",
         ]
     )
     assert _check(tmp_path, log) == []
@@ -310,13 +320,12 @@ def test_repository_toolchain_and_sdk_paths_pass(tmp_path: Path) -> None:
 
 def test_include_path_into_uzengine_checkout(tmp_path: Path) -> None:
     """Spec scenario "Engine include path rejected" (synthetic log): the path is named."""
-    engine = Path(r"E:\UzmiGames\UzEngine\runtime\engine")
+    engine = UZENGINE / "runtime" / "engine"
     found = _check(tmp_path, _compile("-I thirdparty/spdlog/include", f"-I {engine}"))
     assert found == [
         Violation(
             "build-path",
-            f"compile -I {engine.resolve()} points into the UzEngine checkout "
-            f"{Path(r'E:\UzmiGames\UzEngine').resolve()}",
+            f"compile -I {engine.resolve()} points into the UzEngine checkout {UZENGINE.resolve()}",
         )
     ]
 
@@ -334,16 +343,17 @@ def test_uzengine_checkout_recognised_by_content(tmp_path: Path) -> None:
 def test_other_outside_paths_fail(tmp_path: Path) -> None:
     log = "\n".join(
         [
-            _compile(r"-I D:\libs\boost", f"-I {CACHE}\\p\\pkg-123\\include"),
-            r"lld-link x.obj -LIBPATH:D:\libs\lib C:\Program.lib",
+            _compile(f"-I {ELSEWHERE / 'boost'}", f"-I {CACHE / 'p/pkg-123/include'}"),
+            f"lld-link x.obj -LIBPATH:{ELSEWHERE / 'lib'} {ELSEWHERE.parent / 'Program.lib'}",
         ]
     )
     messages = [v.message for v in _check(tmp_path, log)]
     assert len(messages) == 4
-    assert messages[0].startswith(f"compile -I {Path(r'D:\libs\boost').resolve()} is outside")
+    assert messages[0].startswith(f"compile -I {(ELSEWHERE / 'boost').resolve()} is outside")
     assert "is a package fetched into Zig's global cache" in messages[1]
-    assert messages[2].startswith(f"link -LIBPATH: {Path(r'D:\libs\lib').resolve()} is outside")
-    assert messages[3].startswith(f"link input {Path(r'C:\Program.lib').resolve()} is outside")
+    assert messages[2].startswith(f"link -LIBPATH: {(ELSEWHERE / 'lib').resolve()} is outside")
+    library = (ELSEWHERE.parent / "Program.lib").resolve()
+    assert messages[3].startswith(f"link input {library} is outside")
 
 
 def test_log_without_compiler_invocation_fails(tmp_path: Path) -> None:
@@ -697,7 +707,7 @@ FAKE_INPUTS = "b" * 64
 
 def _evidence(work: Path, **change: Any) -> BuildEvidence:
     command = (
-        str(ZIG_DIR / "zig.exe"),
+        str(ZIG_DIR / f"zig{EXE}"),
         "build",
         *BUILD_STEPS,
         "--cache-dir",

@@ -17,6 +17,7 @@ import pytest
 
 from tools.bake import usage_tier2b as ut
 from tools.parity.store.store import OracleStore, locate
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -95,7 +96,7 @@ def bake_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-bake-feasibility-tests.exe"
+    return prefix / "bin" / f"uzp-bake-feasibility-tests{EXE}"
 
 
 @pytest.fixture(scope="session")

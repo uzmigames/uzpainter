@@ -1,3 +1,5 @@
+// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-014. Original: UzEngine runtime/engine/rhi/vulkan/vulkan_swapchain.cpp at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
+
 /// Vulkan Swapchain Implementation
 ///
 /// VkSwapchainKHR with mailbox presentation, triple-buffering, and resize
@@ -9,7 +11,7 @@
 #define VK_USE_PLATFORM_WIN32_KHR
 #elif defined(__linux__)
 #define VK_USE_PLATFORM_XLIB_KHR
-#include <X11/Xlib.h>
+#include "platform/linux/xlib.h"
 #endif
 #include <volk.h>
 
@@ -107,9 +109,9 @@ bool VulkanSwapChain::Init(VulkanDevice* device, const RHISwapChainDesc& desc) {
     surfaceCI.dpy = static_cast<Display*>(desc.displayHandle);
     surfaceCI.window = reinterpret_cast<::Window>(desc.windowHandle);
 
-    VkResult result = vkCreateXlibSurfaceKHR(device->GetVkInstance(), &surfaceCI, nullptr, &m_surface);
-    if (result != VK_SUCCESS) {
-        UZ_LOG(RHI, Error, "vkCreateXlibSurfaceKHR failed, result={}", static_cast<int>(result));
+    VkResult surfaceResult = vkCreateXlibSurfaceKHR(device->GetVkInstance(), &surfaceCI, nullptr, &m_surface);
+    if (surfaceResult != VK_SUCCESS) {
+        UZ_LOG(RHI, Error, "vkCreateXlibSurfaceKHR failed, result={}", static_cast<int>(surfaceResult));
         return false;
     }
 #else

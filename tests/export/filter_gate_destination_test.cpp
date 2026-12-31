@@ -1043,8 +1043,13 @@ int CommandCases(const fs::path& work, bool fixtureOnly) {
         const std::string name = "cli-run-" + std::to_string(++runs);
         const fs::path outPath = work / (name + "-out.txt");
         const fs::path errPath = work / (name + "-err.txt");
+#ifdef _WIN32
         std::FILE* out = _wfopen(outPath.c_str(), L"wb");
         std::FILE* err = _wfopen(errPath.c_str(), L"wb");
+#else
+        std::FILE* out = std::fopen(outPath.c_str(), "wb");
+        std::FILE* err = std::fopen(errPath.c_str(), "wb");
+#endif
         Expect(out != nullptr && err != nullptr, "open the command's output files");
         const std::vector<std::string> args{"assets", "import-filter-observation", Utf8(project), "--oracle-store", Utf8(oracle),
                                             "--manifest", Utf8(manifest), "--request", Utf8(request)};

@@ -1,0 +1,40 @@
+{
+  "library": "libX11 headers",
+  "upstream": "https://gitlab.freedesktop.org/xorg/lib/libx11",
+  "version": "libX11-1.8.13",
+  "commit": "6c75545a1deb51f5903992c52af6bc35cc9bc103",
+  "archive_url": "https://www.x.org/releases/individual/lib/libX11-1.8.13.tar.xz",
+  "archive_sha256": "69606f485c2c07c14ef64f75b7bb326d48587af33795d9ab3e607c0b5f94f11c",
+  "archive_root": "libX11-1.8.13/",
+  "files": [
+    {
+      "path": "COPYING",
+      "sha256": "eda0c2ed1cae0280c7fe79762eaad8ad31c044afc64e71e92ef2c6f3cd7bc395",
+      "size": 45013
+    },
+    {
+      "path": "include/X11/XKBlib.h",
+      "sha256": "cbe504dea1d417d4998337f094cf195b839d3f2f8fe5db0e2a1e348aed9abd41",
+      "size": 30994
+    },
+    {
+      "path": "include/X11/Xlib.h",
+      "sha256": "7430c535c4e2b0a31d002d5f9d8f21c6b9f7232e9aad2e297662b90c2591f64d",
+      "size": 99801
+    },
+    {
+      "path": "include/X11/Xutil.h",
+      "sha256": "cb4d55a41d9fa470f780d747b65ef6ef1df28f79334b5d2ed9c1b673a41708e4",
+      "size": 21355
+    }
+  ],
+  "uzengine_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
+  "uzengine_dir": null,
+  "comparison": [],
+  "not_in_uzengine": [
+    "COPYING",
+    "include/X11/XKBlib.h",
+    "include/X11/Xlib.h",
+    "include/X11/Xutil.h"
+  ]
+}

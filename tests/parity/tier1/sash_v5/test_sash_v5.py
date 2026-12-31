@@ -48,6 +48,7 @@ from tools.parity.tier1.compare import write_report
 from tools.parity.tier1.mcp_round import report_problems
 from tools.parity.tier1.mcp_round import write_report as write_round_report
 from tools.parity.verdict import resolve_golden
+from tools.program import EXE
 
 REPORT_ENV = "UZP_TIER1_REPORT"  # repository-relative path of the report to write
 ROUND_ENV = "UZP_MCP_ROUND_REPORT"  # the same for the MCP-only round's report
@@ -92,7 +93,7 @@ def painter(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "UzPainter.exe"
+    return prefix / "bin" / f"UzPainter{EXE}"
 
 
 @pytest.fixture(scope="module")

@@ -20,6 +20,9 @@ The canonical absolute path is what the worker receives. A refusal names the arg
 kind, never the path given or the path it resolved to. A root kind that `--roots` does not name
 refuses every path of that kind. Without `--roots` nothing is confined.
 
+On Linux the canonical form has forward slashes, letter case counts, and a path with a drive letter
+is one that names another drive.
+
 Results never reference a path outside the roots: `scrub` replaces the string value of every
 path-valued field (`PATH_KEYS`) that is an absolute path or a `file:` URI outside every root with
 `OUTSIDE`. Roots are policy for the structured tools; they do not sandbox `run_python` (§6).
@@ -27,8 +30,8 @@ path-valued field (`PATH_KEYS`) that is an absolute path or a `file:` URI outsid
 
 from __future__ import annotations
 
-import ntpath
 import os
+import re
 import urllib.parse
 import urllib.request
 from collections.abc import Iterator
@@ -81,6 +84,12 @@ def _plain(value: str) -> str:
         if parsed.netloc and parsed.netloc.lower() != "localhost":
             path = "\\\\" + parsed.netloc + path
         value = path
+    if os.name != "nt":
+        value = value.replace("\\", "/")
+        if value.startswith("//?/"):
+            value = value[3:]
+        # A name under `//`, which no folder of this system lies under.
+        return "//" + value if re.match("[A-Za-z]:", value) else value
     value = value.replace("/", "\\")
     if value.startswith("\\\\?\\UNC\\"):
         value = "\\\\" + value[8:]
@@ -91,11 +100,11 @@ def _plain(value: str) -> str:
 
 def _inside(path: str, root: str) -> bool:
     """Whether the absolute `path` is `root` or lies under it (case-insensitive, lexical)."""
-    path, root = ntpath.normcase(path), ntpath.normcase(root)
-    if ntpath.splitdrive(path)[0] != ntpath.splitdrive(root)[0]:
+    path, root = os.path.normcase(path), os.path.normcase(root)
+    if os.path.splitdrive(path)[0] != os.path.splitdrive(root)[0]:
         return False
     try:
-        return ntpath.commonpath([path, root]) == root
+        return os.path.commonpath([path, root]) == root
     except ValueError:
         return False
 
@@ -122,7 +131,7 @@ class Roots:
             if kind in roots:
                 raise RootsError(f"--roots names the {kind} root twice")
             plain = _plain(folder.strip())
-            if not ntpath.isabs(plain):
+            if not os.path.isabs(plain):
                 raise RootsError(f"the {kind} root must be an absolute folder")
             canonical = os.path.realpath(plain)
             if not os.path.isdir(canonical):
@@ -146,9 +155,9 @@ class Roots:
         plain = _plain(value)
         if "\x00" in plain:
             raise PathRefused(pointer, kind, "the path is malformed")
-        if not ntpath.isabs(plain):
-            plain = ntpath.join(root, plain)
-        lexical = ntpath.normpath(plain)
+        if not os.path.isabs(plain):
+            plain = os.path.join(root, plain)
+        lexical = os.path.normpath(plain)
         if not _inside(lexical, root):
             raise PathRefused(pointer, kind, f"the path lies outside the {kind} root")
         resolved = os.path.realpath(lexical)
@@ -171,9 +180,9 @@ class Roots:
 
     def _outside(self, value: str) -> bool:
         plain = _plain(value)
-        if not ntpath.isabs(plain):
+        if not os.path.isabs(plain):
             return False  # a relative path names nothing outside by itself
-        return not self.contains(ntpath.normpath(plain))
+        return not self.contains(os.path.normpath(plain))
 
 
 def path_arguments(schema: dict[str, Any], value: Any, pointer: str = "") -> Iterator[PathArgument]:

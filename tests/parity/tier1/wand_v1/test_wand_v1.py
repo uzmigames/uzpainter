@@ -36,6 +36,7 @@ from tools.parity.schemas import Schema, validation_errors
 from tools.parity.store.store import locate
 from tools.parity.tier1.compare import CandidateRun, write_report
 from tools.parity.verdict import resolve_golden
+from tools.program import EXE
 
 REPORT_ENV = "UZP_TIER1_REPORT"  # repository-relative path of the report to write
 # The only exception the Wand's equality may rely on (decision 395).
@@ -74,7 +75,7 @@ def painter(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "UzPainter.exe"
+    return prefix / "bin" / f"UzPainter{EXE}"
 
 
 Evidence = tuple[dict[str, Any], tuple[CandidateRun, CandidateRun], Reopen | None]

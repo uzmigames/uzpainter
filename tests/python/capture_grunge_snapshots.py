@@ -36,6 +36,7 @@ from tools.parity.proc_grunges.requests import GRUNGE_URLS
 from tools.parity.recorder.launcher import PainterLauncher
 from tools.parity.recorder.session import REMOTE_HOST, REMOTE_PORT, HttpTransport, PainterSession
 from tools.parity.store.store import locate
+from tools.program import EXE
 
 ROOT = Path(__file__).resolve().parents[2]
 PLANE = ROOT / "parity/fixtures/meshes/plane.obj"
@@ -120,7 +121,7 @@ def capture_session(
     prefix = tmp_path_factory.mktemp("painter")
     build = run([zig, "build", "painter", "--prefix", str(prefix)], 3600)
     assert build.returncode == 0, build.stdout + build.stderr
-    exe = prefix / "bin" / "UzPainter.exe"
+    exe = prefix / "bin" / f"UzPainter{EXE}"
     work = tmp_path_factory.mktemp("capture")
     project = work / "grunge-snapshots.uzp"
     script = work / "create.py"

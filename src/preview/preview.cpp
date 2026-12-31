@@ -1,16 +1,28 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#endif
 #include "preview/preview.h"
 
 #include "platform_window.h"
 #include "input.h"
 #include "render/engine_thread.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "platform/linux/x11_api.h"
+#include "platform/linux/posix_text.h"
+
+#include <poll.h>
+#endif
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <optional>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -22,14 +34,17 @@ namespace {
 constexpr int kPanelWidth = 300;
 /// The largest side the viewport renders at; the window stretches the image beyond it.
 constexpr uint32_t kMaxRenderSide = 1024;
+#ifdef _WIN32
 /// The window property that holds its `BackBuffer` (the vendored window procedure keeps
 /// `GWLP_USERDATA` for itself).
 constexpr wchar_t kBackBufferProperty[] = L"UzPainterPreviewBackBuffer";
+#endif
 /// What a frame without a project shows: the project was closed.
 constexpr const char* kNoProject = "no project is open";
 /// The names of `MaterialSlot`, in its order.
 constexpr std::array<std::string_view, 5> kSlotNames{"BaseColor", "Metalness", "Roughness", "Normal", "Occlusion"};
 
+#ifdef _WIN32
 void FillText(HDC dc, RECT rect, const std::string& text, COLORREF colour) {
     SetTextColor(dc, colour);
     DrawTextA(dc, text.c_str(), static_cast<int>(text.size()), &rect, DT_LEFT | DT_TOP | DT_WORDBREAK);
@@ -144,6 +159,151 @@ private:
     int m_width = 0;
     int m_height = 0;
 };
+#else
+struct Rect {
+    int left, top, right, bottom;
+};
+using Colour = std::uint32_t;  // 0xRRGGBB, a texel of the 24-bit visuals
+
+/// The pixels a frame is composed in, rows top first.
+class Canvas {
+public:
+    void Resize(int width, int height) {
+        m_width = width;
+        m_height = height;
+        pixels.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+    }
+    void Fill(const Rect& rect, Colour colour) {
+        for (int y = std::max(rect.top, 0); y < std::min(rect.bottom, m_height); ++y) {
+            for (int x = std::max(rect.left, 0); x < std::min(rect.right, m_width); ++x) At(x, y) = colour;
+        }
+    }
+    /// `image` (BGRA, `width` x `height`) stretched over `rect`, between its texels where it grows.
+    void Image(const Rect& rect, const std::vector<uint8_t>& image, uint32_t width, uint32_t height) {
+        const int across = rect.right - rect.left, down = rect.bottom - rect.top;
+        for (int y = 0; y < down; ++y) {
+            const double v = std::max((y + 0.5) * height / down - 0.5, 0.0);
+            const auto top = static_cast<std::size_t>(v), below = std::min<std::size_t>(top + 1, height - 1);
+            for (int x = 0; x < across; ++x) {
+                const double u = std::max((x + 0.5) * width / across - 0.5, 0.0);
+                const auto left = static_cast<std::size_t>(u), right = std::min<std::size_t>(left + 1, width - 1);
+                Colour texel = 0;
+                for (std::size_t c = 3; c-- > 0;) {
+                    const auto at = [&](std::size_t row, std::size_t column) { return static_cast<double>(image[(row * width + column) * 4 + c]); };
+                    const double fx = u - static_cast<double>(left), fy = v - static_cast<double>(top);
+                    const double value = (at(top, left) * (1 - fx) + at(top, right) * fx) * (1 - fy) +
+                                         (at(below, left) * (1 - fx) + at(below, right) * fx) * fy;
+                    texel = texel << 8 | static_cast<Colour>(value + 0.5);
+                }
+                At(rect.left + x, rect.top + y) = texel;
+            }
+        }
+    }
+    /// `text` in `rect`, its lines broken at `\n` and between words.
+    void Text(const Rect& rect, const std::string& text, Colour colour) {
+        if (!m_font) return;
+        int baseline = rect.top + m_font->Ascent();
+        const std::u32string all = core::posix::CodePoints(text);
+        for (std::size_t from = 0; from <= all.size() && baseline < rect.bottom;) {
+            std::size_t end = std::min(all.find(U'\n', from), all.size());
+            std::size_t next = end + 1;
+            while (m_font->Width(std::u32string_view(all).substr(from, end - from)) > rect.right - rect.left) {
+                const std::size_t space = end > from ? all.rfind(U' ', end - 1) : std::u32string::npos;
+                if (space == std::u32string::npos || space <= from) break;  // one word wider than the rectangle is cut
+                end = space;
+                next = space + 1;
+            }
+            m_font->Draw(std::u32string_view(all).substr(from, end - from), rect.left, baseline, [&](int x, int y, std::uint8_t cover) {
+                if (x < rect.left || y < rect.top || x >= std::min(rect.right, m_width) || y >= std::min(rect.bottom, m_height)) return;
+                Colour& texel = At(x, y);
+                Colour mixed = 0;
+                for (int shift = 16; shift >= 0; shift -= 8) {
+                    const int paper = texel >> shift & 0xFF, ink = colour >> shift & 0xFF;
+                    mixed |= static_cast<Colour>(paper + (ink - paper) * cover / 255) << shift;
+                }
+                texel = mixed;
+            });
+            from = next;
+            baseline += m_font->Ascent() + m_font->Descent();
+        }
+    }
+
+    std::vector<Colour> pixels;
+
+private:
+    Colour& At(int x, int y) { return pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(m_width) + static_cast<std::size_t>(x)]; }
+
+    /// Without a font of the system the window shows the image alone.
+    static std::optional<core::posix::Font> SystemFont() {
+        try {
+            return std::optional<core::posix::Font>(std::in_place, 14u);
+        } catch (const std::runtime_error& error) {
+            std::fprintf(stderr, "UzPainter preview: %s\n", error.what());
+            return std::nullopt;
+        }
+    }
+
+    std::optional<core::posix::Font> m_font = SystemFont();
+    int m_width = 0;
+    int m_height = 0;
+};
+
+/// The window's back buffer on X11. A whole frame is composed in memory and becomes the window's background pixmap: the
+/// X server draws that itself wherever the window is uncovered, so no frame is ever cleared or half drawn.
+class BackBuffer {
+public:
+    /// Draws a whole frame of `width` x `height` into `canvas`.
+    using Composer = std::function<void(Canvas& canvas, int width, int height)>;
+
+    BackBuffer(const uz::PlatformWindow& window, Composer compose, std::atomic<std::uint64_t>& presents)
+        : m_window(window), m_compose(std::move(compose)), m_presents(presents), m_x11(*uz::LoadX11()),
+          m_display(static_cast<Display*>(window.GetNativeDisplayHandle())), m_native(reinterpret_cast<::Window>(window.GetNativeHandle())),
+          m_context(m_x11.CreateGC(m_display, m_native, 0, nullptr)) {}
+    ~BackBuffer() { m_x11.FreeGC(m_display, m_context); }
+    BackBuffer(const BackBuffer&) = delete;
+    BackBuffer& operator=(const BackBuffer&) = delete;
+
+    /// Composes a new frame at the window's size and presents it.
+    void Refresh() {
+        const int width = m_window.GetWidth(), height = m_window.GetHeight();
+        if (width <= 0 || height <= 0) return;
+        m_canvas.Resize(width, height);
+        m_compose(m_canvas, width, height);
+        const int screen = DefaultScreen(m_display);
+        const auto depth = static_cast<unsigned>(DefaultDepth(m_display, screen));
+        XImage* image = m_x11.CreateImage(m_display, DefaultVisual(m_display, screen), depth, ZPixmap, 0,
+                                          reinterpret_cast<char*>(m_canvas.pixels.data()), static_cast<unsigned>(width),
+                                          static_cast<unsigned>(height), 32, width * 4);
+        if (!image) return;
+        const Pixmap frame = m_x11.CreatePixmap(m_display, m_native, static_cast<unsigned>(width), static_cast<unsigned>(height), depth);
+        m_x11.PutImage(m_display, frame, m_context, image, 0, 0, 0, 0, static_cast<unsigned>(width), static_cast<unsigned>(height));
+        m_x11.SetWindowBackgroundPixmap(m_display, m_native, frame);
+        m_x11.ClearWindow(m_display, m_native);
+        m_x11.FreePixmap(m_display, frame);  // the window keeps it
+        m_x11.Flush(m_display);
+        image->data = nullptr;  // the canvas owns the pixels
+        XDestroyImage(image);
+        ++m_presents;
+    }
+
+    /// Returns after `milliseconds`, or as soon as the X server sends an event.
+    void WaitForInput(int milliseconds) {
+        if (m_x11.Pending(m_display) > 0) return;
+        pollfd wait{ConnectionNumber(m_display), POLLIN, 0};
+        ::poll(&wait, 1, milliseconds);
+    }
+
+private:
+    const uz::PlatformWindow& m_window;
+    Composer m_compose;
+    std::atomic<std::uint64_t>& m_presents;
+    const uz::X11Api& m_x11;
+    Display* m_display;
+    ::Window m_native;
+    GC m_context;
+    Canvas m_canvas;
+};
+#endif
 
 }  // namespace
 
@@ -277,7 +437,9 @@ void PreviewHost::Run() {
         m_closed = true;
         return;
     }
+#ifdef _WIN32
     HWND hwnd = static_cast<HWND>(window.GetNativeHandle());
+#endif
 
     std::shared_ptr<const PreviewFrame> current;
     std::shared_ptr<const PreviewFrame> sceneOf;  // the frame `scene` was built from
@@ -317,10 +479,15 @@ void PreviewHost::Run() {
     };
 
     const auto renderFrame = [&]() {
+#ifdef _WIN32
         RECT client{};
         GetClientRect(hwnd, &client);
         const int viewWidth = std::max(1, static_cast<int>(client.right) - kPanelWidth);
         const int viewHeight = std::max(1, static_cast<int>(client.bottom));
+#else
+        const int viewWidth = std::max(1, window.GetWidth() - kPanelWidth);
+        const int viewHeight = std::max(1, window.GetHeight());
+#endif
         if (std::optional<std::string> problem = prepare()) {
             message = *problem;
             pixels.clear();
@@ -370,7 +537,16 @@ void PreviewHost::Run() {
         setShown(current->revision, std::move(maps));
     };
 
+    const auto panelStatus = [&] {
+        return std::string("painter_viewport - read-only preview, not parity evidence (decision 018)\n\n") +
+               "display: " + display + "\n\n" +
+               (!current ? std::string("no evaluation yet")
+                         : current->project ? "revision " + std::to_string(current->revision) : std::string(kNoProject)) +
+               "\n\nleft drag: orbit    wheel: zoom\n\n";
+    };
+
     // One whole frame of the window, drawn into the back buffer.
+#ifdef _WIN32
     const auto compose = [&](HDC dc, int width, int height) {
         const int viewWidth = std::max(1, width - kPanelWidth);
         RECT view{0, 0, viewWidth, height};
@@ -399,19 +575,32 @@ void PreviewHost::Run() {
         FillRect(dc, &panel, brush);
         DeleteObject(brush);
         SetBkMode(dc, TRANSPARENT);
-        const std::string status =
-            std::string("painter_viewport - read-only preview, not parity evidence (decision 018)\n\n") +
-            "display: " + display + "\n\n" +
-            (!current ? std::string("no evaluation yet")
-                      : current->project ? "revision " + std::to_string(current->revision) : std::string(kNoProject)) +
-            "\n\nleft drag: orbit    wheel: zoom\n\n";
-        FillText(dc, RECT{viewWidth + 12, 12, width - 12, height / 2}, status, RGB(200, 200, 200));
+        FillText(dc, RECT{viewWidth + 12, 12, width - 12, height / 2}, panelStatus(), RGB(200, 200, 200));
         FillText(dc, RECT{viewWidth + 12, height / 2, width - 12, height - 12}, kIrayUnavailable, RGB(220, 190, 90));
     };
+#else
+    const auto compose = [&](Canvas& canvas, int width, int height) {
+        const int viewWidth = std::max(1, width - kPanelWidth);
+        const Rect view{0, 0, viewWidth, height};
+        if (!pixels.empty()) {
+            canvas.Image(view, pixels, imageWidth, imageHeight);
+        } else {
+            canvas.Fill(view, 0x202020);
+            canvas.Text(Rect{16, 16, viewWidth - 16, height - 16}, message, 0xE6A078);
+        }
+        canvas.Fill(Rect{viewWidth, 0, width, height}, 0x18181C);
+        canvas.Text(Rect{viewWidth + 12, 12, width - 12, height / 2}, panelStatus(), 0xC8C8C8);
+        canvas.Text(Rect{viewWidth + 12, height / 2, width - 12, height - 12}, kIrayUnavailable, 0xDCBE5A);
+    };
+#endif
 
     // Subclassed before the window is first shown, so no frame of it is ever erased.
     std::optional<BackBuffer> backBuffer;
+#ifdef _WIN32
     backBuffer.emplace(hwnd, compose, m_presents);
+#else
+    backBuffer.emplace(window, compose, m_presents);
+#endif
     bool composed = false;  // the back buffer holds the frame of the current state
     window.Show();
     m_windowOpen = true;
@@ -446,6 +635,9 @@ void PreviewHost::Run() {
         if (window.WasResized()) {
             window.ClearResizedFlag();
             dirty = true;
+#ifndef _WIN32
+            composed = false;  // the last image, stretched, until the next render; WM_SIZE does it on Windows
+#endif
         }
         const auto now = std::chrono::steady_clock::now();
         if (!window.IsMinimized()) {
@@ -464,7 +656,11 @@ void PreviewHost::Run() {
         }
         // At most 15 ms until the next pass, and none once a message arrives: a resize sent from
         // another thread is answered, and painted, at once.
+#ifdef _WIN32
         MsgWaitForMultipleObjectsEx(0, nullptr, 15, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+#else
+        backBuffer->WaitForInput(15);
+#endif
     }
     m_windowOpen = false;
     m_closed = true;

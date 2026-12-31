@@ -35,20 +35,33 @@ import json
 import os
 import queue
 import shutil
+import signal
+import socket
 import subprocess
+import sys
 import textwrap
 import threading
 import time
 import zlib
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import IO, Any
 
 import pytest
 
-from tests.desktop import DesktopProcess, PrivateDesktop
+from python.uzpainter_supervisor.worker import pipe_path
 from tools.parity.settling import mcp_contract
 from tools.parity.settling import report as settling_report
+from tools.program import EXE
+
+if sys.platform == "win32":
+    import _winapi
+
+    from tests.desktop import DesktopProcess
+    from tests.desktop import PrivateDesktop as PrivateDesktop
+else:
+    from tests.desktop_x11 import DesktopProcess
+    from tests.desktop_x11 import PrivateDesktop as PrivateDesktop
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PLANE = REPO_ROOT / "parity" / "fixtures" / "meshes" / "plane.obj"
@@ -59,6 +72,21 @@ NO_GPU = os.environ.get("UZP_NO_GPU") == "1"
 BACKEND = os.environ.get("UZP_SUPERVISOR_BACKEND", "vulkan")
 # An explicit backend selects the hardware lane; the default lane needs no device.
 GPU_UNAVAILABLE_ARGS = () if "UZP_SUPERVISOR_BACKEND" in os.environ else ("--test-gpu-unavailable",)
+
+# A process group of its own, and what ends it as Ctrl+Break ends a console program.
+NEW_GROUP: dict[str, Any]
+if sys.platform == "win32":
+    NEW_GROUP = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    BREAK = signal.CTRL_BREAK_EVENT
+    # What a killed process ends with, and one that read where it may not, and what the crash
+    # handler calls that and writes beside its two reports.
+    KILLED, FAULTED = 1, 0xC0000005
+    FAULT_NAME, CRASH_FILE = "EXCEPTION_ACCESS_VIOLATION", "crash.dmp"
+else:
+    NEW_GROUP = {"start_new_session": True}
+    BREAK = signal.SIGTERM
+    KILLED, FAULTED = -signal.SIGKILL, -signal.SIGSEGV
+    FAULT_NAME, CRASH_FILE = "SIGSEGV", "crash.txt"  # without a dump, the report itself
 
 _pipe_numbers = itertools.count(int(time.time()) % 100000 * 1000)
 
@@ -81,13 +109,19 @@ def painter(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    exe = prefix / "bin" / "UzPainter.exe"
+    exe = prefix / "bin" / f"UzPainter{EXE}"
     _settled.exe_sha256 = hashlib.sha256(exe.read_bytes()).hexdigest()
     return exe
 
 
 def pid_alive(pid: int) -> bool:
     """Whether process `pid` is still running."""
+    if sys.platform != "win32":
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0]
+        except OSError:
+            return False
+        return state not in "ZX"  # ended, and not yet reaped by its parent
     synchronize = 0x00100000
     handle = ctypes.windll.kernel32.OpenProcess(synchronize, False, pid)
     if not handle:
@@ -109,6 +143,9 @@ def wait_until_gone(pid: int, timeout: float = 30.0) -> bool:
 
 def kill_pid(pid: int) -> None:
     """Terminates process `pid` from outside (TerminateProcess)."""
+    if sys.platform != "win32":
+        os.kill(pid, signal.SIGKILL)
+        return
     terminate = 0x0001
     handle = ctypes.windll.kernel32.OpenProcess(terminate, False, pid)
     assert handle, f"cannot open process {pid}"
@@ -116,6 +153,22 @@ def kill_pid(pid: int) -> None:
         assert ctypes.windll.kernel32.TerminateProcess(handle, 1)
     finally:
         ctypes.windll.kernel32.CloseHandle(handle)
+
+
+def make_junction(target: Path, link: Path) -> None:
+    """A junction, which needs no privilege; on Linux a symbolic link."""
+    if sys.platform == "win32":
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def drop_junction(link: Path) -> None:
+    """Removes the link of `make_junction` and leaves its target."""
+    if sys.platform == "win32":
+        os.rmdir(link)
+    else:
+        link.unlink()
 
 
 def run_script(
@@ -173,6 +226,20 @@ result = None
 """
 
 
+def pipe_of(pid: int, number: int) -> str:
+    """The pipe of worker `number` of the supervisor `pid`."""
+    return pipe_path(number).replace(f"uzpainter-{os.getpid()}-", f"uzpainter-{pid}-")
+
+
+def open_pipe(name: str) -> IO[bytes]:
+    """The client's end of a worker's pipe."""
+    if sys.platform == "win32":
+        return open(name, "r+b", buffering=0)
+    with socket.socket(socket.AF_UNIX) as end:
+        end.connect(name)
+        return end.makefile("rwb", buffering=0)
+
+
 class Pipe:
     """The test process as a worker's supervisor, on the worker's pipe. With `desktop` the worker
     runs on that desktop, which nobody sees, so the window of a `--preview` worker never reaches
@@ -181,7 +248,7 @@ class Pipe:
     def __init__(
         self, painter: Path, tmp_path: Path, *args: str, desktop: PrivateDesktop | None = None
     ) -> None:
-        self.name = rf"\\.\pipe\uzpainter-{os.getpid()}-{next(_pipe_numbers)}"
+        self.name = pipe_path(next(_pipe_numbers))
         self.stderr_path = tmp_path / f"worker-{next(_pipe_numbers)}.log"
         self._stderr = self.stderr_path.open("wb")
         argv = [
@@ -213,7 +280,7 @@ class Pipe:
         deadline = time.monotonic() + 120
         while True:
             try:
-                return open(self.name, "r+b", buffering=0)
+                return open_pipe(self.name)
             except OSError:
                 if self.process.poll() is not None or time.monotonic() > deadline:
                     raise AssertionError(f"worker did not open its pipe: {self.log()}") from None
@@ -279,7 +346,7 @@ class Mcp:
         env: dict[str, str] | None = None,
         initialize: bool = True,
         ledger: Path | None = None,
-        creationflags: int = 0,
+        options: Mapping[str, Any] | None = None,
         expected_gpu_status: str = "ready",
     ) -> None:
         # Never the user's own ledger: one per test unless the test shares one.
@@ -302,7 +369,7 @@ class Mcp:
             stdout=subprocess.PIPE,
             stderr=self._stderr,
             env={**os.environ, **(env or {})},
-            creationflags=creationflags,
+            **(options or {}),
         )
         self.lines: queue.Queue[str | None] = queue.Queue()
         self.stdout_lines: list[str] = []

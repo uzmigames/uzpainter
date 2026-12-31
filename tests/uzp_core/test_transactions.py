@@ -21,6 +21,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from tools.parity.recorder.job import canonical_json
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "src" / "uzp_core" / "schema" / "manifest.schema.json"
@@ -64,7 +65,7 @@ def transaction_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-core-transaction-tests.exe"
+    return prefix / "bin" / f"uzp-core-transaction-tests{EXE}"
 
 
 def run(exe: Path, *args: str) -> subprocess.CompletedProcess[bytes]:

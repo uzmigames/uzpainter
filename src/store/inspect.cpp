@@ -1,6 +1,10 @@
 #include "store/inspect.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <atomic>
 #include <set>
@@ -419,8 +423,15 @@ std::string WriteIndented(const Value& value) {
 
 ReadSnapshot::ReadSnapshot(const std::filesystem::path& project) {
     static std::atomic<unsigned> counter{0};
-    copy_ = std::filesystem::temp_directory_path() /
-            ("uzp-snapshot-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(counter++) + ".uzp");
+#ifdef _WIN32
+    const auto process = GetCurrentProcessId();
+    const std::filesystem::path temporary = std::filesystem::temp_directory_path();
+#else
+    const auto process = ::getpid();
+    const std::filesystem::path temporary = core::posix::TemporaryFolder();
+#endif
+    copy_ = temporary /
+            ("uzp-snapshot-" + std::to_string(process) + "-" + std::to_string(counter++) + ".uzp");
     std::error_code ec;
     std::filesystem::remove(copy_, ec);
     try {

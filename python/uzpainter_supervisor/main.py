@@ -67,9 +67,14 @@ HEADLESS_REFUSAL = (
 )
 
 JOB_META_KEY = "uzpainter/job"
+# DirectX exists on Windows only (`render::kDefaultBackend`).
+DEFAULT_BACKEND = "dx12" if os.name == "nt" else "vulkan"
 MAX_HTTP_CLIENTS = 10_000  # the SDK's session limit
 # The console stops the stdio transport handles; the HTTP transport takes the same through uvicorn.
-CONSOLE_STOP_SIGNALS = (signal.SIGINT, signal.SIGBREAK)
+CONSOLE_STOP_SIGNALS = (
+    signal.SIGINT,
+    signal.SIGBREAK if os.name == "nt" else signal.SIGTERM,
+)
 
 log = logging.getLogger("uzpainter.supervisor")
 
@@ -85,7 +90,7 @@ class _Parser(argparse.ArgumentParser):
 
 def parse_args(argv: list[str], hooks_compiled: bool) -> argparse.Namespace:
     parser = _Parser(prog="UzPainter.exe --mcp", add_help=False)
-    parser.add_argument("--gpu-backend", choices=("dx12", "vulkan"), default="dx12")
+    parser.add_argument("--gpu-backend", choices=("dx12", "vulkan"), default=DEFAULT_BACKEND)
     parser.add_argument("--allow-python", action="store_true")
     parser.add_argument("--gpu-deadline-ms", type=int)
     parser.add_argument("--output-root", type=Path)
@@ -157,7 +162,14 @@ def main(argv: list[str], exe: str, build: str, protocol: str, hooks_compiled: b
         return EXIT_USAGE
     if args.headless:
         os.environ[HEADLESS_ENV] = "1"  # the workers inherit it
-    base = Path(tempfile.gettempdir()) / f"uzpainter-{os.getpid()}"
+    base = Path(tempfile.gettempdir())
+    if not (args.output_root and args.crash_dir):
+        try:
+            base = worker_module.private_folder(base)
+        except worker_module.FatalSupervisorError as error:
+            log.critical("fatal supervisor error: %s", error)
+            return EXIT_FATAL
+    base /= f"uzpainter-{os.getpid()}"
     config = worker_module.WorkerConfig(
         exe=exe,
         gpu_backend=args.gpu_backend,

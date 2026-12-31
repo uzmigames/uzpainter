@@ -10,6 +10,7 @@ otherwise.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from tests.render.test_core_device_kernels import run_case
@@ -19,12 +20,13 @@ def test_readback_layout_and_pitch_rule(render_tests: Path) -> None:
     """2.1, 2.4: the 256-byte row pitch and the texel layout of every readable format; the RHI
     sizes and maps the 16-bit unorm formats (UZP-MOD-009)."""
     passed, _ = run_case(render_tests, "readback-layout")
+    if os.name == "nt":
+        assert "UZP-MOD-009: the 16-bit unorm formats map to their DXGI formats" in passed
     assert {
         "row pitch is the row size rounded up to 256 bytes",
         "every readable format's layout matches the RHI's bytes per texel",
         "16-bit unorm formats read back as 2-byte channels",
         "UZP-MOD-009: the RHI sizes the 16-bit unorm formats",
-        "UZP-MOD-009: the 16-bit unorm formats map to their DXGI formats",
         "block-compressed, depth and unknown formats are not read back",
     } <= passed
 

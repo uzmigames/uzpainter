@@ -134,7 +134,7 @@ Formats: [UV](src/uv/UV.md), [bake](src/bake/BAKE.md), [masks and transfer](src/
 
 ## Install
 
-**With the installer.** Each version on the [Releases](https://github.com/uzmigames/uzpainter/releases) page has an MSI, which puts `UzPainter.exe` on `PATH`, and a zip that needs no installation. The first version, 0.1.0, is being prepared.
+**With the installer.** Each version on the [Releases](https://github.com/uzmigames/uzpainter/releases) page has an MSI, which puts `UzPainter.exe` on `PATH`, and a zip that needs no installation.
 
 **From source.** You need Windows 10/11 x64, [Zig 0.15.2](https://ziglang.org/download/0.15.2/release-notes.html) exactly and Python 3.13 on `PATH`. Everything else is in the repository.
 
@@ -145,7 +145,14 @@ zig build release -Doptimize=ReleaseFast
 .\zig-out\release\bin\UzPainter.exe selftest
 ```
 
-`zig-out\release` is the whole program: keep the folder together and copy it where you like. GPU commands need DirectX 12 with Shader Model 6.6; `selftest --no-gpu` checks the rest without a card. To build the MSI, see [the release folder](docs/release-folder.md).
+On Linux x64 the same Zig and Python build it into `zig-out/bin`, with Vulkan for the GPU work. There is no Linux package to download yet.
+
+```bash
+zig build painter -Doptimize=ReleaseFast
+./zig-out/bin/UzPainter selftest
+```
+
+On Windows, `zig-out\release` is the whole program: keep the folder together and copy it where you like. GPU commands need DirectX 12 with Shader Model 6.6; `selftest --no-gpu` checks the rest without a card. To build the MSI, see [the release folder](docs/release-folder.md).
 
 ## Connect an AI agent
 
@@ -178,7 +185,7 @@ UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first ver
 
 | Area | Today |
 |---|---|
-| **Platform** | Windows 10/11 x64 with DirectX 12. Vulkan is not ready for GPU work. No Linux or macOS build |
+| **Platform** | Windows 10/11 x64 with DirectX 12, where Vulkan is not ready for GPU work. Linux x64 with Vulkan builds from source and was tested on an AMD card only. No macOS build |
 | **Quality bar** | The studio's asset review. Equality with Painter was the first goal and stopped being required in December 2026 ([decision 439](.rulebook/decisions/439-the-goal-is-to-produce-assets-without-painter-at-the-same-quality-and-equality-with-painter-is-no-longer-required.md)); three pilots passed it with approved exceptions ([G1](parity/reports/phase1/gate-g1.md), [G2](parity/reports/phase2/gate-g2.md)) |
 | **Same recipe, other tool** | Where a grunge or a smart mask is involved, the result is UzPainter's own pattern, not Painter's. The export receipt names each such use |
 | **Out of scope** | Brush strokes, an editing interface for people, `.spp` and `.sbsar` files |

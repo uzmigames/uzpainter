@@ -1,11 +1,25 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#endif
 #include "render/disk_cache.h"
 
 #include "render/xxhash64.h"
 
+#include "uzp_core/types/native_text.h"
+
+#ifdef _WIN32
 #include <windows.h>
 #include <shlobj.h>
+#else
+#include "platform/linux/posix.h"
+
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <cerrno>
+#endif
 
 #include <cpuid.h>
 #include <xmmintrin.h>
@@ -13,6 +27,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -38,8 +53,9 @@ constexpr size_t kHeaderSize = 56;
 /// A temporary file older than this belongs to a writer that died (or stalled: its replace then
 /// fails, and it drops the entry).
 constexpr auto kStaleTemporary = std::chrono::hours(1);
-constexpr std::wstring_view kTemporaryMarker = L".tmp-";
+constexpr core::NativeView kTemporaryMarker = UZP_NATIVE(".tmp-");
 
+#ifdef _WIN32
 class Handle {
 public:
     explicit Handle(HANDLE handle) : m_handle(handle) {}
@@ -78,6 +94,48 @@ bool WriteExactly(HANDLE file, const void* data, uint64_t size) {
     }
     return true;
 }
+#else
+using HANDLE = int;
+
+class Handle {
+public:
+    explicit Handle(HANDLE handle) : m_handle(handle) {}
+    ~Handle() {
+        if (ok()) ::close(m_handle);
+    }
+    Handle(const Handle&) = delete;
+    Handle& operator=(const Handle&) = delete;
+    [[nodiscard]] bool ok() const { return m_handle >= 0; }
+    [[nodiscard]] HANDLE get() const { return m_handle; }
+
+private:
+    HANDLE m_handle;
+};
+
+bool ReadExactly(HANDLE file, void* data, uint64_t size) {
+    auto* out = static_cast<std::byte*>(data);
+    while (size > 0) {
+        const ssize_t read = ::read(file, out, std::min<uint64_t>(size, 1u << 30));
+        if (read < 0 && errno == EINTR) continue;
+        if (read <= 0) return false;
+        out += read;
+        size -= static_cast<uint64_t>(read);
+    }
+    return true;
+}
+
+bool WriteExactly(HANDLE file, const void* data, uint64_t size) {
+    const auto* in = static_cast<const std::byte*>(data);
+    while (size > 0) {
+        const ssize_t written = ::write(file, in, std::min<uint64_t>(size, 1u << 30));
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) return false;
+        in += written;
+        size -= static_cast<uint64_t>(written);
+    }
+    return true;
+}
+#endif
 
 uint64_t LoadU64(const std::byte* p) {
     uint64_t value = 0;
@@ -100,15 +158,15 @@ std::string HexOf(std::span<const uint8_t> bytes) {
     return text;
 }
 
-bool IsHexName(std::wstring_view name) {
-    return name.size() == 64 && std::all_of(name.begin(), name.end(), [](wchar_t c) {
-               return (c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'f');
+bool IsHexName(core::NativeView name) {
+    return name.size() == 64 && std::all_of(name.begin(), name.end(), [](core::NativeChar c) {
+               return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
            });
 }
 
-bool IsEntryName(std::wstring_view name) { return IsHexName(name); }
+bool IsEntryName(core::NativeView name) { return IsHexName(name); }
 
-bool IsTemporaryName(std::wstring_view name) {
+bool IsTemporaryName(core::NativeView name) {
     return name.size() > 64 && IsHexName(name.substr(0, 64)) && name.substr(64).starts_with(kTemporaryMarker);
 }
 
@@ -118,8 +176,22 @@ fs::path AreaPath(const fs::path& root, std::string_view name) {
 }
 
 bool IsReparsePoint(const fs::path& path) {
+#ifdef _WIN32
     const DWORD attributes = GetFileAttributesW(path.c_str());
     return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+#else
+    std::error_code ec;
+    return fs::is_symlink(path, ec);
+#endif
+}
+
+/// Removes one file; false when it stays.
+bool RemoveFile(const fs::path& path) {
+#ifdef _WIN32
+    return DeleteFileW(path.c_str());
+#else
+    return ::unlink(path.c_str()) == 0;
+#endif
 }
 
 // ── Process settings ─────────────────────────────────────────────────────────
@@ -130,6 +202,7 @@ std::map<fs::path, std::unique_ptr<DiskCache>> g_areas;
 
 // ── Fingerprint ──────────────────────────────────────────────────────────────
 
+#ifdef _WIN32
 fs::path ModulePath(HMODULE module) {
     std::wstring path(MAX_PATH, L'\0');
     for (;;) {
@@ -142,15 +215,23 @@ fs::path ModulePath(HMODULE module) {
         path.resize(path.size() * 2);
     }
 }
+#endif
 
 /// XXH64 of the file's bytes; nullopt when it cannot be read.
 std::optional<uint64_t> HashFile(const fs::path& path) {
     if (path.empty()) return std::nullopt;
+#ifdef _WIN32
     Handle file(CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                             FILE_FLAG_SEQUENTIAL_SCAN, nullptr));
     LARGE_INTEGER length{};
     if (!file.ok() || !GetFileSizeEx(file.get(), &length)) return std::nullopt;
     std::vector<std::byte> bytes(static_cast<size_t>(length.QuadPart));
+#else
+    Handle file(::open(path.c_str(), O_RDONLY | O_CLOEXEC));
+    struct stat status {};
+    if (!file.ok() || ::fstat(file.get(), &status) != 0) return std::nullopt;
+    std::vector<std::byte> bytes(static_cast<size_t>(status.st_size));
+#endif
     if (!ReadExactly(file.get(), bytes.data(), bytes.size())) return std::nullopt;
     return Xxh64(bytes);
 }
@@ -198,6 +279,7 @@ std::string CpuIdentity() {
 }
 
 std::string ComputeFingerprint() {
+#ifdef _WIN32
     HMODULE self = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                             reinterpret_cast<LPCWSTR>(&ComputeFingerprint), &self)) {
@@ -213,6 +295,13 @@ std::string ComputeFingerprint() {
     } else {
         fingerprint += "; ucrtbase none";
     }
+#else
+    const std::optional<uint64_t> module = HashFile("/proc/self/exe");
+    const std::optional<uint64_t> math = HashFile(core::posix::ModulePath(reinterpret_cast<const void*>(::powf)));
+    if (!module || !math) return {};
+    const std::string fingerprint =
+        "entries " + std::to_string(kFormatVersion) + "; module " + Hex64(*module) + "; libm " + Hex64(*math);
+#endif
     return fingerprint + "; " + CpuIdentity();
 }
 
@@ -260,7 +349,7 @@ AreaFiles ScanArea(const fs::path& directory, bool remove) {
     if (!fs::is_directory(directory, ec) || IsReparsePoint(directory)) return files;
     for (fs::directory_iterator it(directory, ec), end; !ec && it != end; it.increment(ec)) {
         const fs::path path = it->path();
-        const std::wstring name = path.filename().wstring();
+        const fs::path::string_type name = path.filename().native();
         std::error_code entryError;
         if (!(IsEntryName(name) || IsTemporaryName(name)) || !it->is_regular_file(entryError) || IsReparsePoint(path)) {
             continue;
@@ -270,7 +359,7 @@ AreaFiles ScanArea(const fs::path& directory, bool remove) {
         ++files.entries;
         files.bytes += bytes;
         if (!remove) continue;
-        if (DeleteFileW(path.c_str())) {
+        if (RemoveFile(path)) {
             ++files.removed;
             files.removedBytes += bytes;
         } else {
@@ -303,24 +392,43 @@ std::optional<std::vector<std::byte>> DiskCache::Get(const CacheKey& key, uint64
     const fs::path path = EntryPath(key);
     // Shared for deletion, so a writer can replace the name and an eviction remove it while this
     // reads; this handle keeps reading the file it opened.
+#ifdef _WIN32
     Handle file(CreateFileW(path.c_str(), GENERIC_READ | FILE_WRITE_ATTRIBUTES | DELETE,
                             FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN,
                             nullptr));
+#else
+    Handle file(::open(path.c_str(), O_RDONLY | O_CLOEXEC));
+#endif
     if (!file.ok()) {
         Count(&Stats::misses);
         return std::nullopt;
     }
     auto inconsistent = [&]() -> std::optional<std::vector<std::byte>> {
         // Deletes the file this handle read, never one that has replaced its name since.
+#ifdef _WIN32
         FILE_DISPOSITION_INFO disposition{TRUE};
         SetFileInformationByHandle(file.get(), FileDispositionInfo, &disposition, sizeof(disposition));
+#else
+        struct stat read {};
+        struct stat named {};
+        if (::fstat(file.get(), &read) == 0 && ::stat(path.c_str(), &named) == 0 && read.st_ino == named.st_ino &&
+            read.st_dev == named.st_dev) {
+            RemoveFile(path);
+        }
+#endif
         Count(&Stats::corrupt);
         Count(&Stats::misses);
         return std::nullopt;
     };
+#ifdef _WIN32
     LARGE_INTEGER length{};
+    const uint64_t bytes = GetFileSizeEx(file.get(), &length) ? static_cast<uint64_t>(length.QuadPart) : 0;
+#else
+    struct stat status {};
+    const uint64_t bytes = ::fstat(file.get(), &status) == 0 ? static_cast<uint64_t>(status.st_size) : 0;
+#endif
     std::array<std::byte, kHeaderSize> header{};
-    if (!GetFileSizeEx(file.get(), &length) || static_cast<uint64_t>(length.QuadPart) != kHeaderSize + size ||
+    if (bytes != kHeaderSize + size ||
         !ReadExactly(file.get(), header.data(), kHeaderSize)) {
         return inconsistent();
     }
@@ -337,9 +445,13 @@ std::optional<std::vector<std::byte>> DiskCache::Get(const CacheKey& key, uint64
         return inconsistent();
     }
     // Recently used: the eviction keeps it longer. A failed touch still serves the entry.
+#ifdef _WIN32
     FILETIME now{};
     GetSystemTimeAsFileTime(&now);
     SetFileTime(file.get(), nullptr, nullptr, &now);
+#else
+    ::futimens(file.get(), nullptr);
+#endif
     Count(&Stats::hits);
     return payload;
 }
@@ -353,10 +465,16 @@ bool DiskCache::Put(const CacheKey& key, std::span<const std::byte> payload) {
     fs::create_directories(m_directory, ec);
     const fs::path path = EntryPath(key);
     static std::atomic<uint64_t> counter{0};
+#ifdef _WIN32
     const fs::path temporary =
         m_directory / (path.filename().wstring() + std::wstring(kTemporaryMarker) +
                        std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetCurrentThreadId()) + L"-" +
                        std::to_wstring(counter.fetch_add(1)));
+#else
+    const fs::path temporary = m_directory / (path.filename().string() + std::string(kTemporaryMarker) +
+                                              std::to_string(::getpid()) + "-" + std::to_string(::gettid()) + "-" +
+                                              std::to_string(counter.fetch_add(1)));
+#endif
     std::array<std::byte, kHeaderSize> header{};
     std::memcpy(header.data(), kMagic.data(), kMagic.size());
     std::memcpy(header.data() + kVersionOffset, &kFormatVersion, sizeof(kFormatVersion));
@@ -365,12 +483,21 @@ bool DiskCache::Put(const CacheKey& key, std::span<const std::byte> payload) {
     StoreU64(header.data() + kChecksumOffset, Xxh64(payload));
     bool written = false;
     {
+#ifdef _WIN32
         Handle file(CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr));
+#else
+        Handle file(::open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666));
+#endif
         written = file.ok() && WriteExactly(file.get(), header.data(), header.size()) &&
                   WriteExactly(file.get(), payload.data(), payload.size());
     }
-    if (!written || !MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
-        DeleteFileW(temporary.c_str());
+#ifdef _WIN32
+    written = written && MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
+#else
+    written = written && ::rename(temporary.c_str(), path.c_str()) == 0;
+#endif
+    if (!written) {
+        RemoveFile(temporary);
         Count(&Stats::writeFailures);
         return false;
     }
@@ -390,7 +517,7 @@ void DiskCache::Evict() {
     const fs::file_time_type now = fs::file_time_type::clock::now();
     std::error_code ec;
     for (fs::directory_iterator it(m_directory, ec), end; !ec && it != end; it.increment(ec)) {
-        const std::wstring name = it->path().filename().wstring();
+        const fs::path::string_type name = it->path().filename().native();
         std::error_code entryError;
         if (!it->is_regular_file(entryError)) continue;
         const fs::file_time_type time = it->last_write_time(entryError);
@@ -411,7 +538,7 @@ void DiskCache::Evict() {
         if (total <= m_maxBytes) break;
         // An entry a reader holds is still removed (readers share deletion); one that cannot be
         // removed stays and the next write tries again.
-        if (DeleteFileW(entry.path.c_str())) {
+        if (RemoveFile(entry.path)) {
             total -= entry.bytes;
             Count(&Stats::evictions);
         }
@@ -421,9 +548,13 @@ void DiskCache::Evict() {
 // ── Process settings ─────────────────────────────────────────────────────────
 
 fs::path DefaultCacheRoot() {
-    if (const wchar_t* overridden = _wgetenv(L"UZP_CACHE_DIR"); overridden != nullptr && *overridden != L'\0') {
+    if (const core::NativeChar* overridden = core::ReadEnvironment(UZP_NATIVE("UZP_CACHE_DIR")); overridden != nullptr && *overridden != 0) {
         return fs::path(overridden);
     }
+#ifndef _WIN32
+    const fs::path user = core::posix::UserFolder();
+    return user.empty() ? user : user / "cache";
+#else
     // FOLDERID_LocalAppData {F1B32785-6FBA-4FCF-9D55-7B8E7F157091}.
     static const GUID kLocalAppData = {0xF1B32785, 0x6FBA, 0x4FCF, {0x9D, 0x55, 0x7B, 0x8E, 0x7F, 0x15, 0x70, 0x91}};
     PWSTR folder = nullptr;
@@ -433,11 +564,12 @@ fs::path DefaultCacheRoot() {
     }
     CoTaskMemFree(folder);
     return root;
+#endif
 }
 
 bool CachesDisabledByEnvironment() {
-    const wchar_t* value = _wgetenv(L"UZP_NO_CACHE");
-    return value != nullptr && *value != L'\0' && std::wstring_view(value) != L"0";
+    const core::NativeChar* value = core::ReadEnvironment(UZP_NATIVE("UZP_NO_CACHE"));
+    return value != nullptr && *value != 0 && core::NativeView(value) != UZP_NATIVE("0");
 }
 
 void EnableCaches(fs::path root) {

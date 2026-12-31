@@ -1,5 +1,9 @@
 #include "uv/sparse_solver.h"
 
+#include "uzp_core/types/processor.h"
+
+#include <immintrin.h>
+
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -20,6 +24,23 @@ void SubtractProduct(Block& a, const Block& b, const Block& c) {
     a[1] -= b[0] * c[2] + b[1] * c[3];
     a[2] -= b[2] * c[0] + b[3] * c[1];
     a[3] -= b[2] * c[2] + b[3] * c[3];
+}
+
+const bool kHasAvx2 = core::HasAvx2();
+
+/// `SubtractProduct(x[rows[p]], b, values[p])` for each p below `count`, a block at a time: the same
+/// operations in the same order, so the same bits.
+__attribute__((target("avx2"))) void SubtractColumnAvx2(Block* x, const Block& b, const std::int32_t* rows,
+                                                        const Block* values, std::size_t count) {
+    const __m256d even = _mm256_setr_pd(b[0], b[0], b[2], b[2]);
+    const __m256d odd = _mm256_setr_pd(b[1], b[1], b[3], b[3]);
+    for (std::size_t p = 0; p < count; ++p) {
+        double* const a = x[U(rows[p])].data();
+        const __m256d c = _mm256_loadu_pd(values[p].data());
+        const __m256d product = _mm256_add_pd(_mm256_mul_pd(even, _mm256_permute4x64_pd(c, 0x88)),   // c0 c2 c0 c2
+                                              _mm256_mul_pd(odd, _mm256_permute4x64_pd(c, 0xDD)));  // c1 c3 c1 c3
+        _mm256_storeu_pd(a, _mm256_sub_pd(_mm256_loadu_pd(a), product));
+    }
 }
 
 class Dissection {
@@ -184,8 +205,11 @@ bool BlockCholesky::Factor(const std::vector<Block>& diagonal, const std::vector
             b[2] = x[i][2] / l[0];
             b[3] = (x[i][3] - b[2] * l[2]) / l[3];
             x[i] = Block{};
-            for (std::size_t p = column_begin_[i]; p < column_end_[i]; ++p) {
-                SubtractProduct(x[U(row_index_[p])], b, values_[p]);
+            const std::size_t first = column_begin_[i], count = column_end_[i] - first;
+            if (kHasAvx2) {
+                SubtractColumnAvx2(x.data(), b, row_index_.data() + first, values_.data() + first, count);
+            } else {
+                for (std::size_t p = first; p < first + count; ++p) SubtractProduct(x[U(row_index_[p])], b, values_[p]);
             }
             SubtractProduct(d, b, b);
             row_index_[column_end_[i]] = mark;

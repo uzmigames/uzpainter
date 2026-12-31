@@ -10,6 +10,7 @@
 #include "mesh/fbx_import.h"
 #include "mesh/mesh_import.h"
 #include "mesh/obj_parser.h"
+#include "mesh/tangents.h"
 #include "uzp_core/types/errors.h"
 
 namespace uzp::bake {
@@ -51,6 +52,23 @@ void ComputeBakeTangents(mesh::TexturingMesh& source) {
         ~FixedFpState() { _mm_setcsr(saved); }
     } fp_state;
     mesh::ComputeTangents(source);
+    // A triangle without area in the UV gives its corners no direction, and the baker refuses a zero
+    // tangent: such a corner takes one across its normal, and the rest of the mesh bakes as before.
+    for (const mesh::Object& object : source.objects) {
+        for (const mesh::Triangle& triangle : object.triangles) {
+            for (const std::uint32_t id : triangle.corners) {
+                mesh::Corner& corner = source.corners[id];
+                std::array<float, 4>& t = corner.tangent;
+                if (t[0] != 0.0f || t[1] != 0.0f || t[2] != 0.0f) continue;
+                const mesh::Float3 axis = std::fabs(corner.normal.x) < 0.5f ? mesh::Float3{1.0f, 0.0f, 0.0f}
+                                                                             : mesh::Float3{0.0f, 1.0f, 0.0f};
+                const mesh::Float3 across = mesh::v3::Cross(axis, corner.normal);
+                if (!(mesh::v3::Dot(across, across) > 0.0f)) continue;  // a zero normal, refused with its own reason
+                const mesh::Float3 unit = mesh::v3::Normalize(across);
+                t = {unit.x, unit.y, unit.z, t[3] < 0.0f ? -1.0f : 1.0f};
+            }
+        }
+    }
 }
 
 /// An object's transform to scene space and its normal matrix (the inverse transpose of its 3 x 3
@@ -158,6 +176,20 @@ BakeMesh PartOf(const mesh::TexturingMesh& source, const mesh::Object& object, K
 
 }  // namespace
 
+std::size_t TrianglesWithoutUvArea(const std::vector<BakeMesh>& parts) {
+    std::size_t count = 0;
+    for (const BakeMesh& part : parts) {
+        for (std::size_t i = 0; i + 2 < part.indices.size(); i += 3) {
+            const Float2& a = part.uvs[part.indices[i]];
+            const Float2& b = part.uvs[part.indices[i + 1]];
+            const Float2& c = part.uvs[part.indices[i + 2]];
+            const double twice = (double{b.x} - a.x) * (double{c.y} - a.y) - (double{c.x} - a.x) * (double{b.y} - a.y);
+            if (twice == 0.0) ++count;
+        }
+    }
+    return count;
+}
+
 std::vector<BakeMesh> LowParts(const mesh::TexturingMesh& low, std::uint32_t material, bool scene_frames) {
     mesh::TexturingMesh framed = low;
     ComputeBakeTangents(framed);
@@ -170,6 +202,11 @@ std::vector<BakeMesh> LowParts(const mesh::TexturingMesh& low, std::uint32_t mat
         parts.push_back(std::move(part));
     }
     if (parts.empty()) throw ValueError("no triangle of the mesh uses material " + std::to_string(material));
+    std::size_t triangles = 0;
+    for (const BakeMesh& part : parts) triangles += part.indices.size() / 3;
+    if (TrianglesWithoutUvArea(parts) == triangles) {
+        throw ValueError("no triangle of material " + std::to_string(material) + " has an area in the UV: unwrap the mesh first");
+    }
     return parts;
 }
 

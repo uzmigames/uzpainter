@@ -1,10 +1,12 @@
 #include "export/uzmat_writer.h"
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <stdexcept>
 #include <string_view>
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -12,6 +14,10 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#else
+#include <locale.h>
+#include <wctype.h>
+#endif
 
 #include "uzp_core/manifest/json.h"
 
@@ -66,14 +72,32 @@ void Reference(std::string_view path, std::string_view suffix, bool basename = f
     }
 }
 
+#ifndef _WIN32
+/// The uppercase table CompareStringOrdinal uses: a letter of the basic plane that is the lowercase of its uppercase,
+/// so not "ı", "ς" or "µ".
+wint_t WindowsUpper(wint_t letter) {
+    static const locale_t unicode = newlocale(LC_CTYPE_MASK, "C.UTF-8", locale_t{});
+    if (letter > 0xffff || (letter > 0x7f && unicode == locale_t{})) return letter;
+    const wint_t upper = unicode == locale_t{} ? towupper(letter) : towupper_l(letter, unicode);
+    const wint_t back = unicode == locale_t{} ? towlower(upper) : towlower_l(upper, unicode);
+    return back == letter ? upper : letter;
+}
+#endif
+
 bool SamePath(const std::string& left, const std::string& right) {
     const auto wide = [](const std::string& text) {
         return std::filesystem::path(std::u8string(
-            reinterpret_cast<const char8_t*>(text.data()), text.size())).native();
+            reinterpret_cast<const char8_t*>(text.data()), text.size())).wstring();
     };
     const auto a = wide(left), b = wide(right);
+#ifdef _WIN32
     return CompareStringOrdinal(a.data(), static_cast<int>(a.size()),
                                 b.data(), static_cast<int>(b.size()), TRUE) == CSTR_EQUAL;
+#else
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](wchar_t x, wchar_t y) {
+        return WindowsUpper(static_cast<wint_t>(x)) == WindowsUpper(static_cast<wint_t>(y));
+    });
+#endif
 }
 
 std::string_view Blend(UzMaterialBlend value) {

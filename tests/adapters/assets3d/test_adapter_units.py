@@ -152,7 +152,9 @@ def test_redirects_map_exactly_their_paths(tmp_path: Path) -> None:
     hard, copy, other = tmp_path / "args.json", tmp_path / "copy.json", tmp_path / "other.json"
     copy.write_text("copy", encoding="utf-8")
     other.write_text("other", encoding="utf-8")
-    opened = runner.redirected_open({str(hard).upper(): str(copy)})
+    # Windows paths have no case.
+    named = str(hard).upper() if sys.platform == "win32" else str(hard)
+    opened = runner.redirected_open({named: str(copy)})
     with opened(str(hard), encoding="utf-8") as file:
         assert file.read() == "copy"
     with opened(other, encoding="utf-8") as file:
@@ -277,6 +279,7 @@ CHILD_REPORT = (
 IMAGE_SUBSYSTEM_WINDOWS_GUI = 2
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="consoles and error dialogs are Windows'")
 def test_uzpainter_is_started_without_a_window_or_an_error_dialog() -> None:
     """The child inherits the no-dialog error mode, which the client then takes back, and has a
     console of its own without a window (`CREATE_NO_WINDOW`, every standard handle redirected)."""

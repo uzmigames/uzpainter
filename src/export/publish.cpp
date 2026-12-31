@@ -1,5 +1,6 @@
 #include "export/publish.h"
 
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -7,6 +8,11 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#include <sys/file.h>
+#include <sys/stat.h>
+#endif
 
 #include "uzp_core/manifest/json.h"
 #include "uzp_core/manifest/sha256.h"
@@ -16,6 +22,7 @@
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <ctime>
 #include <thread>
 
 #if defined(UZP_EXPORT_FAULT_HOOKS)
@@ -34,6 +41,7 @@ using publish_detail::WriteDurable;
 
 namespace {
 
+#ifdef _WIN32
 std::string WindowsError(DWORD code) {
     char* text = nullptr;
     const DWORD size = FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
@@ -46,14 +54,32 @@ std::string WindowsError(DWORD code) {
     }
     return message;
 }
+#else
+std::string SystemError(int code) { return std::generic_category().message(code); }
+#endif
+
+std::FILE* OpenToRead(const fs::path& path) {
+#ifdef _WIN32
+    return _wfopen(path.c_str(), L"rb");
+#else
+    return std::fopen(path.c_str(), "rbe");
+#endif
+}
 
 /// The current UTC time as RFC 3339 (`2026-10-12T03:04:05Z`).
 std::string MomentNow() {
+    std::array<char, 32> text{};
+#ifdef _WIN32
     SYSTEMTIME t{};
     GetSystemTime(&t);
-    std::array<char, 32> text{};
     std::snprintf(text.data(), text.size(), "%04u-%02u-%02uT%02u:%02u:%02uZ", t.wYear, t.wMonth, t.wDay, t.wHour,
                   t.wMinute, t.wSecond);
+#else
+    const std::time_t now = std::time(nullptr);
+    std::tm t{};
+    gmtime_r(&now, &t);
+    std::strftime(text.data(), text.size(), "%Y-%m-%dT%H:%M:%SZ", &t);
+#endif
     return text.data();
 }
 
@@ -130,6 +156,7 @@ render::Unexpected Fail(std::string reason) {
 }
 
 render::Result<void> WriteDurable(const fs::path& path, std::string_view bytes) {
+#ifdef _WIN32
     HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         return Fail("cannot create " + Utf8String(path) + ": " + WindowsError(GetLastError()));
@@ -151,10 +178,32 @@ render::Result<void> WriteDurable(const fs::path& path, std::string_view bytes) 
         return Fail("cannot flush " + Utf8String(path) + ": " + WindowsError(code));
     }
     if (!CloseHandle(file)) return Fail("cannot close " + Utf8String(path) + ": " + WindowsError(GetLastError()));
+#else
+    const int file = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
+    if (file < 0) return Fail("cannot create " + Utf8String(path) + ": " + SystemError(errno));
+    size_t done = 0;
+    while (done < bytes.size()) {
+        const ssize_t written = ::write(file, bytes.data() + done, std::min<size_t>(bytes.size() - done, 1u << 30));
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) {
+            const int code = written < 0 ? errno : EIO;
+            ::close(file);
+            return Fail("cannot write " + Utf8String(path) + ": " + SystemError(code));
+        }
+        done += static_cast<size_t>(written);
+    }
+    if (::fsync(file) != 0) {
+        const int code = errno;
+        ::close(file);
+        return Fail("cannot flush " + Utf8String(path) + ": " + SystemError(code));
+    }
+    if (::close(file) != 0) return Fail("cannot close " + Utf8String(path) + ": " + SystemError(errno));
+#endif
     return {};
 }
 
 render::Result<void> RenameDurable(const fs::path& from, const fs::path& to) {
+#ifdef _WIN32
     const auto until = std::chrono::steady_clock::now() + kRenameWait;
     while (!MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         const DWORD code = GetLastError();
@@ -164,11 +213,16 @@ render::Result<void> RenameDurable(const fs::path& from, const fs::path& to) {
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
+#else  // a file somebody has open can be renamed: nothing to wait for
+    if (const int code = core::posix::MoveFile(from, to, true); code != 0) {
+        return Fail("cannot rename " + Utf8String(from) + " to " + Utf8String(to) + ": " + SystemError(code));
+    }
+#endif
     return {};
 }
 
 std::optional<std::string> ReadBytes(const fs::path& path) {
-    std::FILE* file = _wfopen(path.c_str(), L"rb");
+    std::FILE* file = OpenToRead(path);
     if (file == nullptr) return std::nullopt;
     std::string bytes;
     std::array<char, 1 << 16> buffer{};
@@ -181,7 +235,7 @@ std::optional<std::string> ReadBytes(const fs::path& path) {
 }
 
 bool Verifies(const fs::path& path, std::uint64_t bytes, std::string_view sha256, std::string& problem) {
-    std::FILE* file = _wfopen(path.c_str(), L"rb");
+    std::FILE* file = OpenToRead(path);
     if (file == nullptr) {
         problem = Utf8String(path) + " is missing";
         return false;
@@ -236,6 +290,7 @@ render::Result<PublicationLock> PublicationLock::Acquire(const fs::path& exportP
     const fs::path path = exportPath / Utf8Path(kLockFile);
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     for (;;) {
+#ifdef _WIN32
         HANDLE handle = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
                                     FILE_ATTRIBUTE_NORMAL, nullptr);
         if (handle != INVALID_HANDLE_VALUE) return PublicationLock(handle);
@@ -243,6 +298,15 @@ render::Result<PublicationLock> PublicationLock::Acquire(const fs::path& exportP
         if (code != ERROR_SHARING_VIOLATION && code != ERROR_ACCESS_DENIED) {
             return Fail("cannot open the publication lock " + Utf8String(path) + ": " + WindowsError(code));
         }
+#else
+        const int file = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0666);
+        const int code = file < 0 || ::flock(file, LOCK_EX | LOCK_NB) != 0 ? errno : 0;
+        if (code == 0) return PublicationLock(core::posix::HandleOf(file));
+        if (file >= 0) ::close(file);
+        if (code != EWOULDBLOCK && code != EACCES) {
+            return Fail("cannot open the publication lock " + Utf8String(path) + ": " + SystemError(code));
+        }
+#endif
         if (std::chrono::steady_clock::now() >= deadline) {
             return Fail("the publication lock " + Utf8String(path) + " is held by another process (waited " +
                         std::to_string(timeout.count()) + " ms)");
@@ -265,7 +329,11 @@ PublicationLock& PublicationLock::operator=(PublicationLock&& other) noexcept {
 PublicationLock::~PublicationLock() { Release(); }
 
 void PublicationLock::Release() noexcept {
+#ifdef _WIN32
     if (handle_ != nullptr) CloseHandle(static_cast<HANDLE>(handle_));
+#else
+    if (handle_ != nullptr) ::close(core::posix::FileOf(handle_));
+#endif
     handle_ = nullptr;
 }
 
@@ -406,11 +474,18 @@ render::Result<Publication> PublishExport(const core::Project& project, std::int
     const std::vector<std::string> existing = ListGenerations(exportPath);
     std::uint64_t number = existing.empty() ? 1 : GenerationNumber(existing.back()) + 1;
     std::string id = GenerationId(number);
+#ifdef _WIN32
     while (!CreateDirectoryW(GenerationPath(exportPath, id).c_str(), nullptr)) {
         const DWORD code = GetLastError();
         if (code != ERROR_ALREADY_EXISTS) {
             return Fail("cannot create " + Utf8String(GenerationPath(exportPath, id)) + ": " + WindowsError(code));
         }
+#else
+    while (::mkdir(GenerationPath(exportPath, id).c_str(), 0777) != 0) {
+        if (const int code = errno; code != EEXIST) {
+            return Fail("cannot create " + Utf8String(GenerationPath(exportPath, id)) + ": " + SystemError(code));
+        }
+#endif
         id = GenerationId(++number);
     }
     const fs::path directory = GenerationPath(exportPath, id);

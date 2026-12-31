@@ -41,9 +41,10 @@ jobs:
 
       # The wheel closure of the MCP SDK that ships beside UzPainter.exe. It is fully pinned in
       # thirdparty/python-wheels/MANIFEST.json, so it is audited as listed, without resolution.
+      # A native wheel is there once for each system, at one version, and is audited once.
       - name: Audit the shipped wheels (thirdparty/python-wheels)
         run: |
-          python -c "import json; m = json.load(open('thirdparty/python-wheels/MANIFEST.json')); print('\n'.join(f\"{w['project']}=={w['version']}\" for w in m['wheels']))" > "$RUNNER_TEMP/shipped-wheels.txt"
+          python -c "import json; m = json.load(open('thirdparty/python-wheels/MANIFEST.json')); print('\n'.join(dict.fromkeys(f\"{w['project']}=={w['version']}\" for w in m['wheels'])))" > "$RUNNER_TEMP/shipped-wheels.txt"
           cat "$RUNNER_TEMP/shipped-wheels.txt"
           python -m pip_audit --disable-pip --no-deps -r "$RUNNER_TEMP/shipped-wheels.txt"
 

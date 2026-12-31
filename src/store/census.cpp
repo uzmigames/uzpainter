@@ -1,6 +1,8 @@
 #include "store/census.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cctype>
@@ -109,8 +111,15 @@ Probe Take(const fs::path& path) {
     std::error_code ec;
     const std::uintmax_t size = fs::file_size(path, ec);
     probe.file_bytes = ec ? 0 : static_cast<std::int64_t>(size);
+#ifdef _WIN32
     IO_COUNTERS io{};
     if (GetProcessIoCounters(GetCurrentProcess(), &io)) probe.io_written = static_cast<std::int64_t>(io.WriteTransferCount);
+#else
+    std::ifstream io("/proc/self/io");  // "wchar: <bytes passed to write calls>"
+    for (std::string name; io >> name;) {
+        if (name == "wchar:") io >> probe.io_written;
+    }
+#endif
     probe.at = std::chrono::steady_clock::now();
     return probe;
 }

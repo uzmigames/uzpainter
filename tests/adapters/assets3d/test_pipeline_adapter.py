@@ -25,6 +25,7 @@ import pytest
 from adapters.assets3d import client, runner
 from tests.adapters.assets3d.wand import ASSETS3D, REPO_ROOT, Wand
 from tests.python.conftest import png_file
+from tools.program import EXE
 
 SEMANTICS = REPO_ROOT / "parity" / "semantics" / "export-processing.json"
 # Assets3D manifest `$defs/path` (the receipt schema's copy).
@@ -54,7 +55,7 @@ def painter(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "UzPainter.exe"
+    return prefix / "bin" / f"UzPainter{EXE}"
 
 
 @pytest.fixture

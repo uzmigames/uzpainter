@@ -109,13 +109,15 @@ def test_kernel_compiles_to_dxil_and_spirv(render_tests: Path, tmp_path: Path) -
         "every changed key part gives a distinct key",
         "a damaged entry is recompiled",
         "an undeclared include fails to compile",
-        "the default cache folder is %LOCALAPPDATA%\\UzPainter\\kernel-cache",
+        "the default cache folder is %LOCALAPPDATA%\\UzPainter\\kernel-cache"
+        if os.name == "nt"
+        else "the default cache folder is in the user's UzPainter folder",
     } <= passed
 
 
 def test_dxil_kernel_dispatch_on_dx12(render_tests: Path, tmp_path: Path) -> None:
-    """3.1: the cached DXIL kernel, dispatched by the engine thread for a request submitted from
-    another thread, writes exactly the expected values."""
+    """3.1: the cached DXIL kernel (SPIR-V on Linux), dispatched by the engine thread for a request
+    submitted from another thread, writes exactly the expected values."""
     passed, _ = run_case(render_tests, "dispatch", tmp_path)
     assert {
         "the request ran on the engine thread, not the caller's",
@@ -175,7 +177,7 @@ def test_unavailable_backend(render_tests: Path, tmp_path: Path) -> None:
     """3.5: an unavailable backend yields `gpu_backend_unavailable` before any work runs and
     no other backend is used."""
     passed, _ = run_case(render_tests, "unavailable", tmp_path)
-    for name in ("vulkan", "dx12 adapter 64"):
+    for name in ("vulkan", "dx12 adapter 64" if os.name == "nt" else "dx12"):
         assert (
             f"{name}: a request fails with gpu_backend_unavailable before its work runs" in passed
         )
@@ -184,13 +186,13 @@ def test_unavailable_backend(render_tests: Path, tmp_path: Path) -> None:
 
 
 def test_capability_report(render_tests: Path, tmp_path: Path) -> None:
-    """3.6: the DX12 report lists formats with usages, ray-query support and the VRAM budget;
-    the admission budget is derived from it."""
+    """3.6: the report of the platform's backend lists formats with usages, ray-query support and
+    the VRAM budget; the admission budget is derived from it."""
     passed, output = run_case(render_tests, "capabilities", tmp_path)
     assert "the admission budget is derived from the reported budget" in passed
     line = next(line for line in output.splitlines() if line.startswith("REPORT "))
     report: dict[str, Any] = json.loads(line.removeprefix("REPORT "))
-    assert report["backend"] == "dx12"
+    assert report["backend"] == ("dx12" if os.name == "nt" else "vulkan")
     assert isinstance(report["ray_query"], bool)
     formats = {f["format"]: set(f["usages"]) for f in report["formats"]}
     assert {"copy", "shader_resource", "unordered_access"} <= formats["RGBA16Float"]

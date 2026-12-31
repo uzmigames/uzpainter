@@ -1,20 +1,25 @@
-// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-006, UZP-MOD-008. Original: UzEngine runtime/engine/shader/shader_compiler.cpp at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
+// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-006, UZP-MOD-008, UZP-MOD-015. Original: UzEngine runtime/engine/shader/shader_compiler.cpp at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
 
 /// ShaderCompiler Implementation
 ///
-/// Dynamically loads dxcompiler.dll via LoadLibrary/GetProcAddress.
+/// Dynamically loads dxcompiler.dll via LoadLibrary/GetProcAddress (libdxcompiler.so via dlopen/dlsym on Linux).
 /// Creates IDxcCompiler3 + IDxcUtils, compiles HLSL to DXIL or SPIRV.
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
 
 #include "shader_compiler.h"
 #include "log.h"
 #include "paths.h"
 #include "profiler.h"
 
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <unknwn.h>
+#else
+#include "WinAdapter.h"
+#include <dlfcn.h>
+#endif
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DXC UUID extraction for zig-clang (no __declspec(uuid) support)
@@ -76,7 +81,7 @@ namespace uz {
 // String Conversion Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Converts a UTF-8 encoded `std::string` to a `std::wstring` (UTF-16 on Windows).
+/// Converts a UTF-8 encoded `std::string` to a `std::wstring` (UTF-16 on Windows, UTF-32 on Linux).
 ///
 /// Uses `MultiByteToWideChar(CP_UTF8, ...)` with a two-pass approach: the first
 /// call determines the required buffer length, the second fills it.  An empty
@@ -92,11 +97,25 @@ namespace uz {
 /// The equivalent UTF-16 wide string.
 static std::wstring ToWide(const std::string& s) {
     if (s.empty()) return {};
+#ifdef _WIN32
     int len = MultiByteToWideChar(CP_UTF8, 0, s.c_str(),
                                    static_cast<int>(s.size()), nullptr, 0);
     std::wstring result(len, L'\0');
     MultiByteToWideChar(CP_UTF8, 0, s.c_str(),
                          static_cast<int>(s.size()), result.data(), len);
+#else
+    std::wstring result;
+    for (size_t i = 0; i < s.size();) {
+        const auto lead = static_cast<unsigned char>(s[i]);
+        const size_t length = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
+        uint32_t code = length == 1 ? lead : lead & (0xFFu >> (length + 1));
+        for (size_t k = 1; k < length && i + k < s.size(); ++k) {
+            code = (code << 6) | (static_cast<unsigned char>(s[i + k]) & 0x3Fu);
+        }
+        result.push_back(static_cast<wchar_t>(code));
+        i += length;
+    }
+#endif
     return result;
 }
 
@@ -111,6 +130,7 @@ bool ShaderCompiler::Init(const std::string& dxcPath) {
     // Resolve relative paths against the executable directory.
     // "lib/dxcompiler.dll" → "{exe_dir}/lib/dxcompiler.dll"
     auto resolved = ResolveEngineResource(dxcPath);
+#ifdef _WIN32
     std::wstring widePath = resolved.wstring();
 
     // Set DLL directory so dxcompiler.dll can find dxil.dll in the same folder
@@ -125,9 +145,11 @@ bool ShaderCompiler::Init(const std::string& dxcPath) {
             }
         }
     }
+#endif
 
     UZ_LOG(Renderer, Info, "ShaderCompiler: loading '{}'", resolved.string());
 
+#ifdef _WIN32
     HMODULE hModule = LoadLibraryW(widePath.c_str());
     if (!hModule) {
         DWORD err = GetLastError();
@@ -135,10 +157,22 @@ bool ShaderCompiler::Init(const std::string& dxcPath) {
                resolved.string(), err);
         return false;
     }
+#else
+    void* hModule = dlopen(resolved.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!hModule) {
+        UZ_LOG(Renderer, Error, "ShaderCompiler: failed to load '{}' ({})", resolved.string(), dlerror());
+        return false;
+    }
+#endif
     m_dxcModule = hModule;
 
+#ifdef _WIN32
     auto createInstance = reinterpret_cast<DxcCreateInstanceProc>(
         GetProcAddress(hModule, "DxcCreateInstance"));
+#else
+    auto createInstance = reinterpret_cast<DxcCreateInstanceProc>(
+        dlsym(hModule, "DxcCreateInstance"));
+#endif
     if (!createInstance) {
         UZ_LOG(Renderer, Error, "ShaderCompiler: DxcCreateInstance not found in '{}'", resolved.string());
         Shutdown();
@@ -175,7 +209,11 @@ void ShaderCompiler::Shutdown() {
     if (m_compiler) { m_compiler->Release(); m_compiler = nullptr; }
     if (m_utils) { m_utils->Release(); m_utils = nullptr; }
     if (m_dxcModule) {
+#ifdef _WIN32
         FreeLibrary(static_cast<HMODULE>(m_dxcModule));
+#else
+        dlclose(m_dxcModule);
+#endif
         m_dxcModule = nullptr;
     }
 }
@@ -392,9 +430,23 @@ std::string ShaderCompiler::GetVersion() const {
     pVersion->GetVersion(&major, &minor);
     pVersion->Release();
 
-    return std::to_string(major) + "." + std::to_string(minor);
+    std::string version = std::to_string(major) + "." + std::to_string(minor);
+#ifndef _WIN32
+    // A shared object has no file version resource, so the commit names the build.
+    IDxcVersionInfo2* pBuild = nullptr;
+    if (SUCCEEDED(m_compiler->QueryInterface(IID_IDxcVersionInfo2, reinterpret_cast<void**>(&pBuild))) && pBuild) {
+        UINT32 commits = 0;
+        char* hash = nullptr;
+        if (SUCCEEDED(pBuild->GetCommitInfo(&commits, &hash)) && hash) {
+            version += "." + std::to_string(commits) + " " + hash;
+            CoTaskMemFree(hash);
+        }
+        pBuild->Release();
+    }
+#endif
+    return version;
 }
 
 } // namespace uz
 
-#endif // _WIN32
+#endif // _WIN32 || __linux__

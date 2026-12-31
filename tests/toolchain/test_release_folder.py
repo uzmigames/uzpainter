@@ -105,7 +105,9 @@ def test_the_folder_holds_what_users_run(release: Path) -> None:
 
 
 def test_every_package_brings_its_licence(release: Path) -> None:
-    packages = {p.name for p in (REPO_ROOT / "thirdparty").iterdir() if p.is_dir()}
+    """Every one but those only the Linux build uses (decision 443)."""
+    linux = {"cpython-linux", "dxc-linux", "embree-linux", "freetype", "x11", "xorgproto"}
+    packages = {p.name for p in (REPO_ROOT / "thirdparty").iterdir() if p.is_dir()} - linux
     assert {p.name for p in (release / "LICENSES").iterdir()} == packages
     for package in packages:
         assert any((release / "LICENSES" / package).rglob("*.*")), package

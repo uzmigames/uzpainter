@@ -34,12 +34,15 @@ mesh::TexturingMesh ReadBakeMeshFile(std::string_view bytes, std::string_view fi
                                      const mesh::ExternalFileReader& read);
 
 /// The low parts of the texture set of material index `material`. Throws `core::ValueError` when
-/// no triangle uses it and `core::NotYetSupported` for an object transform that mirrors or is
+/// no triangle uses it or none has an area in the UV, and `core::NotYetSupported` for an object transform that mirrors or is
 /// singular. MikkTSpace runs on each complete object before the material split; each retained
 /// triangle corner keeps that tangent. Normal baking requires identity transforms, unless
 /// `scene_frames` (a production bake, decision 434) carries each frame into scene space with its
 /// object: the tangent by the transform, the normal by its inverse transpose, both unit.
 std::vector<BakeMesh> LowParts(const mesh::TexturingMesh& low, std::uint32_t material, bool scene_frames = false);
+
+/// How many triangles of `parts` have no area in the UV: they cover no texel.
+std::size_t TrianglesWithoutUvArea(const std::vector<BakeMesh>& parts);
 
 /// For a validated, complete native low object, compute missing per-corner MikkTSpace tangents.
 /// Existing tangents from LowParts are retained, never recomputed after the material split.

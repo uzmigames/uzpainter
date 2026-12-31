@@ -1,4 +1,4 @@
-// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-009. Original: UzEngine runtime/engine/rhi/vulkan/vulkan_format_helpers.h at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
+// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-009, UZP-MOD-014. Original: UzEngine runtime/engine/rhi/vulkan/vulkan_format_helpers.h at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
 
 #pragma once
 
@@ -14,6 +14,7 @@
 #elif defined(__linux__)
 /// Vulkan WSI platform: X11/Xlib on Linux.
 #define VK_USE_PLATFORM_XLIB_KHR
+#include "platform/linux/xlib.h"
 #endif
 
 #include <volk.h>

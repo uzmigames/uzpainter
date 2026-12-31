@@ -5,7 +5,11 @@
 
 #if defined(UZP_STORE_FAULT_HOOKS)
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <atomic>
 #include <mutex>
@@ -30,8 +34,12 @@ sqlite3_vfs* Real(sqlite3_vfs* vfs) { return static_cast<sqlite3_vfs*>(vfs->pApp
 sqlite3_file* Inner(sqlite3_file* file) { return reinterpret_cast<FaultFile*>(file)->real; }
 
 [[noreturn]] void Kill() {
+#ifdef _WIN32
     TerminateProcess(GetCurrentProcess(), kKillExitCode);
     ExitProcess(kKillExitCode);
+#else
+    core::posix::Exit(kKillExitCode);
+#endif
 }
 
 int Close(sqlite3_file* file) {

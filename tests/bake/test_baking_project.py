@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from tools.bake import bake_defaults
+from tools.program import EXE
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -28,7 +29,7 @@ def baking_project_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    return prefix / "bin" / "uzp-baking-project-tests.exe"
+    return prefix / "bin" / f"uzp-baking-project-tests{EXE}"
 
 
 @pytest.mark.parametrize("case", ["roundtrip", "transactions", "invalid"])

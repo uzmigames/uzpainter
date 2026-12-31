@@ -18,7 +18,13 @@
 
 #include <spdlog/sinks/callback_sink.h>
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <sys/utsname.h>
+
+#include "platform/linux/posix.h"
+#endif
 
 #include <cstdio>
 #include <cstdlib>
@@ -65,6 +71,7 @@ namespace {
 std::mutex g_logMutex;
 std::vector<std::string> g_logProblems;
 
+#ifdef _WIN32
 std::string Utf8(const std::wstring& wide) {
     if (wide.empty()) return {};
     const int size = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
@@ -113,11 +120,44 @@ std::string OsBuild() {
         RegistryValue(L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"UBR");
     return ubr.empty() ? build : build + "." + ubr;
 }
+#else
+/// The value after `key` and its separator in a text file of the system, unquoted; empty if absent.
+std::string FileValue(const char* path, std::string_view key, char separator) {
+    std::ifstream file(path);
+    for (std::string line; std::getline(file, line);) {
+        const size_t at = line.find(separator);
+        if (!line.starts_with(key) || at == std::string::npos) continue;
+        line.erase(0, line.find_first_not_of(" \t\"", at + 1));
+        while (!line.empty() && (line.back() == '"' || line.back() == ' ')) line.pop_back();
+        return line;
+    }
+    return {};
+}
+
+/// The running kernel's release.
+std::string OsBuild() {
+    utsname info{};
+    return ::uname(&info) == 0 ? info.release : "unknown";
+}
+#endif
+
+/// The path as UTF-8.
+std::string PathText(const std::filesystem::path& path) {
+#ifdef _WIN32
+    return Utf8(path.wstring());
+#else
+    return path.string();
+#endif
+}
 
 std::string UtcNow() {
     const std::time_t now = std::time(nullptr);
     std::tm utc{};
+#ifdef _WIN32
     gmtime_s(&utc, &now);
+#else
+    gmtime_r(&now, &utc);
+#endif
     char buf[32];
     std::strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &utc);
     return buf;
@@ -140,19 +180,29 @@ std::vector<std::string> DrainLogProblems() {
 }
 
 Details EnvironmentFacts(const SelftestContext& context) {
+#ifdef _WIN32
     wchar_t exePath[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+#else
+    const std::filesystem::path exePath = core::posix::ExecutablePath();
+#endif
     Details facts = {
         {"os_build", OsBuild()},
+#ifdef _WIN32
         {"os_display_version",
          RegistryValue(L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"DisplayVersion")},
         {"os_product",
          RegistryValue(L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"ProductName")},
         {"cpu", RegistryValue(L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
                               L"ProcessorNameString")},
+#else
+        {"os_display_version", FileValue("/etc/os-release", "VERSION_ID=", '=')},
+        {"os_product", FileValue("/etc/os-release", "PRETTY_NAME=", '=')},
+        {"cpu", FileValue("/proc/cpuinfo", "model name", ':')},
+#endif
         {"zig", UZP_ZIG_VERSION},
         {"build_mode", UZP_BUILD_MODE},
-        {"exe", Utf8(exePath)},
+        {"exe", PathText(exePath)},
         {"gpu_stages", context.options.noGpu ? "skipped" : "run"},
     };
     if (context.options.noGpu) facts.emplace_back("gpu_stages_reason", context.options.noGpuReason);
@@ -279,12 +329,12 @@ int Selftest::Run(SelftestContext& context) {
     file.close();
     if (!file) {
         std::fprintf(stderr, "selftest: cannot write the report %s\n",
-                     Utf8(context.options.reportPath.wstring()).c_str());
+                     PathText(context.options.reportPath).c_str());
         return kExitFailed;
     }
     std::printf("selftest: Vulkan hardware slice %s\n", vulkanSlice);
     std::printf("selftest: %s; DX12 hardware slice %s; report %s\n", failed ? "failed" : "passed",
-                slice, Utf8(context.options.reportPath.wstring()).c_str());
+                slice, PathText(context.options.reportPath).c_str());
     std::fflush(stdout);
     return exitCode;
 }
@@ -297,15 +347,23 @@ void Usage() {
     std::fprintf(stderr,
                  "usage: UzPainter.exe selftest [--out-dir <dir>] [--report <file>] [--no-gpu]\n"
                  "  --out-dir  folder for the report, the log and the 16-bit PNG\n"
+#ifdef _WIN32
                  "             (default %%LOCALAPPDATA%%\\UzPainter\\selftest)\n"
+#else
+                 "             (default ~/.cache/UzPainter/selftest)\n"
+#endif
                  "  --report   report path (default <out-dir>\\selftest-report.json)\n"
                  "  --no-gpu   skip the stages that need a GPU (also UZP_NO_GPU=1)\n");
 }
 
 std::filesystem::path DefaultOutDir() {
+#ifdef _WIN32
     const wchar_t* local = _wgetenv(L"LOCALAPPDATA");
     if (local && *local) return std::filesystem::path(local) / L"UzPainter" / L"selftest";
-    return std::filesystem::current_path() / L"uzpainter-selftest";
+#else
+    if (const std::filesystem::path folder = core::posix::UserFolder(); !folder.empty()) return folder / "selftest";
+#endif
+    return std::filesystem::current_path() / "uzpainter-selftest";
 }
 
 /// spdlog sink keeping the render core's warnings and errors for stage failure reasons.
@@ -351,12 +409,12 @@ int RunSelftestCommand(const std::vector<std::string>& args) {
     std::filesystem::create_directories(options.outDir, ec);
     if (ec) {
         std::fprintf(stderr, "selftest: cannot create %s: %s\n",
-                     Utf8(options.outDir.wstring()).c_str(), ec.message().c_str());
+                     PathText(options.outDir).c_str(), ec.message().c_str());
         return kExitFailed;
     }
 
     // UTF-8 (UZP-MOD-010), so the log is written in any folder.
-    uz::LogInit(Utf8((options.outDir / "selftest.log").wstring()).c_str());
+    uz::LogInit(PathText(options.outDir / "selftest.log").c_str());
     uz::LogSuppressConsole();
     uz::LogSetLevel(uz::LogLevel::Info);
     InstallLogTap();
@@ -373,7 +431,11 @@ int RunSelftestCommand(const std::vector<std::string>& args) {
         // The device's teardown waits for the GPU without a deadline; the report is written,
         // so end the process here instead of hanging in that wait.
         std::fflush(nullptr);
+#ifdef _WIN32
         TerminateProcess(GetCurrentProcess(), static_cast<UINT>(code));
+#else
+        core::posix::Exit(code);
+#endif
     }
     TeardownVulkanSlice(context);
     TeardownHardwareSlice(context);

@@ -49,6 +49,7 @@ from tools.parity.schemas import Schema, validation_errors
 from tools.parity.store.store import locate
 from tools.parity.tier1.compare import CandidateRun, MapKey, write_report
 from tools.parity.verdict import resolve_golden
+from tools.program import EXE
 
 REPORTS_ENV = "UZP_VULKAN_TIER1_REPORTS"  # repository-relative directory of the reports
 VULKAN = "vulkan"
@@ -128,7 +129,7 @@ def painter(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "UzPainter.exe"
+    return prefix / "bin" / f"UzPainter{EXE}"
 
 
 @pytest.fixture(scope="module", params=sorted(PILOTS))

@@ -19,7 +19,9 @@
 //                                                     the process with exit code 77
 // Cases that need an interrupted worker start this executable again as a child.
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstdio>
@@ -49,6 +51,7 @@
 #include "uzp_core/transaction/transaction.h"
 #include "uzp_core/types/errors.h"
 #include "../no_error_dialogs.h"
+#include "../posix_child.h"
 
 namespace {
 
@@ -398,6 +401,7 @@ fs::path CreateProject(const fs::path& dir, Content& content) {
 
 // ── Child processes ─────────────────────────────────────────────────────────────────────────
 
+#ifdef _WIN32
 HANDLE StartChild(const std::vector<std::string>& args) {
     char exe[MAX_PATH];
     GetModuleFileNameA(nullptr, exe, MAX_PATH);
@@ -412,14 +416,19 @@ HANDLE StartChild(const std::vector<std::string>& args) {
     CloseHandle(process.hThread);
     return process.hProcess;
 }
+#endif
 
 DWORD RunChild(const std::vector<std::string>& args) {
     const HANDLE process = StartChild(args);
+#ifndef _WIN32
+    return Wait(process);
+#else
     WaitForSingleObject(process, 300000);
     DWORD code = 0;
     GetExitCodeProcess(process, &code);
     CloseHandle(process);
     return code;
+#endif
 }
 
 std::string Utf8(const fs::path& path) {

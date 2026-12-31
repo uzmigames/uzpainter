@@ -1,14 +1,19 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#endif
 #include "render/device.h"
 #include "render/vulkan_backend.h"
 
+#include "rhi_backend.h"
+
+#ifdef _WIN32
 #include "dx12_device.h"
 #include "dx12_guids.h"
 #include "dx12_resources.h"
-#include "rhi_backend.h"
 
 #include <windows.h>
+#endif
 
 #include <cstdio>
 #include <utility>
@@ -17,6 +22,7 @@ namespace uzp::render {
 
 namespace {
 
+#ifdef _WIN32
 using Microsoft::WRL::ComPtr;
 
 std::string Utf8(const wchar_t* wide) {
@@ -26,6 +32,7 @@ std::string Utf8(const wchar_t* wide) {
     WideCharToMultiByte(CP_UTF8, 0, wide, -1, out.data(), size, nullptr, nullptr);
     return out;
 }
+#endif
 
 std::string Hex32(uint32_t value) {
     char buf[16];
@@ -67,6 +74,9 @@ Result<std::unique_ptr<IDevice>> CreateDevice(const DeviceOptions& options) {
         return std::unique_ptr<IDevice>(std::move(*device));
     }
 
+#ifndef _WIN32
+    return Dx12Unavailable("DirectX 12 exists on Windows only; --gpu-backend vulkan uses the GPU here");
+#else
     // The adapter is looked up first, so a missing one is reported by index rather than as a
     // failed device creation.
     ComPtr<IDXGIFactory6> factory;
@@ -109,8 +119,10 @@ Result<std::unique_ptr<IDevice>> CreateDevice(const DeviceOptions& options) {
                                "' could not create its queue fence");
     }
     return std::unique_ptr<IDevice>(std::move(device));
+#endif
 }
 
+#ifdef _WIN32
 // ── Dx12Device ───────────────────────────────────────────────────────────────
 
 Dx12Device::Dx12Device(std::unique_ptr<uz::IRHIDevice> rhi, uint32_t adapterIndex)
@@ -274,5 +286,6 @@ WaitResult Dx12Queue::Wait(uint64_t value, Deadline deadline) {
     }
     return {WaitStatus::DeviceLost, wait.backendReason};
 }
+#endif
 
 }  // namespace uzp::render

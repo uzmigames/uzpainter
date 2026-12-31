@@ -1,4 +1,4 @@
-// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-007, UZP-MOD-012, UZP-MOD-013. Original: UzEngine runtime/engine/rhi/vulkan/vulkan_device.cpp at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
+// Modified by UzmiGames for UzPainter — see thirdparty/uzengine-render-core/MODIFICATIONS.md UZP-MOD-007, UZP-MOD-012, UZP-MOD-013, UZP-MOD-014. Original: UzEngine runtime/engine/rhi/vulkan/vulkan_device.cpp at 380c142e481d56fe16b045f63315b42359e86a7d. Licensed under the Apache License, Version 2.0.
 
 /// Vulkan Device Implementation
 ///
@@ -14,6 +14,7 @@
 #define VK_USE_PLATFORM_WIN32_KHR
 #elif defined(__linux__)
 #define VK_USE_PLATFORM_XLIB_KHR
+#include "platform/linux/xlib.h"
 #endif
 
 // volk must be included before vulkan.h and defines all function pointers

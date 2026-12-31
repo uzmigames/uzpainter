@@ -25,10 +25,13 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #define VK_NO_PROTOTYPES
+#ifdef _WIN32
 #define VK_USE_PLATFORM_WIN32_KHR
+#endif
 #include <volk.h>
 
 #include "render/engine_thread.h"
+#include "render/kernel_cache.h"
 #include "render/texture_readback.h"
 #include "render/vulkan_backend.h"
 #include "render/vulkan_kernels.h"
@@ -46,7 +49,11 @@
 #include <vk_mem_alloc.h>
 #pragma clang diagnostic pop
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -179,7 +186,12 @@ int RunQualify() {
     {
         VulkanSurvey s = GoodSurvey();
         s.instance.instanceExtensions = {"VK_KHR_surface"};
-        ExpectRefused(s, 0, "instance extension VK_KHR_win32_surface", "a missing instance extension is named");
+#ifdef _WIN32
+        constexpr const char* kSurface = "instance extension VK_KHR_win32_surface";
+#else
+        constexpr const char* kSurface = "instance extension VK_KHR_xlib_surface";
+#endif
+        ExpectRefused(s, 0, kSurface, "a missing instance extension is named");
     }
     {
         VulkanSurvey s = GoodSurvey();
@@ -293,7 +305,12 @@ int RunQualify() {
                   device.error().reason.starts_with("refused before any work: not qualified: device 0 "
                                                     "'Fabricated dGPU': feature timelineSemaphore"),
               "an unqualified device is refused before any work, naming the criterion", Describe(device));
-        Check(GetModuleHandleW(L"vulkan-1.dll") == nullptr, "the refusal loaded no Vulkan loader");
+#ifdef _WIN32
+        const bool loaded = GetModuleHandleW(L"vulkan-1.dll") != nullptr;
+#else
+        const bool loaded = dlopen("libvulkan.so.1", RTLD_LAZY | RTLD_NOLOAD) != nullptr;
+#endif
+        Check(!loaded, "the refusal loaded no Vulkan loader");
     }
 
     // Descriptors in Vulkan terms.
@@ -374,7 +391,7 @@ int RunQualify() {
 
 // ── Hardware ─────────────────────────────────────────────────────────────────
 
-fs::path DxcPath() { return fs::path(uz::GetExeDir()) / "dxcompiler.dll"; }
+fs::path DxcPath() { return DefaultDxcompilerPath(); }
 
 /// A new qualified device at adapter index 0, or the error.
 Result<std::unique_ptr<VulkanDevice>> NewDevice(const VulkanDeviceOptions& options = {}) {

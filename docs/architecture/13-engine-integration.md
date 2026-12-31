@@ -147,7 +147,7 @@ The render layer lives in `src/render/` (Phase 1, P1-CORE): backend-neutral inte
 
 ## 5. Platform and distribution
 
-- **Platform (Q9, decision 022):** Windows 10/11 x64 only; no Linux/macOS now. DX12 primary: SM 6.6, and DXR Tier 1.1 for the path tracer and the GPU baker. Vulkan second backend: Vulkan 1.2 with the ray-query extensions above for the path tracer; compositing and preview need no ray tracing. A GPU is required for compositing, preview and path tracing; CPU baking runs on the Windows/CPU/ISA configurations qualified for the pinned Embree build, with an explicit capability error elsewhere. An unavailable backend or missing feature is an explicit error, never a silent fallback (`02-runtime-topology.md` §1).
+- **Platform (Q9, decision 022):** Windows 10/11 x64, and since decision 443 Linux x64 with Vulkan as its only backend; no macOS. DX12 primary: SM 6.6, and DXR Tier 1.1 for the path tracer and the GPU baker. Vulkan second backend: Vulkan 1.2 with the ray-query extensions above for the path tracer; compositing and preview need no ray tracing. A GPU is required for compositing, preview and path tracing; CPU baking runs on the Windows/CPU/ISA configurations qualified for the pinned Embree build, with an explicit capability error elsewhere. An unavailable backend or missing feature is an explicit error, never a silent fallback (`02-runtime-topology.md` §1).
 - **One-folder distribution and DLL footprint:**
 
 | File | Origin | Needed for | Shipped |

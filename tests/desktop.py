@@ -38,6 +38,11 @@ OBJID_WINDOW = 0
 WINEVENT_OUTOFCONTEXT = 0
 GA_ROOT = 2
 WM_QUIT = 0x0012
+WM_CLOSE = 0x0010
+SW_MINIMIZE = 6
+SW_RESTORE = 9
+SWP_NOMOVE = 0x0002
+SWP_NOZORDER = 0x0004
 THREAD_QUERY_LIMITED_INFORMATION = 0x0800
 
 _ENUM = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
@@ -293,6 +298,18 @@ class PrivateDesktop:
     def windows(self, pid: int) -> list[tuple[int, str]]:
         """The visible top-level windows of process `pid` on this desktop, with their titles."""
         return visible_windows(pid, self.handle)
+
+    def minimize(self, hwnd: int) -> None:
+        user32.ShowWindow(hwnd, SW_MINIMIZE)
+
+    def restore(self, hwnd: int) -> None:
+        user32.ShowWindow(hwnd, SW_RESTORE)
+
+    def resize(self, hwnd: int, width: int, height: int) -> None:
+        user32.SetWindowPos(hwnd, 0, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER)
+
+    def ask_to_close(self, hwnd: int) -> None:
+        user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
 
     def close(self) -> None:
         """Ends what is still running on it, then closes it."""

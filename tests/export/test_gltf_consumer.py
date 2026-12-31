@@ -20,6 +20,7 @@ from tests.export.test_export_encoders import TEMPLATES, chan
 from tests.export.test_export_publication import one
 from tools.consumers.gltf import _pixels, run_fixture
 from tools.parity.feasibility import png
+from tools.program import EXE
 
 SIZE = 256
 BINDINGS = {
@@ -47,7 +48,7 @@ def gltf_consumer(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    return prefix / "bin" / "uzp-gltf-consumer.exe"
+    return prefix / "bin" / f"uzp-gltf-consumer{EXE}"
 
 
 def digest(data: bytes) -> str:

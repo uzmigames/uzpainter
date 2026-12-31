@@ -19,10 +19,11 @@ import numpy.typing as npt
 from tools.parity.feasibility import png
 from tools.parity.normal_convention.fixtures import RESOLUTION, fixture_files
 from tools.parity.schemas import REPO_ROOT
+from tools.program import EXE
 
 Codes = npt.NDArray[np.int64]
 
-EXECUTABLE = "uzp-normal-prototype.exe"
+EXECUTABLE = f"uzp-normal-prototype{EXE}"
 MODES = ("PerVertex", "PerFragment")
 TRANSFORMS = ("inverse", "projection")
 FORMATS = ("opengl", "directx")

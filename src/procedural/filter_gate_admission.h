@@ -97,7 +97,7 @@ public:
                                                                const AdmittedRef& ref) const;
 
 private:
-    OracleStoreReader(std::filesystem::path root, std::wstring final_root, std::filesystem::path registry)
+    OracleStoreReader(std::filesystem::path root, std::filesystem::path::string_type final_root, std::filesystem::path registry)
         : root_(std::move(root)), final_root_(std::move(final_root)), registry_(std::move(registry)) {}
     /// The whole blob named `sha256`, rehashed, with exactly `size_bytes` bytes when given; nothing
     /// when it is missing, unreadable, fenced out, short, long or fails its hash.
@@ -112,7 +112,7 @@ private:
     friend class AdmittedHostCapture;
     friend struct FilterGateTestAccess;
     std::filesystem::path root_;
-    std::wstring final_root_;  ///< The root's final path (handle-resolved), the fence of every read.
+    std::filesystem::path::string_type final_root_;  ///< The root's final path (handle-resolved), the fence of every read.
     std::filesystem::path registry_;
     /// Private test seams, empty unless the test-only access sets them (no public setter, flag or
     /// override): `observe_` is told of every entry (`entry`), blob (`blob`) and registry

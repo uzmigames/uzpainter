@@ -1,0 +1,40 @@
+{
+  "library": "DXC for Linux",
+  "upstream": "https://github.com/microsoft/DirectXShaderCompiler",
+  "version": "v1.9.2602",
+  "commit": "21d28f727ad395b59394815ef76012e432f7e4e5",
+  "archive_url": "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2602/linux_dxc_2026_02_20.x86_64.tar.gz",
+  "archive_sha256": "a1d3e3b5e1c5685b3eb27d5e8890e41d87df45def05112a2d6f1a63a931f7d60",
+  "archive_root": "./",
+  "files": [
+    {
+      "path": "LICENSE-LLVM.txt",
+      "sha256": "b2551288a0381a79527d63c1590ae8bac98de4dafa1afd0702625d6e82524b85",
+      "size": 1936
+    },
+    {
+      "path": "ReleaseNotes.md",
+      "sha256": "02938a9ecafa117db6a513cd1fb8507427fd8b24ee00a6630f9b35c55341c3a7",
+      "size": 20127
+    },
+    {
+      "path": "include/dxc/WinAdapter.h",
+      "sha256": "f5688a1408a8de8c0c35176bc900f21d7679d492215da94da4ab643cb66867f4",
+      "size": 29889
+    },
+    {
+      "path": "lib/libdxcompiler.so",
+      "sha256": "f64b6a9cf32ecb6b456e3f492d736ce41c250845e2dba282f4fc1c4cbeaa0f04",
+      "size": 31076672
+    }
+  ],
+  "uzengine_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
+  "uzengine_dir": null,
+  "comparison": [],
+  "not_in_uzengine": [
+    "LICENSE-LLVM.txt",
+    "ReleaseNotes.md",
+    "include/dxc/WinAdapter.h",
+    "lib/libdxcompiler.so"
+  ]
+}

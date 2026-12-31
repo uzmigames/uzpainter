@@ -1,0 +1,118 @@
+{
+  "library": "FreeType headers",
+  "upstream": "https://gitlab.freedesktop.org/freetype/freetype",
+  "version": "VER-2-14-2",
+  "commit": "f4205da14867c5387cd6a329b90ee10a6df6eeff",
+  "archive_url": "https://download.savannah.gnu.org/releases/freetype/freetype-2.14.2.tar.xz",
+  "archive_sha256": "4b62dcab4c920a1a860369933221814362e699e26f55792516d671e6ff55b5e1",
+  "archive_root": "freetype-2.14.2/",
+  "files": [
+    {
+      "path": "LICENSE.TXT",
+      "sha256": "bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b",
+      "size": 2149
+    },
+    {
+      "path": "docs/FTL.TXT",
+      "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+      "size": 6743
+    },
+    {
+      "path": "include/freetype/config/ftconfig.h",
+      "sha256": "4c88096521edffddc68f7fd34521786ba407ff1e1b999da8556003b84b69175e",
+      "size": 1614
+    },
+    {
+      "path": "include/freetype/config/ftheader.h",
+      "sha256": "1cb707214bf86fae7e091d8644c3e62faf4facb996e2fcc5a19ea7c3ba9ff462",
+      "size": 23919
+    },
+    {
+      "path": "include/freetype/config/ftoption.h",
+      "sha256": "782dfec45df0037aa27e1d26cd04603fc50fd15d4b01b8a67313a3c500d5edb1",
+      "size": 41690
+    },
+    {
+      "path": "include/freetype/config/ftstdlib.h",
+      "sha256": "782d845f3b50600201fb5ebf88a76a479a03810465c4448a900658b10d9ba295",
+      "size": 4576
+    },
+    {
+      "path": "include/freetype/config/integer-types.h",
+      "sha256": "19f36e0f76bb67068ae66f9fdb41edf45663f75b714ce478f577bcb5ea2b47cc",
+      "size": 7450
+    },
+    {
+      "path": "include/freetype/config/mac-support.h",
+      "sha256": "a02021e24f4ac29b0b138609a805f6725a1e6b0c314f04c2bbf8abec76b2ef8c",
+      "size": 1645
+    },
+    {
+      "path": "include/freetype/config/public-macros.h",
+      "sha256": "e61753a16b8ac3c72851a40c0524bfe2e8613c7846e5ddb53b91709b13074a0f",
+      "size": 4240
+    },
+    {
+      "path": "include/freetype/freetype.h",
+      "sha256": "28519f6bdbda31718a5ac2715ca0d3765b5594cad6ef20d0a817d780d6a4ae79",
+      "size": 177129
+    },
+    {
+      "path": "include/freetype/fterrdef.h",
+      "sha256": "0172ca7929479db780b902377b97a072e67107b7de82b8c810723f7b2b49958b",
+      "size": 12559
+    },
+    {
+      "path": "include/freetype/fterrors.h",
+      "sha256": "a4b76d8ad299f85a9eee5a6cd8d13990bd951b2c96360f845a4833d57e9bea0c",
+      "size": 9301
+    },
+    {
+      "path": "include/freetype/ftimage.h",
+      "sha256": "ef301cde33cd2d81106eb19e1759f57ac5742808d705abde90d074e9806f772a",
+      "size": 42337
+    },
+    {
+      "path": "include/freetype/ftmoderr.h",
+      "sha256": "de7e2d68eb853262938817f29c07f3413cd56dea1910fa9457c9eab3f65e6692",
+      "size": 6675
+    },
+    {
+      "path": "include/freetype/ftsystem.h",
+      "sha256": "4a9199b81f22cc6b4b8f38b4a1d511d3142d5f8244f0ded5d84a8348d4fc9907",
+      "size": 8502
+    },
+    {
+      "path": "include/freetype/fttypes.h",
+      "sha256": "6955e4ac9651e9bc04d63d78a3a17983b4bec279e3289291e0dccbdca24b768b",
+      "size": 14735
+    },
+    {
+      "path": "include/ft2build.h",
+      "sha256": "fb923a095c8b2342fcb55ad080ed3f58989def4407bcdd035abf461d7e62f45f",
+      "size": 990
+    }
+  ],
+  "uzengine_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
+  "uzengine_dir": null,
+  "comparison": [],
+  "not_in_uzengine": [
+    "LICENSE.TXT",
+    "docs/FTL.TXT",
+    "include/freetype/config/ftconfig.h",
+    "include/freetype/config/ftheader.h",
+    "include/freetype/config/ftoption.h",
+    "include/freetype/config/ftstdlib.h",
+    "include/freetype/config/integer-types.h",
+    "include/freetype/config/mac-support.h",
+    "include/freetype/config/public-macros.h",
+    "include/freetype/freetype.h",
+    "include/freetype/fterrdef.h",
+    "include/freetype/fterrors.h",
+    "include/freetype/ftimage.h",
+    "include/freetype/ftmoderr.h",
+    "include/freetype/ftsystem.h",
+    "include/freetype/fttypes.h",
+    "include/ft2build.h"
+  ]
+}

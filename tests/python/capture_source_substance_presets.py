@@ -31,6 +31,7 @@ import pytest
 from tools.parity.recorder.launcher import PainterLauncher
 from tools.parity.store.store import locate
 from tools.parity.tier0_semantics.source_substance_presets import INPUT_COLOR, RESOURCE_URL
+from tools.program import EXE
 
 ROOT = Path(__file__).resolve().parents[2]
 PLANE = ROOT / "parity/fixtures/meshes/plane.obj"
@@ -68,7 +69,7 @@ def test_capture(tmp_path_factory: pytest.TempPathFactory) -> None:
     prefix = tmp_path_factory.mktemp("painter")
     build = run([zig, "build", "painter", "--prefix", str(prefix)], 3600)
     assert build.returncode == 0, build.stdout + build.stderr
-    exe = prefix / "bin" / "UzPainter.exe"
+    exe = prefix / "bin" / f"UzPainter{EXE}"
     work = tmp_path_factory.mktemp("capture")
     project = work / "source-substance-presets-inputs.uzp"
     script = work / "create.py"

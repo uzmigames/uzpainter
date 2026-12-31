@@ -339,10 +339,11 @@ def test_unneeded_tracy_patch_not_applied() -> None:
 
 
 def test_licence_inventory_status() -> None:
-    """No library is a release blocker, and each stands in its ORIGIN.md and in the inventory of
+    """Only the notices of the Linux CPython are open (they block a Linux package, not the Windows
+    one), and each library stands in its ORIGIN.md and in the inventory of
     `docs/licensing-and-clean-room.md`."""
     blocked = {lib.name for lib in LIBRARIES if lib.release_blocker}
-    assert blocked == set()
+    assert blocked == {"CPython for Linux"}
     inventory = (REPO_ROOT / "docs" / "licensing-and-clean-room.md").read_text(encoding="utf-8")
     for lib in LIBRARIES:
         origin = (REPO_ROOT / lib.path / "ORIGIN.md").read_text(encoding="utf-8")

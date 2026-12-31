@@ -147,6 +147,11 @@ const core_sources = [_][]const u8{
     "platform/windows/stack_walker.cpp",
 };
 
+/// On Linux (decision 443) the core has no DX12 backend, and UzPainter's own `src/platform/linux/`
+/// implements the headers of its `platform/windows/`; `input.cpp` serves both.
+const linux_core_excluded = [_][]const u8{ "engine/rhi/dx12/", "platform/windows/" };
+const linux_platform_sources = [_][]const u8{ "crash_handler.cpp", "file_system.cpp", "platform_window.cpp", "stack_walker.cpp" };
+
 /// Exports `D3D12SDKVersion` and `D3D12SDKPath` (the `D3D12` subfolder). The D3D12 loader
 /// reads these exports from the executable only, so this file is compiled into each
 /// executable, never into the library (as in UzEngine's build).
@@ -373,11 +378,24 @@ const app_thirdparty_include_dirs = [_][]const u8{
     "thirdparty/zlib",
     "thirdparty/spng/spng",
     "thirdparty/tinyexr",
-    "thirdparty/cpython-dev/include",
     "thirdparty/pybind11/include",
     "thirdparty/stb",
 };
+const cpython_include_dir = "thirdparty/cpython-dev/include";
 const python_import_library = "thirdparty/cpython-dev/libs/python313.lib";
+/// The same C API on Linux (decision 443): the headers hold the platform's `pyconfig.h`.
+const linux_cpython_include_dir = "thirdparty/cpython-linux/include/python3.13";
+const linux_cpython_library = "thirdparty/cpython-linux/lib/libpython3.13.so.1.0";
+/// The Xlib and FreeType headers (`platform/linux/x11_api.h`, `platform/linux/posix_text.h`), whose
+/// libraries are the system's, loaded at run time; and `WinAdapter.h`, which `dxcapi.h` includes there.
+const linux_include_dirs = [_][]const u8{
+    "src",
+    "src/platform/linux",
+    "thirdparty/x11/include",
+    "thirdparty/xorgproto/include",
+    "thirdparty/freetype/include",
+    "thirdparty/dxc-linux/include/dxc",
+};
 const zlib_sources = [_][]const u8{
     "adler32.c",
     "compress.c",
@@ -607,6 +625,8 @@ const release_dir = "release";
 const program_paths = [_][]const u8{ "src", "python", "adapters", "assets", "thirdparty", "tools/capabilities", "parity/envelopes/registry.json", "parity/fixtures/meshes/plane.obj", "build.zig", "native_input_key.zig" };
 /// Ends of the names of the files under `thirdparty/` that carry a licence, a notice or an origin.
 const licence_files = [_][]const u8{ "LICENSE", "LICENSE.txt", "LICENSE.md", "LICENSE-CODE.txt", "LICENSE-LLVM.txt", "LICENSE-MIT", "LICENSE-MIT.txt", "LICENSE-MS.txt", "NOTICES.txt", "AUTHORS.txt", "third-party-programs.txt", "third-party-programs-TBB.txt", "ORIGIN.md" };
+/// Packages under `thirdparty/` that only the Linux build uses (decision 443).
+const linux_packages = [_][]const u8{ "cpython-linux", "dxc-linux", "embree-linux", "freetype", "x11", "xorgproto" };
 
 /// The material family (`src/procedural/materials.h`, decision 334), relative to `src/`: compiled
 /// into `uzp-proc-material-tests.exe` with `procedural_sources`. `materials.cpp` embeds and includes
@@ -746,10 +766,25 @@ const embree_runtime_files = [_][2][]const u8{
     .{ "thirdparty/embree/bin/tbb12.dll", "tbb12.dll" },
     .{ "thirdparty/vc-runtime/msvcp140.dll", "msvcp140.dll" },
 };
+/// The same libraries on Linux (decision 443), from the Linux package of the same releases.
+const linux_dxc_runtime_files = [_][2][]const u8{
+    .{ "thirdparty/dxc-linux/lib/libdxcompiler.so", "libdxcompiler.so" },
+};
+const linux_embree_runtime_files = [_][2][]const u8{
+    .{ "thirdparty/embree-linux/lib64/libembree4.so.4", "libembree4.so.4" },
+    .{ "thirdparty/embree-linux/lib64/libtbb.so.12", "libtbb.so.12" },
+};
 /// The CPython embeddable package (`thirdparty/cpython/`): every vendored file is installed
 /// beside the executable except the licence text and the vendoring metadata.
 const cpython_package_dir = "thirdparty/cpython";
 const cpython_package_excluded = [_][]const u8{ ".txt", ".md", ".json" };
+/// On Linux (decision 443) the interpreter's library, the one module of the standard library that
+/// is the platform's, and the embeddable package's `python313.zip`, which is the same everywhere.
+const linux_cpython_files = [_][2][]const u8{
+    .{ linux_cpython_library, "libpython3.13.so.1.0" },
+    .{ "thirdparty/cpython-linux/lib/python3.13/_sysconfigdata__linux_x86_64-linux-gnu.py", "_sysconfigdata__linux_x86_64-linux-gnu.py" },
+    .{ "thirdparty/cpython/python313.zip", "python313.zip" },
+};
 /// UzPainter's module search path of the embedded interpreter, beside `python313.dll`.
 const cpython_pth_file = "src/python/python313._pth";
 /// The pure-Python packages of the embedded interpreter (`python/`, `python/FACADE.md`): the
@@ -782,10 +817,17 @@ const system_libraries = [_][]const u8{
 };
 
 pub fn build(b: *std.Build) void {
+    const windows_target: std.Target.Query = .{ .cpu_arch = .x86_64, .os_tag = .windows, .abi = .gnu };
+    const linux_target: std.Target.Query = .{ .cpu_arch = .x86_64, .os_tag = .linux, .abi = .gnu };
     const target = b.standardTargetOptions(.{
-        .default_target = .{ .cpu_arch = .x86_64, .os_tag = .windows, .abi = .gnu },
-        .whitelist = &.{.{ .cpu_arch = .x86_64, .os_tag = .windows, .abi = .gnu }},
+        .default_target = if (builtin.os.tag == .linux) linux_target else windows_target,
+        .whitelist = &.{ windows_target, linux_target },
     });
+    const windows = target.result.os.tag == .windows;
+    const agility_sources: []const []const u8 = if (windows) &.{agility_export_source} else &.{};
+    const dxc_runtime_files: []const [2][]const u8 = if (windows) &dx_runtime_files else &linux_dxc_runtime_files;
+    const embree_files: []const [2][]const u8 = if (windows) &embree_runtime_files else &linux_embree_runtime_files;
+    const vcruntime_files: []const []const u8 = if (windows) &.{ "vcruntime140.dll", "vcruntime140_1.dll" } else &.{};
     const optimize = b.standardOptimizeOption(.{});
     // Sources that `#embed` a file carry its bytes in their cache key (`EmbedInputs`).
     var embed_inputs: EmbedInputs = .{ .b = b };
@@ -815,13 +857,17 @@ pub fn build(b: *std.Build) void {
     addCoreIncludePaths(b, core_mod);
     core_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &core_sources,
+        .files = coreSources(b, windows),
         .flags = &cxx_flags,
     });
-    core_mod.addCSourceFiles(.{
+    if (windows) core_mod.addCSourceFiles(.{
         .root = b.path(core_root),
         .files = &.{"engine/rhi/dx12/dx12_d3d12ma.cpp"},
         .flags = &d3d12ma_flags,
+    }) else core_mod.addCSourceFiles(.{
+        .root = b.path("src/platform/linux"),
+        .files = &linux_platform_sources,
+        .flags = &cxx_flags,
     });
     core_mod.addCSourceFiles(.{
         .root = b.path("thirdparty/spdlog/src"),
@@ -836,7 +882,7 @@ pub fn build(b: *std.Build) void {
         .files = &.{"spirv_reflect.c"},
         .flags = &.{"-std=c11"},
     });
-    for (system_libraries) |name| core_mod.linkSystemLibrary(name, .{});
+    for (system_libraries) |name| linkWindowsLibrary(core_mod, name);
 
     const core_lib = b.addLibrary(.{
         .linkage = .static,
@@ -865,14 +911,14 @@ pub fn build(b: *std.Build) void {
     });
     test_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     test_mod.linkLibrary(core_lib);
-    for (system_libraries) |name| test_mod.linkSystemLibrary(name, .{});
+    for (system_libraries) |name| linkWindowsLibrary(test_mod, name);
     // Module enumeration and file version resources for the Agility SDK check.
-    test_mod.linkSystemLibrary("psapi", .{});
-    test_mod.linkSystemLibrary("version", .{});
+    linkWindowsLibrary(test_mod, "psapi");
+    linkWindowsLibrary(test_mod, "version");
 
     const test_exe = b.addExecutable(.{
         .name = "uzp-vendor-tests",
@@ -880,8 +926,8 @@ pub fn build(b: *std.Build) void {
     });
 
     // Run-time files beside the executables, laid out as in the distribution (`13-…` §5).
-    var dx_runtime: [dx_runtime_files.len]*std.Build.Step = undefined;
-    for (dx_runtime_files, 0..) |file, i| {
+    const dx_runtime = b.allocator.alloc(*std.Build.Step, dxc_runtime_files.len) catch @panic("OOM");
+    for (dxc_runtime_files, 0..) |file, i| {
         dx_runtime[i] = &b.addInstallBinFile(b.path(file[0]), file[1]).step;
     }
 
@@ -905,7 +951,7 @@ pub fn build(b: *std.Build) void {
     });
     addCoreIncludePaths(b, app_mod);
     app_mod.addIncludePath(b.path("src"));
-    for (app_thirdparty_include_dirs) |dir| app_mod.addIncludePath(b.path(dir));
+    addAppIncludePaths(b, app_mod);
     app_mod.addCSourceFiles(.{
         .root = b.path("src"),
         .files = &app_sources,
@@ -918,7 +964,7 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(app_mod, "src", &render_sources, render_fault_flags);
     app_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     // `--version` alone names the commit, so a new commit compiles this file and no other.
@@ -934,35 +980,29 @@ pub fn build(b: *std.Build) void {
     // zlib and spng (the selftest's PNG encoder, the bitmap decoder) come from `uzp_mesh`, which
     // compiles them with the same flags and is linked below with the mesh importers.
     app_mod.linkLibrary(core_lib);
-    for (system_libraries) |name| app_mod.linkSystemLibrary(name, .{});
+    for (system_libraries) |name| linkWindowsLibrary(app_mod, name);
     // Module enumeration, file version resources and the registry (OS build) for the report.
-    app_mod.linkSystemLibrary("psapi", .{});
-    app_mod.linkSystemLibrary("version", .{});
-    app_mod.linkSystemLibrary("advapi32", .{});
+    linkWindowsLibrary(app_mod, "psapi");
+    linkWindowsLibrary(app_mod, "version");
+    linkWindowsLibrary(app_mod, "advapi32");
     // `UzPainter.exe` imports `python313.dll` (the embedded interpreter, `src/python/`).
-    app_mod.addObjectFile(b.path(python_import_library));
+    linkPython(b, app_mod);
 
     // The manifest's only setting: no console window when started without a console (decision 252).
     const app_exe = b.addExecutable(.{
         .name = "UzPainter",
         .root_module = app_mod,
-        .win32_manifest = b.path("src/UzPainter.manifest"),
+        .win32_manifest = if (windows) b.path("src/UzPainter.manifest") else null,
     });
-    app_mod.addWin32ResourceFile(.{ .file = b.path("src/UzPainter.rc") });
+    if (windows) app_mod.addWin32ResourceFile(.{ .file = b.path("src/UzPainter.rc") });
 
     const painter_step = b.step("painter", "Build UzPainter.exe with its run-time files");
     painter_step.dependOn(&b.addInstallArtifact(app_exe, .{}).step);
     for (dx_runtime) |step| painter_step.dependOn(step);
-    for (embree_runtime_files) |file| {
+    for (embree_files) |file| {
         painter_step.dependOn(&b.addInstallBinFile(b.path(file[0]), file[1]).step);
     }
-    painter_step.dependOn(&b.addInstallDirectory(.{
-        .source_dir = b.path(cpython_package_dir),
-        .install_dir = .bin,
-        .install_subdir = "",
-        .exclude_extensions = &cpython_package_excluded,
-    }).step);
-    painter_step.dependOn(&b.addInstallBinFile(b.path(cpython_pth_file), "python313._pth").step);
+    installPython(b, painter_step, windows);
     const facade_install = b.addInstallDirectory(.{
         .source_dir = b.path(facade_dir),
         .install_dir = .bin,
@@ -970,7 +1010,7 @@ pub fn build(b: *std.Build) void {
         .include_extensions = &facade_included,
     });
     painter_step.dependOn(&facade_install.step);
-    const wheels_install = InstallWheels.create(b, b.path(wheels_dir), .bin, "Lib/site-packages");
+    const wheels_install = InstallWheels.create(b, b.path(wheels_dir), .bin, "Lib/site-packages", windows);
     painter_step.dependOn(&wheels_install.step);
 
     // ── Capability manifest (docs/architecture/10-python-api.md §3) ───────────────────────────
@@ -1038,7 +1078,7 @@ pub fn build(b: *std.Build) void {
         .flags = &cxx_flags,
     });
     probe_tests_mod.linkLibrary(core_lib);
-    for (system_libraries) |name| probe_tests_mod.linkSystemLibrary(name, .{});
+    for (system_libraries) |name| linkWindowsLibrary(probe_tests_mod, name);
 
     const probe_tests_exe = b.addExecutable(.{
         .name = "uzp-probe-tests",
@@ -1073,13 +1113,13 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(render_tests_mod, "src", &render_sources, render_fault_flags);
     render_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     render_tests_mod.linkLibrary(core_lib);
-    for (system_libraries) |name| render_tests_mod.linkSystemLibrary(name, .{});
+    for (system_libraries) |name| linkWindowsLibrary(render_tests_mod, name);
     // File version resources (the DXC identity in the kernel cache key).
-    render_tests_mod.linkSystemLibrary("version", .{});
+    linkWindowsLibrary(render_tests_mod, "version");
 
     const render_tests_exe = b.addExecutable(.{
         .name = "uzp-render-tests",
@@ -1229,10 +1269,10 @@ pub fn build(b: *std.Build) void {
     });
     const bake_tests_step = b.step("bake-feasibility-tests", "Build the native tests of the CPU baker feasibility slice with Embree beside them");
     bake_tests_step.dependOn(&b.addInstallArtifact(bake_tests_exe, .{}).step);
-    for (embree_runtime_files) |file| {
+    for (embree_files) |file| {
         bake_tests_step.dependOn(&b.addInstallBinFile(b.path(file[0]), file[1]).step);
     }
-    for ([_][]const u8{ "vcruntime140.dll", "vcruntime140_1.dll" }) |name| {
+    for (vcruntime_files) |name| {
         bake_tests_step.dependOn(&b.addInstallBinFile(b.path(b.fmt("{s}/{s}", .{ cpython_package_dir, name })), name).step);
     }
     b.getInstallStep().dependOn(bake_tests_step);
@@ -1419,10 +1459,10 @@ pub fn build(b: *std.Build) void {
     });
     const uv_tests_step = b.step("uv-tests", "Build the `uv` verb alone, for its tests, with Embree beside it");
     uv_tests_step.dependOn(&b.addInstallArtifact(uv_tests_exe, .{}).step);
-    for (embree_runtime_files) |file| {
+    for (embree_files) |file| {
         uv_tests_step.dependOn(&b.addInstallBinFile(b.path(file[0]), file[1]).step);
     }
-    for ([_][]const u8{ "vcruntime140.dll", "vcruntime140_1.dll" }) |name| {
+    for (vcruntime_files) |name| {
         uv_tests_step.dependOn(&b.addInstallBinFile(b.path(b.fmt("{s}/{s}", .{ cpython_package_dir, name })), name).step);
     }
     b.getInstallStep().dependOn(uv_tests_step);
@@ -1765,9 +1805,9 @@ pub fn build(b: *std.Build) void {
         release_step.dependOn(&b.addFail("the release folder needs an optimized build: zig build release -Doptimize=ReleaseFast").step);
     } else {
         const emptied = b.addRemoveDirTree(.{ .cwd_relative = b.getInstallPath(.prefix, release_dir) });
-        const release_bin: std.Build.InstallDir = .{ .custom = release_dir ++ "/bin" };
+        const release_bin: std.Build.InstallDir = .{ .custom = release_dir ++ "/" ++ "bin" };
         const release_root: std.Build.InstallDir = .{ .custom = release_dir };
-        const release_wheels = InstallWheels.create(b, b.path(wheels_dir), release_bin, "Lib/site-packages");
+        const release_wheels = InstallWheels.create(b, b.path(wheels_dir), release_bin, "Lib/site-packages", windows);
         const release_bytecode = addBytecode(b, python, release_bin);
         release_bytecode.step.dependOn(&release_wheels.step);
         for ([_]*std.Build.Step{
@@ -1776,10 +1816,28 @@ pub fn build(b: *std.Build) void {
             &b.addInstallFileWithDir(b.path("NOTICE"), release_root, "NOTICE").step,
             &b.addInstallFileWithDir(b.path("MICROSOFT-TERMS.txt"), release_root, "MICROSOFT-TERMS.txt").step,
             &b.addInstallDirectory(.{ .source_dir = b.path("adapters"), .install_dir = release_root, .install_subdir = "adapters", .include_extensions = &.{ ".py", ".md" } }).step,
-            &b.addInstallDirectory(.{ .source_dir = b.path("thirdparty"), .install_dir = release_root, .install_subdir = "LICENSES", .include_extensions = &licence_files }).step,
         }) |step| {
             step.dependOn(&emptied.step);
             release_step.dependOn(step);
+        }
+        var packages = b.build_root.handle.openDir("thirdparty", .{ .iterate = true }) catch |err|
+            std.process.fatal("cannot read thirdparty: {s}", .{@errorName(err)});
+        defer packages.close();
+        var listed = packages.iterate();
+        while (listed.next() catch |err| std.process.fatal("cannot read thirdparty: {s}", .{@errorName(err)})) |entry| {
+            if (entry.kind != .directory) continue;
+            const other_system = for (linux_packages) |name| {
+                if (std.mem.eql(u8, name, entry.name)) break windows;
+            } else false;
+            if (other_system) continue;
+            const licences = b.addInstallDirectory(.{
+                .source_dir = b.path(b.fmt("thirdparty/{s}", .{entry.name})),
+                .install_dir = release_root,
+                .install_subdir = b.fmt("LICENSES/{s}", .{entry.name}),
+                .include_extensions = &licence_files,
+            });
+            licences.step.dependOn(&emptied.step);
+            release_step.dependOn(&licences.step);
         }
         for ([_]*std.Build.Step{ painter_step, capabilities_step }) |source| for (source.dependencies.items) |step| {
             const copy = if (step.cast(std.Build.Step.InstallArtifact)) |program|
@@ -1817,7 +1875,7 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(evaluator_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     evaluator_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     evaluator_tests_mod.linkLibrary(core_lib);
@@ -1828,9 +1886,9 @@ pub fn build(b: *std.Build) void {
     evaluator_tests_mod.addIncludePath(b.path("thirdparty/zlib"));
     evaluator_tests_mod.linkLibrary(mesh_lib);
     evaluator_tests_mod.linkLibrary(uzp_core_lib);
-    for (system_libraries) |name| evaluator_tests_mod.linkSystemLibrary(name, .{});
+    for (system_libraries) |name| linkWindowsLibrary(evaluator_tests_mod, name);
     // File version resources (the DXC identity in the kernel cache key).
-    evaluator_tests_mod.linkSystemLibrary("version", .{});
+    linkWindowsLibrary(evaluator_tests_mod, "version");
 
     const evaluator_tests_exe = b.addExecutable(.{
         .name = "uzp-evaluator-tests",
@@ -1872,15 +1930,15 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(procedural_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     procedural_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     procedural_tests_mod.linkLibrary(core_lib);
     // The admission case saves and reopens a project (items 3.1, 3.4, 3.6).
     procedural_tests_mod.linkLibrary(store_lib);
     procedural_tests_mod.linkLibrary(uzp_core_lib);
-    for (system_libraries) |name| procedural_tests_mod.linkSystemLibrary(name, .{});
-    procedural_tests_mod.linkSystemLibrary("version", .{});
+    for (system_libraries) |name| linkWindowsLibrary(procedural_tests_mod, name);
+    linkWindowsLibrary(procedural_tests_mod, "version");
     const procedural_tests_exe = b.addExecutable(.{
         .name = "uzp-procedural-tests",
         .root_module = procedural_tests_mod,
@@ -1909,7 +1967,7 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(proc_filter_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     proc_filter_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     // zlib inflates the evaluator's hardware arithmetic tables (`src/evaluator/hwmath.h`).
@@ -1923,8 +1981,8 @@ pub fn build(b: *std.Build) void {
     // `procedural_sources` holds the snapshot backend, which reads and records project planes.
     proc_filter_tests_mod.linkLibrary(store_lib);
     proc_filter_tests_mod.linkLibrary(uzp_core_lib);
-    for (system_libraries) |name| proc_filter_tests_mod.linkSystemLibrary(name, .{});
-    proc_filter_tests_mod.linkSystemLibrary("version", .{});
+    for (system_libraries) |name| linkWindowsLibrary(proc_filter_tests_mod, name);
+    linkWindowsLibrary(proc_filter_tests_mod, "version");
     const proc_filter_tests_exe = b.addExecutable(.{
         .name = "uzp-proc-filter-tests",
         .root_module = proc_filter_tests_mod,
@@ -1953,15 +2011,15 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(proc_generator_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     proc_generator_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     proc_generator_tests_mod.linkLibrary(core_lib);
     // `procedural_sources` holds the snapshot backend, which reads and records project planes.
     proc_generator_tests_mod.linkLibrary(store_lib);
     proc_generator_tests_mod.linkLibrary(uzp_core_lib);
-    for (system_libraries) |name| proc_generator_tests_mod.linkSystemLibrary(name, .{});
-    proc_generator_tests_mod.linkSystemLibrary("version", .{});
+    for (system_libraries) |name| linkWindowsLibrary(proc_generator_tests_mod, name);
+    linkWindowsLibrary(proc_generator_tests_mod, "version");
     const proc_generator_tests_exe = b.addExecutable(.{
         .name = "uzp-proc-generator-tests",
         .root_module = proc_generator_tests_mod,
@@ -1990,15 +2048,15 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(proc_grunge_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     proc_grunge_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     proc_grunge_tests_mod.linkLibrary(core_lib);
     // `procedural_sources` holds the snapshot backend, which reads and records project planes.
     proc_grunge_tests_mod.linkLibrary(store_lib);
     proc_grunge_tests_mod.linkLibrary(uzp_core_lib);
-    for (system_libraries) |name| proc_grunge_tests_mod.linkSystemLibrary(name, .{});
-    proc_grunge_tests_mod.linkSystemLibrary("version", .{});
+    for (system_libraries) |name| linkWindowsLibrary(proc_grunge_tests_mod, name);
+    linkWindowsLibrary(proc_grunge_tests_mod, "version");
     const proc_grunge_tests_exe = b.addExecutable(.{
         .name = "uzp-proc-grunge-tests",
         .root_module = proc_grunge_tests_mod,
@@ -2028,7 +2086,7 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(proc_material_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     proc_material_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     proc_material_tests_mod.linkLibrary(core_lib);
@@ -2036,8 +2094,8 @@ pub fn build(b: *std.Build) void {
     proc_material_tests_mod.linkLibrary(store_lib);
     proc_material_tests_mod.linkLibrary(mesh_lib);
     proc_material_tests_mod.linkLibrary(uzp_core_lib);
-    for (system_libraries) |name| proc_material_tests_mod.linkSystemLibrary(name, .{});
-    proc_material_tests_mod.linkSystemLibrary("version", .{});
+    for (system_libraries) |name| linkWindowsLibrary(proc_material_tests_mod, name);
+    linkWindowsLibrary(proc_material_tests_mod, "version");
     const proc_material_tests_exe = b.addExecutable(.{
         .name = "uzp-proc-material-tests",
         .root_module = proc_material_tests_mod,
@@ -2103,7 +2161,7 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(export_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     export_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     export_tests_mod.linkLibrary(core_lib);
@@ -2115,8 +2173,8 @@ pub fn build(b: *std.Build) void {
     // The end-to-end export opens `.uzp` projects (`src/export/project_export.h`).
     export_tests_mod.linkLibrary(store_lib);
     export_tests_mod.linkLibrary(uzp_core_lib);
-    for (system_libraries) |name| export_tests_mod.linkSystemLibrary(name, .{});
-    export_tests_mod.linkSystemLibrary("version", .{});
+    for (system_libraries) |name| linkWindowsLibrary(export_tests_mod, name);
+    linkWindowsLibrary(export_tests_mod, "version");
     const export_tests_exe = b.addExecutable(.{
         .name = "uzp-export-tests",
         .root_module = export_tests_mod,
@@ -2229,7 +2287,7 @@ pub fn build(b: *std.Build) void {
     });
     addCoreIncludePaths(b, pyapi_tests_mod);
     pyapi_tests_mod.addIncludePath(b.path("src"));
-    for (app_thirdparty_include_dirs) |dir| pyapi_tests_mod.addIncludePath(b.path(dir));
+    addAppIncludePaths(b, pyapi_tests_mod);
     pyapi_tests_mod.addCSourceFiles(.{
         .root = b.path("tests/python"),
         .files = &.{"pyapi_runner.cpp"},
@@ -2260,7 +2318,7 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(pyapi_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     pyapi_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     pyapi_tests_mod.linkLibrary(core_lib);
@@ -2268,25 +2326,19 @@ pub fn build(b: *std.Build) void {
     pyapi_tests_mod.linkLibrary(mesh_lib);
     pyapi_tests_mod.linkLibrary(uzp_core_lib);
     pyapi_tests_mod.linkLibrary(texture_lib);
-    for (system_libraries) |name| pyapi_tests_mod.linkSystemLibrary(name, .{});
-    pyapi_tests_mod.linkSystemLibrary("version", .{});
-    pyapi_tests_mod.addObjectFile(b.path(python_import_library));
+    for (system_libraries) |name| linkWindowsLibrary(pyapi_tests_mod, name);
+    linkWindowsLibrary(pyapi_tests_mod, "version");
+    linkPython(b, pyapi_tests_mod);
     const pyapi_tests_exe = b.addExecutable(.{
         .name = "uzp-pyapi-tests",
         .root_module = pyapi_tests_mod,
     });
     const pyapi_tests_step = b.step("pyapi-tests", "Build the native Python API script runner with its interpreter");
     pyapi_tests_step.dependOn(&b.addInstallArtifact(pyapi_tests_exe, .{}).step);
-    for (embree_runtime_files) |file| {
+    for (embree_files) |file| {
         pyapi_tests_step.dependOn(&b.addInstallBinFile(b.path(file[0]), file[1]).step);
     }
-    pyapi_tests_step.dependOn(&b.addInstallDirectory(.{
-        .source_dir = b.path(cpython_package_dir),
-        .install_dir = .bin,
-        .install_subdir = "",
-        .exclude_extensions = &cpython_package_excluded,
-    }).step);
-    pyapi_tests_step.dependOn(&b.addInstallBinFile(b.path(cpython_pth_file), "python313._pth").step);
+    installPython(b, pyapi_tests_step, windows);
     pyapi_tests_step.dependOn(&b.addInstallDirectory(.{
         .source_dir = b.path(facade_dir),
         .install_dir = .bin,
@@ -2313,7 +2365,7 @@ pub fn build(b: *std.Build) void {
     });
     addCoreIncludePaths(b, preview_tests_mod);
     preview_tests_mod.addIncludePath(b.path("src"));
-    for (app_thirdparty_include_dirs) |dir| preview_tests_mod.addIncludePath(b.path(dir));
+    addAppIncludePaths(b, preview_tests_mod);
     preview_tests_mod.addCSourceFiles(.{
         .root = b.path("tests/preview"),
         .files = &.{"preview_test.cpp"},
@@ -2324,14 +2376,14 @@ pub fn build(b: *std.Build) void {
     embed_inputs.add(preview_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
     preview_tests_mod.addCSourceFiles(.{
         .root = b.path(core_root),
-        .files = &.{agility_export_source},
+        .files = agility_sources,
         .flags = &cxx_flags,
     });
     preview_tests_mod.linkLibrary(core_lib);
     preview_tests_mod.linkLibrary(mesh_lib);
     preview_tests_mod.linkLibrary(uzp_core_lib);
-    for (system_libraries) |name| preview_tests_mod.linkSystemLibrary(name, .{});
-    preview_tests_mod.linkSystemLibrary("version", .{});
+    for (system_libraries) |name| linkWindowsLibrary(preview_tests_mod, name);
+    linkWindowsLibrary(preview_tests_mod, "version");
     const preview_tests_exe = b.addExecutable(.{
         .name = "uzp-preview-tests",
         .root_module = preview_tests_mod,
@@ -2559,8 +2611,10 @@ const InstallWheels = struct {
     source: std.Build.LazyPath,
     dir: std.Build.InstallDir,
     subdir: []const u8,
+    /// Part of the file name of a wheel built for the other system.
+    foreign: []const u8,
 
-    fn create(b: *std.Build, source: std.Build.LazyPath, dir: std.Build.InstallDir, subdir: []const u8) *InstallWheels {
+    fn create(b: *std.Build, source: std.Build.LazyPath, dir: std.Build.InstallDir, subdir: []const u8, windows: bool) *InstallWheels {
         const self = b.allocator.create(InstallWheels) catch @panic("OOM");
         self.* = .{
             .step = std.Build.Step.init(.{
@@ -2572,6 +2626,7 @@ const InstallWheels = struct {
             .source = source,
             .dir = dir,
             .subdir = subdir,
+            .foreign = if (windows) "manylinux" else "win_amd64",
         };
         source.addStepDependencies(&self.step);
         return self;
@@ -2593,6 +2648,7 @@ const InstallWheels = struct {
         var wheels = source.iterate();
         while (try wheels.next()) |entry| {
             if (entry.kind != .file or !std.mem.endsWith(u8, entry.name, ".whl")) continue;
+            if (std.mem.indexOf(u8, entry.name, self.foreign) != null) continue;
             var file = try source.openFile(entry.name, .{});
             defer file.close();
             var buffer: [64 * 1024]u8 = undefined;
@@ -2614,7 +2670,49 @@ const InstallWheels = struct {
     }
 };
 
+/// The core's sources for the target: all of `core_sources` on Windows.
+fn coreSources(b: *std.Build, windows: bool) []const []const u8 {
+    if (windows) return &core_sources;
+    var files: std.ArrayList([]const u8) = .empty;
+    sources: for (core_sources) |file| {
+        for (linux_core_excluded) |folder| if (std.mem.startsWith(u8, file, folder)) continue :sources;
+        files.append(b.allocator, file) catch @panic("OOM");
+    }
+    files.append(b.allocator, "platform/windows/input.cpp") catch @panic("OOM");
+    return files.items;
+}
+
+/// Links an import library of Windows; the target has none of them elsewhere.
+fn linkWindowsLibrary(mod: *std.Build.Module, name: []const u8) void {
+    if (mod.resolved_target.?.result.os.tag == .windows) mod.linkSystemLibrary(name, .{});
+}
+
 fn addCoreIncludePaths(b: *std.Build, mod: *std.Build.Module) void {
     inline for (core_include_dirs) |dir| mod.addIncludePath(b.path(core_root ++ "/" ++ dir));
     for (thirdparty_include_dirs) |dir| mod.addIncludePath(b.path(dir));
+    if (mod.resolved_target.?.result.os.tag == .linux) for (linux_include_dirs) |dir| mod.addIncludePath(b.path(dir));
+}
+
+fn addAppIncludePaths(b: *std.Build, mod: *std.Build.Module) void {
+    for (app_thirdparty_include_dirs) |dir| mod.addIncludePath(b.path(dir));
+    const windows = mod.resolved_target.?.result.os.tag == .windows;
+    mod.addIncludePath(b.path(if (windows) cpython_include_dir else linux_cpython_include_dir));
+}
+
+/// Links the embedded interpreter, which lies beside the executable on both systems.
+fn linkPython(b: *std.Build, mod: *std.Build.Module) void {
+    const windows = mod.resolved_target.?.result.os.tag == .windows;
+    mod.addObjectFile(b.path(if (windows) python_import_library else linux_cpython_library));
+    if (!windows) mod.addRPathSpecial("$ORIGIN");
+}
+
+/// The embedded interpreter's package and its module search path, beside the executable.
+fn installPython(b: *std.Build, step: *std.Build.Step, windows: bool) void {
+    if (windows) step.dependOn(&b.addInstallDirectory(.{
+        .source_dir = b.path(cpython_package_dir),
+        .install_dir = .bin,
+        .install_subdir = "",
+        .exclude_extensions = &cpython_package_excluded,
+    }).step) else for (linux_cpython_files) |file| step.dependOn(&b.addInstallBinFile(b.path(file[0]), file[1]).step);
+    step.dependOn(&b.addInstallBinFile(b.path(cpython_pth_file), "python313._pth").step);
 }

@@ -1,6 +1,6 @@
 """The licences of the code linked into the native wheels (`docs/licensing-and-clean-room.md` §3):
-the Rust crates and the C libraries inside the `.pyd` files of `thirdparty/python-wheels/`, whose
-notices the wheels do not carry.
+the Rust crates and the C libraries inside the `.pyd` and `.so` files of
+`thirdparty/python-wheels/`, whose notices the wheels do not carry.
 
     python -m tools.vendoring.wheel_notices write
     python -m tools.vendoring.wheel_notices check
@@ -71,7 +71,7 @@ def components(root: Path) -> list[Component]:
             commits = {
                 m.decode()
                 for n in names
-                if n.endswith(".pyd")
+                if n.endswith((".pyd", ".so"))
                 for m in RUSTC.findall(archive.read(n))
             }
             found += [

@@ -45,3 +45,9 @@
 # Frozen compact predictions whose exact-byte SHA-256 the padding scorers check before scoring.
 /tools/parity/fit/*_predictions.json text eol=lf
 /thirdparty/stb/** -text
+/thirdparty/dxc-linux/** -text
+/thirdparty/embree-linux/** -text
+/thirdparty/cpython-linux/** -text
+/thirdparty/x11/** -text
+/thirdparty/xorgproto/** -text
+/thirdparty/freetype/** -text

@@ -21,7 +21,8 @@ from typing import Any
 
 import pytest
 
-from tests.toolchain.test_selftest import run_selftest, stages
+from tests.toolchain.test_selftest import WINDOWS, directx_only, run_selftest, stages
+from tools.program import EXE
 from tools.toolchain.probes_report import PROBES, hide_vulkan_loader, passed, probes, render
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -50,7 +51,7 @@ def probe_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-probe-tests.exe"
+    return prefix / "bin" / f"uzp-probe-tests{EXE}"
 
 
 def case(exe: Path, name: str) -> dict[str, Any]:
@@ -69,7 +70,7 @@ def gpu_run(painter_bin: Path, tmp_path_factory: pytest.TempPathFactory) -> dict
     if NO_GPU:
         pytest.skip("UZP_NO_GPU=1: no GPU on this runner (decision 028)")
     out = tmp_path_factory.mktemp("probes-gpu")
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", out)
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", out)
     assert code == 0, output
     return report
 
@@ -88,9 +89,12 @@ def test_loader_hidden_reports_unavailable_and_slice_passes(
     folder = tmp_path / "bin"
     shutil.copytree(painter_bin, folder)
     hide_vulkan_loader(folder)
-    code, output, report = run_selftest(folder / "UzPainter.exe", tmp_path / "out")
+    # Linux looks for libraries beside the program only where this variable says so.
+    env = None if WINDOWS else {**os.environ, "LD_LIBRARY_PATH": str(folder)}
+    code, output, report = run_selftest(folder / f"UzPainter{EXE}", tmp_path / "out", env=env)
     assert code == 1, output
-    assert report["result"] == "failed" and report["hardware_slice"] == "passed"
+    slice_result = "passed" if WINDOWS else "skipped"
+    assert report["result"] == "failed" and report["hardware_slice"] == slice_result
     assert report["vulkan_hardware_slice"] == "failed"
     device = stages(report)["vulkan-device"]
     assert device["mandatory"] and device["status"] == "failed", device
@@ -103,6 +107,8 @@ def test_loader_hidden_reports_unavailable_and_slice_passes(
     assert list(reasons) == ["Vulkan loader (vulkan-1.dll)"]
     assert reasons["Vulkan loader (vulkan-1.dll)"].startswith(
         "the Vulkan loader vulkan-1.dll could not be loaded: error 193"
+        if WINDOWS
+        else "the Vulkan loader could not be loaded: "
     )
     ray_query = found["vulkan-ray-query"]
     assert ray_query["completed"] is True and ray_query["qualified"] is False
@@ -227,6 +233,7 @@ def test_warp_all_pass_qualifies(probe_tests: Path) -> None:
     assert report["qualified"] is True and report["verdict"] == "qualified"
 
 
+@directx_only
 def test_warp_probe_on_this_machine(gpu_run: dict[str, Any]) -> None:
     """3.3 on the owner's machine: the WARP probe completes on the Microsoft Basic Render Driver
     and reports capabilities, checks and lane."""
@@ -294,7 +301,7 @@ def test_every_probe_reports_completed_and_qualified(gpu_run: dict[str, Any]) ->
         assert not stage["mandatory"] and not stage["hardware_slice"] and stage["needs_gpu"]
         assert stage["details"]["completed"] == "yes"
         assert stage["details"]["qualified"] == ("yes" if probe["qualified"] else "no")
-    assert gpu_run["hardware_slice"] == "passed"
+    assert gpu_run["hardware_slice"] == ("passed" if WINDOWS else "skipped")
 
 
 def test_vulkan_probe_records_devices(gpu_run: dict[str, Any]) -> None:
@@ -314,7 +321,7 @@ def test_vulkan_probe_records_devices(gpu_run: dict[str, Any]) -> None:
 
 def test_no_gpu_run_skips_probes_with_reason(painter_bin: Path, tmp_path: Path) -> None:
     """Hosted CI: the probe stages skip with the reason and leave the `probes` array empty."""
-    code, output, report = run_selftest(painter_bin / "UzPainter.exe", tmp_path, "--no-gpu")
+    code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path, "--no-gpu")
     assert code == 0, output
     by_stage = stages(report)
     for name in PROBES:
@@ -326,6 +333,7 @@ def test_no_gpu_run_skips_probes_with_reason(painter_bin: Path, tmp_path: Path) 
 # ── 2.7 report renderer ──────────────────────────────────────────────────────────────────
 
 
+@directx_only
 def test_report_renders_every_probe(gpu_run: dict[str, Any], tmp_path: Path) -> None:
     text = render(tmp_path, (0, gpu_run), (0, gpu_run))
     for name in PROBES:

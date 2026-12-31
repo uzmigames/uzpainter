@@ -5,7 +5,9 @@
 #include "render/device.h"
 #include "render/vulkan_backend.h"
 
+#ifdef _WIN32
 #include "dx12_device.h"
+#endif
 #include "shader_compiler.h"
 #include "vulkan_command_list.h"
 #include "vulkan_device.h"
@@ -59,6 +61,7 @@ BindlessSupport QueryBindlessTextures(IDevice& device) {
         if (!support.available && support.missing.empty()) support.missing.emplace_back("bindless texture set (device)");
         return support;
     }
+#ifdef _WIN32
     auto& dx12 = static_cast<Dx12Device&>(device);
     D3D12_FEATURE_DATA_SHADER_MODEL shaderModel{D3D_SHADER_MODEL_6_6};
     const bool sm66 =
@@ -67,6 +70,7 @@ BindlessSupport QueryBindlessTextures(IDevice& device) {
     if (!sm66) support.missing.emplace_back("Shader Model 6.6");
     support.available = sm66;
     support.capacity = sm66 ? uz::kMaxCbvSrvUavDescriptors : 0;
+#endif
     return support;
 }
 

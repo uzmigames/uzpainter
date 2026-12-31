@@ -26,6 +26,8 @@ import numpy as np
 import pytest
 from jsonschema import Draft202012Validator
 
+if os.name != "nt":
+    from tests.desktop_x11 import visible_windows
 from tests.preview.conftest import (
     BACKEND,
     NO_GPU,
@@ -438,12 +440,15 @@ def test_worker_capture_tool(painter: Path, tmp_path: Path, pipes: list[Pipe]) -
 
 # ── 3.1, 3.2 painter_viewport (GPU) ─────────────────────────────────────────────────────────────
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
-_ENUM = ctypes.WINFUNCTYPE(ctypes.wintypes.BOOL, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
+if os.name == "nt":
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    _ENUM = ctypes.WINFUNCTYPE(ctypes.wintypes.BOOL, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
 
 
 def windows_of(pid: int) -> list[int]:
-    """Every top-level window of process `pid`, visible or not."""
+    """Every top-level window of process `pid`, visible or not (on Linux, the visible ones)."""
+    if os.name != "nt":
+        return [hwnd for hwnd, _ in visible_windows(pid)] if os.environ.get("DISPLAY") else []
     found: list[int] = []
 
     def visit(hwnd: int, _: int) -> bool:
@@ -473,6 +478,8 @@ def _headless_auxiliary(class_name: str, module: str, visible: bool) -> bool:
 
 def headless_windows_of(pid: int) -> list[dict[str, Any]]:
     """Unexpected top-level HWNDs; visible windows and unknown owners always fail."""
+    if os.name != "nt":
+        return [{"hwnd": hwnd, "visible": True} for hwnd in windows_of(pid)]
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.OpenProcess.argtypes = [
         ctypes.wintypes.DWORD,
@@ -518,6 +525,7 @@ def headless_windows_of(pid: int) -> list[dict[str, Any]]:
     return unexpected
 
 
+@pytest.mark.skipif(os.name != "nt", reason="the windows that Windows and OBS add")
 def test_headless_auxiliary_windows_require_hidden_known_owners() -> None:
     obs = str(Path(os.environ["PROGRAMDATA"]) / "obs-studio-hook" / "graphics-hook64.dll")
     ime = str(Path(os.environ["SYSTEMROOT"]) / "System32" / "user32.dll")

@@ -237,8 +237,20 @@ struct Reader : PlanReader {
         } else if (type == "swatch") {
             ObjectAt(value, where, {"type", "label", "comment", "op", "swatch", "tile_cm", "rot", "height_op", "channels", "base_darken", "tone", "rough", "detail", "emissive", "mask"});
             Swatch(*given, where, opacity, listed, layer);
+        } else if (type == "image") {
+            ObjectAt(value, where, {"type", "label", "comment", "op", "color", "rough", "metal", "height", "emissive", "channels", "mask"});
+            constexpr std::array<std::pair<const char*, ChannelType>, 5> kMaps{{{"color", ChannelType::BaseColor},
+                                                                                {"rough", ChannelType::SpecularRoughness},
+                                                                                {"metal", ChannelType::BaseMetalness},
+                                                                                {"height", ChannelType::Height},
+                                                                                {"emissive", ChannelType::EmissionColor}}};
+            for (const auto& [key, channel] : kMaps) {
+                if (Member(*given, key) == nullptr) continue;
+                const std::string map = TextAt(*given, key, where);
+                if (!map.empty()) layer.writes.push_back({channel, Image(PathAt(masks, map), where), opacity});
+            }
         } else if (!type.empty()) {
-            Problem(where, "the type '" + type + "' is none of swatch, fill and relief");
+            Problem(where, "the type '" + type + "' is none of swatch, fill, relief and image");
         }
         if (listed) {
             for (const ChannelType channel : *listed) {

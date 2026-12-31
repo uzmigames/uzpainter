@@ -15,10 +15,14 @@
 #include "store/filter_observations.h"
 #include "uzp_core/manifest/sha256.h"
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 namespace uzp::procedural {
 namespace {
@@ -41,11 +45,17 @@ T Take(std::expected<T, ImportRefusal> result) {
 fs::path Path(std::string_view text) { return fs::path(std::u8string(text.begin(), text.end())); }
 
 fs::path RegistryPath() {
+#ifndef _WIN32
+    const fs::path binary = core::posix::ExecutablePath();
+    if (binary.empty()) RefuseCommand("FILTER_IMPORT_IO", "EXECUTABLE_LOCATION");
+    return binary.parent_path() / "assets" / "filter-gate" / "registry.json";
+#else
     std::wstring buffer(32768, L'\0');
     const DWORD size = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
     if (!size || size >= buffer.size()) RefuseCommand("FILTER_IMPORT_IO", "EXECUTABLE_LOCATION");
     buffer.resize(size);
     return fs::path(buffer).parent_path() / "assets" / "filter-gate" / "registry.json";
+#endif
 }
 
 std::string ReadPublic(const fs::path& path) {

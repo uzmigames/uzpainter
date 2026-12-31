@@ -48,8 +48,9 @@ Assets3D does, calls it before this command.
 }
 ```
 
-Paths are relative to the plan; `map` and mask images are in the `masks` folder. A colour is `"#RRGGBB"` or three sRGB
-codes from 0 to 255. An unknown key is an error; `comment` is allowed in the plan, a region, a layer and a glow.
+Paths are relative to the plan; `map`, mask images and the ones of an `image` layer are in the `masks` folder. A colour
+is `"#RRGGBB"` or three sRGB codes from 0 to 255. An unknown key is an error; `comment` is allowed in the plan, a region,
+a layer and a glow.
 
 | Key | Meaning | Default |
 |---|---|---|
@@ -83,6 +84,7 @@ Every layer has a `type`, a `label` and, when wanted, `op` (opacity, 1), `mask` 
 | `swatch` | `<swatch>_tile.png`, `_rough.png` and `_height.png` of the `swatches` folder, one tile every `tile_cm` centimetres, turned `rot` degrees, laid on the three planes. Metallic is 0. `height_op` (0.3) is the opacity of the height, `base_darken` a colour in place of the tile image, `"emissive": true` lights it with the tile image. `tone`, `rough` and `detail`: below |
 | `fill` | `color`, `rough`, `metal`, `emissive`, `opacity`: the ones given |
 | `relief` | the image `map` in the UV, added to the height |
+| `image` | `color`, `rough`, `metal`, `height`, `emissive`: images in the UV, for example views projected onto the model; the ones given |
 
 **The tone of a material.** A swatch brings its own colour and roughness, seldom the ones of the concept. Give it theirs
 with `tone` (a colour) and `rough` (0 to 1): the average of the tile image and of the roughness image becomes that value,

@@ -39,8 +39,8 @@ struct RayMeeting {
 };
 
 /// A point of the high surface that secondary rays leave: on `triangle` of `mesh`, with its unit
-/// normal. `turn` is the texel's rotation of the sample set (`TexelTurn`, sampling.h) and `sub` the
-/// number of the sub-sample in the texel.
+/// normal. `turn` is the texel's rotation of the sample set (`TexelTurn`, sampling.h), `sub` the
+/// number of the sub-sample in the texel and `size` the longest side of the triangle's bounds.
 struct RayPoint {
     std::array<float, 3> position{};
     std::uint32_t turn1 = 0;
@@ -49,7 +49,7 @@ struct RayPoint {
     std::uint32_t mesh = 0;
     std::uint32_t triangle = 0;
     std::uint32_t sub = 0;
-    std::uint32_t unused = 0;
+    float size = 0.0f;
 };
 
 /// The secondary rays of every point, in mesh units; a count of 0 casts none of that kind.

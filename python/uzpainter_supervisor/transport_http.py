@@ -26,6 +26,7 @@ import contextlib
 import hmac
 import ipaddress
 import logging
+import os
 import signal
 import sys
 import threading
@@ -189,7 +190,9 @@ def _server_class() -> Any:
             if threading.current_thread() is not threading.main_thread():
                 yield
                 return
-            handled = [signal.SIGINT, signal.SIGTERM, signal.SIGBREAK]
+            handled = [signal.SIGINT, signal.SIGTERM]
+            if os.name == "nt":
+                handled.append(signal.SIGBREAK)
             previous = {sig: signal.signal(sig, self.handle_exit) for sig in handled}
             try:
                 yield

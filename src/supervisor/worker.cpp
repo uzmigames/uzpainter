@@ -22,10 +22,14 @@
 #include <thread>
 #include <utility>
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <pybind11/embed.h>
 
@@ -73,11 +77,23 @@ namespace uzp::supervisor {
 namespace {
 
 constexpr const char* kUsage =
+#ifdef _WIN32
     "usage: UzPainter.exe --worker --pipe \\\\.\\pipe\\uzpainter-<supervisor-pid>-<n> --gpu-backend dx12|vulkan\n"
+#else
+    "usage: UzPainter.exe --worker --pipe /<folder>/uzpainter-<supervisor-pid>-<n> --gpu-backend dx12|vulkan\n"
+#endif
     "                     [--allow-python] [--gpu-deadline-ms <ms>] [--output-root <dir>] [--crash-dir <dir>]\n"
     "                     [--connect-timeout-ms <ms>] [--test-faults] [--test-gpu-unavailable] [--preview]\n";
 
+#ifdef _WIN32
+std::uint32_t ProcessId() { return GetCurrentProcessId(); }
+
 constexpr std::string_view kPipePrefix = "\\\\.\\pipe\\uzpainter-";
+#else
+std::uint32_t ProcessId() { return static_cast<std::uint32_t>(::getpid()); }
+
+constexpr std::string_view kPipePrefix = "uzpainter-";  // of the socket's name in its folder
+#endif
 
 struct Options {
     std::string pipe;
@@ -101,8 +117,12 @@ std::optional<std::uint64_t> Digits(std::string_view text) {
     return value;
 }
 
-/// The supervisor's process id from `\\.\pipe\uzpainter-<pid>-<n>`.
+/// The supervisor's process id from `\\.\pipe\uzpainter-<pid>-<n>`, or from `/<folder>/uzpainter-<pid>-<n>`.
 std::optional<std::uint32_t> SupervisorPid(std::string_view pipe) {
+#ifndef _WIN32
+    if (!pipe.starts_with('/')) return std::nullopt;
+    pipe.remove_prefix(pipe.rfind('/') + 1);
+#endif
     if (!pipe.starts_with(kPipePrefix)) return std::nullopt;
     const std::string_view rest = pipe.substr(kPipePrefix.size());
     const std::size_t dash = rest.find('-');
@@ -140,7 +160,11 @@ std::optional<Options> Parse(const std::vector<std::string>& args, std::string& 
             if (arg == "--pipe") {
                 const std::optional<std::uint32_t> pid = SupervisorPid(*v);
                 if (!pid) {
+#ifdef _WIN32
                     error = "--pipe must be \\\\.\\pipe\\uzpainter-<supervisor-pid>-<n>";
+#else
+                    error = "--pipe must be /<folder>/uzpainter-<supervisor-pid>-<n>";
+#endif
                     return std::nullopt;
                 }
                 options.pipe = *v;
@@ -176,17 +200,29 @@ std::optional<Options> Parse(const std::vector<std::string>& args, std::string& 
         return std::nullopt;
     }
     if (options.output_root.empty()) {
-        options.output_root = std::filesystem::temp_directory_path() /
-                              ("uzpainter-" + std::to_string(options.supervisor_pid)) / "outputs";
+#ifdef _WIN32
+        const std::filesystem::path temporary = std::filesystem::temp_directory_path();
+#else
+        std::filesystem::path temporary;
+        try {
+            temporary = core::posix::TemporaryFolder();
+        } catch (const std::filesystem::filesystem_error& failure) {
+            error = failure.what();
+            return std::nullopt;
+        }
+#endif
+        options.output_root = temporary / ("uzpainter-" + std::to_string(options.supervisor_pid)) / "outputs";
     }
     return options;
 }
 
 // ── Crash reports ──────────────────────────────────────────────────────────────────────────────
 
+#ifdef _WIN32
 /// `abort()` (an assertion, `std::terminate`, the vendored command list's `FatalErrorLoop`)
 /// becomes an exception the crash handler reports with a minidump.
 void AbortToCrashReport(int) { RaiseException(kAbortExceptionCode, EXCEPTION_NONCONTINUABLE, 0, nullptr); }
+#endif
 
 void InstallCrashReporting(const std::filesystem::path& crash_dir) {
     // main() has already turned the Windows error dialogs off (decision 252): a fault ends the
@@ -200,14 +236,20 @@ void InstallCrashReporting(const std::filesystem::path& crash_dir) {
         uz::CrashHandler_SetCrashDir(std::string(utf8.begin(), utf8.end()).c_str());
     }
     uz::InstallCrashHandler();
-    std::signal(SIGABRT, AbortToCrashReport);
+#ifdef _WIN32
+    std::signal(SIGABRT, AbortToCrashReport);  // the Linux handler takes SIGABRT itself
+#endif
 }
 
 [[noreturn]] void Exit(int code) {
     std::fflush(stdout);
     std::fflush(stderr);
+#ifdef _WIN32
     TerminateProcess(GetCurrentProcess(), static_cast<UINT>(code));
     std::_Exit(code);
+#else
+    core::posix::Exit(code);
+#endif
 }
 
 // ── Tools ──────────────────────────────────────────────────────────────────────────────────────
@@ -1347,7 +1389,7 @@ json::Object Worker::EvaluateChannel(const json::Object& arguments) {
     }
     std::filesystem::create_directories(m_options.output_root);
     const std::filesystem::path file =
-        m_options.output_root / ("evaluate-r" + std::to_string(snapshot.revision) + "-" + std::to_string(GetCurrentProcessId()) +
+        m_options.output_root / ("evaluate-r" + std::to_string(snapshot.revision) + "-" + std::to_string(ProcessId()) +
                                  "-" + std::to_string(++m_payloads) + "-" + std::string(core::ToString(*channel)) + ".bin");
     {
         std::ofstream out(file, std::ios::binary | std::ios::trunc);
@@ -1782,13 +1824,19 @@ int RunWorkerCommand(const std::vector<std::string>& args, std::FILE* err) {
     }
     InstallCrashReporting(options.crash_dir);
 
+#ifdef _WIN32
     HANDLE supervisor = OpenProcess(SYNCHRONIZE, FALSE, options.supervisor_pid);
     if (!supervisor) {
+#else
+    static int process = -1;  // for the thread below, which outlives this call
+    process = core::posix::OpenProcess(static_cast<pid_t>(options.supervisor_pid));
+    int* const supervisor = &process;
+    if (process < 0) {
+#endif
         std::fprintf(err, "UzPainter.exe --worker: supervisor process %u is not running\n", options.supervisor_pid);
         return kWorkerExitSupervisorGone;
     }
-    const std::wstring pipe_path = python::PathFromUtf8(options.pipe).wstring();
-    std::unique_ptr<PipeServer> pipe = PipeServer::Create(pipe_path, error);
+    std::unique_ptr<PipeServer> pipe = PipeServer::Create(python::PathFromUtf8(options.pipe), error);
     if (!pipe) {
         std::fprintf(err, "UzPainter.exe --worker: cannot create %s: %s\n", options.pipe.c_str(), error.c_str());
         return kWorkerExitStartFailed;
@@ -1823,11 +1871,15 @@ int RunWorkerCommand(const std::vector<std::string>& args, std::FILE* err) {
     }
     // The supervisor's end: once its process ends, nothing further is committed.
     std::thread([supervisor] {
+#ifdef _WIN32
         WaitForSingleObject(supervisor, INFINITE);
+#else
+        core::posix::WaitForProcess(*supervisor);
+#endif
         Exit(kWorkerExitSupervisorGone);
     }).detach();
 
-    json::Object handshake = HandshakeFrame(Handshake{static_cast<std::int64_t>(GetCurrentProcessId()), BuildString(),
+    json::Object handshake = HandshakeFrame(Handshake{static_cast<std::int64_t>(ProcessId()), BuildString(),
                                                       std::string(render::BackendName(options.backend)),
                                                       !engine.DeviceError().has_value(), options.allow_python});
 #if defined(UZP_WORKER_FAULT_HOOKS)
@@ -1868,7 +1920,7 @@ int RunWorkerCommand(const std::vector<std::string>& args, std::FILE* err) {
         preview::PreviewOptions preview_options;
         preview_options.backend = options.backend;
         preview_options.deadline = options.gpu_deadline;
-        preview_options.title = "UzPainter preview - worker " + std::to_string(GetCurrentProcessId());
+        preview_options.title = "UzPainter preview - worker " + std::to_string(ProcessId());
         preview_host = std::make_unique<preview::PreviewHost>(preview_options, preview_feed);
         preview_evaluation = std::make_unique<preview::AttachedEvaluation>(
             options.backend, options.gpu_deadline, preview_feed,

@@ -8,6 +8,7 @@ with `/MAP` and inspects the map (skipped when zig is not on PATH).
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -85,6 +86,7 @@ def test_inspection_failures() -> None:
     ]
 
 
+@pytest.mark.skipif(os.name != "nt", reason="the map is lld-link's, of a Windows executable")
 def test_link_map_of_the_build(fresh_verbose_build: FreshBuild, tmp_path: Path) -> None:
     """2.8: the linker's own map of a fresh `zig build painter` shows the render core and libc++
     linked statically, and the executable imports no C++ runtime DLL."""

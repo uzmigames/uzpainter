@@ -4,14 +4,20 @@
 
 #include "supervisor/fault_hooks.h"
 
+#ifdef _WIN32
 #include "dx12_device.h"
 #include "dx12_guids.h"
+#endif
 #include "render/device.h"
 #include "render/vulkan_backend.h"
 #include "store/fault.h"
 
+#ifdef _WIN32
 #include <windows.h>
 #include <wrl/client.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <atomic>
 #include <charconv>
@@ -28,7 +34,9 @@ std::atomic<GpuFault> g_gpu{GpuFault::none};
 std::atomic<bool> g_kill_before_reply{false};
 std::atomic<store::fault::Fault> g_save_fault{store::fault::Fault::none};
 
+#ifdef _WIN32
 render::Dx12Device* Dx12(render::EngineContext& context) { return dynamic_cast<render::Dx12Device*>(&context.Device()); }
+#endif
 
 }  // namespace
 
@@ -80,8 +88,12 @@ std::optional<Fault> Parse(std::string_view name) {
 }
 
 void KillNow() {
+#ifdef _WIN32
     TerminateProcess(GetCurrentProcess(), kKillExitCode);
     std::_Exit(static_cast<int>(kKillExitCode));
+#else
+    core::posix::Exit(kKillExitCode);
+#endif
 }
 
 void Trigger(Fault fault) {
@@ -129,6 +141,9 @@ render::Result<void> InjectGpuFault(render::EngineContext& context) {
         }
         return context.SubmitAndWait([](uz::IRHICommandList&) {});
     }
+#ifndef _WIN32
+    return render::Fail(render::ErrorCode::RequestFailed, context.Device().GetBackend(), "the GPU fault hooks need a Vulkan device");
+#else
     render::Dx12Device* device = Dx12(context);
     if (!device) {
         return render::Fail(render::ErrorCode::RequestFailed, context.Device().GetBackend(),
@@ -153,6 +168,7 @@ render::Result<void> InjectGpuFault(render::EngineContext& context) {
     }
     // The empty submission that observes the fault: `device_removed` or `timeout`.
     return context.SubmitAndWait([](uz::IRHICommandList&) {});
+#endif
 }
 
 bool TakeKillBeforeReply() { return g_kill_before_reply.exchange(false); }

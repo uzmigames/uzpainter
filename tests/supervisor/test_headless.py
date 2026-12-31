@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from tests.desktop import WindowRecorder
+from python.uzpainter_supervisor.worker import pipe_path
 from tests.supervisor.conftest import (
     JSON_PREFIX,
     NO_GPU,
@@ -53,6 +53,26 @@ result = {
     "error_mode": kernel32.GetErrorMode(),
     "headless": os.environ.get("UZP_HEADLESS"),
 }
+"""
+if sys.platform == "win32":
+    from tests.desktop import WindowRecorder
+
+    DEFAULT_ERRORS: dict[str, Any] = {"creationflags": subprocess.CREATE_DEFAULT_ERROR_MODE}
+    DETACHED: dict[str, Any] = {"creationflags": subprocess.DETACHED_PROCESS}
+else:
+    from tests.desktop_x11 import WindowRecorder
+
+    DEFAULT_ERRORS = {}
+    DETACHED = {"start_new_session": True}
+    # No console window and no error dialog exists there: only the switch and the windows count.
+    REPORT = f"""
+import os
+result = {{
+    "pid": os.getpid(),
+    "console_window": 0,
+    "error_mode": {NO_ERROR_DIALOGS},
+    "headless": os.environ.get("UZP_HEADLESS"),
+}}
 """
 # A host without a console that starts `UzPainter.exe run` with no creation flags at all.
 BARE_HOST = """
@@ -88,7 +108,7 @@ def report_of(stdout: str) -> dict[str, Any]:
             [
                 "--worker",
                 "--pipe",
-                rf"\\.\pipe\uzpainter-{os.getpid()}-1",
+                pipe_path(1),
                 "--gpu-backend",
                 "vulkan",
                 "--preview",
@@ -131,7 +151,7 @@ def test_headless_reaches_every_child_and_no_role_shows_an_error_dialog(
         timeout=300,
         stdin=subprocess.DEVNULL,
         env=without_headless(),
-        creationflags=subprocess.CREATE_DEFAULT_ERROR_MODE,
+        **DEFAULT_ERRORS,
         check=False,
     )
     assert ran.returncode == 0, ran.stderr
@@ -192,7 +212,7 @@ def test_a_session_without_a_console_shows_no_window(
             *(("--test-gpu-unavailable",) if gpu_unavailable else ()),
             "--allow-python",
             env={"UZP_HEADLESS": ""},
-            creationflags=subprocess.DETACHED_PROCESS,
+            options=DETACHED,
         )
         sessions.append(session)
         tree.add(session.process.pid)
@@ -224,7 +244,7 @@ def test_a_session_without_a_console_shows_no_window(
                 # context (7ae906da, `adapters/assets3d/client.py` `execution_policy`).
                 "UZP_ASSETS3D_DIAGNOSTIC_IMPORT": "1",
             },
-            creationflags=subprocess.DETACHED_PROCESS,
+            **DETACHED,
         )
         tree.add(adapter.pid)
         out, err = adapter.communicate(timeout=300)
@@ -234,7 +254,8 @@ def test_a_session_without_a_console_shows_no_window(
         assert reply["success"] is True, reply
         reports.append(reply["data"])
 
-        if sys.getwindowsversion().build >= 26100:  # the manifest's console policy, 11 24H2+
+        # The manifest's console policy, Windows 11 24H2 and later.
+        if sys.platform == "win32" and sys.getwindowsversion().build >= 26100:
             bare = subprocess.Popen(
                 [
                     sys.executable,

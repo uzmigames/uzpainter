@@ -26,6 +26,8 @@ from pathlib import Path
 
 import pytest
 
+from tools.program import EXE
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UZENGINE_REPO = Path(os.environ.get("UZENGINE_REPO", r"E:\UzmiGames\UzEngine"))
 ZIG = shutil.which("zig")
@@ -126,9 +128,13 @@ def _inside(path: Path, root: Path) -> bool:
 
 
 def test_relocated_build_produces_library_and_tests(relocated: RelocatedBuild) -> None:
-    assert (relocated.prefix / "lib" / "uzrendercore.lib").is_file()
+    if os.name == "nt":
+        library, shipped = "uzrendercore.lib", ["dxcompiler.dll", "D3D12/D3D12Core.dll"]
+    else:
+        library, shipped = "libuzrendercore.a", ["libdxcompiler.so"]
+    assert (relocated.prefix / "lib" / library).is_file()
     bin_dir = relocated.prefix / "bin"
-    for name in ("uzp-vendor-tests.exe", "dxcompiler.dll", "D3D12/D3D12Core.dll"):
+    for name in (f"uzp-vendor-tests{EXE}", *shipped):
         assert (bin_dir / name).is_file(), name
 
 
@@ -158,14 +164,16 @@ def test_relocated_build_reads_only_the_copy_and_the_zig_release(
     # The vendored core's headers were among the files read, so the scan covered includes.
     rhi = root / "thirdparty" / "uzengine-render-core" / "engine" / "rhi"
     assert rhi / "rhi_device.h" in read
-    assert any(p.suffix == ".h" and _inside(p, root / "thirdparty" / "d3d12ma") for p in read)
+    allocator = "d3d12ma" if os.name == "nt" else "vma"
+    assert any(p.suffix == ".h" and _inside(p, root / "thirdparty" / allocator) for p in read)
 
 
 def test_relocated_build_runs_on_the_adapter(relocated: RelocatedBuild) -> None:
-    """The relocated executable creates DX12 and Vulkan devices (hardware adapter case)."""
+    """The relocated executable creates DX12 (on Windows) and Vulkan devices (hardware adapter
+    case)."""
     if os.environ.get(NO_GPU_ENV) == "1":
         pytest.skip(f"{NO_GPU_ENV}=1: no GPU on this runner (decision 028)")
-    exe = relocated.prefix / "bin" / "uzp-vendor-tests.exe"
+    exe = relocated.prefix / "bin" / f"uzp-vendor-tests{EXE}"
     proc = subprocess.run(
         [str(exe), "factory"],
         cwd=exe.parent,
@@ -180,7 +188,7 @@ def test_relocated_build_runs_on_the_adapter(relocated: RelocatedBuild) -> None:
     if proc.returncode == EXIT_SKIP:
         pytest.skip(f"no adapter: {output.strip()}")
     assert proc.returncode == 0, output
-    assert "PASS factory creates DX12" in proc.stdout
+    assert ("PASS factory creates DX12" in proc.stdout) == (os.name == "nt")
     assert "PASS factory creates Vulkan" in proc.stdout
     assert "FAIL " not in proc.stdout
 
@@ -221,13 +229,15 @@ def test_build_has_no_package_dependency() -> None:
 
 def test_build_script_paths_stay_in_the_repository() -> None:
     """`build.zig` names files only through `b.path` (relative to the build root): no absolute
-    path, no parent-folder step, no `cwd_relative` or system include/library path."""
+    path, no parent-folder step, no `cwd_relative` (but for the install folder, which may lie
+    anywhere) or system include/library path."""
     script = (REPO_ROOT / "build.zig").read_text(encoding="utf-8")
     code = "\n".join(line.split("//", 1)[0] for line in script.splitlines())
     literals = re.findall(r'"((?:[^"\\]|\\.)*)"', code)
     # A lone "/" is the separator of `core_root ++ "/" ++ dir`, not a path.
     assert not [s for s in literals if re.match(r"^([A-Za-z]:[\\/]|/.|\\\\)", s)]
     assert not [s for s in literals if ".." in s.replace("\\", "/").split("/")]
+    code = code.replace(".cwd_relative = b.getInstallPath(", "")
     for banned in ("cwd_relative", "addSystemIncludePath", "addLibraryPath"):
         assert banned not in code, banned
     # An object file or import library (`python313.lib`) only through `b.path`.

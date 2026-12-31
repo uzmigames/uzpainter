@@ -4,6 +4,7 @@
 
 #include "uzp_core/document/nodes.h"
 #include "uzp_core/types/errors.h"
+#include "uzp_core/types/native_text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -744,7 +745,7 @@ std::optional<UnsupportedProcedural> CheckPins(const core::Project& project, con
 }
 
 fs::path DefaultLibraryRoot() {
-    if (const wchar_t* overridden = _wgetenv(L"UZP_ASSET_LIBRARY"); overridden != nullptr && *overridden != L'\0') {
+    if (const core::NativeChar* overridden = core::ReadEnvironment(UZP_NATIVE("UZP_ASSET_LIBRARY")); overridden != nullptr && *overridden != 0) {
         return fs::path(overridden);
     }
     return render::DefaultDxcompilerPath().parent_path() / "assets" / "procedural";

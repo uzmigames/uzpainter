@@ -60,7 +60,7 @@ public:
 private:
     ProjectLock(std::filesystem::path path, void* handle) : path_(std::move(path)), handle_(handle) {}
     std::filesystem::path path_;
-    void* handle_ = nullptr;  // the sidecar's Windows HANDLE, open while held
+    void* handle_ = nullptr;  // the open sidecar (a HANDLE, or a file descriptor plus one), while held
 };
 
 }  // namespace uzp::store

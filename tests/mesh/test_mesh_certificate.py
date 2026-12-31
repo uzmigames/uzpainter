@@ -39,6 +39,7 @@ from tools.parity.normal_convention.report import SEMANTICS_PATH, semantics_docu
 from tools.parity.normal_convention.study import OracleUnavailable, run_study
 from tools.parity.schemas import load_json
 from tools.parity.store.store import locate
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -77,7 +78,7 @@ def _bakes(exe: Path, out: Path) -> dict[str, PrototypeBake]:
 def production_bakes(
     bake_prefix: Path, tmp_path_factory: pytest.TempPathFactory
 ) -> dict[str, PrototypeBake]:
-    return _bakes(bake_prefix / "uzp-normal-bake.exe", tmp_path_factory.mktemp("production"))
+    return _bakes(bake_prefix / f"uzp-normal-bake{EXE}", tmp_path_factory.mktemp("production"))
 
 
 def _certificate(exe: Path, path: Path) -> dict[str, Any]:
@@ -138,7 +139,7 @@ def test_certificate_of_every_format(bake_prefix: Path, tmp_path: Path, fmt: str
         model = FbxModel(200, "T", 100, materials=[300])
         path.write_text(fbx_ascii([geometry], [model], {300: "M"}), encoding="utf-8")
         cm_per_unit = 1.0
-    cert = _certificate(bake_prefix / "uzp-mesh-tests.exe", path)
+    cert = _certificate(bake_prefix / f"uzp-mesh-tests{EXE}", path)
     assert cert["status"] == "pass"
     assert set(cert["corners"].values()) == {0}
     assert set(cert["faces"].values()) == {0}
@@ -158,7 +159,7 @@ def test_production_frames_bake_as_the_prototype(
 ) -> None:
     """Every map of both P0-NORMAL pairs baked over the production importer and tangent frames
     equals the Phase 0 prototype's, code for code (CPU lane)."""
-    prototype = _bakes(bake_prefix / "uzp-normal-prototype.exe", tmp_path)
+    prototype = _bakes(bake_prefix / f"uzp-normal-prototype{EXE}", tmp_path)
     for pair, bake in production_bakes.items():
         assert bake.maps.keys() == prototype[pair].maps.keys()
         for name, codes in bake.maps.items():

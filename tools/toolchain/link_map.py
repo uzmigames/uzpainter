@@ -162,8 +162,12 @@ def map_build(log: str, prefix: Path, work: Path, zig: str) -> LinkMapReport:
     relink = work / "relink"
     relink.mkdir(parents=True)
     map_path = work / "UzPainter.map"
+    # The arguments are longer than a Windows command line may be.
+    response = work / "relink.rsp"
+    lines = [f'"{t}"' for t in relink_args(args, relink, map_path)]
+    response.write_text("\n".join(lines).replace("\\", "/"), encoding="utf-8")
     linked = subprocess.run(
-        [zig, "lld-link", *relink_args(args, relink, map_path)],
+        [zig, "lld-link", f"@{response}"],
         capture_output=True,
         text=True,
         timeout=600,

@@ -25,6 +25,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES_DIR = REPO_ROOT / "assets" / "templates"
 EXIT_SKIP = 77
 NO_GPU = os.environ.get("UZP_NO_GPU") == "1"
+# Without DirectX the cases without `vulkan-` in their name run on Vulkan, against the same CPU
+# reference; these compare it with a DirectX 12 twin besides.
+beside_directx = pytest.mark.skipif(
+    os.name != "nt", reason="compares Vulkan with DirectX 12, which exists on Windows only"
+)
 
 
 def _run(exe: Path, case: str, work: Path, *, needs_gpu: bool) -> set[str]:
@@ -57,6 +62,7 @@ def test_kernels_compile_to_fixed_slot_spirv(evaluator_tests: Path, tmp_path: Pa
     assert any(p.startswith("every compositor kernel compiles to SPIR-V") for p in passed), passed
 
 
+@beside_directx
 def test_vulkan_kernel_sweep(evaluator_tests: Path, tmp_path: Path) -> None:
     """Every blend mode x channel format on Vulkan equals the CPU reference and the DX12 result
     bit for bit. With subnormal float32 operands Vulkan equals DX12 bit for bit; both differ from
@@ -67,6 +73,7 @@ def test_vulkan_kernel_sweep(evaluator_tests: Path, tmp_path: Path) -> None:
     assert any(p.startswith("every Vulkan result equals the DX12 result") for p in passed), passed
 
 
+@beside_directx
 def test_vulkan_projection_equals_cpu_and_dx12(evaluator_tests: Path, tmp_path: Path) -> None:
     """The UV projection kernel on Vulkan: `projection-gpu-vs-cpu`'s random stacks (filters, wrap
     modes, transforms, minification through the texture unit, sRGB decodes) equal the CPU reference
@@ -77,6 +84,7 @@ def test_vulkan_projection_equals_cpu_and_dx12(evaluator_tests: Path, tmp_path: 
     assert any(p.startswith("every Vulkan result equals the DX12 result") for p in passed), passed
 
 
+@beside_directx
 def test_vulkan_levels_equal_cpu_and_dx12(evaluator_tests: Path, tmp_path: Path) -> None:
     """The Levels kernel on Vulkan: `masks-gpu-vs-cpu`'s masked stacks (mask and content fill
     effects, levels with gamma, group masks) equal the CPU reference and the DX12 result."""
@@ -85,6 +93,7 @@ def test_vulkan_levels_equal_cpu_and_dx12(evaluator_tests: Path, tmp_path: Path)
     assert any(p.startswith("every Vulkan result equals the DX12 result") for p in passed), passed
 
 
+@beside_directx
 def test_vulkan_height_normal_equals_cpu_and_dx12(evaluator_tests: Path, tmp_path: Path) -> None:
     """The virtual normal and raw blend kernels on Vulkan: `height-normal-gpu-vs-cpu`'s sweeps (both
     methods and conventions across tile edges, the float32 read-out on every channel format, the
@@ -96,6 +105,7 @@ def test_vulkan_height_normal_equals_cpu_and_dx12(evaluator_tests: Path, tmp_pat
     assert any(p.startswith("every Vulkan result equals the DX12 result") for p in passed), passed
 
 
+@beside_directx
 def test_vulkan_random_stacks_equal_cpu_and_dx12(evaluator_tests: Path, tmp_path: Path) -> None:
     """3.3: `gpu-vs-cpu`'s random stacks on Vulkan (fills, bitmap fills, groups and PassThrough
     groups under random blend modes and opacities, on every channel format) equal the CPU
@@ -105,6 +115,7 @@ def test_vulkan_random_stacks_equal_cpu_and_dx12(evaluator_tests: Path, tmp_path
     assert any(p.startswith("every Vulkan result equals the DX12 result") for p in passed), passed
 
 
+@beside_directx
 def test_vulkan_diagnostics_equal_cpu_and_dx12(evaluator_tests: Path, tmp_path: Path) -> None:
     """3.3: `diagnostics-gpu-vs-cpu` on Vulkan: every diagnostic source (isolate and contribution
     on six channel formats, material masks, views, leaks and region statistics) equals the CPU

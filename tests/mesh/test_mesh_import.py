@@ -44,6 +44,7 @@ from tools.parity.polygon_triangulation.core import (
 )
 from tools.parity.schemas import load_json
 from tools.parity.store.store import locate
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -91,7 +92,7 @@ def mesh_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-mesh-tests.exe"
+    return prefix / "bin" / f"uzp-mesh-tests{EXE}"
 
 
 def _run(exe: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -699,7 +700,7 @@ def test_polygon_triangulation_runs_its_importer_without_a_temporary_folder(
 
     def build(prefix: Path) -> Path:
         built.append(prefix)
-        return prefix / "bin" / "uzp-mesh-tests.exe"
+        return prefix / "bin" / f"uzp-mesh-tests{EXE}"
 
     def run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         ran.append(args[0])
@@ -714,4 +715,4 @@ def test_polygon_triangulation_runs_its_importer_without_a_temporary_folder(
     assert built == [] and ran == [str(given)]
     uzpainter_triangulations()
     assert built == [REPO_ROOT / "zig-out"]
-    assert ran[1] == str(REPO_ROOT / "zig-out" / "bin" / "uzp-mesh-tests.exe")
+    assert ran[1] == str(REPO_ROOT / "zig-out" / "bin" / f"uzp-mesh-tests{EXE}")

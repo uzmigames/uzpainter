@@ -20,8 +20,12 @@
 #include <stdexcept>
 #include <memory>
 #include <set>
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 namespace uzp::procedural {
 namespace {
@@ -88,11 +92,17 @@ std::string String(const json::Object& value, std::string_view key) {
 }
 
 fs::path BinaryDirectory() {
+#ifndef _WIN32
+    const fs::path binary = core::posix::ExecutablePath();
+    if (binary.empty()) throw std::runtime_error("cannot locate installed recorder");
+    return binary.parent_path();
+#else
     std::wstring value(32768, L'\0');
     const DWORD size = GetModuleFileNameW(nullptr, value.data(), static_cast<DWORD>(value.size()));
     if (size == 0 || size == value.size()) throw std::runtime_error("cannot locate installed recorder");
     value.resize(size);
     return fs::path(value).parent_path();
+#endif
 }
 
 void CheckCaptureSettings(const core::Project& project) {
@@ -464,11 +474,18 @@ int RunSnapshotCommand(const std::vector<std::string>& args, std::FILE* out, std
         } else {
             CheckCaptureDomain(project, mesh, Read(bin / "assets" / "snapshot" / "plane.obj"));
         }
+#ifdef _WIN32
         const wchar_t* local = _wgetenv(L"LOCALAPPDATA");
         if (local == nullptr || *local == L'\0') throw std::runtime_error("LOCALAPPDATA is not set");
+        const fs::path user = fs::path(local) / "UzPainter";
+        const auto process = GetCurrentProcessId();
+#else
+        const fs::path user = core::posix::UserFolder();
+        if (user.empty()) throw std::runtime_error("HOME is not set");
+        const auto process = ::getpid();
+#endif
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-        work = fs::path(local) / "UzPainter" / "snapshot-recordings" /
-               (std::to_string(GetCurrentProcessId()) + "-" + std::to_string(stamp));
+        work = user / "snapshot-recordings" / (std::to_string(process) + "-" + std::to_string(stamp));
         if (!fs::create_directories(work)) throw std::runtime_error("snapshot work directory already exists");
         Write(work / "mesh.obj", mesh);
         Write(work / "request.json", json::WriteCanonical(requested));

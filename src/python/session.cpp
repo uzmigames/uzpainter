@@ -33,6 +33,9 @@
 #include "uzp_core/manifest/sha256.h"
 #include "uzp_core/types/errors.h"
 #include "uzp_core/types/validation.h"
+#ifndef _WIN32
+#include "platform/linux/posix.h"
+#endif
 
 namespace uzp::python {
 
@@ -202,6 +205,18 @@ void SetActiveDefault(OpenProject& project) {
     }
 }
 
+/// The new folder of an unsaved project.
+std::filesystem::path NewUntitledFolder() {
+#ifdef _WIN32
+    const std::filesystem::path temporary = std::filesystem::temp_directory_path();
+#else
+    const std::filesystem::path temporary = core::posix::TemporaryFolder();
+#endif
+    std::filesystem::path folder = temporary / "UzPainter" / ("untitled-" + RandomHex(8));
+    std::filesystem::create_directories(folder);
+    return folder;
+}
+
 }  // namespace
 
 OpenProject::~OpenProject() {
@@ -225,7 +240,11 @@ std::string NewKey() { return "py-" + RandomHex(16); }
 std::string NowUtc() {
     const std::time_t now = std::time(nullptr);
     std::tm utc{};
+#ifdef _WIN32
     gmtime_s(&utc, &now);
+#else
+    gmtime_r(&now, &utc);
+#endif
     std::array<char, 32> text{};
     std::strftime(text.data(), text.size(), "%Y-%m-%dT%H:%M:%SZ", &utc);
     return text.data();
@@ -355,8 +374,7 @@ core::TransactionResult Session::Create(const std::filesystem::path& mesh_path, 
     if (!call.extra) RequireAdmission(admission);
 
     auto project = std::make_shared<OpenProject>();
-    project->untitled_dir = std::filesystem::temp_directory_path() / "UzPainter" / ("untitled-" + RandomHex(8));
-    std::filesystem::create_directories(project->untitled_dir);
+    project->untitled_dir = NewUntitledFolder();
     project->mesh_path = Utf8(mesh_path);
     const std::string mesh_source = Utf8(std::filesystem::absolute(mesh_path));
     project->store = store::ProjectStore::Create(project->untitled_dir / "Untitled.uzp", state);
@@ -521,8 +539,7 @@ void Session::Rebuild(const core::json::Value& dump, const std::filesystem::path
     core::Validate(state.project);
 
     auto project = std::make_shared<OpenProject>();
-    project->untitled_dir = std::filesystem::temp_directory_path() / "UzPainter" / ("untitled-" + RandomHex(8));
-    std::filesystem::create_directories(project->untitled_dir);
+    project->untitled_dir = NewUntitledFolder();
     if (rebuilt.mesh) project->mesh_path = rebuilt.mesh->source;
     project->store = store::ProjectStore::Create(project->untitled_dir / "Untitled.uzp", state);
     project->document = std::make_unique<core::Document>(std::move(state));

@@ -735,12 +735,13 @@
       "upstream_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
       "upstream_blob_sha1": "63f512fe6c9f806757e074e5293314e3a44ac885",
       "upstream_sha256": "b899c6f3079035d800d5ed1ad67231ff6adbae4f300b5cabfe3d84ff37fa362c",
-      "vendored_sha256": "215ee5c00f2e26b3cb7acde85a879e543f39a3360d953084ae2ccf3d4642c7fe",
+      "vendored_sha256": "6d9be2c7164eac003eb880d5abac1739d29c77d35a33de833692b1d5b49860d3",
       "status": "modified",
       "modifications": [
         "UZP-MOD-007",
         "UZP-MOD-012",
-        "UZP-MOD-013"
+        "UZP-MOD-013",
+        "UZP-MOD-014"
       ]
     },
     {
@@ -787,10 +788,11 @@
       "upstream_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
       "upstream_blob_sha1": "7cc7db806600b286375530473508559908b26333",
       "upstream_sha256": "99401fe222b73f48b402f4c5cc182eb09d9e1deb77f40bfa4b2b94babdc5cc7f",
-      "vendored_sha256": "1e27a34afc94c44c47ca05b1d34a735128edafffc1d41bd93152e63451743378",
+      "vendored_sha256": "a31c860dd80347af8df883b0415cd70754f9054383b32bf4b20b11f1965df6e3",
       "status": "modified",
       "modifications": [
-        "UZP-MOD-009"
+        "UZP-MOD-009",
+        "UZP-MOD-014"
       ]
     },
     {
@@ -819,11 +821,12 @@
       "upstream_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
       "upstream_blob_sha1": "0673a8971ab7021d7b32b8311ca98d8d1e90efe5",
       "upstream_sha256": "1e167ec20734f9fa0514205dfee4bf5ab68956b6a982138f021eab878ca0e411",
-      "vendored_sha256": "83b9f8fd034c0879c8cecaa4af09b0ea95241a14084331ccdc4a7d73e0534fdd",
+      "vendored_sha256": "668d481e817b56c8f69268b212ae4cd61067ae5d7a494e1deeb4aeed6889a905",
       "status": "modified",
       "modifications": [
         "UZP-MOD-007",
-        "UZP-MOD-013"
+        "UZP-MOD-013",
+        "UZP-MOD-014"
       ]
     },
     {
@@ -844,9 +847,11 @@
       "upstream_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
       "upstream_blob_sha1": "2b3d58667a3c2fab17a0125c0030c8cbb8043635",
       "upstream_sha256": "41993a64358a17305d9dd599776a8c12dc619c24a20ee4cc6733ce4786b8e1d7",
-      "vendored_sha256": "41993a64358a17305d9dd599776a8c12dc619c24a20ee4cc6733ce4786b8e1d7",
-      "status": "verbatim",
-      "modifications": []
+      "vendored_sha256": "1716ef75a4b82ac825995850f0c52c8df9bc2afdd6768df76e9e6daac32c9e6e",
+      "status": "modified",
+      "modifications": [
+        "UZP-MOD-014"
+      ]
     },
     {
       "upstream_path": "runtime/engine/rhi/vulkan/vulkan_swapchain.h",
@@ -884,11 +889,12 @@
       "upstream_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
       "upstream_blob_sha1": "e50a63309c8e3b54e9e38854d518c29b9d18f42c",
       "upstream_sha256": "664cbbb4150c92c69b18818ae0c52851fe9690cdca1ddf7f122a258a86ec6932",
-      "vendored_sha256": "d901c9a4d7c76b2250745d93de33d90a7224bbf9772b59efd8a7ed259ee9bdc1",
+      "vendored_sha256": "b53db7c74573d1dd92da087cdd0dab88267e60f09b9baf7635e901c9a8c03253",
       "status": "modified",
       "modifications": [
         "UZP-MOD-006",
-        "UZP-MOD-008"
+        "UZP-MOD-008",
+        "UZP-MOD-015"
       ]
     },
     {
@@ -897,11 +903,12 @@
       "upstream_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
       "upstream_blob_sha1": "5eda9ffed67d1fd21e9d1b7a50063d7bce81d821",
       "upstream_sha256": "ca450ac7f6fcc0b0686470414a75ab3348cee0766e356b817948b0c3baf59d8b",
-      "vendored_sha256": "6cd3b1ef16398107d403ae85a1b40d913bff0c7914970cbfa30219581cfe7344",
+      "vendored_sha256": "a3a8588e0c59355765c71e252f1567320ce2f6a1a60eb288c6b84fd73345304b",
       "status": "modified",
       "modifications": [
         "UZP-MOD-006",
-        "UZP-MOD-008"
+        "UZP-MOD-008",
+        "UZP-MOD-015"
       ]
     },
     {
@@ -1014,9 +1021,11 @@
       "upstream_commit": "380c142e481d56fe16b045f63315b42359e86a7d",
       "upstream_blob_sha1": "6bc1350f0998accc51894564f20d6defd59375bb",
       "upstream_sha256": "733c79aaef13bff5f455b9d8b1bb39d9caff540cbc116858bcd9a70f673cffdc",
-      "vendored_sha256": "733c79aaef13bff5f455b9d8b1bb39d9caff540cbc116858bcd9a70f673cffdc",
-      "status": "verbatim",
-      "modifications": []
+      "vendored_sha256": "22de1733e8915a0c298ff2efceb238e560168bcc20038ad860e33c851d9ab42c",
+      "status": "modified",
+      "modifications": [
+        "UZP-MOD-014"
+      ]
     },
     {
       "upstream_path": "runtime/platform/windows/stack_walker.cpp",

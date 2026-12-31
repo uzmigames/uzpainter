@@ -13,6 +13,8 @@ from typing import Any
 import pytest
 from PIL import Image
 
+from tools.program import EXE
+
 ROOT = Path(__file__).resolve().parents[2]
 BC5, BC7, BC7_SRGB = 5, 6, 7
 LINEAR, COLOUR, NORMAL, MASKED_COLOUR = 0, 1, 2, 3
@@ -34,7 +36,7 @@ def dds_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    return prefix / "bin" / "uzp-dds-tests.exe"
+    return prefix / "bin" / f"uzp-dds-tests{EXE}"
 
 
 def invoke(exe: Path, tmp: Path, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:

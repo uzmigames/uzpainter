@@ -42,6 +42,7 @@ from tools.parity.store.store import locate
 from tools.parity.tier1.compare import CandidateRun, write_report
 from tools.parity.tier1.mcp_round import equality, report_problems
 from tools.parity.verdict import resolve_golden
+from tools.program import EXE
 
 _NEEDS_THE_WAND = [
     pytest.mark.skipif(
@@ -92,7 +93,7 @@ def built_painter(tmp_path_factory: pytest.TempPathFactory, *options: str) -> Pa
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "UzPainter.exe"
+    return prefix / "bin" / f"UzPainter{EXE}"
 
 
 @pytest.fixture(scope="module")

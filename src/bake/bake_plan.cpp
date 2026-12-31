@@ -597,6 +597,7 @@ json::Object BakeFromPlan(const BakePlanRequest& request) {
                         {"size", Number(plan.size)},
                         {"cast_by", result.ray_device.empty() ? std::string("processor") : result.ray_device}};
     report["inputs"] = std::move(meshes.inputs);
+    report["triangles_without_uv_area"] = Number(TrianglesWithoutUvArea(meshes.low));
     report.merge(Counted(plan, meshes, result, from));
     json::Object maps;
     std::vector<std::pair<fs::path, std::string>> files;

@@ -27,7 +27,7 @@ Environment:
 - `UZP_ASSETS3D_SCRATCH`: existing transport directory (default: checkout `tmp/scratch`);
 - `UZPAINTER_EXE`: `UzPainter.exe` (default: the one on PATH);
 - `UZP_ASSETS3D_SESSION`: the session file carrying the open project between calls (default:
-  `%LOCALAPPDATA%/UzPainter/assets3d-adapter/session.json`);
+  `%LOCALAPPDATA%/UzPainter/assets3d-adapter/session.json`; on Linux `~/.cache/UzPainter/…`);
 - `UZP_ASSETS3D_ROOT`: the Assets3D root the receipts' manifest files are rebased under (set by
   the layer-stack entry from the script's own root);
 - `UZP_ASSETS3D_OPEN_REDIRECTS`: fixture only, read by the runner (`runner.py`);
@@ -156,7 +156,7 @@ def request_files() -> Iterator[list[Path]]:
 def painter_exe() -> Path:
     """`UzPainter.exe`: `UZPAINTER_EXE`, else the one on PATH."""
     configured = os.environ.get(PAINTER_ENV)
-    found = configured or shutil.which("UzPainter.exe")
+    found = configured or shutil.which("UzPainter.exe" if sys.platform == "win32" else "UzPainter")
     if not found or not Path(found).is_file():
         raise HostError(f"UzPainter.exe not found: set {PAINTER_ENV} or put it on PATH")
     return Path(found)
@@ -166,7 +166,10 @@ def session_file() -> Path:
     configured = os.environ.get(SESSION_ENV)
     if configured:
         return Path(configured)
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    else:
+        base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
     return Path(base) / "UzPainter" / "assets3d-adapter" / "session.json"
 
 

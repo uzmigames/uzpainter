@@ -15,6 +15,7 @@ from tests.evaluator.union_run import (  # noqa: F401
     pytest_collection_modifyitems,
     pytest_runtest_logreport,
 )
+from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES_DIR = REPO_ROOT / "assets" / "templates"
@@ -38,4 +39,4 @@ def evaluator_tests(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
-    return prefix / "bin" / "uzp-evaluator-tests.exe"
+    return prefix / "bin" / f"uzp-evaluator-tests{EXE}"

@@ -53,6 +53,7 @@ from tools.parity.feasibility import png
 from tools.parity.recorder.job import sha256_file
 from tools.parity.schemas import REPO_ROOT, load_json
 from tools.parity.store.store import OracleStore, load_oracle
+from tools.program import EXE
 
 FIXTURE_PATH = REPO_ROOT / "parity" / "fixtures" / "mesh-import" / "polygon-triangulation.obj"
 MANIFEST_PATH = (
@@ -365,7 +366,7 @@ def build_mesh_tests(prefix: Path) -> Path:
         check=True,
         capture_output=True,
     )
-    return prefix / "bin" / "uzp-mesh-tests.exe"
+    return prefix / "bin" / f"uzp-mesh-tests{EXE}"
 
 
 def uzpainter_triangulations(executable: Path | None = None) -> dict[str, str]:

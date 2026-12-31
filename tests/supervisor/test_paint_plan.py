@@ -401,6 +401,35 @@ def test_a_plan_cuts_hair_cards_by_their_opacity(painter: Path, tmp_path: Path, 
     near(corners(tmp_path / "torn", "Opacity"), [(102,) * 3, (255,) * 3, (255,) * 3, (255,) * 3])
 
 
+def test_an_image_layer_paints_the_images_it_names(
+    painter: Path, tmp_path: Path, plan: Json
+) -> None:
+    """An `image` layer lays its images in the UV on their channels, under the layer's mask, and
+    leaves the channels it does not name."""
+    colour = np.zeros((256, 256, 3), np.uint8)
+    colour[:] = (30, 90, 160)
+    image(tmp_path / "masks" / "T_front.png", colour)
+    image(tmp_path / "masks" / "T_front_rough.png", np.full((256, 256), 204, np.uint8))
+    front = {
+        "type": "image",
+        "label": "Front",
+        "color": "T_front.png",
+        "rough": "T_front_rough.png",
+    }
+    upper = {"type": "map", "name": "M_upper.png"}
+    plan["regions"][1]["layers"].append({**front, "mask": upper})
+    painted(painter, tmp_path, plan, "--maps", str(tmp_path / "maps"))
+    blood, flesh, bone = (16, 200, 50), (120, 60, 40), (0x9E, 0x88, 0x6A)
+    near(corners(tmp_path / "maps", "BaseColor"), [blood, (30, 90, 160), flesh, bone])
+    near(
+        corners(tmp_path / "maps", "ORM"),
+        [(200, 51, 0), (200, 204, 0), (200, 102, 0), (200, 153, 0)],
+    )
+    plan["regions"][1]["layers"][-1] = {**front, "tile_cm": 5}
+    refused = paint(painter, tmp_path, plan)
+    assert refused.returncode != 0 and "tile_cm" in refused.stderr
+
+
 def waves() -> npt.NDArray[np.uint8]:
     x, y = np.meshgrid(np.arange(256), np.arange(256))
     return np.asarray(np.round(127.5 + 90 * np.sin(x / 9) * np.cos(y / 14)), np.uint8)

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import struct
 import subprocess
 import time
@@ -549,6 +550,7 @@ def test_recover_rolls_fixed_names_forward(export_tests: Path, tmp_path: Path) -
     assert again["fixed_names"] == [{"directory": fixed.as_posix(), "rolled_forward": None}]
 
 
+@pytest.mark.skipif(os.name != "nt", reason="an open file stops no rename outside Windows")
 def test_a_fixed_name_another_program_holds_is_tried_again(
     export_tests: Path, tmp_path: Path
 ) -> None:

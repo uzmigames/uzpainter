@@ -4,10 +4,14 @@
 
 #include <exception>
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include "platform/linux/posix.h"
+#endif
 
 #include <pybind11/embed.h>
 #include <pybind11/stl.h>
@@ -21,6 +25,9 @@ namespace uzp::supervisor {
 namespace {
 
 std::string ExecutablePath() {
+#ifndef _WIN32
+    return core::posix::ExecutablePath().string();
+#else
     std::wstring buffer(32768, L'\0');
     const DWORD length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
     buffer.resize(length);
@@ -28,6 +35,7 @@ std::string ExecutablePath() {
     std::string utf8(static_cast<std::size_t>(bytes), '\0');
     WideCharToMultiByte(CP_UTF8, 0, buffer.data(), static_cast<int>(buffer.size()), utf8.data(), bytes, nullptr, nullptr);
     return utf8;
+#endif
 }
 
 }  // namespace

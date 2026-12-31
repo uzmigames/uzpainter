@@ -9,6 +9,8 @@ handshake; any difference from what the supervisor requested is a fatal supervis
 from __future__ import annotations
 
 import json
+import signal
+import sys
 from dataclasses import dataclass
 from typing import Any
 
@@ -138,7 +140,13 @@ def check_handshake(frame: dict[str, Any], requested: Requested) -> Handshake:
 def classify_exit(returncode: int) -> str:
     """Why a worker ended, from its exit code: `abort`, `native_fault` (an SEH exception the
     crash handler reported), `device_fault` (the deliberate exit after `device_removed` or
-    `timeout`), `supervisor_gone`, `start_failed` or `terminated` (killed from outside)."""
+    `timeout`), `supervisor_gone`, `start_failed` or `terminated` (killed from outside). On Linux a
+    process a signal ended has the signal's negative number."""
+    if sys.platform != "win32" and -signal.NSIG < returncode < 0:
+        killed = (signal.SIGHUP, signal.SIGINT, signal.SIGKILL, signal.SIGTERM)
+        if -returncode == signal.SIGABRT:
+            return "abort"
+        return "terminated" if -returncode in killed else "native_fault"
     code = returncode & 0xFFFFFFFF
     if code == ABORT_EXCEPTION_CODE:
         return "abort"
