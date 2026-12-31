@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Today's eyes and the new ones on the same head, in the same light, from the same place. Assets3D is only read.
-    python docs/analysis/eyes/eye_show.py maps [set ...]     writes the maps (kept packed in tmp/scratch, no new folder)
-    python docs/analysis/eyes/eye_show.py draw head [size] [today,new] [near,side,face]   writes tmp/scratch/eye_show_<head>.npz and .jpg
+    python docs/analysis/eyes/eye_show.py maps [set ...] [size]   writes the maps (kept packed in tmp/scratch, no new folder)
+    python docs/analysis/eyes/eye_show.py draw head [size] [today,new] [near,side,face,macro]   writes tmp/scratch/eye_show_<head>.npz and .jpg
     python docs/analysis/eyes/eye_show.py sheet              writes the pictures of this folder
 numba: PYTHONPATH=<Assets3D>/Tools/uv-relax-lib; PYTHONDONTWRITEBYTECODE=1."""
 
@@ -24,8 +24,17 @@ HEADS = {
         parts=["Body"],
         R=0.0327,
         balls=[(-0.0890, 2.7189, 0.1807), (0.0714, 2.7239, 0.1772)],
-        spec=dict(yaw=10, pitch=-3, iris=0.37, bulge=0.17, edge=2.6, flesh=(150, 58, 52), lash=0.8),
-        near=0.085,
+        spec=dict(
+            yaw=10,
+            pitch=-3,
+            bulge=0.17,
+            edge=2.8,
+            flesh=(158, 60, 52),
+            lash=0.7,
+            knob=(0.13, 0.12, 0.07),
+            flesh_knob=(190, 88, 78),
+        ),
+        near=0.058,
         side=(-34, 4),
         face=((-0.008, 2.70, 0.2), 0, 0, 0.74),
     ),
@@ -34,10 +43,8 @@ HEADS = {
         parts=["Body"],
         R=0.0219,
         balls=[(0.0963, 2.7026, 0.1395), (-0.0896, 2.7013, 0.1495)],
-        spec=dict(
-            yaw=50, pitch=2, iris=0.70, bulge=0.13, edge=2.2, flesh=(70, 24, 20), lash=0.6, glow=1.0
-        ),
-        near=0.066,
+        spec=dict(yaw=50, pitch=2, bulge=0.13, edge=2.2, flesh=(70, 24, 20), lash=0.6, glow=0.5),
+        near=0.050,
         side=(68, 3),
         front=34,
         face=((0.003, 2.68, 0.15), 0, 0, 0.62),
@@ -49,8 +56,17 @@ HEADS["llama"] = dict(
     folder=A + "Mounts/Llama/",
     R=0.0247,
     balls=[(0.0733, 1.6687, 0.5987), (-0.0733, 1.6687, 0.5987)],
-    spec=dict(yaw=68, pitch=-6, iris=0.80, bulge=0.10, edge=2.2, flesh=(52, 34, 29), lash=0.7),
-    near=0.070,
+    spec=dict(
+        yaw=68,
+        pitch=-6,
+        bulge=0.10,
+        edge=2.4,
+        flesh=(58, 38, 32),
+        lash=0.6,
+        knob=(0.20, 0.18, 0.07),
+        flesh_knob=(92, 56, 50),
+    ),
+    near=0.058,
     side=(38, 4),
     front=70,
     face=((0.0, 1.66, 0.62), 30, 0, 0.62),
@@ -135,7 +151,7 @@ def scenes(name):
     for i, c in enumerate(H["balls"]):
         spec = {**H["spec"], "yaw": H["spec"]["yaw"] * np.sign(c[0])}
         near = (np.abs(P[T].mean(1) - np.array(c)) < H["R"] * 10).all(1)
-        more, numbers = fit(P, N, T[near], np.array(c), H["R"], spec, maps, S["share"], bool(i))
+        more, numbers = fit(P, N, T[near], np.array(c), H["R"], spec, maps, S, bool(i))
         rest += more
         print(numbers, flush=True)
     return H, Scene(today, 1.2e-3), Scene(rest, 1.2e-3)
@@ -205,8 +221,9 @@ def main():
     if sys.argv[1] == "sheet":
         return sheet()
     if sys.argv[1] == "maps":
-        for k in sys.argv[2:] or SETS:
-            np.savez(HERE + "map_" + k + ".npz", **make(SETS[k])[0])
+        size = [int(k) for k in sys.argv[2:] if k.isdigit()] or [1024]
+        for k in [k for k in sys.argv[2:] if not k.isdigit()] or SETS:
+            np.savez(HERE + "map_" + k + ".npz", **make(SETS[k], size[0])[0])
         return
     name, h = sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 300
     H, today, new = scenes(name)
@@ -224,7 +241,12 @@ def main():
         out = {k: old[k] for k in old.files if old[k].shape[0] == h}
     except OSError:
         out = {}
-    at = dict(near=(c, front, 0, H["near"]), side=(c, *H["side"], H["near"]), face=f)
+    at = dict(
+        near=(c, front, 0, H["near"]),
+        side=(c, *H["side"], H["near"]),
+        macro=(H.get("macro", c), front, 0, H["near"] * 0.55),
+        face=f,
+    )
     for k, s in (("today", today), ("new", new)):
         if k in which:
             for v in views:

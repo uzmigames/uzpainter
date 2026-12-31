@@ -7,7 +7,7 @@ Same head, same lamp, same camera, today and new. The heads of Assets3D were onl
 
 | Creature | Texels across the iris today | New | Other faults |
 |---|---|---|---|
-| Glutton | about 91 (in the 4096 body sheet) | 676 | flat colour with a few straight rays; hard black ring; lids painted on the ball |
+| Glutton | about 91 (in the 4096 body sheet) | 532 | flat colour with a few straight rays; hard black ring; lids painted on the ball |
 | Goatfiend | about 38 (in the 4096 body sheet) | 676 | a white highlight is painted in, it stays still when the lamp moves; blocky pupil |
 | Llama | about 240 (own 2048 sheet) | 676 | very dark and grey; the white and the iris hardly differ in depth |
 
@@ -15,37 +15,42 @@ Same head, same lamp, same camera, today and new. The heads of Assets3D were onl
 - The iris lies on the surface of the ball. A real one lies behind a clear dome (the cornea), so it shifts when you look from the side.
 - No shade of the lids on the ball and no wet line where lid and ball meet, so the ball looks stuck in.
 
-## What the prototype does
+## What the prototype does (second round)
 
-1. **Maps** (`eye_maps.py`, `eye_sets.py`): one set of 1024 per kind of eye: colour, normal, ORM. The iris is noise in layers, stretched from the pupil to the rim and pushed sideways by slower noise. A dark layer lies at the back and a paler one in front, with soft hollows. No line is drawn and no light is painted. Round, level and upright pupils use the same code.
-2. **Pieces** (`eye_pieces.py`): a ball with a cornea, the shade of the lids stored per vertex, and a thin wet edge. The place of the lids is found with rays, so it fits a head that exists.
-3. **Shader**: bends the view into the cornea, lights the iris as a bowl, mirrors the room on the wet surface. The Goatfiend also has a glow, on the iris only.
+1. **Maps** (`eye_maps.py`, settings in `eye_sets.py`): one set of 1024 per kind of eye: colour, normal, and occlusion/roughness/height. An eye has no metal, so the height takes that channel.
+   - **Iris**: about 3,000 strands, laid from the back to the front. They bend with noise and part round hollows, so they gather into bundles. A ring ties them together, a second colour lies round the pupil, and there are furrows, spots of pigment, an uneven dark rim and dark beads at the pupil.
+   - **Llama**: lumps hang into the level pupil, above and below. **Goatfiend**: a fine dark net lies over the strands.
+   - **White**: trees of vessels are grown. They enter at the corners and under the lids, wind, fork and thin towards the iris. Deep violet ones lie blurred below, red ones on top, fine ones between. The skin has yellow, pink and grey patches and a faint relief.
+   - Every feature is a named setting with a seed. Nothing is drawn by hand, no image is used.
+2. **Pieces** (`eye_pieces.py`): a ball with a cornea, the shade of the lids per vertex, a thin wet edge, and a knob of flesh at the inner corner (Glutton and Llama). The lids are found with rays, so it fits a head that exists.
+3. **Shader**: bends the view into the cornea, lights the iris as a bowl, lets tall strands shift and throw a small shadow, mirrors the room on the wet surface. The Goatfiend also glows, its vessels a little.
 4. Both eyes use one set. The second eye is turned by half a turn, so the two are not mirror images.
 
-`eye_draw.py` draws the pictures; `eye_show.py` is the command (its first lines say how to run it).
+`eye_draw.py` draws the pictures; `eye_show.py` is the command (its first lines say how to run it). The cameras stand closer than in the first round, for today and new alike.
 
 ## Who does what
 
 | Who | Work |
 |---|---|
-| UzPainter | An "eye" generator in C++. Settings: pupil shape and opening, five iris colours, colour of the white, blood, age, strands, hollows, width of the dark rim, seed. |
-| UzToolbox | Ball with cornea, wet edge and lid shade for a given head; takes the old ball out; writes the LODs. |
+| UzPainter | An "eye" generator in C++. Settings: pupil shape and opening, five iris colours, colour of the white, blood, age, strands, hollows, ring, furrows, spots, lumps, net, width of the dark rim, vessels (trees, width, capillaries, three colours), seed. The names are in `PLAIN` of `eye_maps.py`. |
+| UzToolbox | Ball with cornea, wet edge, flesh knob and lid shade for a given head; takes the old ball out; writes the LODs. |
 | Engine | One eye shader: view bent by the cornea, iris as a bowl, wet reflection, glow. It must also move the lid shade with the head when the eye turns. |
 
 ## Memory
 
-One set of 1024 with its mip levels, one byte per texel for each map (BC7 colour, BC5 normal, BC7 ORM): 3 x 1.33 MB = **4 MB**, for both eyes and for every creature that shares the kind of eye. A 512 set for far is 1 MB. For comparison, one body set of 4096 is 64 MB.
-Triangles in the prototype: 4,680 for a ball and 2,880 for a wet edge. That is for the pictures. The game version needs far fewer; the number is not tested.
+One set of 1024 with its mip levels, one byte per texel for each map: 3 x 1.33 MB = **4 MB**, for both eyes and for every creature that shares the kind of eye. A set of 2048 is **16 MB**, one of 512 (far) is 1 MB. For comparison, one body set of 4096 is 64 MB. These are calculated, not measured in the engine.
+Tried on the Glutton with the iris about 490 pixels wide on the screen: 1024 and 2048 look the same. The iris has 532 texels there in the 1024 set, so 1024 is enough up to that size.
+
+Triangles in the prototype: 4,680 for a ball, 2,880 for a wet edge, 8,192 for a flesh knob. That is for the pictures. The game version needs far fewer; the number is not tested.
 
 ## What is still weak
 
-- The pictures come from a small ray caster on the processor, not from the engine. The engine shader still has to be written and compared.
-- Goatfiend: the orange ring round the eye is painted on the skin sheet and it has no lower lid. The new eye does not change that.
-  Under the brow the wet edge shows as a faint line on the ball, because no lid is there to hide it.
-- Glutton: the skin round the eye keeps its texels, so it looks softer than the new eye beside it. No flesh knob in the inner corner yet.
+- Very close, the strands of the Glutton look a little like straw or fur: all of about one width, with a hard light on each. A real iris has more soft tissue between them.
+- The vessels of the Glutton are many and fine, but no thick trunk stands out. The white of the Llama is still plain, except at the corner.
+- The knob is a simple lump. It has no fold of skin beside it that reads as one.
+- The bright wet line on the lower lid of the Glutton has a hard, stepped edge.
+- The orange ring round the Goatfiend's eye is painted on its body sheet. It is soft and flat beside the new eye, and this work does not change it.
+- At 2 m the irises of the Glutton and the Llama are brighter than today's and read well; the Goatfiend's is about the same. This is judged by eye, not measured.
 - Llama: its model is still being made. The mesh is the kept UV file and the maps are the last paint, so this row must be redone when it is ready.
-- At game distance the gain is small. The colour and brightness of the iris matter there, not the detail.
-  The new irises are a little darker than today's at 2 m; the light settings are easy to raise.
-- The lids do not close here: the wet edge and the shade fit the open pose only.
-- The owner, seeing the pictures on 2026-12-31: "ainda falta detalhe, veias, enfim ainda falta" (detail and veins are still missing). A second round
-  comes before the generator, which the owner ordered on the same day.
+- The lids do not close here: the wet edge, the knob and the shade fit the open pose only.
+- The owner on the first round, 2026-12-31: "ainda falta detalhe, veias, enfim ainda falta". The owner has not judged this second round yet.

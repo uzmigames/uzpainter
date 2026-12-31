@@ -4,7 +4,8 @@
 
 import numpy as np
 from eye_draw import FLOOR, KEY, SKY, Part, Rays, dot, sat, shine, smooth, texture, to_linear, unit
-from scipy.ndimage import gaussian_filter1d
+from eye_maps import LIMIT, warp
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 AROUND, RINGS = 72, 34
 
@@ -44,6 +45,15 @@ class Look:
         q *= np.minimum(1, 0.985 / np.maximum(np.linalg.norm(q, axis=1), 1e-6))[:, None]
         q = p + (q - p) * inside[:, None]
         seen_at = 0.5 + q * np.array([1, -1.0]) * self.share / 2
+        # the strands stand up from the bottom of the bowl: the tall ones shift against the low ones and throw a shadow
+        axes = np.stack([self.side, -self.up], 1) * self.share / 2  # from space to the picture
+        tall = texture(a.maps["orm"], seen_at)[:, 2]
+        seen_at = seen_at - (ray @ axes) * ((tall - 0.4) * 0.050 * inside)[:, None]
+        tall = texture(a.maps["orm"], seen_at)[:, 2]
+        near = [
+            texture(a.maps["orm"], seen_at + (light.key @ axes) * d)[:, 2] for d in (0.012, 0.028)
+        ]
+        lee = sat(np.maximum(near[0] - tall, (near[1] - tall) * 0.8) * 1.5) * inside
         colour = to_linear(texture(a.maps["colour"], seen_at))
         rel = (texture(a.maps["normal"], seen_at) * 2 - 1)[:, :2]
         orm = texture(a.maps["orm"], seen_at)
@@ -53,12 +63,19 @@ class Look:
         wet = unit(n + relief * (1 - inside)[:, None])
         reach = np.array([0.42, 0.30, 0.26])
         white = sat((dot(wet, L)[:, None] + reach) / (1 + reach))
-        bowl = unit(self.axis - away * 0.55 + relief * 1.6)
-        into = sat(sat(n @ L) * 0.6 + self.axis @ L * 0.6)
+        bowl = unit(self.axis - away * 0.45 + relief * 1.3)
+        into = sat(sat(n @ L) * 0.6 + self.axis @ L * 0.6) * 0.8 + 0.2
         gathered = sat(-(away @ L)) ** 2
         matt = (
             white
-            + ((into * (sat(bowl @ L) * 1.6 + gathered * 2.2))[:, None] - white) * inside[:, None]
+            + (
+                (
+                    into * (sat(bowl @ L) * 0.75 + 0.25) * 1.9 * (1 - 0.7 * lee)
+                    + into * gathered * 2.2
+                )[:, None]
+                - white
+            )
+            * inside[:, None]
         )
         occ = orm[:, 0]
         tint = shade[:, None] ** np.array(
@@ -67,7 +84,10 @@ class Look:
         fill = FLOOR + (SKY - FLOOR) * (n[:, 1:2] * 0.5 + 0.5)
         c = (
             colour
-            * (KEY / np.pi * seen[:, None] * matt * (0.10 + 0.90 * tint) + fill * 2.4 * tint)
+            * (
+                KEY / np.pi * seen[:, None] * matt * (0.10 + 0.90 * tint)
+                + fill * (2.4 + 1.8 * inside[:, None]) * tint
+            )
             * occ[:, None]
         )
         rough = orm[:, 1] * (1 - inside) + 0.05 * inside
@@ -79,7 +99,7 @@ class Look:
             * 2.4
         )
         c += (
-            colour * (self.glow * inside * occ)[:, None]
+            colour * (self.glow * (0.35 + 0.65 * inside) * occ)[:, None]
         )  # eyes that shine of themselves: the iris only, never the pupil
         return c
 
@@ -125,8 +145,8 @@ class Film:
         )
 
 
-def ball(C, R, iris, bulge, share, look):
-    """Rings from the pole; the cornea stands `bulge` out of the ball, softly up to 1.12 of the iris. Picture true to size up to there, then drawn in so that the whole front fits."""
+def ball(C, R, iris, bulge, S, look):
+    """Rings from the pole; the cornea stands `bulge` out of the ball, softly up to 1.12 of the iris. The picture lies on it as eye_maps.warp says."""
     top = np.arcsin(min(iris / R, 0.95))
     th = np.r_[
         np.linspace(0, top * 0.86, 9),
@@ -153,17 +173,9 @@ def ball(C, R, iris, bulge, share, look):
     out = np.cos(ph)[:, None] * look.side + np.sin(ph)[:, None] * look.up
     p = C + rho[:, None, None] * out[None] + (z[:, None] * look.axis)[:, None]
     n = nr[:, None, None] * out[None] + (nz[:, None] * look.axis)[:, None]
-    w = rho / iris
-    limit, back = 1.12, 1 / share  # uv radius in units of the iris
-    arc = limit + (
-        th * R / iris - np.interp(limit, w[th < np.pi / 2], (th * R / iris)[th < np.pi / 2])
-    )
-    span = np.radians(100) * R / iris - limit
-    s = np.where(w <= limit, np.where(th < np.pi / 2, w, 9), 9)
-    x = np.clip((arc - limit) / span, 0, 1)
-    room = back * 0.985 - limit
-    s = np.where((th < np.pi / 2) & (w <= limit), s, limit + room * (1 - np.exp(-x * span / room)))
-    uv = 0.5 + np.stack([s[:, None] * np.cos(ph), -s[:, None] * np.sin(ph)], -1) * share / 2
+    seam = np.arcsin(min(LIMIT * iris / R, 0.98))
+    s = np.where(th <= seam, rho / iris, warp(S, LIMIT + np.maximum(th - seam, 0) * R / iris))
+    uv = 0.5 + np.stack([s[:, None] * np.cos(ph), -s[:, None] * np.sin(ph)], -1) * S["share"] / 2
     i, j = np.meshgrid(np.arange(len(th) - 1), np.arange(AROUND), indexing="ij")
     A, B, D, E = (
         i * AROUND + j,
@@ -217,13 +229,109 @@ def shade_of(head, p, n, R, rays=220):
     return free / rays
 
 
-def fit(points, normals, triangles, C, R, spec, maps, share, turned):
-    """points and triangles of the head without its old ball. spec: yaw, pitch, iris (half width in balls), bulge, edge (degrees), flesh, lash (how dark right under the lid)."""
+class Flesh:
+    """The knob of flesh at the inner corner: wet, uneven, its colour and its bumps from noise."""
+
+    def __init__(self, colour, along, seed=3):
+        rng = np.random.default_rng(seed)
+        n = 256
+        g = [gaussian_filter(rng.normal(size=(n, n)), k, mode="wrap") for k in (3, 8, 22)]
+        self.noise = np.stack([q / q.std() for q in g], -1).astype(np.float32)
+        dy, dx = np.gradient(self.noise @ np.array([0.7, 1.6, 1.5], np.float32))
+        self.slope = np.stack([dx, -dy], -1).astype(np.float32)
+        self.colour, self.along = to_linear(np.array(colour, float) / 255), along
+
+    def film(self, under, n, uv, v, light, seen, shade):
+        out = np.linalg.norm((uv - 0.5) / 0.24, axis=1)
+        hold = 0.94 * (1 - smooth(out, 0.45, 1.0))[:, None]  # it melts into the white
+        q = texture(self.noise, uv)
+        d = texture(self.slope, uv)
+        t = unit(self.along - n * (n @ self.along)[:, None])
+        wet = unit(n + 0.55 * (t * d[:, :1] + np.cross(n, t) * d[:, 1:]))
+        c = self.colour * np.clip(
+            1 + 0.10 * q[:, :1] + 0.16 * q[:, 1:2] * [0.5, 1, 1] + 0.12 * q[:, 2:] * [0.4, 1, 1],
+            0.4,
+            1.7,
+        )
+        reach = np.array([0.50, 0.24, 0.20])
+        fill = FLOOR + (SKY - FLOOR) * (n[:, 1:2] * 0.5 + 0.5)
+        L = light.key
+        c = (
+            c
+            * (
+                KEY
+                / np.pi
+                * sat((dot(wet, L)[:, None] + reach) / (1 + reach))
+                * (0.12 + 0.88 * seen[:, None])
+                + fill * 2.4
+            )
+            * shade[:, None]
+        )
+        c += shine(wet, v, L, np.full(len(n), 0.20), 0.035) * KEY * (seen * shade)[:, None]
+        nv = sat(dot(wet, v))
+        c += (
+            light.room(2 * dot(wet, v)[:, None] * wet - v, np.full(len(n), 0.14))
+            * ((0.035 + 0.6 * (1 - nv) ** 5) * shade)[:, None]
+            * 2.2
+        )
+        return under * (1 - hold) + c * hold
+
+
+def knob(head, C, R, look, ph, edge, size, colour, seed=3):
+    """The knob and the fold beside it, put into the inner corner that `opening` found. size: half length, half height, how far it stands out, all in radii of the ball."""
+    inner = np.array(
+        [-np.sign(C[0]), 0, 1.0]
+    )  # towards the nose, for eyes ahead and for eyes at the side
+    turn = 0.0 if look.side @ inner > 0 else np.pi
+    off = np.mod(ph - turn + np.pi, 2 * np.pi) - np.pi
+    k = np.argmax(np.where(np.abs(off) < 0.9, edge, 0))
+    a, th = ph[k], edge[k] - size[0] * 0.30
+    out = np.cos(a) * look.side + np.sin(a) * look.up
+    mid = np.cos(th) * look.axis + np.sin(th) * out
+    along, across = (
+        np.cos(th) * out - np.sin(th) * look.axis,
+        -np.sin(a) * look.side + np.cos(a) * look.up,
+    )
+    rng = np.random.default_rng(seed)
+    n = 65
+    v, u = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n), indexing="ij")
+    x, y = u * np.sqrt(1 - v * v / 2), v * np.sqrt(1 - u * u / 2)  # a square drawn into a disc
+    high = np.zeros_like(x)
+    for _ in range(9):  # some round lumps that melt together
+        cx, cy, w = rng.uniform(-0.45, 0.45), rng.uniform(-0.40, 0.40), rng.uniform(0.35, 0.65)
+        high += np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / w**2 * 2.2) * rng.uniform(0.10, 0.30)
+    fold = (
+        0.16
+        * np.exp(-(((x + 0.80 - 0.22 * y * y) / 0.20) ** 2))
+        * np.sqrt(np.clip(1 - y * y, 0, 1))
+    )
+    r2 = x * x + y * y
+    high = high * np.clip(1 - r2, 0, 1) ** 0.8 + fold - 0.10 * r2**3
+    noise = gaussian_filter(rng.normal(size=(n, n)), 1.8)
+    high = high + noise / noise.std() * 0.018 * (1 - r2)
+    d = unit(mid + (x * size[0])[..., None] * along + (y * size[1])[..., None] * across)
+    p = (C + d * (R * (1.0 + high * size[2]))[..., None]).reshape(-1, 3)
+    i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing="ij")
+    A = (i * n + j).reshape(-1)
+    t = np.concatenate([np.stack([A, A + 1, A + n + 1], -1), np.stack([A, A + n + 1, A + n], -1)])
+    nn = np.zeros_like(p)
+    face = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    for c in range(3):
+        np.add.at(nn, t[:, c], face)
+    nn = unit(nn)
+    nn *= np.sign(dot(nn, d.reshape(-1, 3)))[:, None]
+    uv = np.stack([u, v], -1).reshape(-1, 2) * 0.24 + 0.5
+    shade = np.clip(shade_of(head, p, nn, R, 120) ** 0.8, 0.05, 1)
+    return Part(p, nn, uv, t, None, eye=Flesh(colour, along, seed), shade=shade, clear=True)
+
+
+def fit(points, normals, triangles, C, R, spec, maps, S, turned):
+    """points and triangles of the head without its old ball. spec: yaw, pitch, bulge, edge (degrees), flesh, lash (how dark right under the lid)."""
     head = Rays(points, triangles, np.zeros(len(triangles), np.int64))
     axis = direction(spec["yaw"], spec["pitch"])
-    iris = spec["iris"] * R
-    look = Look(axis, iris, share, turned, spec.get("glow", 0.0))
-    p, n, uv, t, th = ball(C, R, iris, spec.get("bulge", 0.17) * iris, share, look)
+    iris = S["iris"] * R
+    look = Look(axis, iris, S["share"], turned, spec.get("glow", 0.0))
+    p, n, uv, t, th = ball(C, R, iris, spec.get("bulge", 0.17) * iris, S, look)
     ph, edge, high = opening(head, C, R, look)
     d = unit(p - C)
     here = np.mod(np.arctan2(d @ look.up, d @ look.side), 2 * np.pi)
@@ -262,7 +370,9 @@ def fit(points, normals, triangles, C, R, spec, maps, share, turned):
         np.add.at(fn, ft[:, k], face)
     fn = unit(fn)
     fn *= np.sign(dot(fn, unit(q - C)))[:, None]
-    fuv = np.stack([np.repeat(rows, m), np.tile(ph / (2 * np.pi), len(rows))], 1)
+    gone = smooth(high, R * 0.045, R * 0.066)  # no lid near the ball, so no wet edge there
+    low = np.maximum(np.repeat(rows, m), np.tile(gone, len(rows)))
+    fuv = np.stack([low, np.tile(ph / (2 * np.pi), len(rows))], 1)
     film = Part(
         q,
         fn,
@@ -288,4 +398,7 @@ def fit(points, normals, triangles, C, R, spec, maps, share, turned):
         lid_gap_mm=[round(float(high.min()) * 1000, 2), round(float(high.max()) * 1000, 2)],
         triangles=[len(t), len(ft)],
     )
-    return [eye, film], numbers
+    more = [eye, film]
+    if "knob" in spec:
+        more.append(knob(head, C, R, look, ph, edge, spec["knob"], spec["flesh_knob"]))
+    return more, numbers
