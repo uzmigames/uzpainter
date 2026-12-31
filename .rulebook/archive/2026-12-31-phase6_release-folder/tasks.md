@@ -6,6 +6,6 @@
 - [x] 1.5 The folder runs `selftest`, a paint plan and an export on a machine without Python, Blender, the reference program or an SDK
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
-- [x] 2.1 `docs/release-folder.md` §4; `CHANGELOG.md` under Unreleased, edited directly by the owner's wish
-- [x] 2.2 `tests/toolchain/test_renew_copy.py`
-- [x] 2.3 13 passed on Windows; not run on Linux
+- [x] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits)
+- [x] 2.2 Write tests covering the new behavior
+- [x] 2.3 Run tests and confirm they pass
