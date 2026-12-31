@@ -1,6 +1,6 @@
 #pragma once
 
-// The ID map of a mesh: its small patches, which are mostly wrong labels, and a repaired copy (`SURFACE.md` §4).
+// The ID map of a mesh: its small patches, which are mostly wrong labels, and a repaired copy (`SURFACE.md` §5).
 // A patch is followed on the surface: over the UV seams, never over the gap between two islands.
 
 #include <array>

@@ -1,4 +1,4 @@
-"""`UzPainter.exe id-map`, the small patches of an ID map and their repair (`SURFACE.md` §4).
+"""`UzPainter.exe id-map`, the small patches of an ID map and their repair (`SURFACE.md` §5).
 
 The islands are squares whose UV boxes sit on whole texels, so every area is a count of texels and
 the comparison is exact. No GPU is involved.
@@ -207,6 +207,7 @@ def test_a_place_takes_the_labels_of_the_high_mesh(id_map: Run, tmp_path: Path) 
     (place,) = got["report"]["repair"]["boxes"]
     changed = int((wanted != codes).sum()) * TEXEL**2
     assert place["name"] == "belt" and place["changed_cm2"] == pytest.approx(changed, abs=1e-4)
+    assert place["changed_cm2"] == round(place["changed_cm2"], 4)
 
 
 def test_the_colours_are_found_without_a_legend(surface_exe: Path, tmp_path: Path) -> None:

@@ -1,4 +1,4 @@
-# Tools over a mesh's surface (`UzPainter.exe masks`, `transfer`, `merge`)
+# Tools over a mesh's surface (`UzPainter.exe masks`, `transfer`, `merge`, `id-map`)
 
 These commands work on a mesh texel by texel. They need no GPU, no window, no project and no
 reference program. Distances are centimetres on every mesh, whatever its unit.
@@ -11,6 +11,9 @@ UzPainter.exe transfer lod2.fbx --from low.fbx --maps folder --out other-folder 
                     [--within 1.0] [--size 2048] [--padding 16] [--material name] [--from-material name]
                     [--unit-cm 1] [--from-unit-cm 1]
 UzPainter.exe merge plan.json --out folder [--variant name]
+UzPainter.exe id-map low.fbx --id id.png --out folder [--legend legend.json] [--smallest 2] [--fill Skin,Plate]
+                    [--smooth 0.4] [--boxes boxes.json --high high.fbx --labels labels.npy]
+                    [--material name] [--unit-cm 1] [--high-unit-cm 1]
 ```
 
 They print their report on stdout. Python has the first two as `uzpainter_native.surface.part_masks` and
@@ -176,3 +179,40 @@ same texels back.
 Read in the report first `lost_detail`, the parts with fewer texels per centimetre than before (`keeps` is the share), and
 then of each set `overlapping_texels` (islands with other paint on each other) and `unpainted_triangles` (too small to hold
 the centre of a texel, and far from any that does).
+
+## 5. The small patches of an ID map
+
+`id-map` finds wrong labels before the paint. Small patches of a colour are mostly that: a strap labelled as buckle, a
+speck of skin on a plate. The map given is only read.
+
+A texel has the nearest colour of the legend, `{"layers": [{"material": "Skin", "rgb": [230, 150, 140]}, ...]}`. Without
+`--legend` the colours are those the map shows, called `#rrggbb`. A patch is followed on the surface: over the UV seams,
+never over the gap between two islands. It is small below `--smallest` square centimetres (2 when not given).
+
+`<dir>` gets `id-map-report.json`, also on stdout, and `id-patches.png`, the map dimmed with a white frame round each small
+patch. The report lists per colour its area, its patches and the small ones, the largest first and at most 200: the area,
+the colour round it, a texel, and the place in metres with Z up and the front at -Y.
+
+Any of these three, done in this order, also writes the repaired copy under the name of the map given:
+
+1. `--boxes`: named places are labelled again. The file is `{"boxes": [{"name": "belt", "box": [x0, x1, y0, y1, z0, z1],
+   "colours": ["Belt", "Buckle"]}]}`, in metres as above. In a box a texel of its colours takes the label of the nearest
+   face of `--high` that looks the same way, up to 3 cm away, when that is one of its colours too. `--labels` is a NumPy
+   list with a whole number per triangle of the high: the place of its colour in the legend, from 0.
+2. `--fill`: small patches of the colours named take the one of these that touches them most, until none is left that
+   touches one.
+3. `--smooth`: near a border a texel takes the colour that weighs most round it, by a Gaussian of that many centimetres,
+   inside its own UV island. It is at most 16 texels wide.
+
+The padding of the map follows the texel nearest to it. In the report, `repair` has what each step changed and the area of
+each colour before and after.
+
+Compared with two maps of 4096 that were repaired by scripts of their own, on the texels the islands cover:
+
+- **Abyssal Colossus** (`--smallest 6000 --fill Plate,Skin,Flesh --smooth 1.72`): 99.97 % agree, 2,599 of 9,153,247 do
+  not. The scripts changed 65,371 texels; 64,231 of them have the same colour here. Of the rest, 2,399 lie within 3 texels
+  of a border, which the script smoothed by a width in texels, the same on every island. The other 200 are at the rim of
+  an island: the script gave them another colour, here they keep theirs, as over the seam they belong to a large patch.
+- **Abyssal Glutton** (six boxes, `--smooth 0.426`): 99.91 % agree, 8,623 of 9,289,628 do not; inside the boxes 99.72 %,
+  and 93.49 % before the repair. The corrected labels of its high were not kept, so they were read back from the repaired
+  map: this proves how labels reach the map, not the labels. Of the rest, 8,406 texels lie within 3 texels of a border.

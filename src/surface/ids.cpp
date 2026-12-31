@@ -291,6 +291,8 @@ void Smooth(const Sheet& sheet, std::vector<std::uint8_t>& colour, double width)
     });
 }
 
+double Rounded(double v) { return std::round(v * 1e4) / 1e4 + 0.0; }
+
 /// The texels of each box take the label of the nearest face of the high that looks the same way.
 Array Relabel(const IdMapInputs& inputs, const Sheet& sheet, std::vector<std::uint8_t>& colour) {
     Array report;
@@ -334,12 +336,10 @@ Array Relabel(const IdMapInputs& inputs, const Sheet& sheet, std::vector<std::ui
             if (next[i] != colour[i]) changed += sheet.Area(i);
         }
         colour = std::move(next);
-        report.push_back(Object{{"name", box.name}, {"changed_cm2", changed}});
+        report.push_back(Object{{"name", box.name}, {"changed_cm2", Rounded(changed)}});
     }
     return report;
 }
-
-double Rounded(double v) { return std::round(v * 1e4) / 1e4 + 0.0; }
 
 Array SmallPatches(const Sheet& sheet, const Patches& patches, const Palette& palette, double smallest, std::vector<std::uint32_t>& small) {
     std::vector<double> area(palette.names.size(), 0.0);
