@@ -1,0 +1,53 @@
+{
+  "schema": "uz/detail-library/1",
+  "tiles": {
+    "skin": {
+      "file": "T_Detail_Skin.png",
+      "sha256": "6e4a8b2d3feb77279167a25f23a9195733f0488e81a4b2e3689b25cb0bedeed6",
+      "size_mm": 125,
+      "directional": false,
+      "strength": {
+        "tone": 0.16,
+        "relief": 0.45,
+        "roughness": 0.1
+      },
+      "shows": "pores and fine wrinkles of skin"
+    },
+    "horn": {
+      "file": "T_Detail_Horn.png",
+      "sha256": "b0cfb56d254648b992ebce7e111ac8c2269a987bc7b79d2ccac3e4d00b138ed8",
+      "size_mm": 125,
+      "directional": true,
+      "strength": {
+        "tone": 0.26,
+        "relief": 0.45,
+        "roughness": 0.12
+      },
+      "shows": "long fibres of horn, claw and tooth, which run down the picture"
+    },
+    "crust": {
+      "file": "T_Detail_Crust.png",
+      "sha256": "0d23923d3dd54471aeddd723131585331c4e5c0a023cf89f08448ab009a3b5a5",
+      "size_mm": 125,
+      "directional": false,
+      "strength": {
+        "tone": 0.3,
+        "relief": 0.55,
+        "roughness": 0.1
+      },
+      "shows": "cracked crust of shell, scale and dry rock"
+    },
+    "vessels": {
+      "file": "T_Detail_Vessels.png",
+      "sha256": "e38adaaae82272c7572510e0e4b42d3210ac060554d6b4d3688e2b9ba7a79295",
+      "size_mm": 250,
+      "directional": false,
+      "strength": {
+        "tone": 0.3,
+        "relief": 0.55,
+        "roughness": 0.08
+      },
+      "shows": "branching veins on bare flesh and wing skin"
+    }
+  }
+}

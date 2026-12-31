@@ -1,0 +1,33 @@
+{
+  "schema": "uzpainter/detail-provenance/1",
+  "asset": "library",
+  "file": "library.json",
+  "version": 1,
+  "author": "UzmiGames",
+  "licence": "Apache-2.0",
+  "date": "2026-12-31",
+  "reviewer": null,
+  "sources": [
+    {
+      "kind": "own-design",
+      "page": "docs/analysis/uz-material-format/experiment/detail_experiment.py",
+      "section": "skin_heights, horn_heights, vessel_heights",
+      "facts": "T_Detail_Skin.png, T_Detail_Horn.png and T_Detail_Vessels.png are computed from noise, cells and a branching tree with a fixed seed. No image, texture or preset of another product is used."
+    },
+    {
+      "kind": "own-asset",
+      "page": "Assets3D Creatures/Demons/Abyssal Broodback/Concept/Swatches/carapace*.png, copied from Abyssal Lasher",
+      "section": "from_swatch('carapace')",
+      "facts": "T_Detail_Crust.png is the fine part of the studio's own carapace swatch, whose picture the image model cx/gpt-image-2.6-sunburst made from the studio's text (swatches.json of the Abyssal Lasher). Its green and alpha were then moved by less than 2 of 255 to the mean 0.5."
+    }
+  ],
+  "transitive": [],
+  "privateRecords": [],
+  "parity": {
+    "role": "not-applicable",
+    "notes": "A tile has nothing to be compared with. The owner chose the sets with these tiles between unnamed pictures (docs/analysis/uz-material-format/06-second-round.md). The test holds the size, the bytes and the mean, not the look.",
+    "tests": [
+      "tests/detail/test_detail.py::test_every_tile_of_the_library_changes_nothing_from_afar"
+    ]
+  }
+}

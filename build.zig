@@ -61,6 +61,7 @@
 //! - `zig build surface-tests` `uzp-surface-tests.exe`: the `masks` verb alone (`src/surface/`),
 //!   for `tests/surface/`, CPU only
 //! - `zig build eyes-tests` `uzp-eyes-tests.exe`: the `eye` verb alone (`src/eyes/`), for `tests/eyes/`, CPU only
+//! - `zig build detail-tests` `uzp-detail-tests.exe`: the `detail` verb alone (`src/detail/`), for `tests/detail/`, CPU only
 //!
 //! - `zig build preview-tests` `uzp-preview-tests.exe`, the native tests of the preview viewport
 //!   (`src/preview/`, `tests/preview/preview_test.cpp`): display transform, environment
@@ -361,6 +362,18 @@ const eyes_sources = [_][]const u8{
     "eyes/cli.cpp",
 };
 
+/// The shared fine detail and its verb `detail` (`src/detail/DETAIL.md`), relative to `src/`, compiled with `uv_flags`
+/// beside `uv_sources` and `surface_sources`.
+const detail_sources = [_][]const u8{
+    "detail/plan_reader.cpp",
+    "detail/plan.cpp",
+    "detail/regions.cpp",
+    "detail/turn.cpp",
+    "detail/material.cpp",
+    "detail/detail.cpp",
+    "detail/cli.cpp",
+};
+
 /// The tools over a mesh's surface and their verbs, `masks` and `transfer` (`src/surface/SURFACE.md`), relative to
 /// `src/`, compiled with `uv_flags` beside `uv_sources`.
 const surface_sources = [_][]const u8{
@@ -659,6 +672,8 @@ const export_presets_dir = "assets/export-presets";
 const environments_dir = "assets/environments";
 /// The settings of the example eyes (`src/eyes/EYES.md`), installed beside the executables as `bin/assets/eyes/`.
 const eyes_dir = "assets/eyes";
+/// The tiles of fine detail and their library (`src/detail/DETAIL.md`), installed beside the executables as `bin/assets/detail/`.
+const detail_dir = "assets/detail";
 /// The mesh importers (`src/mesh/`, `docs/architecture/12-mesh-import.md`), relative to `src/`,
 /// compiled with `uzp_core_flags` into `uzp_mesh.lib`.
 const mesh_sources = [_][]const u8{
@@ -975,7 +990,7 @@ pub fn build(b: *std.Build) void {
     const render_hook_flags: []const []const u8 = if (optimize == .Debug) &.{"-DUZP_WORKER_FAULT_HOOKS=1"} else &.{};
     const render_fault_flags = std.mem.concat(b.allocator, []const u8, &.{ &(cxx_flags ++ own_warning_flags), render_hook_flags }) catch @panic("OOM");
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &uv_sources, .flags = &uv_flags });
-    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(surface_sources ++ review_sources ++ eyes_sources), .flags = &uv_flags });
+    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(surface_sources ++ review_sources ++ eyes_sources ++ detail_sources), .flags = &uv_flags });
     embed_inputs.add(app_mod, "src", &render_sources, render_fault_flags);
     app_mod.addCSourceFiles(.{
         .root = b.path(core_root),
@@ -1534,6 +1549,25 @@ pub fn build(b: *std.Build) void {
     eyes_tests_step.dependOn(&b.addInstallArtifact(eyes_tests_exe, .{}).step);
     b.getInstallStep().dependOn(eyes_tests_step);
 
+    // The `detail` verb alone (`src/detail/DETAIL.md`): `uzp-detail-tests.exe` runs it for `tests/detail/`. CPU only.
+    const detail_tests_mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .link_libcpp = true,
+    });
+    detail_tests_mod.addIncludePath(b.path("src"));
+    detail_tests_mod.addIncludePath(b.path("thirdparty/zlib"));
+    detail_tests_mod.linkLibrary(mesh_lib);
+    detail_tests_mod.linkLibrary(uzp_core_lib);
+    detail_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &([_][]const u8{ "uv/piece.cpp", "uv/files.cpp", "surface/surface.cpp", "surface/sampling.cpp" } ++ detail_sources), .flags = &uv_flags });
+    detail_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{"export/png_writer.cpp"}, .flags = &uzp_core_flags });
+    detail_tests_mod.addCSourceFiles(.{ .root = b.path("tests/detail"), .files = &.{"detail_cli.cpp"}, .flags = &uzp_core_flags });
+    const detail_tests_exe = b.addExecutable(.{ .name = "uzp-detail-tests", .root_module = detail_tests_mod });
+    const detail_tests_step = b.step("detail-tests", "Build the `detail` verb alone, for its tests");
+    detail_tests_step.dependOn(&b.addInstallArtifact(detail_tests_exe, .{}).step);
+    b.getInstallStep().dependOn(detail_tests_step);
+
     // The mesh reload (phase1.6_mesh-reload): `uzp-mesh-reload-tests.exe`
     // (`tests/mesh/reload_test.cpp`), CPU only.
     const mesh_reload_tests_mod = b.createModule(.{
@@ -1821,6 +1855,12 @@ pub fn build(b: *std.Build) void {
         .install_subdir = "assets/eyes",
     });
     painter_step.dependOn(&install_eyes.step);
+    const install_detail = b.addInstallDirectory(.{
+        .source_dir = b.path(detail_dir),
+        .install_dir = .bin,
+        .install_subdir = "assets/detail",
+    });
+    painter_step.dependOn(&install_detail.step);
 
     // ── The folder users run (`docs/release-folder.md`) ───────────────────────────────────────────────
 

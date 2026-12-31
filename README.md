@@ -243,6 +243,7 @@ UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first ver
 | `transfer <mesh> --from <painted mesh> --maps <dir> --out <dir> ...` | Bring finished maps to another mesh or another UV ([SURFACE.md](src/surface/SURFACE.md)) |
 | `merge <plan.json> --out <dir> [--variant <name>]` | Paint the maps of several materials into one sheet, by the plan of a merged mesh ([SURFACE.md](src/surface/SURFACE.md)) |
 | `eye <settings.json> --out <dir> [--size 1024]` | Paint the maps of an eye from a few settings ([EYES.md](src/eyes/EYES.md); examples in `assets/eyes`) |
+| `detail --plan <plan.json> --out <dir>` | Lay the shared tiles of fine grain in `assets/detail` on a finished set, with the UzEngine material that joins them ([DETAIL.md](src/detail/DETAIL.md)) |
 | `id-map <mesh> --id <id.png> --out <dir> ...` | List and show the small patches of an ID map, and write a repaired copy ([SURFACE.md](src/surface/SURFACE.md)) |
 | `bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12\|vulkan]` | Bake the mesh maps of a texture set from one plan: rays of several lengths, regions, a report ([BAKE.md](src/bake/BAKE.md)) |
 | `paint <plan.json> --out <file.uzp> [--only <name>,...] [--maps <dir>] [--size <texels>]` | Paint a texture set from one plan, or repaint some of its regions ([PAINT.md](src/python/PAINT.md)) |

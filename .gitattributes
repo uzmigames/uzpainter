@@ -39,3 +39,5 @@
 /thirdparty/x11/** -text
 /thirdparty/xorgproto/** -text
 /thirdparty/freetype/** -text
+# The tiles and their library: a plan names them by their SHA-256.
+/assets/detail/** -text
