@@ -71,3 +71,17 @@ single hairs makes a hairline, never a ruled edge; the skin under it takes a sof
 - [marks.jpg](marks.jpg), made by [marks.py](marks.py): scars, small marks, make-up and painted hair on flat skin, lit from the side, and the colour alone beside it (2026-12-31).
   Weak still, by our own eyes: the burn folds like cloth, the scales of the cracked lip are patches, the smear is a blob, the short beard shows single pen strokes
   from near, the cropped scalp is a little like fur. Not tried on a body yet.
+
+## The face after the concept, round 1 (2026-12-31)
+
+[face.jpg](face.jpg): concept, new, today. Made by [place.py](place.py), [project.py](project.py) and [skin.py](skin.py): the approved views are laid on
+the head, the lamp is divided out, the lines become relief and the pores are our own.
+
+- Most of the 18 patches that were measured lie within 3 L and 2 a/b of the concept.
+- Cavity comes soft from the lines and weakly from the pores. A hard limit drew plates.
+- Pores are crossed short strokes with soft pits. A net round each pore looked like cracked mud.
+- A slope of .14 to .25 comes near the grain of the concept in this light. The .05 to .10 above was too smooth.
+- `look` draws no occlusion, so its test maps carry it in the colour. The maps that are delivered never do.
+
+Still wrong: upper lip 15 L too dark and a hard mouth line; grain on the nose looks embossed; forehead lines and crow's feet too weak; small pale patches
+under the nose and in the crease of the chin; the iris is judged in the wrong light.
