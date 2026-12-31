@@ -3,8 +3,9 @@
 The owner asked on 2026-12-31 for a function that joins several materials, and their meshes, into one, so that a
 model costs the game fewer draw calls. The reference was Magic Merge, an Unreal plugin on Fab. This page is the
 contract between UzToolbox (the mesh), UzPainter (the maps) and UzEngine (which only calls the two). **State:
-the owner said yes on 2026-12-31, Assets3D and UzEngine agree with the split. The maps are written by
-`UzPainter.exe merge` (`src/surface/SURFACE.md` §4); the mesh and the plan, by UzToolbox, are not made yet.**
+the owner said yes on 2026-12-31, Assets3D and UzEngine agree with the split. UzToolbox writes the mesh and the
+plan with its operation `material.merge`, `UzPainter.exe merge` (`src/surface/SURFACE.md` §4) the maps. A variant
+with `hues` is still refused: the tint formula of UzEngine is missing.**
 
 ## What it gives, measured
 
@@ -26,10 +27,23 @@ new sheet filled; memory is three maps in BC7 with mips.
 | One of 8192 | 1 | 256 MB | 17.8 to 19.1 |
 | One of 4096 | 1 | 64 MB | 8.9 to 9.5 |
 
-**Tried on these four parts** (2026-12-31, RTX 4090 machine with tests running beside it): `merge` painted the twelve maps
-of 4096 into one 4096 set in 3.6 and 5.6 s. No island of UzToolbox yet: each source simply got a quarter of the sheet, so
-every part kept half of its texels per cm, less than the table above promises for a packed sheet.
-[Before above, after below](destrier-moon-before-after.jpg).
+**Done with both programs on 2026-12-31**, a sheet of 4096 near and one of 2048 far, 2 threads:
+
+| | Before | Near (levels 0 and 1) | Far (levels 2 and 3) |
+|---|---|---|---|
+| Materials | 4 | 1 | 1 |
+| Memory | 256 MB | 64 MB | 16 MB |
+| Texels per cm, body | 12.4 | 9.7 | 4.8 |
+| Texels per cm, saddle | 15.1 | 9.7 | 4.8 |
+| Texels per cm, seat | 17.0 | 9.7 | 4.7 |
+| Texels per cm, bridle | 45.6 | 9.7 | 4.7 |
+
+- 77.9 % of the sheet is covered. The mesh takes about 22 s, most of it in the packer and in reading the eight files back;
+  the maps of one coat about 6 s.
+- The levels, bones and weights read back are equal to the sources. The fringe has holes in its alpha, so it is left out by
+  itself and stays in the delivered mesh as a second material.
+- [Before, near and far with the same cameras](destrier-moon-packed.jpg), and [the four other coats](destrier-moon-coats.jpg).
+  The dark triangle on the seat, far, is in the source too (`SKM_Destrier_SaddleMoon_LOD2.fbx`).
 
 The size of the sheet is the owner's decision (2026-12-31):
 
@@ -39,8 +53,8 @@ The size of the sheet is the owner's decision (2026-12-31):
 | 2048 | the far levels |
 | 8192 | only a display model when asked for, or a very large creature: a dragon, a boss |
 
-- At 4096 this outfit takes a quarter of the memory and a quarter of the draw calls. The body keeps about three
-  quarters of its texels per cm. The bridle loses most: it has almost four times the texels of the body today.
+- At 4096 this outfit takes a quarter of the memory and a quarter of the draw calls, the fringe apart. The body keeps 78 %
+  of its texels per cm. The bridle loses most: it has almost four times the texels of the body today.
 - The shared fine grain of `../uz-material-format/` is meant to give near detail back at this size; its first
   experiment tells whether it does.
 - The merged model is a derived file per outfit. Saddles, bridles and coats stay as separate pieces, because the
@@ -146,15 +160,9 @@ Files: `<name>_<Role>.png`, `<name>_Far_<Role>.png` and `merge-report.json`, in 
 `<dir>/<variant>/` with only the maps that differ; `same_as_base` in its report names the others. A map has 16 bits when
 one of its sources has.
 
-## What UzToolbox needs first
+## What UzToolbox does not do yet
 
-- Repacking of single UV islands. Today `atlas_sections` lays whole textures side by side, all of one size.
-- A weight per part for its share of the sheet: by surface, with a factor the caller may set.
-- Weights, joints, part names and levels carried over unchanged.
-- Morph targets are not read today (`docs/export-and-delivery.md` of the toolbox, `not_read`). Until they are, a
-  mesh that has them is refused with that reason.
-
-Assets3D says when the toolbox is free to be changed.
+- Morph targets (blend shapes) are not carried over: a mesh that has them is refused with that reason.
 
 ## When it is done
 
