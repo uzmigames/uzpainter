@@ -38,6 +38,25 @@ Numbers per kind of eye: `share` (part of the picture that the iris takes) and `
 
 Far away (levels 2 and 3 have the ball alone) steps 1 and 3 can go.
 
+## What works already, seen on 2026-12-31
+
+Seen in the engine: [glutton-engine.jpg](glutton-engine.jpg), made by [eye_engine.py](eye_engine.py). "File" is what a `.uzmat` with
+`shadingModel: "Eye"` and the numbers `eyeSpan`, `eyeIrisRadius`, `eyeIrisDepth` (centimetres) gives today.
+
+| Point | By the file | Needs engine code |
+|---|---|---|
+| 1 Bend the view | Yes | `ResolveEye` (`gbuffer_ps.hlsl`) takes the axis from the flat triangle and the normal from the smooth one: on the real ball the pupil breaks into a second ring at each ring of the mesh. The picture has the front of the ball cut 8 times finer to hide it |
+| 2 Iris as a bowl | Yes | `UnpackShadingUnorm3x8` (`shading_model_packing.hlsli`) adds 0.5 to a number above 2^23, which rounds up: a byte of 255 spills into the next one. Line of black dots in the iris when the eye looks along the world's X. `uint(packed)` without the 0.5 is our proposal, not tried. The picture hides it: the scene stands turned by 50 degrees |
+| 3 Tall strands | No | The height in the blue of `_ORM` is not read |
+| 4 White | Yes | - |
+| 5 Wet surface | Yes | The roughness of the wet layer is fixed at 0.12 for the mirrored sky; asked was 0.05 |
+| 6 Shade of the lids | In part: one texture per eye, multiplied into colour and occlusion | `.uzmesh` has no vertex colour, and the highlight is not shaded |
+| 7 Wet edge | In part: it fades, in one flat colour | A translucent slot is drawn without its graph: only a texture straight at the base colour and its alpha count. No highlight, no shadow; our colour is darkened by hand (0.55) |
+| 8 Knob | In part: cut (`Masked`), wet, with a hard rim | To melt into the white it needs what the edge needs |
+| 9 Glow | Not tried: the Glutton's eyes do not glow | Not known |
+
+The cost is not measured.
+
 ## To try it with
 
 `G:/UzmiGames/Assets3D/Toolbox/out/merge/glutton-eyes`: four levels `SKM_AbyssalGlutton_EyeTest*.fbx`, the three maps `Eye_Glutton_*.png`, both
