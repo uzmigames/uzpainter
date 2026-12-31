@@ -22,5 +22,5 @@ def test_the_sign_of_the_tangent_turns_the_bitangent(sign: float, share: float) 
 
 
 def test_another_file_is_refused() -> None:
-    with pytest.raises(ValueError, match="not a .uzmesh"):
+    with pytest.raises(ValueError, match=r"not a \.uzmesh"):
         down_share(b"glTF" + bytes(64))
