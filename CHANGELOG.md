@@ -12,6 +12,7 @@ index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
 
 ### Added
 
+- `python -m tools.renew_copy <folder of the copy>` renews a copy of the program from the release folder, and `--back` puts the former version back. It shows what it would do first, refuses while a program runs from the copy, keeps the replaced version in a zip and compares every file (`docs/release-folder.md` §4).
 - `UzPainter.exe eye <settings.json> --out <dir> [--size 1024]` paints the maps of an eye from a few settings and a seed: colour, normal, occlusion/roughness/height, a glow map when asked, and a report; three example eyes ship in `assets/eyes` (`src/eyes/EYES.md`).
 - `UzPainter.exe merge <plan.json> --out <dir> [--variant <name>]` paints the maps of several materials into one sheet, near and far, by the plan of a merged mesh: normals turned, factors written in, a dye mask, a set per variant, and a report of the texels per cm each part keeps (`docs/analysis/merge-materials/`).
 - UzPainter builds and runs on Linux x64 (decision 443): `zig build painter` there gives the same commands, Python API, MCP tools and preview window, with Vulkan as the GPU backend (written for AMD and NVIDIA, tested on AMD only; no package to download yet). `UZP_VULKAN_SOFTWARE=1` runs the GPU work on the processor.
