@@ -263,7 +263,9 @@ def paint() -> None:
 
     want = zone @ np.array([v[3] for v in ZONES.values()], np.float32)
     steep = np.sqrt(sheet.blur((slope(sheet, grain) ** 2).sum(1), 6))
-    grain = MIX["grain"] * grain * want / np.maximum(steep, 1e-3) * (1 - 0.6 * ear) * soft(rim, 0.5, 3)
+    grain = (
+        MIX["grain"] * grain * want / np.maximum(steep, 1e-3) * (1 - 0.6 * ear) * soft(rim, 0.5, 3)
+    )
     sculpt = (
         z["high"]
         * soft(-y, -1756, -1742)
