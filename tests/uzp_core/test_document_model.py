@@ -2,7 +2,7 @@
 
 `uzp-core-tests.exe` (`tests/uzp_core/uzp_core_test.cpp`, `zig build uzp-core-tests`) holds the
 native cases and prints manifests; these tests run it, compare its canonical bytes with Python's
-`canonical_json` (`tools/parity/recorder/job.py`) and validate its manifests against
+`canonical_json` (`tests/support/canonical.py`) and validate its manifests against
 `src/uzp_core/schema/manifest.schema.json`. No GPU is involved: everything runs on the hosted CPU
 lane.
 """
@@ -20,8 +20,8 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
+from tests.support.canonical import canonical_json
 from tests.uzp_core.test_recipe import NATIVE_CASES as RECIPE_CASES
-from tools.parity.recorder.job import canonical_json
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

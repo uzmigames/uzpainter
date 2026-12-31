@@ -1,10 +1,6 @@
 """The capability manifest against what the API does (task phase1.22_pyapi-cli-capabilities items
 2.6 and 3.5; decision 112).
 
-- `supported` (context `any`): the entry cites exactly the Tier 0 goldens whose compared replays
-  exercised the symbol, a member of it or, for a module or a class, one of its members
-  (`tools/capabilities/tier0-trace.json`, kept by the Tier 0 tests on the owner's machine,
-  `capability_trace.py`); and every symbol a compared replay exercised is `supported`.
 - Every public name of `substance_painter`, `substance_painter_plugins` and `uzpainter` has an
   entry; every `supported`, `pending-evidence` or `desktop-only-omitted` symbol exists.
 - `desktop-only-omitted`: using the symbol raises `UnsupportedInUzPainter`.
@@ -23,12 +19,11 @@ from __future__ import annotations
 
 import base64
 import json
-from collections import defaultdict
 from typing import Any
 
 import pytest
 
-from tests.python.capability_trace import SOURCE, load_trace
+from tests.python.capability_trace import SOURCE
 from tests.python.conftest import Run
 from tools.capabilities.generate_capabilities import generate
 
@@ -423,26 +418,6 @@ def run_checks(facade: Run, checks: list[list[Any]]) -> dict[str, str]:
     assert report["status"] == "ok", report.get("error", {}).get("traceback", report)
     outcomes: dict[str, str] = report["result"]
     return outcomes
-
-
-def test_supported_entries_equal_the_tier0_trace(manifest: dict[str, Any]) -> None:
-    """3.5: no `supported` entry without the Tier 0 evidence of a compared replay, and no exercised
-    symbol left without the entry that cites it."""
-    exercised: dict[str, set[str]] = defaultdict(set)
-    for replay in load_trace().values():
-        for symbol in replay["symbols"]:
-            parts = symbol.split(".")
-            for i in range(1, len(parts) + 1):
-                exercised[".".join(parts[:i])].add(replay["golden"])
-    claimed = {
-        e["symbol"]: set(e["tier_evidence"])
-        for e in entries(manifest, "supported")
-        if e["context"] == "any"
-    }
-    wrong = sorted(s for s in claimed.keys() & exercised.keys() if claimed[s] != exercised[s])
-    assert sorted(claimed.keys() - exercised.keys()) == [], "supported without a compared replay"
-    assert sorted(exercised.keys() - claimed.keys()) == [], "exercised but not supported"
-    assert wrong == [], "tier_evidence differs from the goldens whose replays exercised it"
 
 
 def test_every_public_symbol_has_an_entry(facade: Run, manifest: dict[str, Any]) -> None:

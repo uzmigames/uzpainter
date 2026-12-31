@@ -13,10 +13,10 @@ from typing import Any
 
 import numpy as np
 
-from tests.export.encoders_tier0 import srgb_to_working
 from tests.python.conftest import PROBE_IMAGES, REPO_ROOT, Run, png_file
-from tools.parity import ocio_srgb_table
-from tools.parity.fit.decode import decode
+from tests.working_colour import srgb_to_working
+from tools import ocio_srgb_table
+from tools.images.decode import decode
 
 # Painter's substance config (decisions 134, 207): the one OCIO configuration a project is made in.
 OCIO_CONFIG = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"

@@ -17,7 +17,7 @@ import numpy.typing as npt
 import pytest
 
 from tests.surface.test_masks import Mesh
-from tools.parity.feasibility import png
+from tools.images import png
 
 SIZE = 128
 HALF = SIZE // 2

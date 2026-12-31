@@ -1,0 +1,199 @@
+{
+ "about": "NormalMapInverseDetail over two bitmaps on every channel format, at each channel's opacity",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User1",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User2",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User3",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User4",
+    "format": "RGB16"
+   },
+   {
+    "type": "User5",
+    "format": "RGB16"
+   },
+   {
+    "type": "User6",
+    "format": "RGB16"
+   },
+   {
+    "type": "User7",
+    "format": "RGB16"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+    "png": "field-a.png"
+   },
+   {
+    "sha256": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+    "png": "field-b.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1094,
+    "name": "layer 1",
+    "blending": {
+     "User0": {
+      "mode": "NormalMapInverseDetail",
+      "opacity": 0.1
+     },
+     "User1": {
+      "mode": "NormalMapInverseDetail",
+      "opacity": 0.3333333333333333
+     },
+     "User2": {
+      "mode": "NormalMapInverseDetail",
+      "opacity": 0.7
+     },
+     "User3": {
+      "mode": "NormalMapInverseDetail",
+      "opacity": 0.99
+     },
+     "User4": {
+      "mode": "NormalMapInverseDetail",
+      "opacity": 0.1
+     },
+     "User5": {
+      "mode": "NormalMapInverseDetail",
+      "opacity": 0.3333333333333333
+     },
+     "User6": {
+      "mode": "NormalMapInverseDetail",
+      "opacity": 0.7
+     },
+     "User7": {
+      "mode": "NormalMapInverseDetail",
+      "opacity": 0.99
+     }
+    },
+    "sources": {
+     "User0": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     },
+     "User2": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     },
+     "User3": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     },
+     "User4": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     },
+     "User5": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     },
+     "User6": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     },
+     "User7": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7"
+    ]
+   },
+   {
+    "kind": "fill",
+    "uid": 1084,
+    "name": "layer 2",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User2": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User3": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User4": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User5": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User6": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User7": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7"
+  ]
+ }
+}

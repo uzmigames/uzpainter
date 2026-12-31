@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.evaluator.test_compositor_tile_dag import run_case
+from tests.evaluator.native_case import run_case
 
 
 def test_persistent_results_are_served_bit_for_bit_and_only_for_their_inputs(

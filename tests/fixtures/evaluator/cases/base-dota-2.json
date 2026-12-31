@@ -1,0 +1,66 @@
+{
+ "about": "an empty project of this template: the base value of every channel",
+ "spec": {
+  "template": "dota-2",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "EmissionColor",
+    "format": "L8"
+   },
+   {
+    "type": "Glossiness",
+    "format": "L8"
+   },
+   {
+    "type": "Opacity",
+    "format": "L8"
+   },
+   {
+    "type": "Specular",
+    "format": "L8"
+   },
+   {
+    "type": "User0",
+    "format": "L8"
+   },
+   {
+    "type": "User1",
+    "format": "L8"
+   },
+   {
+    "type": "User2",
+    "format": "L8"
+   },
+   {
+    "type": "User3",
+    "format": "L8"
+   }
+  ],
+  "resources": [],
+  "layers": [],
+  "outputs": [
+   "BaseColor",
+   "BaseMetalness",
+   "EmissionColor",
+   "Glossiness",
+   "Opacity",
+   "Specular",
+   "User0",
+   "User1",
+   "User2",
+   "User3"
+  ]
+ }
+}

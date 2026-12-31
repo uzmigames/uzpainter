@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-from tests.evaluator.test_compositor_tile_dag import run_case
+from tests.evaluator.native_case import run_case
 
 INSIDE = 0.5
 

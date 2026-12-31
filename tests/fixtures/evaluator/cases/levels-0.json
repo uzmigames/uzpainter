@@ -1,0 +1,126 @@
+{
+ "about": "Levels with and without clamps",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User1",
+    "format": "RGB16F"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "L16F"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+    "png": "field-a.png"
+   },
+   {
+    "sha256": "7661c90407bdedd40c6784206507fb58d39ec690996cb9d28bd18c9fed820902",
+    "png": "grey-a.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1008,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User2": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User3": {
+      "bitmap": "7661c90407bdedd40c6784206507fb58d39ec690996cb9d28bd18c9fed820902",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3"
+    ],
+    "effects": [
+     {
+      "kind": "levels",
+      "uid": 1023,
+      "components": [
+       {
+        "input_min": 0.25,
+        "input_max": 0.75,
+        "clamp": false
+       }
+      ],
+      "affected_channel": "User3"
+     },
+     {
+      "kind": "levels",
+      "uid": 1020,
+      "components": [
+       {
+        "input_min": 0.25,
+        "input_max": 0.75,
+        "clamp": false
+       }
+      ],
+      "affected_channel": "User2"
+     },
+     {
+      "kind": "levels",
+      "uid": 1017,
+      "components": [
+       {
+        "input_min": 0.25,
+        "input_max": 0.75,
+        "clamp": false
+       }
+      ],
+      "affected_channel": "User1"
+     },
+     {
+      "kind": "levels",
+      "uid": 1014,
+      "components": [
+       {
+        "input_min": 0.25,
+        "input_max": 0.75,
+        "clamp": false
+       }
+      ],
+      "affected_channel": "User0"
+     }
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3"
+  ]
+ }
+}

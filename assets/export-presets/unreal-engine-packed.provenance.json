@@ -101,10 +101,8 @@
     ],
     "tests": [
       "tests/export/test_export_presets.py::test_provenance_records_are_complete",
-      "tests/export/test_export_presets.py::test_shipped_presets_pass_the_guard",
       "tests/export/test_unreal_preset.py::test_unreal_presets_load_confirmed",
       "tests/export/test_unreal_preset.py::test_unreal_preset_packs_the_documented_layout",
-      "tests/export/test_unreal_preset.py::test_unreal_layout_matches_private_r322",
       "tests/export/test_unreal_preset.py::test_unreal_presets_plan_by_every_reference",
       "tests/export/test_unreal_preset.py::test_variant_dry_run_lists_the_png8_maps",
       "tests/export/test_unreal_preset.py::test_specularweight_is_a_separate_map_and_a_consumer_gap",

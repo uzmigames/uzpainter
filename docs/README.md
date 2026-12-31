@@ -4,6 +4,8 @@ UzPainter is an AI-operated texturing tool that replaces the reference program i
 
 Historical analyses and discussion files are not implementation inputs until an itemised clean-room provenance audit approves their exact revision in the approved-source index (`docs/approved-sources.md`, work package `P0-SOURCES` in `dag.md`). Do not use descriptions derived from off-limits implementation files, including descriptions repeated by an intermediary. The implementation reading guide below links only to approved summaries, permitted public documentation and approved behavioural observations.
 
+Paths under `parity/`, `tools/parity/` and `tests/parity/` in the documents, comments and asset records are evidence of how a rule was found. Those folders left the project on 2026-12-31; git holds them up to commit `38bdb6c5`.
+
 ## Reading order
 
 | Read | Before doing |

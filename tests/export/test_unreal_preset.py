@@ -36,11 +36,7 @@ from tests.export.test_export_plan import FULL_CHANNELS, project, refused, textu
 from tests.export.test_export_presets import resolve, run
 from tests.export.test_export_publication import call, consumed
 from tests.export.test_uze_preset import authored_spec
-from tests.export.tier0 import needs_store
-from tools.parity.envelope.registry import current_envelope, manifest_root
-from tools.parity.fit.decode import decode
-from tools.parity.fit.oracle import load
-from tools.parity.store.store import locate
+from tools.images.decode import decode
 
 PRESETS = REPO_ROOT / "assets" / "export-presets"
 PACKED = "unreal-engine-packed"
@@ -184,69 +180,6 @@ def test_unreal_preset_packs_the_documented_layout(export_tests: Path, tmp_path:
             }
         targets = {t["map"]: (t["format"], t["mips"]) for t in preset.get("dds", [])}
         assert targets == ({} if preset_id == PACKED else DDS_TARGETS)
-
-
-def test_unreal_layout_matches_private_r322() -> None:
-    """2.1, 2.3: R-322 (Legacy and OCIO, r1 and r2) confirms the shipped preset: Painter's
-    `list_output_maps` of the versioned URL gives its first four maps (names, sources up to the
-    case of the map names, parameters), and no SpecularWeight map; the explicit PNG 8 and TGA 8
-    probes write the same four files, equal in decoded values, every map stable r1 = r2.
-    Counts and identities only; no private value leaves the store."""
-    needs_store()
-    preset = json.loads((PRESETS / f"{PACKED}.json").read_text(encoding="utf-8"))
-    # session -> (the PNG 8 probe steps, the TGA 8 probe steps, the `$colorSpace` of each map)
-    probes = {
-        "legacy": ((52, 53), (54, 55), {}),
-        "ocio": (
-            (54, 55),
-            (56, 57),
-            {
-                "BaseColor": "_sRGB",
-                "OcclusionRoughnessMetallic": "_Raw",
-                "Normal": "_Raw",
-                "Emissive": "_sRGB",
-            },
-        ),
-    }
-    for session, (png8, tga8, spaces) in probes.items():
-        manifest = manifest_root(current_envelope()) / (
-            f"tier0/semantics/export-presets-unreal-packed-{session}.json"
-        )
-        golden = load(locate(), manifest)
-        for recording in ("r1", "r2"):
-            [capture] = [
-                o
-                for o in golden.recordings[recording].outputs.values()
-                if o.get("call", "").endswith("ResourceExportPreset.list_output_maps")
-            ]
-            observed = capture["value"]
-            assert len(observed) == 4
-            for authored, oracle in zip(preset["maps"][:4], observed, strict=True):
-                assert oracle["fileName"] == authored["fileName"]
-                assert oracle["parameters"] == authored["parameters"]
-                assert [
-                    {**c, "srcMapName": c["srcMapName"].lower()} for c in oracle["channels"]
-                ] == [{**c, "srcMapName": c["srcMapName"].lower()} for c in authored["channels"]]
-            for steps, extension in ((png8, "png"), (tga8, "tga")):
-                for step in steps:
-                    expected = {
-                        f"probe/s{step}/bevelled-cube_uzp_bevelled_cube_{m}{spaces.get(m, '')}"
-                        f".{extension}"
-                        for m in ("BaseColor", "OcclusionRoughnessMetallic", "Normal", "Emissive")
-                    }
-                    assert {
-                        k for k in golden.maps(recording) if k.startswith(f"probe/s{step}/")
-                    } == expected
-            for output_id in golden.maps(recording):
-                assert golden.map_sha256("r1", output_id) == golden.map_sha256("r2", output_id)
-            for png_step, tga_step in zip(png8, tga8, strict=True):
-                for output_id in golden.maps(recording):
-                    if not output_id.startswith(f"probe/s{png_step}/"):
-                        continue
-                    twin = output_id.replace(f"/s{png_step}/", f"/s{tga_step}/")[:-4] + ".tga"
-                    png, tga = golden.map(recording, output_id), golden.map(recording, twin)
-                    assert png.bits == tga.bits == 8
-                    assert np.array_equal(png.values, tga.values), (session, output_id)
 
 
 def test_unreal_presets_plan_by_every_reference(export_tests: Path, tmp_path: Path) -> None:

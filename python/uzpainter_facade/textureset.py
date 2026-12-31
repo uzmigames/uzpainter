@@ -69,8 +69,8 @@ Resolution = _ts.Resolution
 
 # The project Metadata key of the resource names the mesh-map bindings were given:
 # `{"<texture set>/<usage>": [name, sha256]}`. A native binding holds the content hash only, and
-# two project resources may hold the same bytes under two names, which Painter keeps apart
-# (`phase1-create-mesh-maps` s7 and s10, s3 and s11, s8 and s12; decision 319).
+# two project resources may hold the same bytes under two names, which the reference program keeps
+# apart (`phase1-create-mesh-maps` s7 and s10, s3 and s11, s8 and s12; decision 319).
 MESH_MAP_NAMES = "mesh_map_names"
 
 

@@ -1,0 +1,61 @@
+{
+ "about": "an empty project of this template: the base value of every channel",
+ "spec": {
+  "template": "asm-pbr-metallic-roughness-coated",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "CoatColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "CoatNormal",
+    "format": "RGB16"
+   },
+   {
+    "type": "CoatRoughness",
+    "format": "L8"
+   },
+   {
+    "type": "CoatWeight",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   }
+  ],
+  "resources": [],
+  "layers": [],
+  "outputs": [
+   "BaseColor",
+   "BaseMetalness",
+   "CoatColor",
+   "CoatNormal",
+   "CoatRoughness",
+   "CoatWeight",
+   "Height",
+   "Normal",
+   "SpecularRoughness"
+  ]
+ }
+}

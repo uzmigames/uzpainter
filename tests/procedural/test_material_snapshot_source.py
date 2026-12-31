@@ -26,7 +26,7 @@ from tests.python.conftest import run as run
 from tests.python.test_pyapi_native import EXPORT_CONFIG, ok
 
 URL = "resource://starter_assets/authored/material?version=1.sbsar"
-GREY_A = Path(__file__).resolve().parents[2] / "parity/fixtures/tier0-semantics/bitmaps/grey-a.png"
+GREY_A = Path(__file__).resolve().parents[2] / "tests/fixtures/images/grey-a.png"
 
 SCRIPT = """
 URL = {url!r}

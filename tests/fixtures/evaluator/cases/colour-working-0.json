@@ -1,0 +1,139 @@
+{
+ "about": "bitmaps and uniform colours read as working",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "RGB16"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "RGB16"
+   },
+   {
+    "type": "User4",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User5",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User6",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User7",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1010,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.0,
+       0.003921568627,
+       0.007843137255
+      ],
+      "color_space": "Working"
+     },
+     "User4": {
+      "uniform": [
+       0.0,
+       0.003921568627,
+       0.007843137255
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       0.011764705882,
+       0.01568627451,
+       0.019607843137
+      ],
+      "color_space": "Working"
+     },
+     "User5": {
+      "uniform": [
+       0.011764705882,
+       0.01568627451,
+       0.019607843137
+      ],
+      "color_space": "Working"
+     },
+     "User2": {
+      "uniform": [
+       0.023529411765,
+       0.027450980392,
+       0.03137254902
+      ],
+      "color_space": "Working"
+     },
+     "User6": {
+      "uniform": [
+       0.023529411765,
+       0.027450980392,
+       0.03137254902
+      ],
+      "color_space": "Working"
+     },
+     "User3": {
+      "uniform": [
+       0.035294117647,
+       0.039215686275,
+       0.043137254902
+      ],
+      "color_space": "Working"
+     },
+     "User7": {
+      "uniform": [
+       0.035294117647,
+       0.039215686275,
+       0.043137254902
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7"
+  ]
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "about": "another filter as a content effect",
+ "error": "unsupported_node",
+ "message": "filter effects in content stacks are outside this profile",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+    "png": "field-a.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1135,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1"
+    ],
+    "effects": [
+     {
+      "kind": "filter",
+      "uid": 1139,
+      "asset": "uzasset://filter/sharpen@1",
+      "active_channels": [
+       "User0",
+       "User1"
+      ]
+     }
+    ]
+   }
+  ],
+  "outputs": [
+   "User0"
+  ]
+ }
+}

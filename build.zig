@@ -522,10 +522,6 @@ const evaluator_sources = [_][]const u8{
     "evaluator/templates.cpp",
     "evaluator/texture_unit.cpp",
 };
-/// The frozen-host native proof (`src/procedural/frozen_host_proof.h`, decision 363), relative to
-/// `src/`: compiled beside `export_sources` through `EmbedInputs.add`, because it embeds its own
-/// source (its `validator_code_sha256`), which must key its object.
-const frozen_host_proof_sources = [_][]const u8{"procedural/frozen_host_proof.cpp"};
 /// The export plan compiler (`src/export/`, P1-EXPORT, `08-export.md` §1, §2, §6), relative to
 /// `src/`: compiled with the evaluator into `UzPainter.exe` and into `uzp-export-tests.exe`.
 const export_sources = [_][]const u8{
@@ -622,7 +618,7 @@ const procedural_grunge_sources = [_][]const u8{"procedural/grunges.cpp"};
 /// The folder `zig build release` writes, under `zig-out/`.
 const release_dir = "release";
 /// What the program is built from: the commit `--version` names is the last that changed one of them.
-const program_paths = [_][]const u8{ "src", "python", "adapters", "assets", "thirdparty", "tools/capabilities", "parity/envelopes/registry.json", "parity/fixtures/meshes/plane.obj", "build.zig", "native_input_key.zig" };
+const program_paths = [_][]const u8{ "src", "python", "adapters", "assets", "thirdparty", "tools/capabilities", "build.zig", "native_input_key.zig" };
 /// Ends of the names of the files under `thirdparty/` that carry a licence, a notice or an origin.
 const licence_files = [_][]const u8{ "LICENSE", "LICENSE.txt", "LICENSE.md", "LICENSE-CODE.txt", "LICENSE-LLVM.txt", "LICENSE-MIT", "LICENSE-MIT.txt", "LICENSE-MS.txt", "NOTICES.txt", "AUTHORS.txt", "third-party-programs.txt", "third-party-programs-TBB.txt", "ORIGIN.md" };
 /// Packages under `thirdparty/` that only the Linux build uses (decision 443).
@@ -1729,7 +1725,6 @@ pub fn build(b: *std.Build) void {
         .files = &export_sources,
         .flags = &evaluator_flags,
     });
-    embed_inputs.add(app_mod, "src", &frozen_host_proof_sources, &evaluator_flags);
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{tinyexr_unit}, .flags = &cxx_flags });
     app_mod.linkLibrary(uzp_core_lib);
     // The native Python API (phase1.19) creates projects from meshes and re-derives the texturing
@@ -1739,20 +1734,7 @@ pub fn build(b: *std.Build) void {
     };
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &pyapi_sources, .flags = &pyapi_flags });
     // `UzPainter.exe assets list [--parity]` (src/procedural/cli.h).
-    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{ "procedural/cli.cpp", "procedural/snapshot_cli.cpp", "procedural/snapshot_recording.cpp" }, .flags = &pyapi_flags });
-    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{
-        "procedural/filter_observation_import_v2.cpp",
-        "procedural/filter_gate_admission.cpp",
-        "procedural/filter_gate_settings.cpp",
-        "procedural/filter_gate_trace.cpp",
-        "procedural/filter_gate_destination.cpp",
-        "procedural/filter_gate_request.cpp",
-        "procedural/filter_import_cli.cpp",
-    }, .flags = &evaluator_flags });
-    embed_inputs.add(app_mod, "src", &.{ "procedural/filter_gate_pins.cpp", "procedural/filter_gate_host.cpp" }, &evaluator_flags);
-    const install_filter_registry = b.addInstallBinFile(b.path("parity/envelopes/registry.json"), "assets/filter-gate/registry.json");
-    painter_step.dependOn(&install_filter_registry.step);
-    painter_step.dependOn(&b.addInstallBinFile(b.path("parity/fixtures/meshes/plane.obj"), "assets/snapshot/plane.obj").step);
+    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{ "procedural/cli.cpp", "procedural/snapshot_cli.cpp", "procedural/snapshot_signature.cpp" }, .flags = &pyapi_flags });
     // The supervisor and worker roles (phase2.1). The worker's test-only fault hooks exist in a
     // Debug build only: ReleaseFast, ReleaseSafe and ReleaseSmall contain none of their code and
     // refuse `--test-faults` (decision 120). They reach the store's hooks to end the worker inside
@@ -1923,7 +1905,7 @@ pub fn build(b: *std.Build) void {
     procedural_tests_mod.linkLibrary(mesh_lib);
     procedural_tests_mod.addCSourceFiles(.{
         .root = b.path("src"),
-        .files = &.{ "procedural/snapshot_recording.cpp", "export/exr_writer.cpp", "evaluator/arith.cpp", "evaluator/hwmath.cpp" },
+        .files = &.{ "procedural/snapshot_signature.cpp", "export/exr_writer.cpp", "evaluator/arith.cpp", "evaluator/hwmath.cpp" },
         .flags = &evaluator_flags,
     });
     procedural_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{tinyexr_unit}, .flags = &cxx_flags });
@@ -2122,40 +2104,14 @@ pub fn build(b: *std.Build) void {
         .files = &.{
             "export_test.cpp",
             "snapshot_source_test.cpp",
-            "filter_import_v2_test.cpp",
-            "filter_gate_admission_test.cpp",
-            "filter_gate_settings_test.cpp",
-            "filter_gate_trace_test.cpp",
-            "filter_gate_destination_test.cpp",
-            "filter_gate_host_test.cpp",
-            "filter_gate_request_test.cpp",
         },
         .flags = &export_hook_flags,
     });
-    // The test-only H diagnostic `snapshot-capture-validate` embeds its validator sources.
-    embed_inputs.add(export_tests_mod, "tests/export", &.{"snapshot_capture_validate.cpp"}, &export_hook_flags);
-    // The native V2 gates and transactional importer, also exercised through the real command.
     export_tests_mod.addCSourceFiles(.{
         .root = b.path("src"),
-        .files = &.{
-            "procedural/filter_observation_import_v2.cpp",
-            "procedural/snapshot_recording.cpp",
-            "procedural/filter_gate_admission.cpp",
-            "procedural/filter_gate_settings.cpp",
-            "procedural/filter_gate_trace.cpp",
-            "procedural/filter_gate_destination.cpp",
-            "procedural/filter_gate_request.cpp",
-            "procedural/filter_import_cli.cpp",
-        },
+        .files = &(export_sources ++ [_][]const u8{ export_fault_source, "procedural/snapshot_signature.cpp" }),
         .flags = &export_hook_flags,
     });
-    embed_inputs.add(export_tests_mod, "src", &.{ "procedural/filter_gate_pins.cpp", "procedural/filter_gate_host.cpp" }, &export_hook_flags);
-    export_tests_mod.addCSourceFiles(.{
-        .root = b.path("src"),
-        .files = &(export_sources ++ [_][]const u8{export_fault_source}),
-        .flags = &export_hook_flags,
-    });
-    embed_inputs.add(export_tests_mod, "src", &frozen_host_proof_sources, &export_hook_flags);
     export_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{tinyexr_unit}, .flags = &cxx_flags });
     embed_inputs.add(export_tests_mod, "src", &evaluator_sources, &evaluator_flags);
     embed_inputs.add(export_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));
@@ -2183,7 +2139,6 @@ pub fn build(b: *std.Build) void {
     export_tests_step.dependOn(&b.addInstallArtifact(export_tests_exe, .{}).step);
     for (dx_runtime) |step| export_tests_step.dependOn(step);
     export_tests_step.dependOn(&install_templates.step);
-    export_tests_step.dependOn(&install_filter_registry.step);
     export_tests_step.dependOn(&install_export_presets.step);
     b.getInstallStep().dependOn(export_tests_step);
 
@@ -2312,7 +2267,6 @@ pub fn build(b: *std.Build) void {
         .flags = &(cxx_flags ++ [_][]const u8{"-DSPNG_STATIC"} ++ app_defines),
     });
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &export_sources, .flags = &evaluator_flags });
-    embed_inputs.add(pyapi_tests_mod, "src", &frozen_host_proof_sources, &evaluator_flags);
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{tinyexr_unit}, .flags = &cxx_flags });
     embed_inputs.add(pyapi_tests_mod, "src", &evaluator_sources, &evaluator_flags);
     embed_inputs.add(pyapi_tests_mod, "src", &render_sources, &(cxx_flags ++ own_warning_flags));

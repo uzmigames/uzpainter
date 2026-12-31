@@ -13,7 +13,7 @@ from typing import Any
 
 from tests.supervisor.conftest import REPO_ROOT, Mcp
 
-SPHERE = REPO_ROOT / "parity" / "fixtures" / "tier0-semantics" / "meshes" / "sphere.obj"
+SPHERE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "sphere.obj"
 BASE = ("--gpu-backend", "vulkan", "--test-gpu-unavailable")
 
 

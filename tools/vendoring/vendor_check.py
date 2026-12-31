@@ -86,8 +86,7 @@ RERUN = "rerun the fresh verbose build (the fresh_verbose_build fixture of tests
 # references): build.zig and its package file; the native sources and the packages they build
 # (`src/`, `thirdparty/`); the `#embed` and default assets; the Python facade it installs
 # (`python/`); the C and C++ files of the native tests; the capability generator and its JSON
-# inputs (`tools/capabilities/`), which also read `docs/prd.md` and the envelope registry with
-# its manifests (`parity/envelopes/`); and the snapshot mesh it installs.
+# inputs (`tools/capabilities/`), which also read `docs/prd.md`.
 # Ignored files count where the build still reads them (an ignored header is still compiled).
 IGNORED_INPUT_SCOPE = (
     "build.zig",
@@ -102,8 +101,6 @@ BUILD_INPUT_SCOPE = (
     *IGNORED_INPUT_SCOPE,
     "tools/capabilities",
     "docs/prd.md",
-    "parity/envelopes",
-    "parity/fixtures/meshes/plane.obj",
 )
 
 # A UzEngine checkout: a folder named UzEngine, or one holding UzEngine's runtime RHI.
@@ -674,20 +671,14 @@ def git_head(repo_root: Path) -> str:
 
 def build_input_pathspecs(repo_root: Path) -> list[str]:
     """`BUILD_INPUT_SCOPE` plus what the capability generator reads beyond it, found with its own
-    rules: the current envelope's Tier 0 manifests (`current_tier0_dir`), and every
-    architecture-evidence Markdown file (`ARCH_ANCHOR`) and matrix-fixture Python test
+    rules: every architecture-evidence Markdown file (`ARCH_ANCHOR`) and matrix-fixture Python test
     (`FIXTURE`) that its JSON inputs name."""
     from tools.capabilities.generate_capabilities import (
         ARCH_ANCHOR,
         FIXTURE,
-        GenerationError,
-        current_tier0_dir,
     )
 
     named: set[str] = set()
-    # No readable registry: the registry itself is in scope, and the build fails.
-    with contextlib.suppress(GenerationError, ValueError):
-        named.add(current_tier0_dir(repo_root).relative_to(repo_root).as_posix())
 
     def walk(value: object) -> None:
         if isinstance(value, str):

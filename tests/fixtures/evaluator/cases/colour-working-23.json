@@ -1,0 +1,139 @@
+{
+ "about": "bitmaps and uniform colours read as working",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "RGB16"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "RGB16"
+   },
+   {
+    "type": "User4",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User5",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User6",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User7",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1240,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.629411764706,
+       0.660784313725,
+       0.692156862745
+      ],
+      "color_space": "Working"
+     },
+     "User4": {
+      "uniform": [
+       0.629411764706,
+       0.660784313725,
+       0.692156862745
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       0.723529411765,
+       0.754901960784,
+       0.786274509804
+      ],
+      "color_space": "Working"
+     },
+     "User5": {
+      "uniform": [
+       0.723529411765,
+       0.754901960784,
+       0.786274509804
+      ],
+      "color_space": "Working"
+     },
+     "User2": {
+      "uniform": [
+       0.817647058824,
+       0.849019607843,
+       0.880392156863
+      ],
+      "color_space": "Working"
+     },
+     "User6": {
+      "uniform": [
+       0.817647058824,
+       0.849019607843,
+       0.880392156863
+      ],
+      "color_space": "Working"
+     },
+     "User3": {
+      "uniform": [
+       0.911764705882,
+       0.943137254902,
+       0.974509803922
+      ],
+      "color_space": "Working"
+     },
+     "User7": {
+      "uniform": [
+       0.911764705882,
+       0.943137254902,
+       0.974509803922
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7"
+  ]
+ }
+}

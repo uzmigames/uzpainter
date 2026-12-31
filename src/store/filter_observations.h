@@ -56,7 +56,7 @@ inline constexpr std::string_view kObservationCaptureSchemaV2 = "uzpainter/filte
 inline constexpr std::string_view kFrozenHostProofSchema = "uzpainter/filter-frozen-host-native-proof/1";
 inline constexpr std::string_view kFrozenHostDomainSchema = "uzpainter/filter-frozen-host-domain/1";
 inline constexpr std::string_view kFrozenHostRule = "paired-scalar-rgb-to-user0-frozen-host-v1";
-/// The recorder's authored full-UV plane (`parity/fixtures/meshes/plane.obj`), the same literal as
+/// The recorder's authored full-UV plane (`tests/fixtures/meshes/plane.obj`), the same literal as
 /// the snapshot source provider's admission (procedural/snapshot_source.cpp).
 inline constexpr std::string_view kFrozenHostPlaneMesh = "7d3c5f616c2abf4b06050434fa943d19dcb15ec998245a211d1d4ca7e95197fe";
 

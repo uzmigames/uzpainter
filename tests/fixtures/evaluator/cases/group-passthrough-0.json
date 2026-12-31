@@ -1,0 +1,175 @@
+{
+ "about": "PassThrough groups with a group mask, a child mask, both or none",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User2",
+    "format": "RGB32F"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+    "png": "field-a.png"
+   },
+   {
+    "sha256": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+    "png": "field-b.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "group",
+    "uid": 1014,
+    "name": "layer 1",
+    "blending": {
+     "User0": {
+      "mode": "PassThrough",
+      "opacity": 0.75
+     },
+     "User1": {
+      "mode": "PassThrough",
+      "opacity": 0.75
+     },
+     "User2": {
+      "mode": "PassThrough",
+      "opacity": 0.75
+     }
+    },
+    "children": [
+     {
+      "kind": "fill",
+      "uid": 1029,
+      "name": "layer 2",
+      "blending": {
+       "User0": {
+        "mode": "Screen",
+        "opacity": 0.5
+       },
+       "User1": {
+        "mode": "Screen",
+        "opacity": 0.5
+       },
+       "User2": {
+        "mode": "Screen",
+        "opacity": 0.5
+       }
+      },
+      "sources": {
+       "User0": {
+        "uniform": [
+         0.2,
+         0.9,
+         0.5
+        ],
+        "color_space": "Working"
+       },
+       "User1": {
+        "uniform": [
+         0.2,
+         0.9,
+         0.5
+        ],
+        "color_space": "Working"
+       },
+       "User2": {
+        "uniform": [
+         0.2,
+         0.9,
+         0.5
+        ],
+        "color_space": "Working"
+       }
+      },
+      "active_channels": [
+       "User0",
+       "User1",
+       "User2"
+      ]
+     },
+     {
+      "kind": "fill",
+      "uid": 1018,
+      "name": "layer 3",
+      "blending": {
+       "User0": {
+        "mode": "Multiply",
+        "opacity": 1.0
+       },
+       "User1": {
+        "mode": "Multiply",
+        "opacity": 1.0
+       },
+       "User2": {
+        "mode": "Multiply",
+        "opacity": 1.0
+       }
+      },
+      "sources": {
+       "User0": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User1": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User2": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       }
+      },
+      "active_channels": [
+       "User0",
+       "User1",
+       "User2"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "fill",
+    "uid": 1009,
+    "name": "layer 4",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User2": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2"
+  ]
+ }
+}

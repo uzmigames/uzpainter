@@ -1,5 +1,10 @@
 # Project-private procedural snapshots
 
+> **Since 2026-12-31 UzPainter records no new snapshots.** `assets snapshot`, which drove the reference program, left
+> the program by the owner's decision. A project that holds a snapshot opens, evaluates and exports as before, and
+> `assets bind-snapshot` still binds one. The parts on recording below say how the stored ones were made.
+
+
 `UzPainter.exe assets snapshot <project.uzp> --request <request.json>` records a
 frozen raster through the owner's locally running, licensed reference program. Start the reference program
 with its documented `--enable-remote-scripting` option and close its current project

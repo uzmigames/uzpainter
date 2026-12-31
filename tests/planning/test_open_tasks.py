@@ -7,9 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from tools.parity.schemas import REPO_ROOT
 from tools.planning.acceptance_graph import check
 from tools.planning.open_tasks import open_tasks
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def write_task(folder: Path, text: str = "- [ ] 1.1 Open\n") -> Path:

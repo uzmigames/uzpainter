@@ -17,7 +17,8 @@ import zlib
 from dataclasses import dataclass
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-# SHA-256 of Painter's resources/ocio/substance/config.ocio (decision 134; colour.py pins the same).
+# SHA-256 of the reference program's resources/ocio/substance/config.ocio (decision 134; colour.py
+# pins the same).
 PAINTER_OCIO_CONFIG_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 GREY, RGB = 0, 2  # PNG IHDR colour types
 

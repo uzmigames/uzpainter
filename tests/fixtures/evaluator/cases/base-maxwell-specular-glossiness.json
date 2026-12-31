@@ -1,0 +1,41 @@
+{
+ "about": "an empty project of this template: the base value of every channel",
+ "spec": {
+  "template": "maxwell-specular-glossiness",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "Diffuse",
+    "format": "sRGB8"
+   },
+   {
+    "type": "Glossiness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "Specular",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [],
+  "layers": [],
+  "outputs": [
+   "Diffuse",
+   "Glossiness",
+   "Height",
+   "Normal",
+   "Specular"
+  ]
+ }
+}

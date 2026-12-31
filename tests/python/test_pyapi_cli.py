@@ -194,7 +194,7 @@ def test_run_usage_errors(painter: Path, args: list[str]) -> None:
 
 
 # The sphere of the Tier 0 corpus, whose UV islands leave texels uncovered.
-SPHERE = REPO_ROOT / "parity" / "fixtures" / "tier0-semantics" / "meshes" / "sphere.obj"
+SPHERE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "sphere.obj"
 RECEIPT_SCHEMA = REPO_ROOT / "src" / "export" / "schema" / "receipt.schema.json"
 
 

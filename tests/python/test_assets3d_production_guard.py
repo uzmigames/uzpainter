@@ -17,9 +17,8 @@ from typing import Any
 
 import pytest
 
-from tests.python.conftest import PLANE
+from tests.python.conftest import PLANE, REPO_ROOT
 from tests.python.test_pyapi_cli import cli, script
-from tools.parity.schemas import REPO_ROOT
 from tools.program import EXE
 
 # An authored quad whose normals are zero: its certificate is `fail` (12-mesh-import.md §4).

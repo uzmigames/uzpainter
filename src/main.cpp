@@ -25,7 +25,6 @@
 #include "preview/look_cli.h"
 #include "procedural/cli.h"
 #include "procedural/snapshot_cli.h"
-#include "procedural/filter_import_cli.h"
 #include "python/capabilities.h"
 #include "python/recipe.h"
 #include "python/project_cli.h"
@@ -110,9 +109,7 @@ constexpr const char* kUsage =
     "                         [--assets3d-production-required] (Assets3D production guard, decision 360)\n"
     "       UzPainter.exe capabilities [--runtime]\n"
     "       UzPainter.exe assets list [--parity] [--library <dir>]\n"
-    "       UzPainter.exe assets snapshot <file.uzp> --request <request.json>\n"
     "       UzPainter.exe assets bind-snapshot <file.uzp> --request <bind.json>\n"
-    "       UzPainter.exe assets import-filter-observation <h-store.uzp> --oracle-store <root> --manifest <public-manifest.json> --request <import.json>\n"
     "       UzPainter.exe uv unwrap <low.fbx|low.glb> --parts <parts.json> --out <dir>\n"
     "       UzPainter.exe uv check <mesh.fbx|mesh.glb> [--parts <parts.json>]\n"
     "       UzPainter.exe masks <mesh.fbx|glb|obj> --recipe <masks.json> --out <dir> [--parts <parts.json>] [--id <id.png>]\n"
@@ -325,14 +322,8 @@ int main(int argc, char** argv) {
         return uzp::python::RunCapabilitiesCommand(args, stdout, stderr);
     }
     if (!args.empty() && uzp::procedural::IsAssetsCommand(args.front())) {
-        if (args.size() > 1 && args[1] == "snapshot") {
-            return uzp::procedural::RunSnapshotCommand(args, stdout, stderr);
-        }
         if (args.size() > 1 && args[1] == "bind-snapshot") {
             return uzp::procedural::RunBindSnapshotCommand(args, stdout, stderr);
-        }
-        if (args.size() >= 2 && args[1] == "import-filter-observation") {
-            return uzp::procedural::RunFilterImportCommand(args, stdout, stderr);
         }
         return uzp::procedural::RunAssetsCommand(args, stdout, stderr);
     }

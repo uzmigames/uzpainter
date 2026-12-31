@@ -1,0 +1,86 @@
+{
+ "about": "a Height bitmap magnified 8 times at 4096 px, where only 16 times is admitted",
+ "error": "unsupported_source",
+ "message": "on the Height channel of a 4096x4096 set is not recorded exact",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   4096,
+   4096
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "991d61449d8b85607d696f4886ff10a57eef8f0484749e2be6cc97d39c2fb3dc",
+    "png": "height-ramps.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1003,
+    "name": "layer 1",
+    "blending": {
+     "Height": {
+      "mode": "Normal",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "Height": {
+      "bitmap": "991d61449d8b85607d696f4886ff10a57eef8f0484749e2be6cc97d39c2fb3dc",
+      "color_space": "DataSigned"
+     }
+    },
+    "active_channels": [
+     "Height"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      2.0,
+      2.0
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.0,
+      0.0
+     ]
+    }
+   }
+  ],
+  "outputs": [
+   "Height"
+  ],
+  "height_to_normal_method": "Sharp",
+  "normal_map_format": "OpenGL",
+  "virtual_outputs": [
+   "Normal_OpenGL",
+   "Normal_DirectX"
+  ]
+ }
+}

@@ -96,7 +96,8 @@ class ResourceID:
         """A ResourceID from its `resource://context/name?version=...` URL."""
         parts = urlsplit(url)
         if parts.scheme != "resource":
-            # Painter's refusal (`p22b-host-resources` s13: an empty scheme names nothing).
+            # The reference program's refusal (`p22b-host-resources` s13: an empty scheme names
+            # nothing).
             raise ValueError(
                 f"Invalid resource URL scheme {parts.scheme}. Only 'resource' scheme is allowed."
             )
@@ -380,7 +381,7 @@ def import_project_resource(
     except OSError as error:
         raise uzpainter.ResourceNotFoundError(f"cannot read {file_path}: {error}") from error
     if resource_usage in PROCEDURAL_USAGES and data.startswith(PNG_SIGNATURE):
-        # A bitmap is no procedural resource: Painter refuses it before any change
+        # A bitmap is no procedural resource: the reference program refuses it before any change
         # (`p22b-host-resources` s6-s7). Other files of these usages stay NotYetSupported.
         usage = resource_usage.name.lower().replace("_", "")
         raise ValueError(f"Resource '{file_path}' is incompatible with usage '{usage}'.")
@@ -528,10 +529,10 @@ class AssetResource(Resource):
 # ── The production profile's own assets (decisions 433, 435) ────────────────────────────────────
 
 PRODUCTION_CONTEXT = "uzproduction"
-# The context of the resources Painter ships: a script may write such an identifier itself.
+# The context of the resources reference ships: a script may write such an identifier itself.
 STARTER_CONTEXT = "starter_assets"
-# The `u:` values of a query (Painter's documented examples) a production asset answers to, and the
-# `Usage` member it has, by its own usage.
+# The `u:` values of a query (the reference program's documented examples) a production asset
+# answers to, and the `Usage` member it has, by its own usage.
 _PRODUCTION_USAGES = {
     "smartmask": ({"smartmask"}, "SMART_MASK"),
     "procedural": ({"procedural", "substance"}, "PROCEDURAL"),
@@ -802,7 +803,7 @@ def _reload_resources(
                 continue
             try:
                 new = import_project_resource(origin, Usage.TEXTURE, native.name)
-            except Exception as error:  # reported in the event, as Painter
+            except Exception as error:  # reported in the event, as the reference program
                 errors.append(event.ReloadedResourceError(old, f"{type(error).__name__}: {error}"))
                 continue
             reloaded.append(event.ReloadedResourceResult(old, new.identifier()))
@@ -930,7 +931,7 @@ class Shelves:
             raise ValueError(f"the shelf folder {path!r} does not exist")
         _SHELVES[name] = {"path": os.path.abspath(path), "crawling": False, "files": []}
         with _call_returning() as returned:
-            _crawl(name, returned)  # a new shelf crawls its folder, as Painter's does (P21-D s3)
+            _crawl(name, returned)  # a new shelf crawls its folder, as recorded (P21-D s3)
         return Shelf(name)
 
     @staticmethod
@@ -964,7 +965,7 @@ class Shelves:
     @staticmethod
     def remove(name: str) -> None:
         if uzpainter.project.is_open():
-            # Painter's refusal while a project is open (`p22b-host-resources` s18).
+            # The reference program's refusal while a project is open (`p22b-host-resources` s18).
             raise uzpainter.ProjectError("The project is loaded.")
         if name not in _SHELVES:
             raise ValueError(f"the shelf {name!r} doesn't exist")

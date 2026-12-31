@@ -32,7 +32,7 @@ from tests.export.test_unreal_preset import DDS, PACKED, published
 from tools.consumers import unreal
 from tools.consumers.gltf import Published
 
-MANIFEST = unreal.REPO_ROOT / "parity/manifests/consumers/unreal/wand-v1.json"
+MANIFEST = unreal.REPO_ROOT / "tests/fixtures/consumers/unreal-wand-v1.json"
 UE_ENV = "UZP_UE_FIXTURE"
 needs_ue = pytest.mark.skipif(
     os.environ.get(UE_ENV) != "1" or not unreal.editor_cmd().is_file(),
@@ -191,7 +191,7 @@ def test_round_trip_compares_decoded_values(tmp_path: Path) -> None:
     depth is not."""
     import numpy as np
 
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     values = np.arange(4 * 4 * 3, dtype=np.int64).reshape(4, 4, 3) * 1000
     ours = png.encode(values, 16)

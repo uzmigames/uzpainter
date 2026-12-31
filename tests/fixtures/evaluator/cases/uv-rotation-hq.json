@@ -1,0 +1,367 @@
+{
+ "about": "UV projection that makes the bitmap smaller",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "RGB16"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "RGB16"
+   },
+   {
+    "type": "User4",
+    "format": "RGB16"
+   },
+   {
+    "type": "User5",
+    "format": "RGB16"
+   },
+   {
+    "type": "User6",
+    "format": "RGB16"
+   },
+   {
+    "type": "User7",
+    "format": "RGB16"
+   },
+   {
+    "type": "User8",
+    "format": "RGB16"
+   },
+   {
+    "type": "User9",
+    "format": "RGB16"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+    "png": "pattern64.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1049,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User9": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User9"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      12.77,
+      6.31
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.9217,
+      0.0613
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1045,
+    "name": "layer 2",
+    "blending": {},
+    "sources": {
+     "User8": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User8"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      5.07,
+      9.91
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.0777,
+      0.4441
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1041,
+    "name": "layer 3",
+    "blending": {},
+    "sources": {
+     "User7": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User7"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      17.29,
+      5.53
+     ],
+     "rotation": 270.0,
+     "offset": [
+      0.1471,
+      0.3337
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1037,
+    "name": "layer 4",
+    "blending": {},
+    "sources": {
+     "User6": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User6"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      12.77,
+      6.31
+     ],
+     "rotation": 180.0,
+     "offset": [
+      0.9217,
+      0.0613
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1033,
+    "name": "layer 5",
+    "blending": {},
+    "sources": {
+     "User5": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User5"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      9.91,
+      5.07
+     ],
+     "rotation": 90.0,
+     "offset": [
+      0.0777,
+      0.4441
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1029,
+    "name": "layer 6",
+    "blending": {},
+    "sources": {
+     "User4": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User4"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      21.07,
+      8.39
+     ],
+     "rotation": 133.1,
+     "offset": [
+      0.5059,
+      0.8123
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1025,
+    "name": "layer 7",
+    "blending": {},
+    "sources": {
+     "User3": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User3"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      17.29,
+      5.53
+     ],
+     "rotation": 61.7,
+     "offset": [
+      0.3343,
+      0.0029
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1021,
+    "name": "layer 8",
+    "blending": {},
+    "sources": {
+     "User2": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User2"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      12.77,
+      6.31
+     ],
+     "rotation": 45.0,
+     "offset": [
+      0.6131,
+      0.2719
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1017,
+    "name": "layer 9",
+    "blending": {},
+    "sources": {
+     "User1": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User1"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      9.91,
+      5.07
+     ],
+     "rotation": 22.5,
+     "offset": [
+      0.0057,
+      0.1234
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1013,
+    "name": "layer 10",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      6.13,
+      4.21
+     ],
+     "rotation": 7.3,
+     "offset": [
+      0.0913,
+      0.0371
+     ]
+    }
+   }
+  ],
+  "outputs": [
+   "User5",
+   "User6",
+   "User7",
+   "User8",
+   "User9"
+  ]
+ }
+}

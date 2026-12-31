@@ -13,7 +13,7 @@ Settling evidence (task phase2.4_supervisor-worker, decision 150): a test that s
 `docs/architecture/02-runtime-topology.md` §7 carries `@pytest.mark.settling(<case>, ...)`. With
 `UZP_SETTLING_REPORT=<path>` the run merges each tagged test's result, run time and the
 recoveries its supervisors reported, and the overhead measurements, into that report
-(`tools/parity/settling/report.py`). `UZP_SUPERVISOR_BACKEND` selects the hardware lane and
+(`tests/support/settling/report.py`). `UZP_SUPERVISOR_BACKEND` selects the hardware lane and
 requires a ready device. Without it, the default Vulkan identity uses the explicit
 `--test-gpu-unavailable` fixture for the tagged CPU tests.
 
@@ -22,7 +22,7 @@ contract fixture of `docs/architecture/11-mcp-server.md` §7 carries
 `@pytest.mark.mcp_contract(<fixture>, transport=<stdio|http>)`. With
 `UZP_MCP_CONTRACT_REPORT=<path>` the run merges each fixture's result per transport (a fixture
 fails when any of its tests fails), its test count and run time into that report
-(`tools/parity/settling/mcp_contract.py`).
+(`tests/support/settling/mcp_contract.py`).
 """
 
 from __future__ import annotations
@@ -50,8 +50,8 @@ from typing import IO, Any
 import pytest
 
 from python.uzpainter_supervisor.worker import pipe_path
-from tools.parity.settling import mcp_contract
-from tools.parity.settling import report as settling_report
+from tests.support.settling import mcp_contract
+from tests.support.settling import report as settling_report
 from tools.program import EXE
 
 if sys.platform == "win32":
@@ -64,7 +64,7 @@ else:
     from tests.desktop_x11 import PrivateDesktop as PrivateDesktop
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PLANE = REPO_ROOT / "parity" / "fixtures" / "meshes" / "plane.obj"
+PLANE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "plane.obj"
 # Painter's substance config (decisions 134, 207): the one OCIO configuration a project is made in.
 OCIO_CONFIG = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 JSON_PREFIX = "UZP_JSON:"

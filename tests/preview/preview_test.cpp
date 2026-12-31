@@ -245,7 +245,7 @@ int RunEnvironment() {
     }
     Check(!DecodeEnvironment("not an image"), "an unknown encoding is refused");
     const std::expected<EnvironmentImage, std::string> sky =
-        DecodeEnvironment(Bytes(RepoRoot() / "parity/fixtures/render-procedure/sky-patch.exr"));
+        DecodeEnvironment(Bytes(RepoRoot() / "tests/fixtures/images/sky-patch.exr"));
     Check(sky && sky->width == 2 * sky->height, "the authored sky-patch.exr decodes as a 2:1 latitude-longitude image",
           sky ? std::to_string(sky->width) + " x " + std::to_string(sky->height) : sky.error());
 
@@ -465,7 +465,7 @@ int RunViewportUnsupported(const fs::path& dir) {
     Engine engine(TestOptions(dir));
     if (NoAdapter(engine)) return kExitSkip;
     ViewportScene scene;
-    scene.mesh = LoadMesh("parity/fixtures/render-procedure/sphere.obj");
+    scene.mesh = LoadMesh("tests/fixtures/meshes/preview-sphere.obj");
     scene.lighting = std::make_shared<const EnvironmentLighting>(PrecomputeLighting(UniformEnvironment(1, 1, 1)));
     const OrbitCamera camera = FitCamera(*scene.mesh);
     const std::pair<const char*, DisplayConfiguration> configs[] = {
@@ -622,14 +622,14 @@ struct Fixture {
 std::vector<Fixture> Fixtures() {
     std::vector<Fixture> fixtures;
     {
-        Fixture f{"sphere", LoadMesh("parity/fixtures/render-procedure/sphere.obj"), {}, 0.0, 0.0, 0.0};
+        Fixture f{"sphere", LoadMesh("tests/fixtures/meshes/preview-sphere.obj"), {}, 0.0, 0.0, 0.0};
         f.material.roughnessValue = 0.5f;
         fixtures.push_back(std::move(f));
     }
     {
         // A checkered base colour and a tilted normal map exercise the map sampling and the
         // MikkTSpace frame.
-        Fixture f{"plane", LoadMesh("parity/fixtures/iray-references/plane.obj"), {}, 45.0, 25.0, 35.0};
+        Fixture f{"plane", LoadMesh("tests/fixtures/meshes/preview-plane.obj"), {}, 45.0, 25.0, 35.0};
         MaterialMap base{8, 8, 3, {}};
         MaterialMap normal{8, 8, 3, {}};
         for (uint32_t y = 0; y < 8; ++y) {
@@ -645,7 +645,7 @@ std::vector<Fixture> Fixtures() {
         fixtures.push_back(std::move(f));
     }
     {
-        Fixture f{"bevelled-cube", LoadMesh("parity/fixtures/iray-references/bevelled-cube.obj"), {}, 90.0, 30.0, 25.0};
+        Fixture f{"bevelled-cube", LoadMesh("tests/fixtures/meshes/preview-bevelled-cube.obj"), {}, 90.0, 30.0, 25.0};
         f.material.baseColorValue = {0.95f, 0.64f, 0.54f};
         f.material.metalnessValue = 1.0f;
         f.material.roughnessValue = 0.2f;
@@ -678,7 +678,7 @@ int RunViewportSteepNormal(const fs::path& dir) {
     Engine engine(TestOptions(dir));
     if (NoAdapter(engine)) return kExitSkip;
     ViewportScene scene;
-    scene.mesh = LoadMesh("parity/fixtures/iray-references/plane.obj");
+    scene.mesh = LoadMesh("tests/fixtures/meshes/preview-plane.obj");
     MaterialInputs material;
     MaterialMap normal{256, 1, 3, {}};
     for (uint32_t x = 0; x < normal.width; ++x) {
@@ -840,7 +840,7 @@ int RunViewportBackend(const fs::path& dir, std::string_view backend) {
         return Finish();
     }
     const auto target = *selected == render::Backend::Vulkan ? render::KernelTarget::Spirv : render::KernelTarget::Dxil;
-    const auto sky = DecodeEnvironment(Bytes(RepoRoot() / "parity/fixtures/render-procedure/sky-patch.exr"));
+    const auto sky = DecodeEnvironment(Bytes(RepoRoot() / "tests/fixtures/images/sky-patch.exr"));
     if (!sky) {
         Check(false, "the environment decodes", sky.error());
         return Finish();
@@ -923,7 +923,7 @@ int RunViewportGolden(const fs::path& dir, const fs::path& goldens, bool bless) 
     Info("key: kernel " + kernel + ", adapter " + adapter + ", driver " + driver);
 
     const std::expected<EnvironmentImage, std::string> sky =
-        DecodeEnvironment(Bytes(RepoRoot() / "parity/fixtures/render-procedure/sky-patch.exr"));
+        DecodeEnvironment(Bytes(RepoRoot() / "tests/fixtures/images/sky-patch.exr"));
     if (!sky) {
         Check(false, "the environment decodes", sky.error());
         return Finish();
@@ -1057,7 +1057,7 @@ bool SameLighting(const EnvironmentLighting& a, const EnvironmentLighting& b) {
 /// served without the file being decoded (garbage bytes in its place); a damaged entry and other
 /// MXCSR control bits are not served.
 int RunLightingCache(const fs::path& dir) {
-    const std::string bytes = Bytes(RepoRoot() / "parity/fixtures/render-procedure/sky-patch.exr");
+    const std::string bytes = Bytes(RepoRoot() / "tests/fixtures/images/sky-patch.exr");
     const std::string sha256 = uzp::core::Sha256Hex(bytes);
     const fs::path root = dir / "cache";
     std::error_code ec;
@@ -1431,7 +1431,7 @@ int RunViewportVisibility(const fs::path& dir) {
         box.Box({-1.0f, -1.0f, -1.0f}, {1.0f, 1.0f, 1.0f}, 0);
         const std::pair<const char*, std::shared_ptr<const uzp::mesh::TexturingMesh>> meshes[] = {
             {"cube-on-plane", CubeOnPlane()},
-            {"sphere", LoadMesh("parity/fixtures/render-procedure/sphere.obj")},
+            {"sphere", LoadMesh("tests/fixtures/meshes/preview-sphere.obj")},
             {"closed box", box.Build()},
         };
         uint32_t seed = 1;
@@ -1462,7 +1462,7 @@ int RunViewportVisibility(const fs::path& dir) {
                   mismatch.empty() ? std::to_string(blocked) + " of " + std::to_string(rays.size()) + " blocked" : mismatch);
         }
         // The depth cap: a cap of 2 makes leaves of whatever remains at depth 2.
-        const std::vector<float> corners = WorldCorners(*LoadMesh("parity/fixtures/render-procedure/sphere.obj"));
+        const std::vector<float> corners = WorldCorners(*LoadMesh("tests/fixtures/meshes/preview-sphere.obj"));
         const VisibilityBvh capped = BuildVisibilityBvh(corners, 2);
         const std::string problem = BvhProblem(capped, corners, 2);
         Check(problem.empty() && capped.depth == 2,

@@ -13,7 +13,7 @@ evidence). Builds `zig build painter` into `<work>/dist`, then records in one Ma
 - a start of a copy of the folder with the environment reduced to the Windows folders.
 
 Every scratch file (build, runs, map, PNG, JSON) stays under `<work>`; only the Markdown report
-is written to `--out` (default `parity/reports/phase0/toolchain-hardware-slice.md`). Exit code 0
+is written to `--out` (default `tmp/scratch/toolchain-hardware-slice.md`). Exit code 0
 when the hardware slice passed, 1 otherwise.
 """
 
@@ -35,7 +35,7 @@ from tools.toolchain.dll_closure import ClosureReport, check_folder, is_system
 from tools.toolchain.link_map import CORE_ARCHIVE, LIBCXX_ARCHIVES, LinkMapReport, build_and_map
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUT = REPO_ROOT / "parity" / "reports" / "phase0" / "toolchain-hardware-slice.md"
+DEFAULT_OUT = REPO_ROOT / "tmp" / "scratch" / "toolchain-hardware-slice.md"
 
 
 def run_selftest(

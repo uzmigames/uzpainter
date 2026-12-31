@@ -71,11 +71,6 @@ jobs:
       - name: Install the test packages
         run: python -m pip install -c .github/ci-constraints.txt pytest jsonschema numpy packaging
 
-      # No private store here: the store-hash rule is skipped (and says so); the content and
-      # schema rules run on every tracked and untracked file (parity/GUARD.md).
-      - name: Repository guard
-        run: python -m tools.parity.guard
-
       # Zig is not installed in this job, so the two cases that need a fresh build skip with
       # "zig is not on PATH"; tests.yml runs them with Zig. The doc-overlap cases skip without
       # Painter's public API documentation.

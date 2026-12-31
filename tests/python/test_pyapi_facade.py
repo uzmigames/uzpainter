@@ -15,9 +15,9 @@ from typing import Any
 
 import pytest
 
-from tests.export.encoders_tier0 import srgb_to_working
 from tests.python.conftest import REPO_ROOT, Run, png_file
-from tools.parity import ocio_srgb_table
+from tests.working_colour import srgb_to_working
+from tools import ocio_srgb_table
 
 INVENTORY = REPO_ROOT / "tools" / "capabilities" / "painter-api-inventory.json"
 

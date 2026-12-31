@@ -1,0 +1,232 @@
+{
+ "about": "the sources and blending a new fill gives its channels",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "4d1acf002ea180ad1af069b24c114ac41f58784b347174251b665673d7330126",
+    "png": "checker-16.png"
+   },
+   {
+    "sha256": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+    "png": "mask-left-half.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1022,
+    "name": "layer 1",
+    "blending": {
+     "Height": {
+      "mode": "LinearDodge",
+      "opacity": 1.0
+     },
+     "Normal": {
+      "mode": "NormalMapDetail",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "BaseColor": {
+      "uniform": [
+       0.8,
+       0.8,
+       0.8
+      ],
+      "color_space": "Working"
+     },
+     "BaseMetalness": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "Height": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "Normal": {
+      "uniform": [
+       0.5,
+       0.5,
+       1.0
+      ],
+      "color_space": "Working"
+     },
+     "SpecularRoughness": {
+      "uniform": [
+       0.3,
+       0.3,
+       0.3
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "BaseColor",
+     "BaseMetalness",
+     "Height",
+     "Normal",
+     "SpecularRoughness"
+    ],
+    "mask": {
+     "background": "Black",
+     "effects": [
+      {
+       "kind": "fill",
+       "uid": 1025,
+       "source": {
+        "bitmap": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+        "color_space": "Data"
+       },
+       "mode": "Normal",
+       "opacity": 1.0
+      }
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1012,
+    "name": "layer 2",
+    "blending": {
+     "Height": {
+      "mode": "LinearDodge",
+      "opacity": 1.0
+     },
+     "Normal": {
+      "mode": "NormalMapDetail",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "BaseColor": {
+      "bitmap": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+      "color_space": "sRGB"
+     },
+     "BaseMetalness": {
+      "bitmap": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+      "color_space": "Data"
+     },
+     "Height": {
+      "bitmap": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+      "color_space": "DataSigned"
+     },
+     "Normal": {
+      "bitmap": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+      "color_space": "NormalXYZLeft"
+     },
+     "SpecularRoughness": {
+      "bitmap": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "BaseColor",
+     "BaseMetalness",
+     "Height",
+     "Normal",
+     "SpecularRoughness"
+    ],
+    "mask": {
+     "background": "Black",
+     "effects": [
+      {
+       "kind": "fill",
+       "uid": 1020,
+       "source": {
+        "bitmap": "4d1acf002ea180ad1af069b24c114ac41f58784b347174251b665673d7330126",
+        "color_space": "Data"
+       },
+       "mode": "Normal",
+       "opacity": 1.0
+      }
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1005,
+    "name": "layer 3",
+    "blending": {
+     "Height": {
+      "mode": "LinearDodge",
+      "opacity": 1.0
+     },
+     "Normal": {
+      "mode": "NormalMapDetail",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "BaseColor": {
+      "bitmap": "4d1acf002ea180ad1af069b24c114ac41f58784b347174251b665673d7330126",
+      "color_space": "sRGB"
+     },
+     "BaseMetalness": {
+      "bitmap": "4d1acf002ea180ad1af069b24c114ac41f58784b347174251b665673d7330126",
+      "color_space": "Data"
+     },
+     "Height": {
+      "bitmap": "4d1acf002ea180ad1af069b24c114ac41f58784b347174251b665673d7330126",
+      "color_space": "DataSigned"
+     },
+     "Normal": {
+      "bitmap": "4d1acf002ea180ad1af069b24c114ac41f58784b347174251b665673d7330126",
+      "color_space": "NormalXYZLeft"
+     },
+     "SpecularRoughness": {
+      "bitmap": "4d1acf002ea180ad1af069b24c114ac41f58784b347174251b665673d7330126",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "BaseColor",
+     "BaseMetalness",
+     "Height",
+     "Normal",
+     "SpecularRoughness"
+    ]
+   }
+  ],
+  "outputs": [
+   "BaseColor",
+   "BaseMetalness",
+   "Height",
+   "SpecularRoughness"
+  ]
+ }
+}

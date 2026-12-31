@@ -740,10 +740,6 @@ def _git(repo: Path, *args: str) -> str:
     ).stdout.strip()
 
 
-REGISTRY = (
-    '{"current": "env-a", "envelopes": [{"envelope_id": "env-a", "manifest_root": '
-    '"parity/manifests"}]}\n'
-)
 MATRIX = (
     '{"rows": [{"fixture": "tests/native/test_main.py::test_main", '
     '"evidence": ["docs/architecture/evidence.md#heading"]}]}\n'
@@ -753,9 +749,8 @@ MATRIX = (
 def _sandbox(tmp_path: Path) -> Path:
     """A committed git repository shaped like the build's inputs: the vendored folder, build.zig,
     a native source, the Python facade, the capability generator's JSON (naming one Python test
-    fixture and one architecture-evidence file), `docs/prd.md`, an envelope registry whose
-    current Tier 0 manifests live outside `parity/envelopes/`, files the build never reads and a
-    `.gitignore` for `tmp/`."""
+    fixture and one architecture-evidence file), `docs/prd.md`, files the build never
+    reads and a `.gitignore` for `tmp/`."""
     repo = tmp_path / "sandbox"
     shutil.copytree(VENDORED, repo / VENDORED_DIR)
     for rel, text in (
@@ -770,9 +765,7 @@ def _sandbox(tmp_path: Path) -> Path:
         ("docs/prd.md", "# PRD\n"),
         ("docs/architecture/evidence.md", "# Heading\n"),
         ("docs/notes.md", "notes\n"),
-        ("parity/envelopes/registry.json", REGISTRY),
-        ("parity/manifests/tier0/golden.json", "{}\n"),
-        ("parity/reports/phase1/report.md", "report\n"),
+        ("reports/report.md", "report\n"),
         (".rulebook/tasks/task.md", "task\n"),
     ):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -849,8 +842,8 @@ def test_build_log_evidence_problems(tmp_path: Path) -> None:
 
 def test_build_inputs_digest_follows_every_build_input(tmp_path: Path) -> None:
     """On the same HEAD, an edited, added or deleted build input changes the digest: a native
-    source, the Python facade build.zig installs, the generator's JSON, `docs/prd.md`, the
-    current Tier 0 manifests, and the evidence Markdown and fixture test the JSON names. Files
+    source, the Python facade build.zig installs, the generator's JSON, `docs/prd.md`,
+    and the evidence Markdown and fixture test the JSON names. Files
     the build never reads (other docs, reports, tests, tasks, ignored scratch, bytecode) do
     not; index flags do not hide an edit; an ignored header under the native scope counts."""
     repo = _sandbox(tmp_path)
@@ -861,7 +854,6 @@ def test_build_inputs_digest_follows_every_build_input(tmp_path: Path) -> None:
         "python/uzpainter/__init__.py",
         "tools/capabilities/operation-matrix.json",
         "docs/prd.md",
-        "parity/manifests/tier0/golden.json",
         "docs/architecture/evidence.md",
         "tests/native/test_main.py",
     ):
@@ -873,13 +865,13 @@ def test_build_inputs_digest_follows_every_build_input(tmp_path: Path) -> None:
         assert build_inputs_digest(repo) == clean, rel
     for rel in (
         "docs/notes.md",
-        "parity/reports/phase1/report.md",
+        "reports/report.md",
         "tests/other/test_other.py",
         ".rulebook/tasks/task.md",
     ):
         (repo / rel).write_text("edited elsewhere\n", "utf-8")
         assert build_inputs_digest(repo) == clean, rel
-    for added in (repo / "src/new.h", repo / "parity/manifests/tier0/new.json"):
+    for added in (repo / "src/new.h", repo / "tools/capabilities/new.json"):
         added.write_text("{}\n", "utf-8")
         assert build_inputs_digest(repo) != clean, added
         added.unlink()

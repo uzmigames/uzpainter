@@ -52,7 +52,7 @@ import numpy as np
 from PIL import Image
 
 from tools.consumers.gltf import Published, _json, _published, _read
-from tools.parity.feasibility import png
+from tools.images import png
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UE_SCRIPT = Path(__file__).with_name("unreal_ue.py")

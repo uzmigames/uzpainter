@@ -87,7 +87,7 @@ applied by the operations that create nodes, not by this model.
 
 `ChannelType` lists all 85 documented members (OpenPBR, user `User0`-`User31`, legacy and
 legacy-alias names), each recorded with its documentation page in
-`tools/parity/recorder/documented_symbols.json` (approved source A-PYDOC). A manifest naming another
+`tools/capabilities/documented_symbols.json` (approved source A-PYDOC). A manifest naming another
 channel type is refused with `ManifestError`, never misread.
 
 ## 7. Library and tests

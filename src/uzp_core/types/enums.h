@@ -5,7 +5,7 @@
 // Members that mirror a documented Painter enum keep the documented member names (Painter 12.1.0
 // Python API documentation, approved source A-PYDOC, `docs/approved-sources.md`): `ChannelType`
 // and `MeshMapUsage` list the members recorded with their documentation page in
-// `tools/parity/recorder/documented_symbols.json` (for `ChannelType`, every documented member); `ChannelFormat`, `BlendingMode`, `NodeType`,
+// `tools/capabilities/documented_symbols.json` (for `ChannelType`, every documented member); `ChannelFormat`, `BlendingMode`, `NodeType`,
 // `NormalMapFormat`, `TangentSpace`, `ProjectWorkflow`, `MaskBackground`, `ProjectionMode`,
 // `FilteringMode`, `UVWrapMode` and `ScaleMode` list the members `docs/architecture/03-…`,
 // `04-…` and the documentation name. Enumerations without a Painter counterpart (`LayerKind`,

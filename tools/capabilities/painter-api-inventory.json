@@ -1,5 +1,5 @@
 {
-  "description": "Documented Painter Python API symbols (approved source A-PYDOC: every Python object of the Painter 12.1.0 python-doc inventory, plus the enum members and constructor parameters recorded in tools/parity/recorder/documented_symbols.json), each with its status per operation context and its documentation anchor as evidence. Input of generate_capabilities.py; see tools/capabilities/README.md.",
+  "description": "Documented Painter Python API symbols (approved source A-PYDOC: every Python object of the Painter 12.1.0 python-doc inventory, plus the enum members and constructor parameters recorded in tools/capabilities/documented_symbols.json), each with its status per operation context and its documentation anchor as evidence. Input of generate_capabilities.py; see tools/capabilities/README.md.",
   "source_id": "A-PYDOC",
   "edition": "Adobe Substance 3D Painter 12.1.0 python-doc (Python API 0.3.5)",
   "compat_profile": "painter-12.1-api-0.3.7",

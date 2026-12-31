@@ -1,0 +1,61 @@
+{
+ "about": "an empty project of this template: the base value of every channel",
+ "spec": {
+  "template": "vraymtl-metallic-roughness",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "Anisotropyangle",
+    "format": "L16"
+   },
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "EmissionColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   },
+   {
+    "type": "SpecularRoughnessAnisotropy",
+    "format": "L8"
+   },
+   {
+    "type": "Transmissive",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [],
+  "layers": [],
+  "outputs": [
+   "Anisotropyangle",
+   "BaseColor",
+   "BaseMetalness",
+   "EmissionColor",
+   "Height",
+   "Normal",
+   "SpecularRoughness",
+   "SpecularRoughnessAnisotropy",
+   "Transmissive"
+  ]
+ }
+}

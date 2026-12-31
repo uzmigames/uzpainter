@@ -24,7 +24,6 @@ import importlib.util
 import json
 import shutil
 import subprocess
-from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -33,8 +32,8 @@ import pytest
 
 from tests.export.conftest import REPO_ROOT
 
-GRID = REPO_ROOT / "parity" / "fixtures" / "tier0-semantics" / "meshes" / "grid2x2.obj"
-SPHERE = REPO_ROOT / "parity" / "fixtures" / "tier0-semantics" / "meshes" / "sphere.obj"
+GRID = REPO_ROOT / "tests" / "fixtures" / "meshes" / "grid2x2.obj"
+SPHERE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "sphere.obj"
 TEMPLATES = REPO_ROOT / "assets" / "templates"
 
 PNG16 = {"fileFormat": "png", "bitDepth": "16", "dithering": False, "paddingAlgorithm": "infinite"}
@@ -109,7 +108,7 @@ def test_encoders_round_trip_and_repeat_across_processes(
     sizes: decoded back they equal the encoded values bit for bit (spng and tinyexr in the
     process; independently the repository's own PNG decoder, and OpenEXR's when installed),
     encoding twice gives the same bytes, and two processes write identical files."""
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     first = run(export_tests, "roundtrip", str(tmp_path / "a"))
     second = run(export_tests, "roundtrip", str(tmp_path / "b"))
@@ -157,7 +156,7 @@ def ramp_png(path: Path) -> str:
     SHA-256. A grey bitmap feeds every channel of a colour channel, and the one-channel channels
     read it without the colour-on-mono texture, which is recorded only for 8-bit images
     (decision 218)."""
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     data = png.encode(ramp_codes().astype(np.int64), 16)
     path.write_bytes(data)
@@ -308,7 +307,7 @@ def test_written_values_follow_the_write_rules(export_tests: Path, tmp_path: Pat
     """2.5: the PNG16 file of an L16 channel holds its stored codes (the UNORM write rule of their
     operands gives every one of the 65536 codes back), and the OpenEXR file of the L16F Height
     channel is a FLOAT `Y` image."""
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     out = tmp_path / "out"
     result = export(export_tests, spec(tmp_path / "spec"), config(out), tmp_path / "run")
@@ -374,7 +373,7 @@ def test_recorded_depths_layouts_and_dithering_are_written(
     dithering writes the bytes PNG 16 without it writes; an RGB+A map whose alpha is 1 everywhere
     is written RGB, byte for byte the RGB map; an L+A map with a varying alpha is a grey and alpha
     PNG; an sRGB8 User channel is written to OpenEXR."""
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     spec_path = spec(tmp_path / "spec")
     plain = tmp_path / "plain"
@@ -425,8 +424,8 @@ def test_recorded_depths_layouts_and_dithering_are_written(
 def test_height_is_written_signed_to_png(export_tests: Path, tmp_path: Path) -> None:
     """6.1 (decision 103): a Height channel is written to PNG as v * 0.5 + 0.5 (its OpenEXR 32f
     value v), at 16 and at 8 bits; OpenEXR 16f holds v rounded toward zero to a half."""
-    from tools.parity.feasibility import png
-    from tools.parity.fit.decode import decode
+    from tools.images import png
+    from tools.images.decode import decode
 
     pytest.importorskip("OpenEXR")
     spec_path = spec(tmp_path / "spec")
@@ -464,7 +463,7 @@ def test_srgb8_material_channels_are_written_encoded(export_tests: Path, tmp_pat
     User0 read-out of the same bitmap; an sRGB8 material channel no recording shows (Diffuse) is
     refused before writing; a template whose BaseColor base is inferred from its PNG export only
     fails its evaluation (`unsupported_source`) before writing."""
-    from tests.export.tier0 import srgb16
+    from tests.support.srgb import srgb16
 
     pytest.importorskip("OpenEXR", reason="decodes the OpenEXR 32f BaseColor; owner's machine only")
     out = tmp_path / "out"
@@ -476,8 +475,8 @@ def test_srgb8_material_channels_are_written_encoded(export_tests: Path, tmp_pat
     cfg["exportParameters"][1]["filter"]["outputMaps"] = ["$textureSet_base32"]
     result = export(export_tests, spec(tmp_path / "spec"), cfg, tmp_path / "run")
     assert "error" not in result, result
-    from tests.export.tier0 import write16
-    from tools.parity.fit.decode import decode
+    from tests.support.srgb import write16
+    from tools.images.decode import decode
 
     base16 = decode((out / "s0_base.png").read_bytes()).values
     base32 = decode((out / "s0_base32.exr").read_bytes()).values.astype(np.float32)
@@ -541,7 +540,7 @@ def test_canonical_emission_encoding_refuses_unrecorded_domains(
     decision: str,
 ) -> None:
     """The sRGB8 EmissionColor rule (decisions 126, 422) grants no L8 PNG or other channel."""
-    from tests.export.encoders_tier0 import OCIO_CONFIG_SHA256
+    from tests.support.srgb import OCIO_CONFIG_SHA256
 
     document: dict[str, Any] = {
         "name": "s0",
@@ -604,7 +603,7 @@ def test_l8_material_channels_are_written_encoded(export_tests: Path, tmp_path: 
         cfg["exportParameters"] = cfg["exportParameters"][:1]
         return cfg
 
-    from tools.parity.fit.decode import decode
+    from tools.images.decode import decode
 
     written = {
         "base": [chan(c, "documentMap", "basecolor") for c in "RGB"],
@@ -647,7 +646,7 @@ def test_l8_material_channels_are_written_encoded(export_tests: Path, tmp_path: 
         ("swapped", spec_path, {"spec": swapped}, "other than the channel's own"),
         ("mixed", spec_path, {"spec": mixed}, "other than the channel's own"),
     ]
-    from tests.export.encoders_tier0 import OCIO_CONFIG_SHA256
+    from tests.support.srgb import OCIO_CONFIG_SHA256
 
     ocio = dict(document, color_management="ocio", config_hash=OCIO_CONFIG_SHA256)
     ocio_path = tmp_path / "spec" / "ocio.json"
@@ -754,7 +753,7 @@ def test_padding_on_islands(export_tests: Path, tmp_path: Path) -> None:
       Height (an L16F document channel) equals that padding written independently
       (`padding_reference`: the ring of decisions 267 to 279 over the sphere's triangles with the
       raw chain of a 16-bit float channel, decision 409, then the jump flood, stored as halves
-      toward zero), value for value, over the coverage of `tools.parity.coverage`;
+      toward zero), value for value, over the coverage of `tests.support.coverage`;
     - its published receipt is conformant (no `non_conformant`), valid against its schema, and
       lists EXC-013 version 1 (decision 414) in `exceptions_relied_on` with every padded file; its
       manifest export block names it in `open_items`; the grid, whose coverage is complete,
@@ -763,10 +762,10 @@ def test_padding_on_islands(export_tests: Path, tmp_path: Path) -> None:
     from jsonschema import Draft202012Validator
 
     from tests.export import padding_reference
-    from tools.parity.coverage import coverage, obj_triangles
-    from tools.parity.feasibility import png
-    from tools.parity.fit.decode import decode
-    from tools.parity.fit.normal import half_toward_zero
+    from tests.support.coverage import coverage, obj_triangles
+    from tests.support.numbers import half_toward_zero
+    from tools.images import png
+    from tools.images.decode import decode
 
     covered = coverage(obj_triangles(SPHERE, "uzp_sphere"), 256, 256)
     assert 0 < covered.sum() < covered.size
@@ -989,489 +988,3 @@ def test_virtual_normal_on_islands(export_tests: Path, tmp_path: Path) -> None:
 
 
 # ── Tier 0 (owner's machine) ─────────────────────────────────────────────────
-
-
-def test_island_edge_normals_differ_from_painter(export_tests: Path, tmp_path: Path) -> None:
-    """Decision 245, the evidence of the refusal above: on the recorded height-normal sphere and
-    bevelled cube, UzPainter's evaluated Normal_OpenGL equals Painter's on every interior texel and
-    differs on island-edge texels, where Painter's r1 and r2 agree; and Painter's Normal_OpenGL
-    covered texels are the same under every padding of export-padding (passthrough, infinite,
-    color, transparent and diffusion at every dilation), so no padding rule can make them exact."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.island_edge_normals(export_tests, tmp_path)
-    print(json.dumps(report, indent=1))
-    goldens = report["goldens"]
-    assert set(goldens) == set(encoders_tier0.ISLAND_NORMAL_GOLDENS)
-    for counts in goldens.values():
-        assert counts["interior_differing"] == 0, counts
-        assert 0 < counts["edge_differing"] <= counts["edge"], counts
-        assert counts["edge_r1_r2_differing"] == 0, counts
-    paddings = report["every_padding"]
-    assert len(paddings) == 46, sorted(paddings)
-    assert set(paddings.values()) == {0}, paddings
-
-
-@pytest.fixture(scope="module")
-def tier0_reports(
-    export_tests: Path, tmp_path_factory: pytest.TempPathFactory
-) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-    from tests.export import encoders_tier0
-    from tests.export.tier0 import needs_store
-
-    needs_store()
-    work = tmp_path_factory.mktemp("encoders-tier0")
-    reencoded = encoders_tier0.reencode_painter_files(export_tests, work / "reencode")
-    exported = encoders_tier0.export_goldens(export_tests, work / "export", runs=2)
-    processed = encoders_tier0.process_painter_files(export_tests, work / "process")
-    return reencoded, exported, processed
-
-
-def test_painter_files_reencode_byte_for_byte(
-    tier0_reports: tuple[dict[str, Any], dict[str, Any], dict[str, Any]],
-) -> None:
-    """2.6, 3.4: every distinct PNG16 and OpenEXR 32f file Painter exported in the current envelope,
-    decoded at native depth and encoded again by EncodePng / EncodeExr, is byte-identical."""
-    reencoded, _, _ = tier0_reports
-    assert reencoded["files"]["png"] > 0 and reencoded["files"]["exr"] > 0
-    assert reencoded["differing"] == [], reencoded["differing"][:10]
-    assert reencoded["identical"] == reencoded["files"]
-
-
-def test_written_goldens_equal_painter_files(
-    tier0_reports: tuple[dict[str, Any], dict[str, Any], dict[str, Any]],
-) -> None:
-    """3.1, 3.3, 3.4, 3.5: every export step of the goldens of EXPORT_GOLDENS, written by
-    WriteExport in two processes: the dry run's files, identical across the processes, and
-    byte-identical to Painter's files (PNG16 and OpenEXR 32f, infinite padding without
-    dithering on complete coverage)."""
-    _, exported, _ = tier0_reports
-    assert exported["steps"] > 0 and exported["files"] > 0
-    assert exported["problems"] == [], exported["problems"][:10]
-    assert exported["identical_to_painter"] == exported["comparisons"]
-
-
-def test_processing_reproduces_painter_files(
-    tier0_reports: tuple[dict[str, Any], dict[str, Any], dict[str, Any]],
-) -> None:
-    """6.1 (decision 103): Painter's own file of each map, as the raster, encoded with the
-    processing of its other files gives those files byte for byte: PNG 8, PNG 16 and OpenEXR 16f of
-    every channel, mesh map and Height of export-bit-depth (sRGB8 material channels sRGB-encoded in
-    PNG, decision 126), PNG 16 with dithering of export-dither, and the L+A and RGB+A PNG 16 files
-    of export-alpha-layouts (an all-opaque alpha dropped)."""
-    _, _, processed = tier0_reports
-    assert processed["cases"] and processed["differing"] == [], processed["differing"][:10]
-    assert processed["identical"] == processed["cases"]
-    assert processed["layouts"]["LA"] > 0 and processed["layouts"]["RGBA"] > 0
-    assert sum(processed["srgb8_cases"].values()) == 2 * 8 * 3 * 3
-
-
-def test_infinite_padding_on_islands_keeps_covered_texels_exact(
-    export_tests: Path, tmp_path: Path
-) -> None:
-    """Decision 223's rule, measured (decision 259: the export refuses it): every r1 `infinite`
-    file of the recorded padding goldens, padded by ApplyPadding from Painter's OpenEXR 32f file of
-    the map over the golden's mesh, equals Painter's file exactly on every covered texel (PNG 8,
-    PNG 16, OpenEXR); the export's coverage equals `tools.parity.coverage`'s, and on the
-    position-encoded probes that coverage is exactly the texels holding their own centre
-    (Painter's). The padding texels differ (the exact rule is open, item 2.7); their max |delta| is
-    printed, never asserted."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.padding_goldens(export_tests, tmp_path / "padding")
-    files = report["files"]
-    assert len({f["golden"] for f in files}) == len(encoders_tier0.PADDING_GOLDENS)
-    assert [f for f in files if not f["coverage_equal"] or not f["covered_equal"]] == []
-    assert report["position_probe_mismatches"] == dict.fromkeys(encoders_tier0.POSITION_PROBES, 0)
-    print(json.dumps(files, indent=1))
-
-
-def test_srgb8_material_channels_equal_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """2.6 (decision 126): export-bit-depth's BaseColor, Specular and Emissive (colour bitmaps,
-    uniform colours stored as the facade stores them, empty channels over their linear template
-    constants and channel defaults; every set: s4, s5 and s7 fill them from grey 16-bit bitmaps
-    in the sRGB space, phase1.15_compositor-colour-fits item 2.2), rebuilt per texture set and
-    written by WriteExport at PNG 8, PNG 16, OpenEXR 16f and OpenEXR 32f, are byte-identical to
-    Painter's files (r1 and r2)."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.srgb8_material_written(export_tests, tmp_path)
-    assert report["problems"] == [], report["problems"][:10]
-    assert report["files"] == 8 * 4 * 3, report
-    assert report["identical"] == report["comparisons"] == 2 * report["files"], report
-
-
-def test_canonical_emissioncolor_equals_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """The same R-090/P10 targets with EmissionColor as the spec's canonical channel identity. The
-    sanitized counts are saved privately before any assertion; messages carry counts only."""
-    from tests.export import encoders_tier0
-
-    report: dict[str, Any] | None = None
-    failure = ""
-    try:
-        report = encoders_tier0.srgb8_material_written(
-            export_tests, tmp_path, canonical_emission=True
-        )
-    except Exception as error:  # recorded as a class name, never echoed
-        failure = type(error).__name__
-    summary = _save_private_counts("canonical-emission-replay", report, failure)
-    if failure:
-        pytest.fail("canonical replay failed; counts unavailable", pytrace=False)
-    assert summary["problems"] == 0, summary
-    assert summary["files"] == 8 * 4 * 3, summary
-    assert summary["identical"] == summary["comparisons"] == 2 * summary["files"], summary
-
-
-# The problem categories a private count may name; anything else counts as "other".
-PROBLEM_KINDS = frozenset(
-    {
-        *(
-            f"evaluator:{kind}"
-            for kind in (
-                "not_found",
-                "unknown_template",
-                "missing_base_value",
-                "unsupported_node",
-                "unsupported_blend_mode",
-                "unsupported_source",
-                "invalid_argument",
-                "missing_resource",
-                "texture_set_over_budget",
-                "tile_budget_exceeded",
-                "unknown_profile",
-                "invalid_profile",
-                "internal",
-            )
-        ),
-        "NotYetSupported",
-        "Failure",
-        "ValueError",
-        "differs",
-    }
-)
-
-
-def _save_private_counts(
-    name: str, report: dict[str, Any] | None, failure: str = ""
-) -> dict[str, Any]:
-    """Writes `report`'s counts and its problems counted by category (`PROBLEM_KINDS`, else
-    "other") to %LOCALAPPDATA%/UzPainter/<name>.json before any assertion, so a truncated pytest
-    message never hides them, and returns that summary; no value, path, digest or message text is
-    kept. When the run raised (`failure`, its exception class) there is no completed report: only
-    `counts_known: false` and the class are written, no count is invented."""
-    import os
-    import re
-
-    summary: dict[str, Any]
-    if report is None or failure:
-        raised = failure if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", failure) else "other"
-        summary = {"counts_known": False, "raised": raised}
-    else:
-        kinds: dict[str, int] = {}
-        for problem in report["problems"]:
-            if problem.endswith(("differs from r1", "differs from r2")):
-                kind = "differs"
-            else:
-                code = re.search(r"evaluator:[a-z_]+", problem) or re.search(
-                    r"\b(?:NotYetSupported|Failure|ValueError)\b", problem
-                )
-                kind = code.group(0) if code else "other"
-            kind = kind if kind in PROBLEM_KINDS else "other"
-            kinds[kind] = kinds.get(kind, 0) + 1
-        summary = {"counts_known": True}
-        summary |= {k: int(report[k]) for k in ("files", "comparisons", "identical")}
-        summary["problems"] = len(report["problems"])
-        summary["problem_kinds"] = dict(sorted(kinds.items()))
-    path = Path(os.environ["LOCALAPPDATA"]) / "UzPainter" / f"{name}.json"
-    path.write_text(json.dumps(summary), encoding="utf-8")
-    return summary
-
-
-def _emission_remap_spec() -> dict[str, Any]:
-    fill = {
-        "kind": "fill",
-        "name": "Emissive",
-        "sources": {"Emissive": {"bitmap": "authored", "color_space": "sRGB"}},
-        "blending": {"Emissive": {"mode": "Normal", "opacity": 0.75}},
-        "active_channels": ["Emissive", "BaseColor"],
-    }
-    return {
-        "template": "default",
-        "resolution": [256, 256],
-        "channels": [
-            {"type": "Emissive", "format": "sRGB8"},
-            {"type": "BaseColor", "format": "sRGB8"},
-        ],
-        "resources": [{"sha256": "authored", "png": "Emissive.png"}],
-        "outputs": ["documentMap/emissive:RGB"],
-        "layers": [
-            {
-                "kind": "group",
-                "children": [
-                    {
-                        **fill,
-                        "effects": [{"kind": "levels", "affected_channel": "Emissive"}],
-                        "mask": {"background": "White", "effects": [deepcopy(fill)]},
-                    }
-                ],
-            }
-        ],
-    }
-
-
-def test_canonical_emission_remap_preserves_values_and_authored_input() -> None:
-    from tests.export.encoders_tier0 import canonical_emission_spec
-
-    spec = _emission_remap_spec()
-    original = deepcopy(spec)
-    result = canonical_emission_spec(spec)
-    expected = deepcopy(spec)
-    expected["channels"][0]["type"] = "EmissionColor"
-    fill = expected["layers"][0]["children"][0]
-    for node in (fill, fill["mask"]["effects"][0]):
-        for field in ("sources", "blending"):
-            node[field]["EmissionColor"] = node[field].pop("Emissive")
-        node["active_channels"] = ["EmissionColor", "BaseColor"]
-    fill["effects"][0]["affected_channel"] = "EmissionColor"
-    assert result == expected
-    assert spec == original
-    assert canonical_emission_spec(result) == result
-
-
-@pytest.mark.parametrize("where", ["channels", "sources", "blending", "active_channels", "nested"])
-def test_canonical_emission_remap_rejects_collisions(where: str) -> None:
-    from tests.export.encoders_tier0 import canonical_emission_spec
-
-    spec = _emission_remap_spec()
-    fill = spec["layers"][0]["children"][0]
-    if where == "channels":
-        spec["channels"].append({"type": "EmissionColor", "format": "L8"})
-    elif where == "active_channels":
-        fill[where].append("EmissionColor")
-    elif where == "nested":
-        fill["mask"]["effects"][0]["sources"]["EmissionColor"] = {"uniform": [0.0] * 3}
-    else:
-        fill[where]["EmissionColor"] = deepcopy(fill[where]["Emissive"])
-    original = deepcopy(spec)
-    with pytest.raises(ValueError, match="collision"):
-        canonical_emission_spec(spec)
-    assert spec == original
-
-
-def test_observed_template_bases_equal_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """2.6 (decisions 168, 169, 172, 204): the empty BaseColor or Specular of every shipped
-    template, written by WriteExport at OpenEXR 32f and PNG 16 (the 24 `export-template-base-*`
-    goldens, 25 maps) and at OpenEXR 32f (the empty set s7 of three float virtual-map twins), is
-    byte-identical to Painter's files (r1 and r2). Dota 2's L8 Specular included: its PNG 16
-    holds (14330, 2570, 14330), the sRGB encode of float32(10/255) in R and B and its linear
-    write in G (decision 204)."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.template_bases_written(export_tests, tmp_path)
-    assert report["problems"] == [], report["problems"][:10]
-    assert report["refused"] == [], report["refused"]
-    assert report["files"] == 25 * 4 + 3 * 2, report
-    assert report["identical"] == report["comparisons"] == 2 * report["files"], report
-
-
-def test_l8_material_channels_equal_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """Decision 204: export-l8-material's L8 BaseColor, Specular and Emissive as RGB and as L.
-
-    - Painter's OpenEXR 32f file of every map (all four sets, 183 distinct codes), as the raster of
-      its PNG 8 and PNG 16 files, encodes to those files byte for byte (r1 and r2): the sRGB encode
-      of the linear value in R, B and L, its linear write in G.
-    - Rebuilt per texture set and written by WriteExport at every export step (PNG 8, PNG 16 and
-      OpenEXR 32f), every set is byte-identical to Painter's files (r1 and r2): grey A (s0) and the
-      8-bit grey ramp (s1) in sRGB at 1:1, read through the float32 shader decode, an 8-bit code's
-      rounded toward zero to a binary16 (decision 208), the uniform colour (s2) and the empty
-      stack's bases (s3)."""
-    from tests.export import encoders_tier0
-
-    processed = encoders_tier0.l8_material_processed(export_tests, tmp_path / "process")
-    assert processed["differing"] == [], processed["differing"][:10]
-    assert processed["identical"] == processed["cases"] == 2 * 4 * 3 * 4, processed
-    assert processed["layouts"] == {"RGB": 48, "L": 48}, processed
-
-    report = encoders_tier0.l8_material_written(export_tests, tmp_path / "written")
-    assert report["problems"] == [], report["problems"][:10]
-    assert report["refused"] == [], report["refused"]
-    assert report["files"] == 4 * 12 * 3, report
-    assert report["identical"] == report["comparisons"] == 2 * report["files"], report
-
-
-def test_srgb8_bitmap_equals_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """phase1.15_compositor-colour-fits items 2.2 and 2.4: export-ocio-encode-legacy's BaseColor
-    filled from the authored 8-bit sRGB ramp at 1:1 (UV, BilinearHQ, RepeatNone) in the sRGB space
-    (s3: each 8-bit code is its own sRGB8 code, sources.h), in Raw (s4) and in the sRGB space
-    inside a group masked by grey A (s5), rebuilt per texture set and written by WriteExport at
-    PNG 16, PNG 8 and OpenEXR 32f, is byte-identical to Painter's files: r1 and r2 of s3 and s4,
-    r1 of s5. Painter is unstable on s5 (decision 032): its r2 is judged through the exception
-    register, where EXC-006 covers it (decision 152), version 2 scoped to this golden (decision
-    307)."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.srgb8_bitmap_written(export_tests, tmp_path)
-    assert report["problems"] == [], report["problems"][:10]
-    assert report["files"] == 3 * 3, report
-    assert report["identical"] == report["comparisons"] == 2 * report["files"] - 3, report
-    assert [(where, outcomes, relied) for where, _, outcomes, relied in report["register"]] == [
-        (f"s5 step {step}", ["pass", "pass"], [("EXC-006", 2)]) for step in (46, 47, 48)
-    ], report["register"]
-
-
-def test_ocio_encode_equals_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """phase1.15_compositor-colour-fits item 2.3 (decision 190): export-ocio-encode (Session O,
-    OCIO with Painter's substance config) rebuilt per texture set as an OCIO project and written by
-    WriteExport, every map of steps 46-49 and the `$colorSpace` probes 50 and 51, is byte-identical
-    to Painter's files: r1 everywhere, r2 wherever r2 equals r1. s5's BaseColor, an sRGB bitmap
-    in a group masked by grey A, is unstable in Painter (decision 032): r1 is its exact target,
-    and its r2 is judged through the exception register, where EXC-008 covers it (decision 307).
-    This covers the measured PNG 16 encode of the sRGB8 codes and the empty BaseColor (s0-s7), the
-    8-bit Raw bitmap read through a binary16 rounded toward zero (s4), and the probes' names
-    (`sRGB`, `Raw`)."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.ocio_encode_written(export_tests, tmp_path)
-    assert report["problems"] == [], report["problems"][:10]
-    assert report["files"] == 8 * (4 + 4 + 1 + 1 + 3 + 3), report
-    assert report["names"] == 8 * 3 * 2, report
-    assert report["register"] == [
-        (where, rel, ["pass", "pass"], [("EXC-008", 1)])
-        for where, rel in (
-            ("s5 step 46", "s5_basecolor.png"),
-            ("s5 step 47", "s5_basecolor.png"),
-            ("s5 step 48", "s5_basecolor.exr"),
-            ("s5 probe 50", "s5_basecolor_sRGB.png"),
-            ("s5 probe 51", "s5_basecolor_sRGB.png"),
-        )
-    ], report["register"]
-    assert report["identical"] == report["comparisons"] == 2 * report["files"] - 5, report
-
-
-def test_painter_ocio_png16_differs_from_legacy_on_74_values() -> None:
-    """B17 of the practical end-to-end run (decision 190): Painter's own PNG 16 of an sRGB8
-    BaseColor differs between its OCIO and Legacy twins (export-ocio-encode against
-    export-ocio-encode-legacy) by one code, on exactly `OCIO_PNG16_DIFFERING_CODES` of the 256
-    sRGB8 codes (s3) and on the empty BaseColor (s7), in both recordings; their PNG 8 and OpenEXR
-    32f files are byte-identical. A Legacy and an OCIO export of one stack differing there is
-    parity, not a bug."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.painter_ocio_against_legacy()
-    assert report["problems"] == [], report["problems"]
-    assert report["different"] == [], report["different"]
-    assert len(report["same"]) == 2 * len(encoders_tier0.OCIO_TWIN_SETS) * 2, report["same"]
-    for recording in ("r1", "r2"):
-        ocio = report["tables"][("ocio", recording)]
-        legacy = report["tables"][("legacy", recording)]
-        assert sorted(ocio) == sorted(legacy) == list(range(256)), recording
-        differing = [c for c in range(256) if ocio[c] != legacy[c]]
-        assert differing == list(encoders_tier0.OCIO_PNG16_DIFFERING_CODES), (recording, differing)
-        assert {c: ocio[c] - legacy[c] for c in differing if ocio[c] - legacy[c] != -1} == {6: 1}
-        for mode, code in encoders_tier0.OCIO_EMPTY_BASECOLOR_PNG16.items():
-            assert report["empty"][(mode, recording)] == [code], (mode, recording)
-
-
-def test_ocio_png16_differs_from_legacy_where_painter_does(
-    export_tests: Path, tmp_path: Path
-) -> None:
-    """B17 of the practical end-to-end run (decision 190): a stack that stores the same values
-    under Legacy and OCIO, exported from a Legacy and from an OCIO project, gives the same PNG 8
-    and OpenEXR 32f files, and PNG 16 files that differ by one code exactly where Painter's do
-    (`OCIO_PNG16_DIFFERING_CODES` and the empty BaseColor, pinned on Painter's files by
-    `test_painter_ocio_png16_differs_from_legacy_on_74_values`): export-ocio-encode's s3 (every
-    sRGB8 code of the authored ramp on BaseColor at 1:1) and s7 (the empty BaseColor), rebuilt
-    from the repository's manifest. A value outside the recorded ones, the luma of the ramp, is
-    written under Legacy and refused under OCIO before anything is written."""
-    from tests.export import encoders_tier0
-    from tools.parity.fit.decode import decode
-
-    report = encoders_tier0.ocio_twin_written(export_tests, tmp_path)
-    files = report["files"]
-    expected = ["s3 luma", *(f"{s} step {n}" for s in ("s3", "s7") for n in (46, 47, 48))]
-    assert sorted(files) == expected, dict(report["refused"])
-    for where in ("s3 step 47", "s3 step 48", "s7 step 47", "s7 step 48"):
-        assert files[where]["legacy"].read_bytes() == files[where]["ocio"].read_bytes(), where
-
-    def values(where: str, mode: str) -> np.ndarray:
-        result: np.ndarray = decode(files[where][mode].read_bytes()).values.reshape(-1)
-        return result.astype(np.int64)
-
-    codes = values("s3 step 47", "legacy")
-    legacy, ocio = values("s3 step 46", "legacy"), values("s3 step 46", "ocio")
-    assert sorted(set(codes.tolist())) == list(range(256))
-    for png16 in (legacy, ocio):  # each a function of the stored code
-        assert len(set(zip(codes.tolist(), png16.tolist(), strict=True))) == 256
-    assert sorted(set(codes[legacy != ocio].tolist())) == list(
-        encoders_tier0.OCIO_PNG16_DIFFERING_CODES
-    )
-    assert set((ocio - legacy).tolist()) == {-1, 0, 1}
-    for mode, code in encoders_tier0.OCIO_EMPTY_BASECOLOR_PNG16.items():
-        assert sorted(set(values("s7 step 46", mode).tolist())) == [code], mode
-
-    assert set(files["s3 luma"]) == {"legacy"}, dict(report["refused"])
-    error, message, written = report["refused"]["s3 luma"]["ocio"]
-    assert error == "Failure" and message.startswith("evaluator:unsupported_source"), message
-    assert "under OCIO, the PNG encode of the linear value" in message, message
-    assert "decision 190" in message, message
-    assert written == []
-
-
-def test_srgb_variants_equal_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """phase1.15_compositor-colour-fits item 2.2 (decision 174): srgb-bitmap-variants-v2 rebuilt
-    per texture set and written by WriteExport at PNG 16, PNG 8 and OpenEXR 32f, every map, is
-    byte-identical to Painter's files: the 8-bit grey sRGB ramp at 1:1 (s0); field A and the 8-bit
-    sRGB ramp magnified by BilinearHQ (s2) and under Nearest at scale 2 (s3); the user channels
-    whose sRGB Painter refused, read as Data (s4); BaseColor under a mask whose grey source stays
-    Data (s5, r1: Painter is unstable there, decision 032, and its r2 is judged through the
-    exception register, where EXC-009 covers it, decision 307); Working, Legacy Linear and Legacy
-    sRGB (s6-s8). s1 (BilinearHQ minification at 30 degrees) is refused for every bitmap."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.srgb_variants_written(export_tests, tmp_path)
-    assert report["problems"] == [], report["problems"][:10]
-    assert set(report["refused"]) == {"s1"}, report["refused"]
-    assert report["files"] == 8 * 8 * 3, report
-    assert report["register"] == [
-        (f"s5 step {step}", f"s5_basecolor.{ext}", ["pass", "pass"], [("EXC-009", 1)])
-        for step, ext in ((78, "png"), (80, "png"), (82, "exr"))
-    ], report["register"]
-    assert report["identical"] == report["comparisons"] == 2 * report["files"] - 3, report
-
-
-def test_srgb_minification_equals_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """phase1.15_compositor-colour-fits items 2.5 and 2.7 (decisions 203, 219):
-    srgb-bitmap-minification rebuilt per texture set and written by WriteExport at PNG 16, PNG 8
-    and OpenEXR 32f is byte-identical to Painter's files, r1 and r2, for field A (16-bit, s4-s7)
-    on BaseColor minified by BilinearHQ and BilinearSharp at scales 2 and 4 (each texel decoded to
-    float32 before the texture unit samples its float32 mip chain) and for the 8-bit sRGB ramp at
-    scale 2 (s0, s2: the sRGB8 texture's filter on level 0). The ramp at scale 4 (s1, s3) reads
-    the sRGB8 mip levels, which are not measured, and is refused."""
-    from tests.export import encoders_tier0
-
-    report = encoders_tier0.srgb_minification_written(export_tests, tmp_path)
-    assert report["problems"] == [], report["problems"][:10]
-    assert set(report["refused"]) == {"s1", "s3"}, report["refused"]
-    for message in report["refused"].values():
-        assert "8-bit sRGB bitmap" in message and "decision 219" in message, message
-        assert "phase1.15_compositor-colour-fits" in message, message
-    assert report["files"] == 6 * 3, report
-    assert report["identical"] == report["comparisons"] == 2 * report["files"], report
-
-
-def test_published_export_processing_reproduces(
-    tier0_reports: tuple[dict[str, Any], dict[str, Any], dict[str, Any]],
-) -> None:
-    """2.7: `parity/semantics/export-processing.json` is valid, states `exact` only with zero
-    residuals and equals what this machine's comparisons derive."""
-    from tests.export import encoders_tier0
-    from tools.parity.schemas import Schema, validation_errors
-
-    reencoded, exported, processed = tier0_reports
-    published = json.loads(encoders_tier0.PUBLISHED.read_text(encoding="utf-8"))
-    assert validation_errors(published, Schema.SEMANTICS) == []
-    for item in published["entries"]:
-        zero = all(r["difference"]["differing"] == 0 for r in item["residuals"])
-        if item["status"] != "gap":
-            assert (item["status"] == "exact") == zero, item["entry_id"]
-    assert encoders_tier0.publish(reencoded, exported, processed) == published

@@ -99,7 +99,6 @@
     ],
     "tests": [
       "tests/export/test_export_presets.py::test_provenance_records_are_complete",
-      "tests/export/test_export_presets.py::test_shipped_presets_pass_the_guard",
       "tests/export/test_unreal_preset.py::test_unreal_presets_load_confirmed",
       "tests/export/test_unreal_preset.py::test_unreal_preset_packs_the_documented_layout",
       "tests/export/test_unreal_preset.py::test_dds_variant_lists_each_dds_after_its_png16",

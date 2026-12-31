@@ -1,0 +1,61 @@
+{
+ "about": "an empty project of this template: the base value of every channel",
+ "spec": {
+  "template": "vraymtl-specular-glossiness",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "Anisotropyangle",
+    "format": "L16"
+   },
+   {
+    "type": "Diffuse",
+    "format": "sRGB8"
+   },
+   {
+    "type": "EmissionColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "Glossiness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "Specular",
+    "format": "sRGB8"
+   },
+   {
+    "type": "SpecularRoughnessAnisotropy",
+    "format": "L8"
+   },
+   {
+    "type": "Transmissive",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [],
+  "layers": [],
+  "outputs": [
+   "Anisotropyangle",
+   "Diffuse",
+   "EmissionColor",
+   "Glossiness",
+   "Height",
+   "Normal",
+   "Specular",
+   "SpecularRoughnessAnisotropy",
+   "Transmissive"
+  ]
+ }
+}

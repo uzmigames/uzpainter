@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.render.raycast_report import build_report, kernel_sha256, report_problems
 from tests.render.test_core_device_kernels import NO_GPU, run_case
-from tools.parity.raycast import build_report, kernel_sha256, report_problems
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-COMMITTED_REPORT = REPO_ROOT / "parity" / "reports" / "phase3" / "ray-cast.json"
+COMMITTED_REPORT = REPO_ROOT / "tests" / "render" / "ray-cast-report.json"
 # The two backends are compared where DirectX 12 exists.
 BACKENDS = ("dx12", "vulkan") if os.name == "nt" else ("vulkan",)
 FIXTURES = ("plane", "sphere", "bevelled-cube", "opacity-pair")
@@ -156,7 +156,7 @@ def test_ray_cast_fixtures_on_both_backends(render_tests: Path, tmp_path: Path) 
 
 
 def test_committed_ray_cast_report_is_valid() -> None:
-    """2.12: the committed report `parity/reports/phase3/ray-cast.json` passes the guard's check,
+    """2.12: the committed report `tests/render/ray-cast-report.json` passes the guard's check,
     names the current kernel and every fixture, and passes."""
     report = json.loads(COMMITTED_REPORT.read_text(encoding="utf-8"))
     assert report_problems(report) == []

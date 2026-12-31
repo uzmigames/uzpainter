@@ -1,0 +1,88 @@
+{
+ "about": "imported normal maps blended on the Normal channel, and the virtual maps",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "4f8b9665b5c3d6ed7dff89b2b66c0ceeb138d67e453c871e9fb07e8fe0ac2c4d",
+    "png": "normal-a.png"
+   },
+   {
+    "sha256": "d6b52db099f6bd551a57632524cc66a9e8bda8c0867fbd31fdbcafa7a19aacea",
+    "png": "normal-b.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1023,
+    "name": "layer 1",
+    "blending": {
+     "Normal": {
+      "mode": "NormalMapDetail",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "Normal": {
+      "bitmap": "d6b52db099f6bd551a57632524cc66a9e8bda8c0867fbd31fdbcafa7a19aacea",
+      "color_space": "NormalXYZLeft"
+     }
+    },
+    "active_channels": [
+     "Normal"
+    ]
+   },
+   {
+    "kind": "fill",
+    "uid": 1020,
+    "name": "layer 2",
+    "blending": {},
+    "sources": {
+     "Normal": {
+      "bitmap": "4f8b9665b5c3d6ed7dff89b2b66c0ceeb138d67e453c871e9fb07e8fe0ac2c4d",
+      "color_space": "NormalXYZLeft"
+     }
+    },
+    "active_channels": [
+     "Normal"
+    ]
+   }
+  ],
+  "outputs": [
+   "Normal"
+  ],
+  "height_to_normal_method": "Sharp",
+  "normal_map_format": "OpenGL",
+  "virtual_outputs": [
+   "Normal_OpenGL",
+   "Normal_DirectX"
+  ]
+ }
+}

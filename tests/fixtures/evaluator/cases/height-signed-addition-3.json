@@ -1,0 +1,70 @@
+{
+ "about": "Height and Normal channels, and the normal maps computed from them",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7661c90407bdedd40c6784206507fb58d39ec690996cb9d28bd18c9fed820902",
+    "png": "grey-a.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1034,
+    "name": "layer 1",
+    "blending": {
+     "Height": {
+      "mode": "SignedAddition",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "Height": {
+      "bitmap": "7661c90407bdedd40c6784206507fb58d39ec690996cb9d28bd18c9fed820902",
+      "color_space": "DataSigned"
+     }
+    },
+    "active_channels": [
+     "Height"
+    ]
+   }
+  ],
+  "outputs": [
+   "Height",
+   "Normal"
+  ],
+  "height_to_normal_method": "Sharp",
+  "normal_map_format": "OpenGL",
+  "virtual_outputs": [
+   "Normal_OpenGL",
+   "Normal_DirectX"
+  ]
+ }
+}

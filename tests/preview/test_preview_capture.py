@@ -37,11 +37,11 @@ from tests.preview.conftest import (
     run_report,
 )
 from tests.supervisor.conftest import PLANE, Pipe
-from tools.parity.fit.decode import decode
+from tools.images.decode import decode
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = REPO_ROOT / "src" / "python" / "capture-receipt.schema.json"
-IMAGES = REPO_ROOT / "parity" / "fixtures" / "api-probes"
+IMAGES = REPO_ROOT / "tests" / "fixtures" / "images"
 # The receipt fields of 07-preview-and-render-parity.md §5.
 SECTION_5 = {
     "revision",

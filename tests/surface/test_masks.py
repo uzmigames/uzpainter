@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from tools.parity.feasibility import png
+from tools.images import png
 
 SIZE = 128
 Point = tuple[float, float, float]

@@ -1,0 +1,139 @@
+{
+ "about": "bitmaps and uniform colours read as raw",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "RGB16"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "RGB16"
+   },
+   {
+    "type": "User4",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User5",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User6",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User7",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1080,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.329411764706,
+       0.333333333333,
+       0.337254901961
+      ],
+      "color_space": "Raw"
+     },
+     "User4": {
+      "uniform": [
+       0.329411764706,
+       0.333333333333,
+       0.337254901961
+      ],
+      "color_space": "Raw"
+     },
+     "User1": {
+      "uniform": [
+       0.341176470588,
+       0.345098039216,
+       0.349019607843
+      ],
+      "color_space": "Raw"
+     },
+     "User5": {
+      "uniform": [
+       0.341176470588,
+       0.345098039216,
+       0.349019607843
+      ],
+      "color_space": "Raw"
+     },
+     "User2": {
+      "uniform": [
+       0.352941176471,
+       0.356862745098,
+       0.360784313725
+      ],
+      "color_space": "Raw"
+     },
+     "User6": {
+      "uniform": [
+       0.352941176471,
+       0.356862745098,
+       0.360784313725
+      ],
+      "color_space": "Raw"
+     },
+     "User3": {
+      "uniform": [
+       0.364705882353,
+       0.36862745098,
+       0.372549019608
+      ],
+      "color_space": "Raw"
+     },
+     "User7": {
+      "uniform": [
+       0.364705882353,
+       0.36862745098,
+       0.372549019608
+      ],
+      "color_space": "Raw"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7"
+  ]
+ }
+}

@@ -1,0 +1,487 @@
+{
+ "about": "coverage weights that fall on ties of 8-bit sRGB",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User1",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User2",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User3",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User4",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User5",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User6",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User7",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User8",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User9",
+    "format": "RGB32F"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+    "png": "field-a.png"
+   },
+   {
+    "sha256": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+    "png": "field-b.png"
+   },
+   {
+    "sha256": "2f8e20bf523c0b875dfce83b6e1dc809531b4932ce0166008f5b710f35ee5dec",
+    "png": "grey-b.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "group",
+    "uid": 1647,
+    "name": "layer 1",
+    "blending": {
+     "User0": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User1": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User2": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User3": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User4": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User5": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User6": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User7": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User8": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User9": {
+      "mode": "Normal",
+      "opacity": 1.0
+     }
+    },
+    "children": [
+     {
+      "kind": "fill",
+      "uid": 1703,
+      "name": "layer 2",
+      "blending": {
+       "User0": {
+        "mode": "Normal",
+        "opacity": 0.40980392156862744
+       },
+       "User1": {
+        "mode": "Normal",
+        "opacity": 0.4137254901960784
+       },
+       "User2": {
+        "mode": "Normal",
+        "opacity": 0.4176470588235294
+       },
+       "User3": {
+        "mode": "Normal",
+        "opacity": 0.4215686274509804
+       },
+       "User4": {
+        "mode": "Normal",
+        "opacity": 0.42549019607843136
+       },
+       "User5": {
+        "mode": "Normal",
+        "opacity": 0.4294117647058823
+       },
+       "User6": {
+        "mode": "Normal",
+        "opacity": 0.43333333333333335
+       },
+       "User7": {
+        "mode": "Normal",
+        "opacity": 0.4372549019607843
+       },
+       "User8": {
+        "mode": "Normal",
+        "opacity": 0.3235294117647059
+       },
+       "User9": {
+        "mode": "Normal",
+        "opacity": 0.3235294117647059
+       }
+      },
+      "sources": {
+       "User0": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User1": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User2": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User3": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User4": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User5": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User6": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User7": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User8": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User9": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       }
+      },
+      "active_channels": [
+       "User0",
+       "User1",
+       "User2",
+       "User3",
+       "User4",
+       "User5",
+       "User6",
+       "User7",
+       "User8",
+       "User9"
+      ]
+     },
+     {
+      "kind": "fill",
+      "uid": 1668,
+      "name": "layer 3",
+      "blending": {
+       "User0": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User1": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User2": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User3": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User4": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User5": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User6": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User7": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User8": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User9": {
+        "mode": "Normal",
+        "opacity": 1.0
+       }
+      },
+      "sources": {
+       "User0": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User1": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User2": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User3": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User4": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User5": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User6": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User7": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User8": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       },
+       "User9": {
+        "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+        "color_space": "Data"
+       }
+      },
+      "active_channels": [
+       "User0",
+       "User1",
+       "User2",
+       "User3",
+       "User4",
+       "User5",
+       "User6",
+       "User7",
+       "User8",
+       "User9"
+      ],
+      "mask": {
+       "background": "Black",
+       "effects": [
+        {
+         "kind": "fill",
+         "uid": 1701,
+         "source": {
+          "bitmap": "2f8e20bf523c0b875dfce83b6e1dc809531b4932ce0166008f5b710f35ee5dec",
+          "color_space": "Data"
+         },
+         "mode": "Normal",
+         "opacity": 1.0
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "kind": "fill",
+    "uid": 1615,
+    "name": "layer 4",
+    "blending": {
+     "User0": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User1": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User2": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User3": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User4": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User5": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User6": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User7": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User8": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User9": {
+      "mode": "Normal",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User2": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User3": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User4": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User5": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User6": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User7": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User8": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User9": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7",
+     "User8",
+     "User9"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7",
+   "User8",
+   "User9"
+  ]
+ }
+}

@@ -8,7 +8,7 @@ operation in padding.cpp's order, so that a far point at an exact half-texel bou
 decision 275's window is not identified (its open item (b)), falls on the same side as in
 UzPainter. The comparator of equal shares (decision 273), the chain fractions (decision 268) and
 the lerp chain are float32, each operation correctly rounded, through the recording GPU's
-reciprocal and square root (tools/parity/fit/hwmath). So are decision 278's seam gate's face
+reciprocal and square root (tests/support/hwmath.py). So are decision 278's seam gate's face
 normals and their dot product (decision 278's seam gate and decision 282's hinge gate), and
 decision 282's far-tap comparator and its fold. The coverage snaps each vertex to 1/256 texel
 (decision 281). No Painter data is read.
@@ -25,7 +25,7 @@ from typing import Any
 
 import numpy as np
 
-from tools.parity.fit import hwmath
+from tests.support import hwmath
 
 F32 = np.float32
 LEVELS = ((4, 1023), (3, 255), (2, 63))

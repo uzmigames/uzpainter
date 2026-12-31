@@ -662,9 +662,7 @@ def test_shader_set_stores_double_sided_as_a_non_parity_state(
     invalid export configuration) and a set with any other non-default identifier
     before any change, stores true as project state merged into the stored parameters, and
     `shader_get` and `display_get` read it back, after save and reopen too. The state is then a
-    non-parity state, which a Tier 3 comparison rejects as render evidence."""
-    from tools.parity.verdict import Comparison, Outcome, evaluate
-
+    non-parity state."""
     session = Mcp(painter, tmp_path, *GPU_UNAVAILABLE_ARGS, "--gpu-backend", BACKEND)
     sessions.append(session)
     project = make_project(painter, tmp_path)
@@ -701,17 +699,6 @@ def test_shader_set_stores_double_sided_as_a_non_parity_state(
     assert session.call("shader_get")["result"]["parameters"] == on
     reopened = session.call("display_get")["result"]
     assert reopened["parity"] is False
-
-    evidence = Comparison(
-        "3",
-        "tier3/analytic/sphere-constant-material",
-        [0.5],
-        [0.5],
-        candidate_display_state=reopened,
-    )
-    verdict = evaluate(evidence, [])
-    assert verdict.outcome is Outcome.FAIL
-    assert verdict.reason.startswith("rejected as render evidence")
 
 
 def test_mutating_tools_publish_their_key_and_precondition(

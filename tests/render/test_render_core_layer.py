@@ -20,15 +20,10 @@ from tests.render.test_core_device_kernels import run_case
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CORE = REPO_ROOT / "thirdparty" / "uzengine-render-core"
 
-TIER0_MESHES = {
-    "plane": REPO_ROOT / "parity" / "fixtures" / "meshes" / "plane.obj",
-    "sphere": REPO_ROOT / "parity" / "fixtures" / "tier0-semantics" / "meshes" / "sphere.obj",
-    "bevelled-cube": REPO_ROOT
-    / "parity"
-    / "fixtures"
-    / "tier0-semantics"
-    / "meshes"
-    / "bevelled-cube.obj",
+MESHES = {
+    "plane": REPO_ROOT / "tests" / "fixtures" / "meshes" / "plane.obj",
+    "sphere": REPO_ROOT / "tests" / "fixtures" / "meshes" / "sphere.obj",
+    "bevelled-cube": REPO_ROOT / "tests" / "fixtures" / "meshes" / "bevelled-cube.obj",
 }
 
 # The include search path of `uzp-render-tests` and `UzPainter.exe` for the render layer, in
@@ -141,10 +136,10 @@ def test_tier0_meshes_rasterise_on_dx12(render_tests: Path, tmp_path: Path) -> N
     reference, at a square and a non-square size; the plane covers every texel centre."""
     meshes = tmp_path / "tier0-meshes"
     meshes.mkdir()
-    for name, source in TIER0_MESHES.items():
+    for name, source in MESHES.items():
         shutil.copyfile(source, meshes / f"{name}.obj")
     passed, _ = run_case(render_tests, "uv-raster-tier0", tmp_path)
-    for name in TIER0_MESHES:
+    for name in MESHES:
         assert f"{name}.obj loads" in passed
         for size in ("512x512", "300x200"):
             label = f"{name} {size}"

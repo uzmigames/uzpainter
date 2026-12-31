@@ -1,5 +1,9 @@
 # Filter observations V2
 
+> **Since 2026-12-31 UzPainter imports no new observations.** `assets import-filter-observation` left the program by the
+> owner's decision. Projects that hold them open and evaluate as before; the page says what they contain.
+
+
 This is the closed implementation contract accepted by [decision 363](../.rulebook/decisions/363-filter-observation-v2-explicit-frozen-host-migration-and-authoritative-current-context.md), extending [decision 362](../.rulebook/decisions/362-project-private-filter-source-observations-through-a-test-only-diagnostic-fixture.md) with the frozen snapshot migration defined by [decision 327](../.rulebook/decisions/327-proc-snapshots.md).
 
 Initial implementation covers store/provider and authored tests. Real import and capture depend on the evidence and checks below. V1 serialized bytes, descriptor pins, dispatch and existing test-only import/2 payload remain unchanged. Snapshot schemas /1-/3 remain unchanged.

@@ -8,7 +8,7 @@ phase2.2_preview-capture render (decision 148).
 Settling evidence (task phase2.3_realtime-preview, decision 162): a test that settles a case of the
 preview gate carries `@pytest.mark.preview_settling(<case>, ...)`. With
 `UZP_PREVIEW_SETTLING_REPORT=<path>` the run merges each tagged test's result, run time and the
-timings it gave `preview_settling.metric` into that report (`tools/parity/settling/preview.py`).
+timings it gave `preview_settling.metric` into that report (`tests/support/settling/preview.py`).
 Worker GPU cases select `UZP_PREVIEW_BACKEND=dx12|vulkan` (DX12 by default, on Linux Vulkan). An
 explicitly selected backend must be ready; an unavailable device fails that hardware lane."""
 
@@ -33,7 +33,7 @@ from tests.supervisor.conftest import (  # noqa: F401  (fixtures)
     painter,
     pipes,
 )
-from tools.parity.settling import preview as settling_report
+from tests.support.settling import preview as settling_report
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -44,7 +44,7 @@ if BACKEND not in {"dx12", "vulkan"}:
     raise ValueError(f"unsupported UZP_PREVIEW_BACKEND: {BACKEND}")
 GOLDENS = REPO_ROOT / "tests" / "preview" / "viewport-goldens.json"
 # The render-reference sphere: seen whole by the fit camera (the plane fixture lies edge-on).
-SPHERE = REPO_ROOT / "parity" / "fixtures" / "render-procedure" / "sphere.obj"
+SPHERE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "preview-sphere.obj"
 ENVIRONMENT = REPO_ROOT / "assets" / "environments" / "studio-small-09.exr"
 JSON_PREFIX = "UZP_JSON:"
 # Painter's substance config (decisions 042, 134): the only display configuration of the viewport.

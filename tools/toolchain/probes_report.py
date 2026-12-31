@@ -13,7 +13,7 @@ evidence). Builds `zig build painter` into `<work>/dist`, then records in one Ma
   probe reports `unavailable` and the DX12 hardware slice is unaffected.
 
 Every scratch file stays under `<work>`; only the Markdown report is written to `--out` (default
-`parity/reports/phase0/toolchain-probes.md`). Exit code 0 when every probe completed and the
+`tmp/scratch/toolchain-probes.md`). Exit code 0 when every probe completed and the
 hardware slice passed in both runs, 1 otherwise.
 """
 
@@ -32,7 +32,7 @@ from tools.program import EXE
 from tools.toolchain.slice_report import run_selftest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUT = REPO_ROOT / "parity" / "reports" / "phase0" / "toolchain-probes.md"
+DEFAULT_OUT = REPO_ROOT / "tmp" / "scratch" / "toolchain-probes.md"
 PROBES = ("dx12-ray-query", "vulkan-availability", "vulkan-ray-query", "warp")
 RAY_QUERY_EXTENSIONS = (
     "VK_KHR_acceleration_structure",

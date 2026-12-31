@@ -63,7 +63,7 @@ def one(exe: Path, *args: str) -> dict[str, Any]:
 
 def inverted_spec(tmp: Path) -> Path:
     """`spec`, filled from the ramp with every code inverted (65535 - code): every file differs."""
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     path = spec(tmp)
     document = json.loads(path.read_text(encoding="utf-8"))
@@ -732,7 +732,7 @@ def test_receipt_geometry_only_normal_and_skipped_maps(export_tests: Path, tmp_p
     """2.4, 3.4: the geometry-only normal (meshMap normal_base) is tagged `geometry_only` without a
     relief round and its mesh map is a resource read; a map the plan does not write is listed in
     `skipped` and in the open items (QG-03)."""
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     spec_path = spec(tmp_path / "spec")
     document = json.loads(spec_path.read_text(encoding="utf-8"))
@@ -825,7 +825,7 @@ def test_receipt_schema_copies_the_pinned_assets3d_export_block() -> None:
     carries (v2 `$defs/export`, replacing v1's `exportacao`) is validated by definitions equal to
     the pinned Assets3D schema's: their digest is pinned here, on every lane, and recomputed from
     the pinned commit when the Assets3D checkout is beside this repository."""
-    from tools.parity.recorder.job import canonical_json
+    from tests.support.canonical import canonical_json
 
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     copied = {name: schema["$defs"][name] for name in A3D_DEFS}
@@ -865,7 +865,7 @@ UZ_BC5, UZ_RGBA8 = 3, 0  # uz::TextureFormat
 def normal_spec(tmp: Path, negative: bool) -> Path:
     """A texture set s0 of the grid mesh whose Normal (RGB16F) is filled from an authored RGB 16-bit
     bitmap holding (0, 0, 1), with Z = -0.5 at `NEGATIVE_TEXEL` when `negative`."""
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     tmp.mkdir(parents=True, exist_ok=True)
     codes = np.empty((NORMAL_SIZE, NORMAL_SIZE, 3), np.int64)
@@ -994,7 +994,7 @@ def test_uztexture_negative_z_rgb_routes_and_records(export_tests: Path, tmp_pat
     with its canonical PNG 16 and a derivative stored as RGBA8 whose decoded Z keeps its negative
     sign; the receipt (valid against the schema) records the policy, the count, the first texel,
     the routed format and the consumer gap."""
-    from tools.parity.feasibility import png
+    from tools.images import png
 
     out = tmp_path / "out"
     result = publish_normal(

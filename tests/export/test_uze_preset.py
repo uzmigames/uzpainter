@@ -37,7 +37,7 @@ from tests.export.test_export_encoders import GRID, TEMPLATES, ramp_png, run
 from tests.export.test_export_plan import FULL_CHANNELS, plan_many, project, refused, texture_set
 from tests.export.test_export_presets import resolve
 from tests.export.test_export_publication import KILLED, call, consumed, one
-from tools.parity.feasibility import png
+from tools.images import png
 
 PRESETS = REPO_ROOT / "assets" / "export-presets"
 PRESET = PRESETS / "uzengine.json"

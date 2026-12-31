@@ -6,10 +6,10 @@ The children's tests that already run a fixture on a transport carry
 (test_supervisor_admission.py, test_supervisor_transports.py); this file runs the fixtures and
 transports they do not cover, through MCP clients on stdio (`Mcp`) and on Streamable HTTP
 (`Http`). `UZP_MCP_CONTRACT_REPORT=<path>` merges the results into
-`parity/reports/phase2/mcp-contract.json` (tools/parity/settling/mcp_contract.py).
+`parity/reports/phase2/mcp-contract.json` (tests/support/settling/mcp_contract.py).
 
 Synthetic fixtures only (2.1), no oracle data: the project is UzmiGames' plane
-(parity/fixtures/meshes/plane.obj), created and saved once through typed MCP tools; each test opens
+(tests/fixtures/meshes/plane.obj), created and saved once through typed MCP tools; each test opens
 a copy. The long job is the Debug build's `test_job` under `--test-faults` (a fill layer committed
 with its operation row at a chosen step). Every supervisor runs with Python disabled and
 `--test-gpu-unavailable`, so no device is created.

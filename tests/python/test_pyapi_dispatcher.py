@@ -15,7 +15,7 @@ from typing import Any
 
 from tests.python.conftest import REPO_ROOT, Run
 
-MESHES = REPO_ROOT / "parity" / "fixtures" / "tier0-semantics" / "meshes"
+MESHES = REPO_ROOT / "tests" / "fixtures" / "meshes"
 GRIDS = (
     f"GRID2 = {(MESHES / 'grid2x2.obj').as_posix()!r}\n"
     f"GRID4 = {(MESHES / 'grid4x2.obj').as_posix()!r}\n"

@@ -1,0 +1,56 @@
+{
+ "about": "an empty project of this template: the base value of every channel",
+ "spec": {
+  "template": "openpbr-subsurface-scattering",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   },
+   {
+    "type": "SubsurfaceColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "SubsurfaceRadiusScale",
+    "format": "RGB8"
+   },
+   {
+    "type": "SubsurfaceWeight",
+    "format": "L8"
+   }
+  ],
+  "resources": [],
+  "layers": [],
+  "outputs": [
+   "BaseColor",
+   "BaseMetalness",
+   "Height",
+   "Normal",
+   "SpecularRoughness",
+   "SubsurfaceColor",
+   "SubsurfaceRadiusScale",
+   "SubsurfaceWeight"
+  ]
+ }
+}

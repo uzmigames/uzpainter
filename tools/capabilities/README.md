@@ -10,11 +10,9 @@ four statuses, so nothing in UzPainter is silently a no-op. Task `phase1.22_pyap
 
 | File | Content |
 |---|---|
-| `painter-api-inventory.json` | Documented Painter symbols (approved source A-PYDOC): every Python object of the Painter 12.1.0 python-doc inventory plus the enum members and constructor parameters recorded in `tools/parity/recorder/documented_symbols.json`. One entry per line. |
+| `painter-api-inventory.json` | Documented Painter symbols (approved source A-PYDOC): every Python object of the Painter 12.1.0 python-doc inventory plus the enum members and constructor parameters recorded in `tools/capabilities/documented_symbols.json`. One entry per line. |
 | `compositor-capabilities.json` | The compositor's support of documented Painter symbols (`phase1.14_compositor-core` item 2.8, decision 081): every Phase 1 node kind, source, projection, sampling mode and blend mode in the operation context `compositor` or a narrower `compositor:<case>` (`compositor:minification`, `compositor:mask-stack`, `compositor:height`, ...). |
 | `uzpainter-additions.json` | Every public name of the native `uzpainter` module: the mirrors of Painter symbols (evidence `10-…` §1) and the UzPainter-only modules, operations and errors (`10-…` §3, §5, §6, §7; capture modes of `07-…` §5). |
-| `tier0-trace.json` | The public symbols each compared Tier 0 replay exercises (`tests/python/capability_trace.py`, decision 112): the evidence the `supported` entries cite. The Tier 0 tests keep it current on the owner's machine (`UZP_UPDATE_TIER0_TRACE=1` rewrites it). |
-| `backend-tier0-trace.json` | Backend-scoped export symbols from an exact CLI replay, with its golden and narrow configuration scope. `tests/python/test_pyapi_backend_tier0.py` checks the original readbacks and map comparison, real GPU receipts and image hashes before updating this evidence with `UZP_UPDATE_BACKEND_TIER0_TRACE=1`. The ordinary run checks the committed trace; no golden is changed. |
 | `mcp-tools.json` | The MCP tools the build registers (decision 182), one per line: `{name, served_by, opt_in, operations, values}`, the manifest operations each declares and those of each argument value it gates (`x-uzpainter-capability`, by JSON pointer). `tests/supervisor/test_operation_matrix.py` keeps it equal to a live worker's listing and the supervisor's own tools (`UZP_UPDATE_MCP_TOOLS=1` rewrites it). |
 | `operation-matrix.json` | The rows of the requirement-to-typed-operation matrix (`11-…` §2, task `phase2.7_mcp-operation-matrix`, decision 182): `{operation, requirements, tool, arguments?, operations?, fixture, notes?}`, one per required operation. |
 | `capabilities.schema.json` | JSON Schema (draft 2020-12) of `capabilities.json`. |
@@ -40,9 +38,8 @@ indent, so the same inputs always give the same bytes.
   `python-doc/<page>#<object>`, where the object is the symbol, its owner (an enum member is
   documented on its class) or `module-<symbol>`; a module documented only by a page cites the
   page. Additions cite the defining section, `docs/<file>.md#<heading>`, which must exist.
-- `tier_evidence` lists `golden_id`s of the Tier 0 public manifests of the current oracle envelope
-  (`<manifest_root>/tier0/` of the `current` entry of `parity/envelopes/registry.json`, decision
-  037); `--tier0 <dir>` names another directory.
+- `tier_evidence` lists the labels of the comparisons that settled the entry, kept as history; a
+  `supported` entry has at least one.
 - Compositor entries (decision 081) say whether the compositor reproduces the symbol's effect on
   the channel maps; the `any` entry of the same symbol (the Python API call) stays a release gap
   until the API tasks prove its set → get readback. A compositor entry always has `notes`; a
@@ -114,7 +111,7 @@ that closes a gap gives its row a fixture.
 ## Tests
 
 `python -m pytest tests/python/test_capability_conformance.py` checks the manifest against what the
-API does (every lane): the `supported` entries against `tier0-trace.json` in both directions, an
+API does (every lane): an
 entry for every public name, desktop-only members raising `UnsupportedInUzPainter`, and every
 release gap the Python API reaches raising `NotYetSupported` with the revision unchanged (the
 compositor contexts are refused by the evaluator's support check, decisions 081 and 082).
@@ -127,6 +124,4 @@ live worker, the matrix in `uzpainter://capabilities` and the Python-disabled fi
 `python -m pytest tests/capabilities` checks determinism (two processes, and the `zig build`
 step when `zig` is on PATH), schema validity, the evidence rules, the release gaps, the
 desktop-only list, documentation anchors, the absence of stroke symbols and that every symbol of
-`documented_symbols.json` has an entry. Where Painter's python-doc is available
-(`UZP_PAINTER_PYTHON_DOC` or the default install path), it also checks that every Python object
-of its `objects.inv` has an entry and that every anchor exists there.
+`documented_symbols.json` has an entry.

@@ -132,8 +132,6 @@
       "tests/export/test_export_presets.py::test_gltf_preset_refuses_unfitted_ao_mixed",
       "tests/export/test_export_presets.py::test_provenance_records_are_complete",
       "tests/export/test_export_presets.py::test_gltf_preset_packs_the_gltf_slots",
-      "tests/export/test_export_presets.py::test_shipped_presets_pass_the_guard",
-      "tests/export/test_export_presets.py::test_gltf_layout_matches_private_r314_and_pipeline_repeats",
       "tests/export/test_gltf_consumer.py::test_one_packed_texture_can_supply_occlusion_and_metallic_roughness"
     ]
   }

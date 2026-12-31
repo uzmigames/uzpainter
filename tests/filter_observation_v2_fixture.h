@@ -3,7 +3,7 @@
 // The authored V2 Filter observation fixture (decision 363) shared by the store tests and the
 // procedural tests. Everything here is synthetic: the provenance hashes are placeholders, never
 // Painter records, and the native proof record built here is a self-consistent structure only, not
-// execution evidence. The mesh is the public authored plane (parity/fixtures/meshes/plane.obj),
+// execution evidence. The mesh is the public authored plane (tests/fixtures/meshes/plane.obj),
 // read beside this header so the test binaries do not depend on their working directory.
 
 #include <cstdint>
@@ -35,7 +35,7 @@ inline constexpr const char* kHostUrl = "resource://authored/host?version=1";
 inline std::string PlaneObj() {
     const std::filesystem::path path =
         // `__FILE__` is the path the includer named (`tests/store/../filter_observation_v2_fixture.h`).
-        std::filesystem::path(__FILE__).lexically_normal().parent_path().parent_path() / "parity" / "fixtures" /
+        std::filesystem::path(__FILE__).lexically_normal().parent_path().parent_path() / "tests" / "fixtures" /
         "meshes" / "plane.obj";
     std::ifstream file(path, std::ios::binary);
     std::ostringstream bytes;

@@ -1,0 +1,302 @@
+{
+ "about": "UV projection that makes the bitmap smaller",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "RGB16"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "RGB16"
+   },
+   {
+    "type": "User4",
+    "format": "RGB16"
+   },
+   {
+    "type": "User5",
+    "format": "RGB16"
+   },
+   {
+    "type": "User6",
+    "format": "RGB16"
+   },
+   {
+    "type": "User7",
+    "format": "RGB16"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+    "png": "pattern64.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1039,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User7": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User7"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      26.29,
+      26.29
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1035,
+    "name": "layer 2",
+    "blending": {},
+    "sources": {
+     "User6": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User6"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      63.77,
+      63.77
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.0371,
+      0.0913
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1031,
+    "name": "layer 3",
+    "blending": {},
+    "sources": {
+     "User5": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User5"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      53.69,
+      53.69
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.1234,
+      0.0057
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1027,
+    "name": "layer 4",
+    "blending": {},
+    "sources": {
+     "User4": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User4"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      45.13,
+      45.13
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.2719,
+      0.6131
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1023,
+    "name": "layer 5",
+    "blending": {},
+    "sources": {
+     "User3": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User3"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      38.41,
+      38.41
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.0029,
+      0.3343
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1019,
+    "name": "layer 6",
+    "blending": {},
+    "sources": {
+     "User2": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User2"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      26.29,
+      26.29
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.8123,
+      0.5059
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1015,
+    "name": "layer 7",
+    "blending": {},
+    "sources": {
+     "User1": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User1"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      21.83,
+      21.83
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.0613,
+      0.9217
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1011,
+    "name": "layer 8",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "bitmap": "f269fac1ccc52d2d6d06a33113b6486b17be8941727c15aa39e15ffb23c3790c",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0"
+    ],
+    "projection": {
+     "mode": "UV",
+     "filtering_mode": "BilinearHQ",
+     "uv_wrapping_mode": "Repeat",
+     "scale_mode": "Factors",
+     "scale": [
+      17.47,
+      17.47
+     ],
+     "rotation": 0.0,
+     "offset": [
+      0.3337,
+      0.1471
+     ]
+    }
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7"
+  ]
+ }
+}

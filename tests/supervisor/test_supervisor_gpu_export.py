@@ -12,7 +12,7 @@ import pytest
 from tests.supervisor.conftest import NO_GPU, Mcp, run_script
 from tests.supervisor.test_supervisor_gpu import BACKEND, gpu_session
 from tests.supervisor.test_supervisor_jobs import EXPORT_CONFIG
-from tools.parity.feasibility import png
+from tools.images import png
 
 pytestmark = pytest.mark.skipif(NO_GPU, reason="UZP_NO_GPU=1: hardware export (decision 028)")
 
@@ -35,7 +35,7 @@ def test_gpu_export_records_real_backend_and_matches_cpu(
     painter: Path, tmp_path: Path, sessions: list[Mcp]
 ) -> None:
     session, revision = gpu_session(painter, tmp_path, sessions, "--allow-python")
-    mask = Path(__file__).resolve().parents[2] / "parity/fixtures/api-probes/mask-left-half.png"
+    mask = Path(__file__).resolve().parents[2] / "tests/fixtures/images/mask-left-half.png"
     setup = session.call(
         "run_python",
         {

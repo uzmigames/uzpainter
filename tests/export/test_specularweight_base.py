@@ -14,10 +14,7 @@ import pytest
 from tests.export.conftest import REPO_ROOT
 from tests.export.test_export_encoders import TEMPLATES, chan, export, files_under
 from tests.export.test_uze_preset import gaps, header, publish, published, shipped_config
-from tools.parity.fit.decode import decode
-from tools.parity.fit.oracle import load
-from tools.parity.store.store import locate
-from tools.parity.verdict import resolve_golden
+from tools.images.decode import decode
 
 TEMPLATE_IDS = {"default": "default", "alpha-blend": "pbr-metallic-roughness-alpha-blend"}
 FORMATS = ("L8", "L16", "L32F")
@@ -28,7 +25,7 @@ def empty_spec(path: Path, template: str, fmt: str, *, present: bool = True) -> 
         "name": "uzp_plane",
         "template": template,
         "resolution": [256, 256],
-        "mesh": str(REPO_ROOT / "parity/fixtures/meshes/plane.obj"),
+        "mesh": str(REPO_ROOT / "tests/fixtures/meshes/plane.obj"),
         "channels": [{"type": "SpecularWeight", "format": fmt}]
         if present
         else [{"type": "BaseColor", "format": "sRGB8"}],
@@ -88,32 +85,6 @@ def test_empty_channel_exports_observed_base(
             assert np.all(image.values == (1.0 if file_format == "exr" else 65535))
             outputs.append(raw)
         assert outputs[0] == outputs[1]
-
-
-@pytest.mark.parametrize("template", TEMPLATE_IDS)
-@pytest.mark.parametrize("fmt", FORMATS)
-def test_empty_channel_matches_current_oracle(
-    export_tests: Path, tmp_path: Path, template: str, fmt: str
-) -> None:
-    store = locate()
-    if store is None:
-        pytest.skip("private oracle store unavailable on this machine (decision 028)")
-    golden_id = f"tier0/semantics/specularweight-empty-base-{template}-{fmt.lower()}"
-    resolved = resolve_golden(golden_id)
-    assert resolved is not None and not resolved.stale
-    golden = load(store, resolved.manifest_path)
-    assert set(golden.recordings) == {"r1", "r2"}
-    spec = empty_spec(tmp_path / "spec.json", TEMPLATE_IDS[template], fmt)
-    for file_format, steps in (("exr", (3, 4)), ("png", (5, 6))):
-        out = tmp_path / file_format
-        result = export(export_tests, spec, config(out, file_format), out / "request")
-        assert "error" not in result, result
-        candidate = decode((out / f"uzp_plane_specularweight.{file_format}").read_bytes())
-        for recording in ("r1", "r2"):
-            for step in steps:
-                oracle = golden.map(recording, f"uzp_plane/specularweight/step{step}")
-                assert (candidate.bits, candidate.integer) == (oracle.bits, oracle.integer)
-                assert np.array_equal(candidate.values, oracle.values), (recording, step)
 
 
 @pytest.mark.parametrize(

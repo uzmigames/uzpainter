@@ -16,7 +16,7 @@
 //   ray-query-mesh       no GPU: the ray scene of a UzPainter mesh (`RaySceneFromMesh`)
 //   ray-cast-fixtures    every ray-cast fixture on DX12 and Vulkan, twice each: repeatability, the
 //                        CPU reference by ray kind, the DX12/Vulkan comparison; writes
-//                        <dir>/ray-cast-raw.json for tools/parity/raycast.py
+//                        <dir>/ray-cast-raw.json for tests/render/raycast_report.py
 //   vulkan-ray-query-hidden  item 3.2: a live Vulkan device created without VK_KHR_ray_query
 //                        (hidden from the vendored device): reported missing, every ray-query
 //                        request refused before any work, nothing submitted

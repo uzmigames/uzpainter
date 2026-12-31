@@ -3,7 +3,7 @@
 `uzp-core-transaction-tests.exe` (`tests/uzp_core/transaction_test.cpp`,
 `zig build uzp-core-transaction-tests`) holds the native cases; these tests run each of them and
 check that the native `request_hash` equals the SHA-256 of Python's `canonical_json`
-(`tools/parity/recorder/job.py`) of `{"tool": ..., "arguments": ...}`, whatever the key order.
+(`tests/support/canonical.py`) of `{"tool": ..., "arguments": ...}`, whatever the key order.
 No GPU is involved: everything runs on the CPU lane.
 """
 
@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from tools.parity.recorder.job import canonical_json
+from tests.support.canonical import canonical_json
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

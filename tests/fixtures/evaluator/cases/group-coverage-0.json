@@ -1,0 +1,351 @@
+{
+ "about": "coverage through nested groups",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User1",
+    "format": "L32F"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User4",
+    "format": "RGB8"
+   },
+   {
+    "type": "User5",
+    "format": "L8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+    "png": "field-a.png"
+   },
+   {
+    "sha256": "7661c90407bdedd40c6784206507fb58d39ec690996cb9d28bd18c9fed820902",
+    "png": "grey-a.png"
+   },
+   {
+    "sha256": "2f8e20bf523c0b875dfce83b6e1dc809531b4932ce0166008f5b710f35ee5dec",
+    "png": "grey-b.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "group",
+    "uid": 1032,
+    "name": "layer 1",
+    "blending": {
+     "User0": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User1": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User2": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User3": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User4": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User5": {
+      "mode": "Normal",
+      "opacity": 1.0
+     }
+    },
+    "children": [
+     {
+      "kind": "fill",
+      "uid": 1068,
+      "name": "layer 2",
+      "blending": {
+       "User0": {
+        "mode": "Normal",
+        "opacity": 0.5
+       },
+       "User1": {
+        "mode": "Normal",
+        "opacity": 0.5
+       },
+       "User2": {
+        "mode": "Normal",
+        "opacity": 0.5
+       },
+       "User3": {
+        "mode": "Normal",
+        "opacity": 0.5
+       },
+       "User4": {
+        "mode": "Normal",
+        "opacity": 0.5
+       },
+       "User5": {
+        "mode": "Normal",
+        "opacity": 0.5
+       }
+      },
+      "sources": {
+       "User0": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User1": {
+        "bitmap": "7661c90407bdedd40c6784206507fb58d39ec690996cb9d28bd18c9fed820902",
+        "color_space": "Data"
+       },
+       "User2": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User3": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User4": {
+        "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+        "color_space": "Data"
+       },
+       "User5": {
+        "bitmap": "7661c90407bdedd40c6784206507fb58d39ec690996cb9d28bd18c9fed820902",
+        "color_space": "Data"
+       }
+      },
+      "active_channels": [
+       "User0",
+       "User1",
+       "User2",
+       "User3",
+       "User4",
+       "User5"
+      ]
+     },
+     {
+      "kind": "fill",
+      "uid": 1045,
+      "name": "layer 3",
+      "blending": {
+       "User0": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User1": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User2": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User3": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User4": {
+        "mode": "Normal",
+        "opacity": 1.0
+       },
+       "User5": {
+        "mode": "Normal",
+        "opacity": 1.0
+       }
+      },
+      "sources": {
+       "User0": {
+        "uniform": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "color_space": "Working"
+       },
+       "User1": {
+        "uniform": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "color_space": "Working"
+       },
+       "User2": {
+        "uniform": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "color_space": "Working"
+       },
+       "User3": {
+        "uniform": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "color_space": "Working"
+       },
+       "User4": {
+        "uniform": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "color_space": "Working"
+       },
+       "User5": {
+        "uniform": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "color_space": "Working"
+       }
+      },
+      "active_channels": [
+       "User0",
+       "User1",
+       "User2",
+       "User3",
+       "User4",
+       "User5"
+      ],
+      "mask": {
+       "background": "Black",
+       "effects": [
+        {
+         "kind": "fill",
+         "uid": 1066,
+         "source": {
+          "bitmap": "2f8e20bf523c0b875dfce83b6e1dc809531b4932ce0166008f5b710f35ee5dec",
+          "color_space": "Data"
+         },
+         "mode": "Normal",
+         "opacity": 1.0
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "kind": "fill",
+    "uid": 1012,
+    "name": "layer 4",
+    "blending": {
+     "User0": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User1": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User2": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User3": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User4": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User5": {
+      "mode": "Normal",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User2": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User3": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User4": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User5": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5"
+  ]
+ }
+}

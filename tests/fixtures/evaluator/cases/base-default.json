@@ -1,0 +1,86 @@
+{
+ "about": "an empty project of this template: the base value of every channel",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   },
+   {
+    "type": "User0",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User1",
+    "format": "RGB8"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "RGB16F"
+   },
+   {
+    "type": "User4",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User5",
+    "format": "L8"
+   },
+   {
+    "type": "User6",
+    "format": "L16"
+   },
+   {
+    "type": "User7",
+    "format": "L16F"
+   },
+   {
+    "type": "SubsurfaceRadiusScale",
+    "format": "L32F"
+   }
+  ],
+  "resources": [],
+  "layers": [],
+  "outputs": [
+   "BaseColor",
+   "BaseMetalness",
+   "Height",
+   "Normal",
+   "SpecularRoughness",
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7",
+   "SubsurfaceRadiusScale"
+  ]
+ }
+}

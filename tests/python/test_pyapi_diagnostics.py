@@ -19,7 +19,7 @@ import numpy.typing as npt
 
 from tests.python.conftest import REPO_ROOT, Run
 from tests.python.test_pyapi_native import ok
-from tools.parity.fit.decode import decode
+from tools.images.decode import decode
 
 F32 = npt.NDArray[np.float32]
 
@@ -356,7 +356,7 @@ def test_a_template_base_shown_in_openexr_is_read_per_source(run: Run) -> None:
 
 # ── Decision 245: a virtual normal on UV islands ───────────────────────────────────────────────
 
-SPHERE = REPO_ROOT / "parity" / "fixtures" / "tier0-semantics" / "meshes" / "sphere.obj"
+SPHERE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "sphere.obj"
 
 ISLANDS = """
 def relief(mesh, height):

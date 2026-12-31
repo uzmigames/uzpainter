@@ -1,0 +1,231 @@
+{
+ "about": "Saturation over two bitmaps on every channel format, at each channel's opacity",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User1",
+    "format": "RGB16F"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User4",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User5",
+    "format": "RGB16"
+   },
+   {
+    "type": "User6",
+    "format": "L16"
+   },
+   {
+    "type": "User7",
+    "format": "RGB32F"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7f010120f058d39ea9c0d744b848333e4e961a035f7fda3a81e8d385503d0284",
+    "png": "hue-grid.png"
+   },
+   {
+    "sha256": "1f4c19c2531872cf65f46e2ce76da3123f3484f8e72eec2a0ab7bf990477805f",
+    "png": "hue-grid-grey.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1096,
+    "name": "layer 1",
+    "blending": {
+     "User0": {
+      "mode": "Saturation",
+      "opacity": 1.0
+     },
+     "User1": {
+      "mode": "Saturation",
+      "opacity": 1.0
+     },
+     "User2": {
+      "mode": "Saturation",
+      "opacity": 1.0
+     },
+     "User3": {
+      "mode": "Saturation",
+      "opacity": 1.0
+     },
+     "User4": {
+      "mode": "Saturation",
+      "opacity": 0.5
+     },
+     "User5": {
+      "mode": "Saturation",
+      "opacity": 0.5
+     },
+     "User6": {
+      "mode": "Saturation",
+      "opacity": 1.0
+     },
+     "User7": {
+      "mode": "Saturation",
+      "opacity": 0.25
+     }
+    },
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.5,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       0.5,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User2": {
+      "uniform": [
+       0.5,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User3": {
+      "uniform": [
+       0.5,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User4": {
+      "uniform": [
+       0.5,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User5": {
+      "uniform": [
+       0.5,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User6": {
+      "uniform": [
+       0.5,
+       0.5,
+       0.5
+      ],
+      "color_space": "Working"
+     },
+     "User7": {
+      "uniform": [
+       0.5,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7"
+    ]
+   },
+   {
+    "kind": "fill",
+    "uid": 1086,
+    "name": "layer 2",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "bitmap": "7f010120f058d39ea9c0d744b848333e4e961a035f7fda3a81e8d385503d0284",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "7f010120f058d39ea9c0d744b848333e4e961a035f7fda3a81e8d385503d0284",
+      "color_space": "Data"
+     },
+     "User2": {
+      "bitmap": "7f010120f058d39ea9c0d744b848333e4e961a035f7fda3a81e8d385503d0284",
+      "color_space": "Data"
+     },
+     "User3": {
+      "bitmap": "7f010120f058d39ea9c0d744b848333e4e961a035f7fda3a81e8d385503d0284",
+      "color_space": "Data"
+     },
+     "User4": {
+      "bitmap": "7f010120f058d39ea9c0d744b848333e4e961a035f7fda3a81e8d385503d0284",
+      "color_space": "Data"
+     },
+     "User5": {
+      "bitmap": "7f010120f058d39ea9c0d744b848333e4e961a035f7fda3a81e8d385503d0284",
+      "color_space": "Data"
+     },
+     "User6": {
+      "bitmap": "1f4c19c2531872cf65f46e2ce76da3123f3484f8e72eec2a0ab7bf990477805f",
+      "color_space": "Data"
+     },
+     "User7": {
+      "bitmap": "7f010120f058d39ea9c0d744b848333e4e961a035f7fda3a81e8d385503d0284",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7"
+  ]
+ }
+}

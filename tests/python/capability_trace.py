@@ -529,12 +529,6 @@ def stop() -> dict[str, list[str]]:
 
 # The committed trace of every Tier 0 replay: replay id -> {golden, symbols}. The Tier 0 tests keep
 # it equal to what they trace; the conformance test checks the manifest's evidence against it.
-TRACE_FILE = (
-    Path(_FILE).resolve().parents[2] / "tools" / "capabilities" / "tier0-trace.json"
-    if _FILE
-    else Path()
-)
-UPDATE_VARIABLE = "UZP_UPDATE_TIER0_TRACE"
 
 
 def traced(body: str) -> str:
@@ -558,33 +552,3 @@ def exercised(trace: dict[str, list[str]], excluded: Any = ()) -> list[str]:
     `setup` (the project's creation, saving and reopening) counts: every output depends on it."""
     skip = {*excluded, BOOKKEEPING}
     return sorted({s for output, names in trace.items() if output not in skip for s in names})
-
-
-def load_trace() -> dict[str, dict[str, Any]]:
-    import json
-
-    data: dict[str, dict[str, Any]] = json.loads(TRACE_FILE.read_text(encoding="utf-8"))
-    return data
-
-
-def check_trace(replay: str, golden: str, symbols: list[str]) -> None:
-    """Asserts that the committed trace of `replay` (a compared replay of `golden`) is `symbols`.
-    With UZP_UPDATE_TIER0_TRACE=1 in the environment, records it instead."""
-    import json
-    import os
-
-    entry = {"golden": golden, "symbols": symbols}
-    data = load_trace() if TRACE_FILE.is_file() else {}
-    if os.environ.get(UPDATE_VARIABLE) == "1":
-        data[replay] = entry
-        text = json.dumps(dict(sorted(data.items())), indent=1, sort_keys=True) + "\n"
-        TRACE_FILE.write_text(text, encoding="utf-8")
-        return
-    committed = data.get(replay)
-    recorded = set((committed or {}).get("symbols", []))
-    assert committed == entry, (
-        f"{replay}: the compared replay of {golden} exercised another symbol set than "
-        f"{TRACE_FILE.name} records (added {sorted(set(symbols) - recorded)}, gone "
-        f"{sorted(recorded - set(symbols))}); re-run with {UPDATE_VARIABLE}=1 and update the "
-        "manifest's evidence (decision 112)"
-    )

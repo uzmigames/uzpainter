@@ -50,7 +50,8 @@ class BakingParameters:
     __slots__ = ("_native",)
 
     def __init__(self, material_id: Any) -> None:
-        # Painter's constructor takes the texture set's uid; the facade also passes a native handle.
+        # The reference program's constructor takes the texture set's uid; the facade also passes a
+        # native handle.
         native = material_id
         if not isinstance(native, _baking.BakingParameters):
             native = _baking.BakingParameters(material_id)
@@ -200,7 +201,7 @@ def _follow(job: Any, stop: StopSource) -> None:
         if status is BakingStatus.Fail:
             try:
                 job.wait()
-            except Exception as error:  # Painter details a failure's cause in the log
+            except Exception as error:  # The reference program details a failure's cause in the log
                 sp_logging.error(f"the bake failed: {error}")
         event.emit_sync(event.BakingProcessEnded(status))
         host.leave_busy()

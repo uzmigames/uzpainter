@@ -9,9 +9,8 @@ evidence}`, sorted by symbol and context and written as indented JSON with sorte
 same inputs always give the same bytes.
 
 Generation fails, naming the entry, when:
-- a `supported` entry has no `tier_evidence`, names a golden that is not a Tier 0 public manifest
-  of the current oracle envelope (`parity/envelopes/registry.json`, decision 037), or has no
-  `since` version;
+- a `supported` entry has no `tier_evidence` (labels of the comparison that settled it, kept as
+  history) or no `since` version;
 - a `desktop-only-omitted` entry has no `justification`;
 - a `pending-evidence` entry (implemented, no Tier 0 evidence yet; decision 112) has no notes
   naming the task that owns its evidence (`phase<N>.<M>_<name>`);
@@ -57,7 +56,6 @@ COMPOSITOR_PATH = TOOL_DIR / "compositor-capabilities.json"
 TOOLS_PATH = TOOL_DIR / "mcp-tools.json"
 MATRIX_PATH = TOOL_DIR / "operation-matrix.json"
 PRD = Path("docs") / "prd.md"
-REGISTRY = Path("parity") / "envelopes" / "registry.json"
 
 SCHEMA_ID = "uzpainter/capabilities/1"
 STATUSES = ("supported", "desktop-only-omitted", "release-gap", "pending-evidence")
@@ -277,32 +275,6 @@ def load_json(path: Path) -> Any:
         raise GenerationError(f"{path}: {error}") from error
 
 
-def current_tier0_dir(repo_root: Path) -> Path:
-    """The Tier 0 manifests of the current oracle envelope (decision 037): `<manifest_root>/tier0`
-    of the registry entry that `current` names."""
-    registry = load_json(repo_root / REGISTRY)
-    try:
-        (entry,) = [e for e in registry["envelopes"] if e["envelope_id"] == registry["current"]]
-        return repo_root / str(entry["manifest_root"]) / "tier0"
-    except (KeyError, TypeError, ValueError) as error:
-        raise GenerationError(f"{repo_root / REGISTRY}: no current envelope ({error})") from error
-
-
-def tier0_golden_ids(tier0_dir: Path) -> frozenset[str]:
-    """Golden ids of the Tier 0 public manifests (`parity/CONTRACT.md` §6)."""
-    ids: set[str] = set()
-    for path in sorted(tier0_dir.rglob("*.json")):
-        record = load_json(path)
-        if (
-            isinstance(record, dict)
-            and record.get("record_class") == "public_manifest"
-            and record.get("tier") == "0"
-            and isinstance(record.get("golden_id"), str)
-        ):
-            ids.add(record["golden_id"])
-    return frozenset(ids)
-
-
 def heading_slugs(markdown: Path) -> frozenset[str]:
     """Anchors of the Markdown headings of a file, as a Markdown renderer derives them."""
     slugs: set[str] = set()
@@ -330,8 +302,7 @@ def optional_text(value: Any) -> bool:
 
 
 class Builder:
-    def __init__(self, golden_ids: frozenset[str], repo_root: Path) -> None:
-        self.golden_ids = golden_ids
+    def __init__(self, repo_root: Path) -> None:
         self.repo_root = repo_root
         self.slugs: dict[Path, frozenset[str]] = {}
 
@@ -395,10 +366,7 @@ class Builder:
         if since is not None and (not isinstance(since, str) or not SEMVER.match(since)):
             raise fail("since is not a semantic version")
         if not string_list(tier_evidence):
-            raise fail("tier_evidence is not a list of Tier 0 golden ids")
-        unknown_goldens = sorted(set(tier_evidence) - self.golden_ids)
-        if unknown_goldens:
-            raise fail(f"tier_evidence names no Tier 0 public manifest: {unknown_goldens}")
+            raise fail("tier_evidence is not a list of labels")
         if not optional_text(notes) or not optional_text(justification):
             raise fail("notes and justification are non-empty strings when present")
 
@@ -641,23 +609,19 @@ def check_release_gaps(entries: Iterable[dict[str, Any]]) -> None:
 def generate(
     inventory_path: Path = INVENTORY_PATH,
     additions_path: Path = ADDITIONS_PATH,
-    tier0_dir: Path | None = None,
     repo_root: Path = REPO_ROOT,
     compositor_path: Path = COMPOSITOR_PATH,
     tools_path: Path = TOOLS_PATH,
     matrix_path: Path = MATRIX_PATH,
 ) -> dict[str, Any]:
     """The capability manifest of the inputs; raises `GenerationError` naming a bad entry or
-    operation matrix row.
-
-    `tier0_dir` defaults to the Tier 0 manifests of the current oracle envelope."""
+    operation matrix row."""
     inventory = check_top_level(load_json(inventory_path), inventory_path, INVENTORY_FIELDS)
     additions = check_top_level(load_json(additions_path), additions_path, ADDITIONS_FIELDS)
     compositor = check_top_level(load_json(compositor_path), compositor_path, COMPOSITOR_FIELDS)
     if inventory["source_id"] != "A-PYDOC":
         raise GenerationError(f"{inventory_path}: source_id must be A-PYDOC (approved source)")
-    tier0 = tier0_dir if tier0_dir is not None else current_tier0_dir(repo_root)
-    builder = Builder(tier0_golden_ids(tier0), repo_root)
+    builder = Builder(repo_root)
     entries = [builder.entry(raw, "inventory") for raw in inventory["entries"]]
     entries += [builder.entry(raw, "compositor") for raw in compositor["entries"]]
     entries += [builder.entry(raw, "additions") for raw in additions["entries"]]
@@ -689,12 +653,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--inventory", type=Path, default=INVENTORY_PATH)
     parser.add_argument("--additions", type=Path, default=ADDITIONS_PATH)
     parser.add_argument("--compositor", type=Path, default=COMPOSITOR_PATH)
-    parser.add_argument(
-        "--tier0",
-        type=Path,
-        default=None,
-        help="Tier 0 public manifests (default: the current oracle envelope's)",
-    )
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
     parser.add_argument("--tools", type=Path, default=TOOLS_PATH, help="mcp-tools.json")
     parser.add_argument("--matrix", type=Path, default=MATRIX_PATH, help="operation-matrix.json")
@@ -703,7 +661,6 @@ def main(argv: list[str] | None = None) -> int:
         manifest = generate(
             args.inventory,
             args.additions,
-            args.tier0,
             args.repo_root,
             args.compositor,
             args.tools,

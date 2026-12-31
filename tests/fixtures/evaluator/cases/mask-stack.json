@@ -1,0 +1,92 @@
+{
+ "about": "a mask with several effects",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+    "png": "mask-left-half.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1002,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "BaseColor": {
+      "uniform": [
+       0.9,
+       0.9,
+       0.9
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "BaseColor"
+    ],
+    "mask": {
+     "background": "Black",
+     "effects": [
+      {
+       "kind": "levels",
+       "uid": 1013,
+       "components": [
+        {
+         "input_min": 0.1,
+         "input_max": 0.9,
+         "gamma": 1.2,
+         "clamp": true
+        }
+       ]
+      },
+      {
+       "kind": "fill",
+       "uid": 1006,
+       "projection": {
+        "mode": "UV"
+       },
+       "source": {
+        "bitmap": "f5d8e7f1c0bc3b577833422141afee43682f1b1fe28696e51de48e3031ccc724",
+        "color_space": "Data"
+       },
+       "mode": "Screen",
+       "opacity": 0.75
+      }
+     ]
+    }
+   }
+  ],
+  "outputs": [
+   "BaseColor"
+  ]
+ }
+}

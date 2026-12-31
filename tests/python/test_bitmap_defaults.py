@@ -1,54 +1,33 @@
 """Observed default colour spaces of bitmap sources (`python/uzpainter_facade/bitmap_defaults.py`).
 
-The pure module is checked on the host (no native module). The facade replays the setup steps of
-the two admitted R-322 probes (`tier0/api-probes/source-bitmap-defaults-unreal-legacy` and
-`-ocio`: same template, channels, authored images, mesh maps, Normal blending and opacity) and
-compares every `SourceBitmap.get_color_space` readback with both recordings, typed, after a save
-and reopen too. Messages carry steps and digests only; recorded values stay private.
+The images are made here; no installed program is needed.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 import struct
 import sys
 import zlib
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pytest
 
-from tests.python.conftest import Run
-from tests.python.recorded_probe import ENVELOPE, recorded_readbacks
-from tests.python.test_snapshot_capture_replay import recorder_code
-from tools.parity.feasibility import png
-from tools.parity.schemas import REPO_ROOT
+from tests.python.conftest import REPO_ROOT, Run
+from tools.images import png
 
 sys.path.insert(0, str(REPO_ROOT / "python"))
 from uzpainter_facade import bitmap_defaults as bd
 
-PROBES = ("source-bitmap-defaults-unreal-legacy", "source-bitmap-defaults-unreal-ocio")
 # Painter's substance config where Painter installs it; hashed by the facade, never copied.
 PAINTER_OCIO_CONFIG = Path(
     r"C:\Program Files\Adobe\Adobe Substance 3D Painter\resources\ocio\substance\config.ocio"
 )
-# The probes' get_source readbacks (36 over both recordings and sessions) are out of this
-# test's scope: only the 9 typed get_color_space readbacks per recording are compared.
-OUT_OF_SCOPE_READS = ("FillLayerNode.get_source",)
 
 
-def manifest(name: str) -> dict[str, Any]:
-    path = ENVELOPE / "manifests/tier0/api-probes" / f"{name}.json"
-    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return data
-
-
-def image(name: str, input_id: str) -> bytes:
-    inputs = {i["input_id"]: i for i in manifest(name)["inputs"]}
-    path: str = inputs[input_id]["path"]
-    return (REPO_ROOT / path).read_bytes()
+def image(*, grey: bool = False) -> bytes:
+    """A 256 x 256 px 16-bit PNG of `tools.images.png`, RGB or grey."""
+    return png.encode(np.zeros((256, 256) if grey else (256, 256, 3), dtype=np.uint16), 16)
 
 
 def chunk(kind: bytes, body: bytes) -> bytes:
@@ -56,12 +35,12 @@ def chunk(kind: bytes, body: bytes) -> bytes:
 
 
 def test_describe_png_is_strict() -> None:
-    data = image(PROBES[0], "field-a")
+    data = image()
     described = bd.describe_png(data)
     assert described == bd.PngDescriptor(
         256, 256, 16, 2, 0, 0, 0, ("IHDR", "IDAT", "IEND"), scanlines_verified=True
     )
-    grey = bd.describe_png(image(PROBES[0], "grey-a"))
+    grey = bd.describe_png(image(grey=True))
     assert grey is not None and grey.color_type == 0
     ihdr_end = 8 + 12 + 13
     with_iccp = data[:ihdr_end] + chunk(b"iCCP", b"x\x00\x00") + data[ihdr_end:]
@@ -94,8 +73,8 @@ def test_describe_png_is_strict() -> None:
 
 
 def test_lookup_hits_only_the_exact_observed_context() -> None:
-    rgb = bd.describe_png(image(PROBES[0], "field-a"))
-    grey = bd.describe_png(image(PROBES[0], "grey-a"))
+    rgb = bd.describe_png(image())
+    grey = bd.describe_png(image(grey=True))
     legacy = bd.DefaultContext(
         "legacy", None, "pbr-metallic-roughness-alpha-blend", "BaseColor", "sRGB8"
     )
@@ -125,138 +104,6 @@ def test_lookup_hits_only_the_exact_observed_context() -> None:
     assert bd.native_tag(bd.SpaceIdentity("str", "sRGB"), "legacy") == "sRGB"
     assert bd.native_tag(bd.SpaceIdentity("str", "Rec709"), "ocio") == "Rec709"
     assert bd.native_tag(bd.SpaceIdentity("DataColorSpace", "Data"), "ocio") == "Data"
-
-
-def replay_script(name: str) -> str:
-    """The facade replay of a probe's setup steps, then fresh get_color_space reads, a save,
-    close and reopen, and the same reads (recordings r1 and r2)."""
-    data = manifest(name)
-    inputs = {i["input_id"]: i for i in data["inputs"]}
-    steps = {s["step"]: s for s in data["instruction_sequence"]["steps"]}
-    lines = ["import os", "from uzpainter_facade.textureset import _CHANNEL_ALIASES"]
-    lines.append("def ch(name): return getattr(CT, _CHANNEL_ALIASES.get(name, name))")
-    reads: list[tuple[str, str]] = []
-    ocio = any(s["name"] == "OCIO" for s in data["applied_settings"])
-    lines.append("os.environ.pop('OCIO', None); os.environ.pop('PAINTER_ACE_CONFIG', None)")
-    if ocio:
-        lines.append(f"os.environ['OCIO'] = {str(PAINTER_OCIO_CONFIG)!r}")
-    for step in sorted(steps):
-        s, args = steps[step], steps[step]["args"]
-        call = s["call"]
-        if call.endswith("project.create"):
-            mesh = (REPO_ROOT / inputs[args["mesh"]]["path"]).as_posix()
-            template = "None"
-            if "template" in args:
-                # The facade checks the template file by its name only: an empty file of that
-                # name directly in the existing WORK folder (no directory is created).
-                name_ = args["template"].rsplit("/", 1)[-1]
-                lines.append(f"open(WORK + '/' + {name_!r}, 'w').close()")
-                template = f"WORK + '/' + {name_!r}"
-            lines.append(
-                f"project.create({mesh!r}, template_file_path={template}, "
-                "settings=project.Settings("
-                f"normal_map_format=project.NormalMapFormat.{args['normal_map_format']}, "
-                f"default_texture_resolution={args['default_texture_resolution']}))"
-            )
-            lines.append("stack = ts.get_active_stack()")
-        elif call.endswith("Stack.add_channel"):
-            lines.append(
-                f"stack.add_channel(ch({args['channel']!r}), ts.ChannelFormat.{args['format']})"
-            )
-        elif call.endswith("import_project_resource"):
-            path = (REPO_ROOT / inputs[args["input"]]["path"]).as_posix()
-            lines.append(
-                f"r{step} = resource.import_project_resource("
-                f"{path!r}, resource.Usage.{args['usage']})"
-            )
-        elif call.endswith("set_mesh_map_resource"):
-            lines.append(
-                f"ts.all_texture_sets()[0].set_mesh_map_resource(ts.MeshMapUsage.{args['usage']}, "
-                f"r{args['resource_step']}.identifier())"
-            )
-        elif call.endswith("insert_fill"):
-            lines.append("node = ls.insert_fill(ls.InsertPosition.from_textureset_stack(stack))")
-        elif call.endswith("active_channels"):
-            lines.append(f"node.active_channels = {{ch(c) for c in {args['channels']!r}}}")
-        elif call.endswith("FillLayerNode.set_source"):
-            lines.append(
-                f"node.set_source(ch({args['channel']!r}), r{args['resource_step']}.identifier())"
-            )
-        elif call.endswith("set_blending_mode"):
-            lines.append(
-                f"node.set_blending_mode(ls.BlendingMode.{args['blending_mode']}, "
-                f"ch({args['channel']!r}))"
-            )
-        elif call.endswith("set_opacity"):
-            lines.append(f"node.set_opacity({args['opacity']!r}, ch({args['channel']!r}))")
-        elif call.endswith("get_color_space"):
-            reads.append((f"s{step}", args["channel"]))
-        elif not call.endswith(OUT_OF_SCOPE_READS):
-            # An unknown step would change the setup: refused, never skipped.
-            raise ValueError(f"step {step}: {call} is not replayed by this test")
-    lines.append(f"READS = {reads!r}")
-    # The recorder's own typed serializer (painter_side.colour_space_value), verbatim.
-    lines.append("import substance_painter")
-    lines.append("from typing import Any")
-    lines.append(recorder_code(("colour_space_value",)))
-    lines.append(
-        """
-def read_all():
-    root = ls.get_root_layer_nodes(ts.get_active_stack())[0]
-    return {key: {"value": colour_space_value(root.get_source(ch(channel)).get_color_space())}
-            for key, channel in READS}
-
-first = read_all()
-project.save_as(WORK + "/defaults.spp")
-project.close()
-project.open(WORK + "/defaults.spp")
-second = read_all()
-project.close()
-os.environ.pop("OCIO", None)
-result = [first, second]
-"""
-    )
-    return "\n".join(lines)
-
-
-@pytest.mark.parametrize("name", PROBES)
-def test_facade_defaults_equal_the_recorded_painter_defaults(
-    private_facade: Run, name: str
-) -> None:
-    if name.endswith("ocio") and not PAINTER_OCIO_CONFIG.is_file():
-        pytest.skip("Painter's substance OCIO config is not installed on this machine")
-    recordings = recorded_readbacks(name)
-    report = private_facade(replay_script(name))
-    if report["status"] != "ok":
-        error = report.get("error") or {}
-        pytest.fail(f"replay script failed: {error.get('type')} (details kept privately)", False)
-    observed = report["result"]
-    steps = {s["step"]: s for s in manifest(name)["instruction_sequence"]["steps"]}
-    reads = {f"s{step}" for step, s in steps.items() if s["call"].endswith("get_color_space")}
-    # Exactly the 9 reads per recording on both sides before any comparison: no missing or empty
-    # read can pass.
-    recorded_reads = [
-        {k.split("/", 1)[0]: v for k, v in r.items() if k.endswith("/get_color_space")}
-        for r in recordings
-    ]
-    if len(reads) != 9 or any(set(r) != reads for r in recorded_reads):
-        pytest.fail("the recordings do not hold exactly the probe's 9 get_color_space reads", False)
-    if (
-        not isinstance(observed, list)
-        or len(observed) != 2
-        or any(not isinstance(r, dict) or set(r) != reads for r in observed)
-    ):
-        pytest.fail("the replay did not return exactly the 9 reads of each recording", False)
-    problems: list[str] = []
-    for condition, (recorded, actual) in enumerate(zip(recorded_reads, observed, strict=True), 1):
-        for key in sorted(reads):
-            want, got = recorded[key], actual[key]
-            if got != want:
-                channel = steps[int(key[1:])]["args"]["channel"]
-                digest = hashlib.sha256(json.dumps(want, sort_keys=True).encode()).hexdigest()[:10]
-                problems.append(f"r{condition} {key} {channel}: recorded {digest} differs")
-    if problems:
-        pytest.fail("\n".join([f"{len(problems)} differences:", *problems]), pytrace=False)
 
 
 OCIO_STRING_ROUNDTRIP = """

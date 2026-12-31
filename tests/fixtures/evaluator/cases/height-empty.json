@@ -1,0 +1,44 @@
+{
+ "about": "Height and Normal channels, and the normal maps computed from them",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   }
+  ],
+  "resources": [],
+  "layers": [],
+  "outputs": [
+   "Height",
+   "Normal"
+  ],
+  "height_to_normal_method": "Sharp",
+  "normal_map_format": "OpenGL",
+  "virtual_outputs": [
+   "Normal_OpenGL",
+   "Normal_DirectX"
+  ]
+ }
+}

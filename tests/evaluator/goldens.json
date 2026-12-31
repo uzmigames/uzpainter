@@ -1,0 +1,1452 @@
+{
+ "base-asm-pbr-metallic-roughness": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-asm-pbr-metallic-roughness-anisotropy-angle": {
+  "Anisotropyangle": {"format": "L16", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]},
+  "SpecularRoughnessAnisotropy": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]}
+ },
+ "base-asm-pbr-metallic-roughness-coated": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "CoatColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c1f7d702a80ae5e7dc52d62ef2577cbbb25c045d6dda3a49a872130518f48cc0", "constant": [1.0, 1.0, 1.0]},
+  "CoatNormal": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ce151b5ba14fc113385e7f4a928065c150ed32b57435f8ab67e78eadb7f305da", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "CoatRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "CoatWeight": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-asm-pbr-metallic-roughness-sheen": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "FuzzColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c1f7d702a80ae5e7dc52d62ef2577cbbb25c045d6dda3a49a872130518f48cc0", "constant": [1.0, 1.0, 1.0]},
+  "FuzzRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "FuzzWeight": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-asm-pbr-metallic-roughness-sss": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]},
+  "SubsurfaceRadiusScale": {"format": "RGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]}
+ },
+ "base-blender": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Opacity": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-default": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "54460d3bcc84aaf0e96355c3159583a0846aa0231b14a41dfd8edd6dd65d4b5c", "constant": [0.800000011920929, 0.800000011920929, 0.800000011920929]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]},
+  "SubsurfaceRadiusScale": {"format": "L32F", "size": [256, 256, 1], "sha256": "17faa485f5409354c6aed458c8cc8dfad1922c98532b3e0349c26f9349388261", "constant": [1.0, 1.0, 1.0]},
+  "User0": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c1f7d702a80ae5e7dc52d62ef2577cbbb25c045d6dda3a49a872130518f48cc0", "constant": [1.0, 1.0, 1.0]},
+  "User1": {"format": "RGB8", "size": [256, 256, 3], "sha256": "c1f7d702a80ae5e7dc52d62ef2577cbbb25c045d6dda3a49a872130518f48cc0", "constant": [1.0, 1.0, 1.0]},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c97fce784428a2e10cd6d4ef97ccc756f2e4c1b146a9b9dc5415d4e3e245b70a", "constant": [1.0, 1.0, 1.0]},
+  "User3": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "a14f36395d7c65aefbf4376195ed216abfdd92db47337c305c3cc0c4c2e2b12a", "constant": [1.0, 1.0, 1.0]},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d36953d67ef06acd7ef32e8db47ef075fa0bb8f8a1d2e639e09d61c3bc6c7f48", "constant": [1.0, 1.0, 1.0]},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "b5a41c3758763bbec72769fab4a2533bf2db0b6312d93d25a695f9e4b9e02260", "constant": [1.0, 1.0, 1.0]},
+  "User7": {"format": "L16F", "size": [256, 256, 1], "sha256": "92784c65773598ca1ee280a0206a4a5d4eaeac61e19efdfe9ee9ff989ffcda91", "constant": [1.0, 1.0, 1.0]}
+ },
+ "base-dota-2": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Glossiness": {"format": "L8", "size": [256, 256, 1], "sha256": "092686607767af62ec787147a7de96cddb0e6f687767300c2e1450cfa823f883", "constant": [0.6980392336845398, 0.6980392336845398, 0.6980392336845398]},
+  "Opacity": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "Specular": {"format": "L8", "size": [256, 256, 1], "sha256": "fbd7cceab2e0f5696b4628188d3d6e4ec3f4222c02638db114d8611cb3b7f2c3", "constant": [0.03921568766236305, 0.03921568766236305, 0.03921568766236305]},
+  "User0": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "User1": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "User2": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "User3": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]}
+ },
+ "base-keyshot": {
+  "Anisotropyangle": {"format": "L16", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Opacity": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]},
+  "SpecularRoughnessAnisotropy": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Specularlevel": {"format": "L8", "size": [256, 256, 1], "sha256": "9662a06286605025468c3c9b248a401feeb9fecb82d99453dde79f2a078084bb", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]}
+ },
+ "base-lens-studio": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Opacity": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-maxwell-metallic-roughness": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-maxwell-specular-glossiness": {
+  "Diffuse": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Glossiness": {"format": "L8", "size": [256, 256, 1], "sha256": "092686607767af62ec787147a7de96cddb0e6f687767300c2e1450cfa823f883", "constant": [0.6980392336845398, 0.6980392336845398, 0.6980392336845398]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Specular": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "df0c80303d866af5cba6129c289efd686c44d52ac7966208d9f34cdaaa705173", "constant": [0.03921568766236305, 0.03921568766236305, 0.03921568766236305]}
+ },
+ "base-non-pbr-specular-glossiness": {
+  "Diffuse": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Glossiness": {"format": "L8", "size": [256, 256, 1], "sha256": "092686607767af62ec787147a7de96cddb0e6f687767300c2e1450cfa823f883", "constant": [0.6980392336845398, 0.6980392336845398, 0.6980392336845398]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Specular": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "df0c80303d866af5cba6129c289efd686c44d52ac7966208d9f34cdaaa705173", "constant": [0.03921568766236305, 0.03921568766236305, 0.03921568766236305]}
+ },
+ "base-openpbr-anisotropy": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "54460d3bcc84aaf0e96355c3159583a0846aa0231b14a41dfd8edd6dd65d4b5c", "constant": [0.800000011920929, 0.800000011920929, 0.800000011920929]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]},
+  "SpecularRoughnessAnisotropy": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Tangent": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "7f7c5f78729fb1fd91e8f006ab9f347557a625ba4cdc69a511b96cee47a597d1", "constant": [1.0, 0.49803921580314636, 0.49803921580314636]}
+ },
+ "base-openpbr-coat": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "54460d3bcc84aaf0e96355c3159583a0846aa0231b14a41dfd8edd6dd65d4b5c", "constant": [0.800000011920929, 0.800000011920929, 0.800000011920929]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "CoatColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c1f7d702a80ae5e7dc52d62ef2577cbbb25c045d6dda3a49a872130518f48cc0", "constant": [1.0, 1.0, 1.0]},
+  "CoatNormal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "CoatRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "CoatWeight": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-openpbr-fuzz": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "54460d3bcc84aaf0e96355c3159583a0846aa0231b14a41dfd8edd6dd65d4b5c", "constant": [0.800000011920929, 0.800000011920929, 0.800000011920929]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "FuzzColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c1f7d702a80ae5e7dc52d62ef2577cbbb25c045d6dda3a49a872130518f48cc0", "constant": [1.0, 1.0, 1.0]},
+  "FuzzRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "FuzzWeight": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-openpbr-subsurface-scattering": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "54460d3bcc84aaf0e96355c3159583a0846aa0231b14a41dfd8edd6dd65d4b5c", "constant": [0.800000011920929, 0.800000011920929, 0.800000011920929]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]},
+  "SubsurfaceColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c1f7d702a80ae5e7dc52d62ef2577cbbb25c045d6dda3a49a872130518f48cc0", "constant": [1.0, 1.0, 1.0]},
+  "SubsurfaceRadiusScale": {"format": "RGB8", "size": [256, 256, 3], "sha256": "36bc84e825b8b68f793a6e1af56097538b313b24d7d5d9325a80d050a2117c14", "constant": [1.0, 0.49803921580314636, 0.250980406999588]},
+  "SubsurfaceWeight": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]}
+ },
+ "base-pbr-metallic-roughness-alpha-blend": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Opacity": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-pbr-metallic-roughness-alpha-test": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Opacity": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-pbr-specular-glossiness": {
+  "Diffuse": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Glossiness": {"format": "L8", "size": [256, 256, 1], "sha256": "092686607767af62ec787147a7de96cddb0e6f687767300c2e1450cfa823f883", "constant": [0.6980392336845398, 0.6980392336845398, 0.6980392336845398]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Specular": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "df0c80303d866af5cba6129c289efd686c44d52ac7966208d9f34cdaaa705173", "constant": [0.03921568766236305, 0.03921568766236305, 0.03921568766236305]}
+ },
+ "base-roblox-materialvariant": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-roblox-surfaceappearance": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Opacity": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-spark-ar-studio": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Opacity": {"format": "L8", "size": [256, 256, 1], "sha256": "71189f7fb6aed638640078fba3a35fda6c39c8962e74dcc75935aac948da9063", "constant": [1.0, 1.0, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-unity-hd-render-pipeline-metallic-standard": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-unreal-engine": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]}
+ },
+ "base-vraymtl-metallic-roughness": {
+  "Anisotropyangle": {"format": "L16", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b9d40fc639d5a86c6285a5cfe19b62556d878a4770fa67d0a72a27b6f6e118da", "constant": [0.49803921580314636, 0.49803921580314636, 0.49803921580314636]},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ec884ed0adc0139379edc8da354c20dffacfe4b8b9824bb3315d80529c84c799", "constant": [0.2980392277240753, 0.2980392277240753, 0.2980392277240753]},
+  "SpecularRoughnessAnisotropy": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Transmissive": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]}
+ },
+ "base-vraymtl-specular-glossiness": {
+  "Anisotropyangle": {"format": "L16", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Diffuse": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "EmissionColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]},
+  "Glossiness": {"format": "L8", "size": [256, 256, 1], "sha256": "092686607767af62ec787147a7de96cddb0e6f687767300c2e1450cfa823f883", "constant": [0.6980392336845398, 0.6980392336845398, 0.6980392336845398]},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Specular": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "df0c80303d866af5cba6129c289efd686c44d52ac7966208d9f34cdaaa705173", "constant": [0.03921568766236305, 0.03921568766236305, 0.03921568766236305]},
+  "SpecularRoughnessAnisotropy": {"format": "L8", "size": [256, 256, 1], "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31", "constant": [0.0, 0.0, 0.0]},
+  "Transmissive": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3381de4ca9f3a477f25989dfc8b744e7916046b7aa369f61a9a2f7dc0963ec9e", "constant": [0.0, 0.0, 0.0]}
+ },
+ "blend-color": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4a6b0e04b62791555177b068884a0790a197a94ac21379e3742b358b6ef7cf5e"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "682d7bfe17237b00e7145866fd260cf4f1e6999276909e51f73b5340d26a81f3"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "7ea8781b54050f6daac792bb32bf07bef6c0f48e510d160d50e88fafb16bbbde"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9b4b77b5742d53aa2fd2d1295bd729b85ebedce3a33ee23806338162961e4c5"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "99a1c7dde8ad4e825448e7675b19b967c0528412c06fc11fd6497ad1a34939a3"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "628395f8b35b4d29a0de2274ec153f8e6ecb6b80b2e8f7c790f354f85bea84fa"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "d441c76fd4e898760445d9dd4e501a24928c88098430088368746829449781be"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3e937febc982baea21825b49b9e0a5a3699982d7340b7632167c061577d78c4d"}
+ },
+ "blend-colorburn": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "13cd0dc9d01e788eb9365b725d1b7e92d10ca17fa1a52323d5397d99e8469314"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0f09823762478f0f661169726bfac86ef4e920d6a95194e5a9ad0c9038ede265"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "89db22ff24a3b9e0d6de07cd1ed64ad534c8d40ad24ad76fed28db21f0c447d4"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "f115375bbffc813097ff3fb3dd4d1c3678aa3c870930fb63b7ddd40e34cb504f"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "e1b53421d283b704830ec8a8dbace417153678182ae1af3e5676ee0961b8bee8"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "0deea7739624c453a9a47be65b7dc80e661f886769e2036ea58cad2f18b450f8"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "cf87b69b7e0ee52c7bef02c09b453a5c0377d837b5c7e4a7752d06fd9685ee8c"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "92884d3740ed5ea77699a7e206f41f4ddfc73accbd8432b0321f2ca8c7449692"}
+ },
+ "blend-colordodge": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "872635c838ef90cc7421f81f2547d5f027a3024ccf0d94ac8d1574038916cf5d"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "3d2d6f1b672725853cd51d89ab6322eb535ecca3bc0003d4fc170ccabb62b9a8"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "2eb14262e05ce9b1dfe5c7ec7bbbc9017c4a48b260c7e3163d9097029ab3d0de"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "84ccd4d2f8fd4b4da55633388580b4839ea83925d1810ac56c861e9fdb460dcb"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "9606fb44a2ef04e968aaad0a08b00f06a6695ea4df45954c9d1ce86728fb5320"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "076ae56f1c1c6e9fbf64353008fd45f86139de0b0e53ff2b54b46353bfdbebe7"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "9d177af00afe11099cbae1e8f7b5145db4de7ffc3d70fda14f4e89069ecfeaab"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "265233cc543772ae450c58a2cc4d4c24c5844092661a7ba5419fa66a20301aa2"}
+ },
+ "blend-darken": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ad7713df017e16ee53d35d0d858a7d8f55685fe4ef28d474e696703cc0016842"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "356d9fa94a86493b7c316cc9e0438b8b131c8f8664463dfce6635351a9d3a86c"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "771ebffef483fa6a17b83bf157e96cb09b9acd37e3ba0537869d0d839f91f070"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "7ba26f0cd5caf5974a3df45055cadc68fa632514b7b415f715e075415eed4654"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "1a4e4a9a8f276100f772a1b4fc93c142961157a90fa4d14d2c4aa1e13ce98339"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "9072e4f6b2a3fbb80eb822126945f9f91e5fde6e63d85a6d09e86cf9e1da0947"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "9d145ca5e10470536592e0b273f21128cad85257cfaec1fbf08bfcde5713ce31"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "962b95e2547c28472e26b16346e5f6a2bbf6abe8fd816bddf5b4a81c804d8c34"}
+ },
+ "blend-difference": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "856b82c9b887348f0155f31e1252106f71b9ca1a4124619d3de6ee7be4b44214"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "34967570fb01743bfa740722ca947655bd90c52a5e14b6f7108323bd19aab04d"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "2ebfdb43dec8aa699aa9a888a2852473dd1ecc52d652d816d41575ced9ed17b0"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "66f2353a5ba8115d3c8ce397a4984dee626f8e561ac646d111763444d1c35be6"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "0c0ba85fb47dc96e8d94d2b82ac46c42e02f7c19a508edc9e6e4174fa5b7edbe"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "54b9ef8fea0b559010d8106ddca47098a9ead9d97c0f75a272dc9a37e090e763"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "846bda91dae112ad4be19a140538ee050abe63b512beb392175c52edac5c4bef"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "125c347cf5a84b438ae4df88b1f0b481d4297c32db933ac687fda75d60a6f1d8"}
+ },
+ "blend-disable": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e68bd7f10d6a7eb048bef2ad5674752a70a56dea26c79e2f4236d68db086edd6"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e68bd7f10d6a7eb048bef2ad5674752a70a56dea26c79e2f4236d68db086edd6"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "5b7ee4d73fd37dde4f7d9924ad1a57d54a2fb5c2424591566630b07f5c665f86"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "e13d055dcce1a7a1df01b7bd19519811c0d2fcc525f9883a6d7bd4b967f579d1"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "d441c76fd4e898760445d9dd4e501a24928c88098430088368746829449781be"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4e44efba336c843806c7364e1ee5278b3be6770f20506b3a69d1fdd3f579faa2"}
+ },
+ "blend-divide": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "add35659cbe4d731c247f49c4176439dfd18e4f5479fb0a4c80cdd20fc85d998"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "9451916906d045f37f4f8dd527743f4a39e65f1d2372f44e7e5a980f05cd2bad"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "7aed9f41ba97495eedc6e8cc2986eed7380443ba5fec7d3918c5ee94a15966cc"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c67a110a56e3aa07299750cb421e93123152638882723b292f2905e6f0c30ba1"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "a4bf7bec3d0b7d2c3fca3fd768ae63ba1875ac7b275e7378db8d185296a2b0dc"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "bc64a65efa5bc925e0982b6edaf581ddafd7aa86317abdeffcf335301bc223b2"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "b2b92be69418725548fe0d16f18f87939f7ed477132592cdafdc899750719689"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "140a7092c8024c4f4a65996caf6b4ea33bbc94d9ee7b107954858cfde612c708"}
+ },
+ "blend-exclusion": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f3f3918ca05b6b8cf7aee1b24026be43912a2c392ba69d7c4f2434d87303632b"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "fb45a00f8de32e8a0f6c3a11205ac60b39fdd0e8ab77c8b3fbc81e73e17b6265"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c67916e29b2dca1242bf71d5fa09fcba392a0dea4d02545124a28dc23ceba0d1"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "6fe6d5a98a7af31a6d23e67c91777ddecda8c9fc52aba316698dd0d6ba4bc7ac"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "fd43081fffab147c39842665a97d10c3ba5d81d94cef144ce540c7c8c664d38f"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "64c659bc88296c7e1621ec6f04a618bafffcf9485bc55ac77db491030a6fd35b"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "b67be841d0956af773f13d12f9e9b7d0b074174c8700392a9163bc8d76844424"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "60203a16b27fb632f545b1a5bbf99cf465635ef496ed9c39c7aa16c516162c9f"}
+ },
+ "blend-hardlight": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2758d8946c0dbd35356274368ec0920cef3e0d4875c18ee1a9f75329ff6fec49"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f82d4b2c7a28aad7b8ec72771059d2d8b4db236971bf62d0ebb43e8a6d266605"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "0c1bf3c468bb9ce62a5c64759d56c08fbc9ec07ad22ee07657667f6a79ea9616"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "4b5135ad4a4b984fb7dd997fea66396c383e774bc329f249428baf3b217910f4"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "8128abef00daf70e845f7f509aa4e3b47b1cbe3e71e2f2b2d895a7f8e75610be"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "a20cfd4d0799526ad7c7609c3dbc4303321fce334fa4152da4111de32ce32dd5"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "4a9289160ddabc13406fabde6f257f57bf67c639631886e4db48e5a151d1b2e0"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "834002123b258336bc9384b258eca5c061f6f6cd030eece411062bfd7900f671"}
+ },
+ "blend-hue-color": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d2ce2c2eb57e3e2435f2b7dc0bdb66b03c198973d6314008686a341cfc7cca98"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "1a072010baac027dc0cf60f74b83671801e941899d6251afc5fd4286da659ece"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7977cefab49210acdd63ec49b2b36ea6ac58f7d6e4f7f5252a4561aebec86207"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "d3c6654cf49389c6a28822d60d650a0160526c42564358a574d9ed36a2793931"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "e74c3620330b184f8008364e624e4d3f5d7d1232e1cef26a3ab6c4111fab5f12"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "3a3f7d2793598078e70574440ce97463e165e872c31b87f4a0c7e5fdf9fbb134"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "4125c45c58a342ca0b58e7f76554618f2911e5b429ad889a740303bb21e4a2eb"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "b55a6d1195e12fea78b4b676a6fdc79199745bcad71ee9a361124646c4fcf7c3"}
+ },
+ "blend-hue-saturation": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "954267de77e4a8bbd9129be4ff67bbff06ccbf99fc8ffebbb79bab681984e631"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "962319eb1405de2aa6c872e637c6f6d113c7f9ec929151fae5c00f7d1e76c170"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0412b5e8d8378d34a4def99119e3ba1aa836ff8cdecad619cbb77cd733466c9e"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "182c6b017e12d253a0da483b3d6d2b7ca42f00f8a912f88955851ec8d1e5c0f9"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "8bafcc6eaabaaab8b1e8df7c7d616fee6418dfe28f65d2145c4ca18072f9b33e"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bab8f0c34fc6b403c16a3fe48e32e85932628f8c5f968aa5004d1ad714e436ec"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "6ec380d5f92465b3903dbe7c3444748003201c011f0940f517bb41520583e578"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "ad247354bade6391d6a34b8c8b673f3610659cc00569e1421c5f9da6ac9274c6"}
+ },
+ "blend-hue-tint": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "a30134a543610dbda9ee554d50800d16894bd9285a9a30ecc9cc23f047abfa07"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "ec4c703e67d66f76af649ced368c8e40f47362a6c48e2366f507880d59f0a7cb"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8fa69559e1aa5cbf47f12fc349dd1c4f60f5c636ad4bec4c2796f1183a241ed3"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3f5d485dcae523e7adb51623eed0299a5687c4df905ecd59b151db50f1884c4d"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "65efa36e10dcf883a5dc24a55677e78c1372d20810bc56f93b4a947aa1445338"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "34118395f6b7be248cdf54a46dda8be1b77750785123ea5eff6da9326864d61b"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "4125c45c58a342ca0b58e7f76554618f2911e5b429ad889a740303bb21e4a2eb"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "04219aca119a34583317ea482148dbeaf2cea64a0293e1bed8760a63c390e2b8"}
+ },
+ "blend-hue-tint-4": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "a5b32d329172725b4c552d09e3f95322fab6520d01e71b1e226877ccc15d5d20"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "1c940fdb35440d5f88bbbec28ac7fde5125a9d975cb52d9f5a4fa724605e6a71"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "db558e261ca10c3f6d2093325c4c32a34969a969853868a8752cd7d105761954"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "7e377f5a55ef7ae6e50e043eb8c0b4dcb8f82cdacdb505d5cbd5f5309088ca98"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "0dfc0ced0b07edd838fb8ca158fc411cc9637104d9e99bc705970aab92a55a08"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "996994e399a11619442f0f374e69ab187ad2ecc1e77c350ba9cec1415c3a4069"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "6ec380d5f92465b3903dbe7c3444748003201c011f0940f517bb41520583e578"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "17ec6664aee98899cec060941122c421be3e7fdd5a6f59513ffdd27c9d9dda9f"}
+ },
+ "blend-hue-value": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "fddc5d8e7b8f6867c86404d129ab9cdd005fc14899f8fa7e3c0c3b30106a5c51"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "7c9dd5887121433b0b14efef8b7c5156daeb2c08b7ff1ec5111a16e519b8b732"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b00925314e2798fcd99aea394726a2d78c2ee7a9a7c6cac46e3dcfdac3af2bc4"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "48a78e961dc290461748a50bf344626b36fd9718431136723f14ac93eb7ec595"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "403b209aaf21f86559df6555df27db11e5d2e36d0f5d69ef9a1003d501a8798f"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "df84765c6d8779cf0f5a6a4b9af1dc944b41336fb938533a54ab262cf65a8b0a"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "8df2b5f8c010e9eb846f083437b0ecc933e3ec20abc070623645eb416a9bf023"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "6fa684c7298dffb1fbdd9af59fcae7dc6d8bb830cef90f17cc17d9cd09eb6e66"}
+ },
+ "blend-inputs-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e68bd7f10d6a7eb048bef2ad5674752a70a56dea26c79e2f4236d68db086edd6"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e68bd7f10d6a7eb048bef2ad5674752a70a56dea26c79e2f4236d68db086edd6"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "5b7ee4d73fd37dde4f7d9924ad1a57d54a2fb5c2424591566630b07f5c665f86"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "e13d055dcce1a7a1df01b7bd19519811c0d2fcc525f9883a6d7bd4b967f579d1"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "d441c76fd4e898760445d9dd4e501a24928c88098430088368746829449781be"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4e44efba336c843806c7364e1ee5278b3be6770f20506b3a69d1fdd3f579faa2"}
+ },
+ "blend-inputs-1": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a6cf98463f3c16af39584cd5ccccf13a9b66be3b8e2eb1bb36ebaa75ea2e9f31"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a6cf98463f3c16af39584cd5ccccf13a9b66be3b8e2eb1bb36ebaa75ea2e9f31"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "371c64db2ed9b60c63deed855475a8699dd2d9d8e04ac0335b6713e50f336408"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "371c64db2ed9b60c63deed855475a8699dd2d9d8e04ac0335b6713e50f336408"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "e4f9606c247929ff0bb74447b59391de19823747380cd6aefd3a57b1cd4df9a9"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "25d4e91b28bff3f3ca8a7530efffa09b29d8c0e13c8989429f39d2055e80d583"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "5023c4284971c8ced95587ea89c1cc55aad08736b18a7c27c2a0a63f999d85a8"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "544506622db068dd2355aa1110a317ef5d5418b491f66313a299026c87bcec7f"}
+ },
+ "blend-inputs-2": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "16bc737c9068a591535f364865337eb3a5135d49fd56772edae07e3a6d2691a1"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "16bc737c9068a591535f364865337eb3a5135d49fd56772edae07e3a6d2691a1"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9ef08f49d034c8635073c383049e094def83070490d54cef6ed0334e6f39ac3"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9ef08f49d034c8635073c383049e094def83070490d54cef6ed0334e6f39ac3"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "05d7bd47b307ad5b4d049b79138b4886d79989c0c0b98831a8650c9ad6561888"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "a020579daed6cedd615f2d7b9ee928403466457c6c1613bfee7ed9f1bb5a429f"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "9c79f5c007d71876cd25782cecb768f81cf3497794a6631df7b14b4bf0c5ec13"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3670cb08cb1c598d881bc15ba6707c46384462ca1a749b4538bdbb0451464fb7"}
+ },
+ "blend-inversedivide": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ae2bd265b013ccb97c83124d39b480ab72920da5270c166f158774ef56af8079"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "cfa0052b6d23992a4ea4709a7c59fd0e3e971b006e66df38abb76f3e9270bedb"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "7e9e47f4bf59c2e45e9dbe1fe142c550252aa66cd717750aee4977c55aae6f13"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "38520a0f735b034f1a7bf92cb5a479d218f82079b65dbffb3e2465cbecc6fe17"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "9f5a129889960e6c07ae7fb1b1f8c9c05d84c0f3f8638a81b9c8f807b83525f2"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "edc9198fe8c4c65c44b0a8eee95bc9548b69a8bc9fc72851e2729ea1f0268712"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "35d66584ed0487407f2297cb8f308a0c28f725a61ebaea88ad0031011b1e4b52"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "f2e213ffd0039f89cd5ed583fa074a3c66786291d28a8a6c637f08e6e3c1734b"}
+ },
+ "blend-inversesubtract": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "dd1bc857421b3b0541b42fee5a289809f1cef3dc118854006478c1355e15c444"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e04e5a9b872ce7de601f22fd59d99279b57f175df55eeb87f4e4f868df467a04"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "78649a51cd4c2be0e39fa8f248fde57f54d3540025f1ebe6c5f191daa5ca9455"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "7c62ffa52e685e3a3ecd9952f41b4760edc35869370ffddbc02e1d3ac7ee66e0"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "0f881c01444c42b8ef79f10184c75776de7a7b902512f1391a5db412f798d414"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "aa45a50617ced8fe2c22f150b4e2e53758203db18609973d78cfc58baf2008ae"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "dad79c15ed8db2482ff8aa1f3470d9fe316256d8a02f5240b33cb44f477ee321"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "68bd948b9ddb8ab3f5ae9c2556bdd8c65f3178cd31e544e788ca075e0938a9e1"}
+ },
+ "blend-lighten": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ff2f86f45a9f598d227e0a8d92c9faf8ac27af229b6cfda9d8ee3b8d0c890abb"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4d141ac98bfc908b7545469abb70167b4530eb3893b224b4371f3d53e88698db"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "bb6a7a36f39deff9254908ba8fbfd7ba5961cee9c5be8686cd56effc7b14f26a"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3bdd7a9c081018198244d47bc3158054d51c25201d6757c400823d9289c347df"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "5accf754e323bf5c156b717898a7749d716113ad4749cd19f0f722fe56091a50"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "0462e5d6373507bcd283614f46c73063eff1f1f2a5cc6216ac60107eb29de37f"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "ffde549eab4059f3cc1e31c0887931355786bb393511d36a1d5ebfca19be7528"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "ba23d66ffd40ed2fdb546d12670c500c089887156a693e0552ba752176bcd0d2"}
+ },
+ "blend-linearburn": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "dbf2f714615afa8176c6bd1272caa59c24b6b3424945e8ee9c55575c8e3dd714"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8bf4a5215e3bffa4a1f82a4aa6200d04db6d346443499a0b1be75ac8fad11d74"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e049332dcfe4d9f4d6c9ea6578c4cb87af3c44fc019d35315fe94c06494d375b"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "0442e4f17e1186bab19c4a9b974fee4caaa6135c78c6b5ce1566a58780a2b5ac"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "0825e1943f96d387cc84253f3ca83aed918fabb27001162d49aeb96d9d4f6219"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "d3675eecc4f41d499932372f4dbc24b5d96e4e2386865af7a20eb44113470b62"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "d580e53f6bcb4b89de2fedb51f114f511eb56591e8eddca745360f8e280c7968"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "730650fdf43df463c2befb3f9af38239c328d8122ba6836ae6e6fdf97f2baa32"}
+ },
+ "blend-lineardodge": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a665351ab389b44ac4337e5f07623739a202c65806b645add2caa691cdad8d9f"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "253f62ac3e62f56789917fe83181b9466f78e6aa1d5afd0ede08767d7747b739"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ca1783e0be77c5cd2b4ebda0595f66888f72b162442ecabfdc4f8644b522771d"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "09465e0b64f986af7270fa2ebe7c8b1264e6263860e1f3a1da993c9527010ebe"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "269ec532228684fa3bab00f84a6c6acb1e14cb2e3971ec4ccf57aea963c04759"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "d26d376d7023e6c72a7a86219031651cfbd49d1796e943fd89c5a8149fa13ef7"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "22d7a6cc669a29e25a5ecbaabe39cce9c0a99b6b68fed2a6d27e71393a8aaa58"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "6eba99e18a8149d15040fa9a866f1f15d832bee59dd8f45f9854edc0c0a28d4e"}
+ },
+ "blend-linearlight": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7445f62dc37f2f0914457eda6c568b1e1eea3520c3c541b0f93997df88aab5fe"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c2ae2f4989ebbffc53c5b823f2a7ec241f743166266a92fa45ea83c8f3fb8b42"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "d87edc2dbefb84e4f2444abe0f67e482b4a0abbc1c5355081571d7dfe42d578a"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "727f843bf0f64a3f8b4bcafca84aeeb15ffbd712bf4c972f3508834f332561ec"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "c167e718216ba8c24c40f39d3172a019b6d4327db299dd84c3db20538e16ae35"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "e92fd5608b3680a6cfa1d80e5cc26d935106ccde5ef1a1557917e98aa4f3d7e6"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "767672f6080a1a86d023399facac4b2d8bbb20ab4e5f6810191444e06bb9b031"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d0f531bec35437b9b50c92963f3d0c0ebf2f0b85b0fb675906bc11498833a7cc"}
+ },
+ "blend-mode-per-channel": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "00db9b1ffc7b355ac601449f974a294ae6a59c434b23d58055ac15d12fcb5dce"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e21d4472edc661ff033f6e613d3be1a0081361291ad16604babc65e66d944dc3"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "7aed9f41ba97495eedc6e8cc2986eed7380443ba5fec7d3918c5ee94a15966cc"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3ede6de068f29bacc710cdb9ad245c52b4180cdc2185583cf7bd84e3811b7e7a"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "e1b53421d283b704830ec8a8dbace417153678182ae1af3e5676ee0961b8bee8"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "3d86bda6f6e313b4048ac6422b9c55a79120b7c515a096c7550f9625b8797b85"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "a71b0994d124fb56cefafd82f0a9675b26706827b67e2c655818a52d55bcd700"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "36d25ff8de39561468b00f18ef4b3d05f262150b2e883218a6fbb9f2f0ebef5f"}
+ },
+ "blend-multiply": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "00db9b1ffc7b355ac601449f974a294ae6a59c434b23d58055ac15d12fcb5dce"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f03d7b7ca1e48beb941fda55e3e70e50cd248661f1fcefa2c68747df27b7afe1"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "1c8ca97a1abeedfab799e2ae2e0a2be23ea5ff30489afb1331f7fcc36a280acf"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "02e5face2ceb8de8f39fd76f7afe1a110284ccb353daa0e58db54d00f669ad97"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "653e612fe211108ca2d866035789357741c6e8351d990772ba54b9f8e49dbde8"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "615c053b5623445fd694164296cada7360f09330972f084cd8f8598b23ed164c"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "b90845f38580e270b1d157caf2f3a4f7a73cf1f9d26fb62cf0fbbe44ed256f68"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "7399cbe3183e63eefea9182a9fa9691dfe270651ca62744ccad2b6a98e1060f9"}
+ },
+ "blend-normal": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a6cf98463f3c16af39584cd5ccccf13a9b66be3b8e2eb1bb36ebaa75ea2e9f31"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e21d4472edc661ff033f6e613d3be1a0081361291ad16604babc65e66d944dc3"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "371c64db2ed9b60c63deed855475a8699dd2d9d8e04ac0335b6713e50f336408"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3ede6de068f29bacc710cdb9ad245c52b4180cdc2185583cf7bd84e3811b7e7a"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "e4f9606c247929ff0bb74447b59391de19823747380cd6aefd3a57b1cd4df9a9"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "25d4e91b28bff3f3ca8a7530efffa09b29d8c0e13c8989429f39d2055e80d583"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "5023c4284971c8ced95587ea89c1cc55aad08736b18a7c27c2a0a63f999d85a8"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "36d25ff8de39561468b00f18ef4b3d05f262150b2e883218a6fbb9f2f0ebef5f"}
+ },
+ "blend-normalmapcombine": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0df38464e08c58f6982de929480c972e4bd37f371cee89efe2d9dce895111c6f"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f8574002fedebce45cabdffbf464cc953e5cc4aba2b1a0599e5d328bad5a165b"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "bdcd8fc58a56130436a3c6d1c5bb5a31d71731b6e5bd3111863b226143399aad"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3b4bd13566ed5c9dced557b138b6ae7d41f8e7469e1fd91c63dc7110484446dc"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "f869f8615ac00eead9ab674ded7a2b2997b4c014ebf853ed71375625eda3ec76"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "e5b45faf895021f525debea9b4f46b89f4ddec50c6ba131033112c860865218c"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "5023c4284971c8ced95587ea89c1cc55aad08736b18a7c27c2a0a63f999d85a8"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "8201cfe8dcc1e2963e7b04e9d7f15d2334bbb0a54e794fc0385f4bef11f83b12"}
+ },
+ "blend-normalmapdetail": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "73c13b7eb8082a6096dd288be008dccde7ea6c8d94b62a189a95e5433edecf9e"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e8b38fd4456be9366b411cf8e2f11a437b1f5c30ba58f582ee64124bafc6b955"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a8c2d2ae08b20cb7541e5306ddb9a664760323fb2cec51b83fdf2d28e369a8eb"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "9afbab89b96c5d5dac889b45cda26c5aa234c89c6674c884d4b05ee468d475a4"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "c9cdc8fc3bd3abdbf6e852945d500963c94aa9f95e134272acc1ff4e35719fa4"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "191c6206b325d5e2a263bcc5a4fed17f275be231fe7f2cb68ba89dcbe0779f71"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "5023c4284971c8ced95587ea89c1cc55aad08736b18a7c27c2a0a63f999d85a8"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "9c9bdd87ba6adf336bd2eb2f5768c3efd335024ea1b645f00a4ced6286e466bc"}
+ },
+ "blend-normalmapinversedetail": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d64567126ea07ef9374f8c5ce6395529db1863be7517084772a464bfff6a46ce"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "de3537f0a049b18ba9728bea7b6790e535096f0fd11f4bb25a30781160e16ec1"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a4b2e05c6af1600dee0c4f972bc649984df95e1736287351dd20295a4637129b"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "1a16d7f0588a69655ad2984f95853cca6c08f2ee8d6ef6ac9ce8f5d9dac36b95"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "44633505e0c5a36487c752f699e5f4ad02c632b59f4374fbc0f02cd21cb7ed71"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "e59ae8ed7dad690955cc00205f6f94a2c036f8a3f73d4b9a6dc473e25a68b5e3"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "5023c4284971c8ced95587ea89c1cc55aad08736b18a7c27c2a0a63f999d85a8"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3491f495db86ffa36f6d9ef4fe3daa66522afcd32e5944039e3920b40f38447c"}
+ },
+ "blend-opacity-normalmapcombine": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "0ef449eaa91fae0bae5ed85bfa254a06d5e6ee593d83f5637cadb1b31412313d"},
+  "User1": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "91398f421f8eb32d69e20552474ec11b41f5d1cbce94fbe5a4a0a3d3c88adeed"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "ba5ba5b54249ad0d4257d234b8ad76895d5c994faf914c23cf97d16709932f6e"},
+  "User3": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "c24ce390c8308d47dadcffb34a6b55f664d3a8a5419e3e03f16aa5f58626f7fd"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8da7abc4c41e39437244e97d2b8b111785a85e7d7fc6e5c3366912eada54fcdf"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "cace9cb7c0eac0e3bb05a86ffc29ee3e2cf19b3a87c998f5ea43a12eb8f28116"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4903de3b8ce6d2782649cdec342231404a4973db8653d95a66c6c916680d6e27"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "edd9524e8ac851f1b864dfd9674bd6d9576be09445bbc07e8eaec76723a4812d"}
+ },
+ "blend-opacity-normalmapcombine-3": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "b9d016868ff9a152e5c6eb15414113f05afbe82677ca808c1edf51d4534d9357"},
+  "User1": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d7f953e6825f09d0c578bb1a452f1d9323c6f029b9655d36a1a2a44e94dd14ae"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a70729aafd68c4168ce40e9c60b7141850aab9b031b0746adb103011d241ac2"},
+  "User3": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a70729aafd68c4168ce40e9c60b7141850aab9b031b0746adb103011d241ac2"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "51ced75e3cb45569869ea51cb87f569750d3c4a0a3490192091300d2c873f8c9"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ffd986b3797ba052060824ab952b8764757a95d82943d006d018db854c274be6"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8df5ea1a01e1b4d4067abc703083471f7aaf0fc52aa27341c2dcb364b99f7491"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8df5ea1a01e1b4d4067abc703083471f7aaf0fc52aa27341c2dcb364b99f7491"}
+ },
+ "blend-opacity-normalmapdetail": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "9fb5feb41c5b8b244244863199c092bdad7abd082d80acf9db1c5a9bb3d40074"},
+  "User1": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "c7e99dedb851a3064f0e7780fc2b2ae676fbf951b39b996005d85acb4a1f1aca"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "9c09de15e013073e89e60b0ba5e84e622b25c33aea91ba0f5402447f88746c4a"},
+  "User3": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d9ca70c2aea9f0648725e7641a52b10bef570b6a837da43fccb67b2245a49450"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6bb7f666f1d69aacf007065396308a133970c3f53ff657c6ffbdb66356bc883f"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "41b99ba998cba83a058f7fb6aab54e4174f13edebe65d92ff0c210a14a6dee35"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a037b23714fada5a968b5b33ef5564a30023210aec87a6721d05b5c0e7e8bb6d"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "18e5f6081563398ef51cbfedab61f956a3e8cced0759adf0d394559f6acf9a77"}
+ },
+ "blend-opacity-normalmapdetail-4": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "b9d016868ff9a152e5c6eb15414113f05afbe82677ca808c1edf51d4534d9357"},
+  "User1": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a9bdfc374785ce6394c9ba2b8ecf99b41074a53f02d86bafd935fd3d1fe30d2"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a70729aafd68c4168ce40e9c60b7141850aab9b031b0746adb103011d241ac2"},
+  "User3": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a70729aafd68c4168ce40e9c60b7141850aab9b031b0746adb103011d241ac2"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "86abfd16a6d0b43cbaffe7982d6a8f16b2dba63a9a2282dc05be001897249363"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "180e9743b1554baa6ede71f7569d4a74858d552aae444d1be04849a09b5ad5c5"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8df5ea1a01e1b4d4067abc703083471f7aaf0fc52aa27341c2dcb364b99f7491"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8df5ea1a01e1b4d4067abc703083471f7aaf0fc52aa27341c2dcb364b99f7491"}
+ },
+ "blend-opacity-normalmapinversedetail": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "1054468b439d7e4230fe2404ba5e0daeb36631fa1a52b47da479cec48971d8c4"},
+  "User1": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "68ebb646e20cf98973baeb00e76ec53357dd8f833d7cc220e10b0202a95820e3"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "2f1a5df7be2afe4f2d11cf1ae844fc2559c8ffd656c3df273ac7914d0aa23eb9"},
+  "User3": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "00ba7aa7a37a54eaf55b108a06b05b824d8bcbec0756f4713e7bbaee69474cc0"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4545f4c29513294fa891d9a97ddfd91ec3a34d10fd504286847c258968fde438"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e1bb07a69870937bcf8bbf0acd64029f3e75f06891e63c91ed4c43195406036f"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "25b9630d7ee55830158988a6149e8a74e1678e75df04372a8cd2bd5a35f109cf"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6a5231f6bbe52a8572ae67f0403aa02a8f4b8a1b71cd26bf808539a856123792"}
+ },
+ "blend-opacity-normalmapinversedetail-5": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3f0974b26447392ecb83e45732b9418afe767630b96307d5114e5eb004667cf5"},
+  "User1": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d7f953e6825f09d0c578bb1a452f1d9323c6f029b9655d36a1a2a44e94dd14ae"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a70729aafd68c4168ce40e9c60b7141850aab9b031b0746adb103011d241ac2"},
+  "User3": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a70729aafd68c4168ce40e9c60b7141850aab9b031b0746adb103011d241ac2"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b24f4164d19f1707140b3f41f26387714c99659ed482b0cb8b2ff1e3b34d38de"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7cb084f8448ec94f89bd95802864faeed26ba5d025e16fe8faa128d5e1c8cada"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8df5ea1a01e1b4d4067abc703083471f7aaf0fc52aa27341c2dcb364b99f7491"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8df5ea1a01e1b4d4067abc703083471f7aaf0fc52aa27341c2dcb364b99f7491"}
+ },
+ "blend-order-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "1d7d141dc90162f5c2bb2bf9138ce2a72df348ac11eac4802d7dc1068c506e0d"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "6172f3dfa5311b1a49069b4a3182d9394a328ceff819f4a52ad7eef50dd8d43e"}
+ },
+ "blend-order-1": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5bbc9cfd1adcfbf4694111b1d1c929186a479ad8954bc6b6bab5403d41e32c4a"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ccb5b3e7ed604bda8e13c0c9758b930a2b9581047a0704deb9a0bb90728c3634"}
+ },
+ "blend-order-2": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b6f5d03064a9c890773691334db2269b04f59c69b902b4282b384029bc4fec55"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "74468ecf14c21a06333919725b89ab1450b3c2da9a97454cc47b1e5f23cef004"}
+ },
+ "blend-order-3": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e68bd7f10d6a7eb048bef2ad5674752a70a56dea26c79e2f4236d68db086edd6"}
+ },
+ "blend-overlay": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "44816f1bb1d69a9fdda4e0f59cc162466b19156fdc7971ab06eb6deaea748074"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5c90ec018cd168e031dfbda316fa2f2a35edb6cc10b549a830cb713561310d43"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c2203c49f7bb7710c6397b24a8089c9c610d1462a990b7d2c49a1e29203d0e19"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "00e873539bc1b492ab4b71a445e7d489234ee561dabed04988d68ec556eaa12c"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "97ca5d2ae1685d4ab942e5ffb5a3dd8778a5ca5c6182fbf912b8f303ca821eb0"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "4c5069c6f75520e3b211d9ad0464a05e58c3154db8ad7f1f00e1427979401f1b"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "603e32e2371d58a5e2d908489a0000e53030aecd9a3dc705f6df1e273a0e3ca3"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "783eba57274c58ad16a587d3ffe24b94adb15d99069e80625562a66dc5731170"}
+ },
+ "blend-pinlight": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4bb0f915943ad9253d7ab4cc28f2f1dcb943fb0e099b1a8fabf2568f04597ecf"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a7ac19ea403eb401851474db09cdf1d30d36d0b09c39652b93f50811b1576786"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "fad3d23f304abf0d531ca475f86e978e50ad2ca1fa1c424844380caca0464ca0"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "9e78cca2f4e20926d449c92a234d8279d97d8e037b30944db9c45e27571ffdbd"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "020f316153f97c77440fc993abe6158d5c641ce27b40e289a7617f7516a99857"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "1a0f595dd1892e39f6ee63cb244971dc3da9aab94fed52c08ecffb55d759277f"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "0bbd2de84fe515eba9e60d567e83a70b7788a4d2a35734e26b3eb3d910dfd2a0"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "df8ff07b84f6d947864f89961b3f35269b8b7e0fc84a8397e7ac024155c0f877"}
+ },
+ "blend-replace": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a6cf98463f3c16af39584cd5ccccf13a9b66be3b8e2eb1bb36ebaa75ea2e9f31"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "efdf5988f9c3d80cac1547ccb285ae422ad69e60fb10a9ba97668e257efdcb93"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "371c64db2ed9b60c63deed855475a8699dd2d9d8e04ac0335b6713e50f336408"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3ede6de068f29bacc710cdb9ad245c52b4180cdc2185583cf7bd84e3811b7e7a"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "e4f9606c247929ff0bb74447b59391de19823747380cd6aefd3a57b1cd4df9a9"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "25d4e91b28bff3f3ca8a7530efffa09b29d8c0e13c8989429f39d2055e80d583"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "5023c4284971c8ced95587ea89c1cc55aad08736b18a7c27c2a0a63f999d85a8"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "005c8097f824b19d1cb5f706599225a9261a86fd681b06a6adac95bd769fed60"}
+ },
+ "blend-saturation": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c7fb5ba4c81b09103fc9d7ef182b31ab1cf0a244b7d3dc13190e9d77275af00b"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "96712686f94d78759a1eb881f426e7912f745da5b9f04793e3a89257e8f73843"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "d9505a6e135af18f5520c371a1a1557bc7d3ba35547e4a755b0d691d296cccbc"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e352fd5211b2e0f57439eefda84ed13a57dd8b22d2307657356ab0d7ce237a2f"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "70b9af86a34da4ce21907cff850ba6e237fa9a640fd928483b8eda89fb7b37e7"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "4cc22bbff7b87c2fec18e75b0eb377a516537f3bdb8eae35bc48b53bc3e3f02d"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "d441c76fd4e898760445d9dd4e501a24928c88098430088368746829449781be"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "98323ae5d2dde3c3364cc5a4bb43dfa42c1c6e0cb1b304395dae93b63b3cb8be"}
+ },
+ "blend-screen": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "3c91fa7bb25747300df6d94a2f6955597914bef29b4594096f6dce0412a50b26"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6a3e0ebfc02ea013f8922d648cf6655fa65e6008a4a1ba50e45dd09e4e12c0d4"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "1e33e81e0699b978227f509b2646819bbc22acae5063a1878c30171c39dd8628"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "2d782e422433bccc1d3636ac18174e67a3051016b13fa8fd55929f7f24346da2"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "88b4239cfb39ab03b0578dab4cbb40952697177ccc4431b28b9201e9982f41ec"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "3d86bda6f6e313b4048ac6422b9c55a79120b7c515a096c7550f9625b8797b85"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "086b53ba9ef22b61d8c7745cb9caccbfe7714e0b068cb2786c5a2715c4e2b316"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "ab7ab7cb13ea16d3f72c94498c552dbc8059d7778cb6f2ab6e5fb1bfb5462824"}
+ },
+ "blend-signedaddition": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7445f62dc37f2f0914457eda6c568b1e1eea3520c3c541b0f93997df88aab5fe"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "3eef4a33a8975ef11a634cb1f02b7620b40c1c612f77f1c49414ffb1dc435ee5"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "d87edc2dbefb84e4f2444abe0f67e482b4a0abbc1c5355081571d7dfe42d578a"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "727f843bf0f64a3f8b4bcafca84aeeb15ffbd712bf4c972f3508834f332561ec"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "c167e718216ba8c24c40f39d3172a019b6d4327db299dd84c3db20538e16ae35"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "f389419847991abce06937b9e48ede164a2c6ed249d8c4db69f8cbcfcc181658"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "767672f6080a1a86d023399facac4b2d8bbb20ab4e5f6810191444e06bb9b031"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "ec4230eccc79dc677a3d703e6cb29be75d03af5fda05045fd3994b274bb6371a"}
+ },
+ "blend-softlight": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6660fff7a7f6cedd61eadfc0c53ce039f42aebffbbc79154e4c0b78101d46265"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "835e6ba64f00470f275609299cf71adfc1484ac343d3257d7759f62415475788"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a7a46f6b87a0df8c31aca9dd62bf094007dd0dab3a3420e3002b07ad2b2fe232"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "fe7d2d27def64e219630f2cee3fd80ecca2c2593aa6580cd16f9500363781af3"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "814e090190d46e68380930e5d29471144fdb33e603dc4d7ecd57b1f2b3736e6d"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "9927c6a690d46c1238ed38aaec3ccca42feb7584f213657eac6075ab4e1532f4"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "a71b0994d124fb56cefafd82f0a9675b26706827b67e2c655818a52d55bcd700"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "38b29098ff9079af705c3f445d26ad515359903a88e8ffb75a06f71dafa705fe"}
+ },
+ "blend-subtract": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c44bd0f74a09da14622c3fc7b6cf465294bc2cf961c1817db6fb70fa719768c0"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bf9960d229157ab7bea211801dcf2930649114715a72983854705027d0bcd78e"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b0be9f5a05282655111afd2e19e41086f5e18a7545074b9d35cf2bf474784122"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "551ef9a9f958f210c12a4f08102f8705930f1245999b19c81b16563b4fd31458"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "4ac2c01ec6e360d6b977ffcc3a923908cef1afb0148ed405942665247281056d"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "3673e70252dc84eaa7aa72e0633156fc0d13837ce1248bf13ea5340d5711fa82"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "20934d13e45aac6254b5d1a0afc1a146cc52d50e27a701afa585eeb40a476487"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "aabcef0fd68349776419493a7f8263a5e4db73a9ea23251beca4c67409af5247"}
+ },
+ "blend-tint": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "9509a145fd31a15fbd3443ab585a03daa99f28ab28cbbc0b830221dedb62d1fb"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "228c905116c3d798cffa7a88f877de5cb3408348cba974cb0cc08e54455243f7"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ac19c47d6689e1f26b84f24360576a59cb371635e649f0ab21221df9ecda29a6"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "4488e137b78421ccf94105ee85daa6f21eff0af62cf119bd7c2957a12950e10b"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "d438419f314d633f2888276a2f703043ebb756965bada2b873d7d98e3701b6d0"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "3a86627727b2af430557126007a05ba6a36b3df39e83ae4e8d8ede566637a6d5"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "d441c76fd4e898760445d9dd4e501a24928c88098430088368746829449781be"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "0e86eeead96e972dcd03ee2df3ff4f2cfb69cd771ef2b420893d329110f42504"}
+ },
+ "blend-value": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f9ed849348892ebf34709d702c0c7d21adf3360fedb54df9945e9fefb111e73f"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "1e788698ee30f928de72d14ed1f008dfaeae91a68002b43492a3e2ab61a1a41f"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "707af66c045891084c56e160bebe237c1e0976b959fb43200e314847cdcbd0fa"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "d79e4231a06a220bdab615ec28c42f90ff0c3768acf3322b6b2114b2f0ce0f98"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "269739bb10b9cf626a88024cb963659686a57118bd2878def4f4c8d49a76d4cc"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "9c2fc8b5326ff2b3f614eb6bfe970b9721e43c9c73d8f414a382501b9375b058"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "5023c4284971c8ced95587ea89c1cc55aad08736b18a7c27c2a0a63f999d85a8"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "1578ef051ae32f2c1e15d171b28370b268f3ba17f96bd4895256b6824c038326"}
+ },
+ "blend-vividlight": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d19ddcdcdca5b49cf5ff702f20a2a96eccc8cb0dfa9dae1555a0fd6620ec3934"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a1505b04b54732c1eb8c7eadd4fa9aa0b5fd425162339738f299b0623b06d5f1"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "969ffddcd080e361d04b5667fa8f87c821aea004019794d9c48e4194bde8c1ce"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "8cfcffe71ad50e66ffc8be1bfc6f7593e2e5759eb3ccc4c23f65c6a464a0f5af"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "1efe93eee7be692461181e4c345c66dfb5ead3ec6eb8e26a74a1dcd39ae9dd5e"},
+  "User5": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "78c70c36b2d4fcf39d14e23db27b67c569a7759c07829cf6150220edaace0a13"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "12e33884f85924490e01a8c3383fafe0a14c7ba57a701e2ee74b41e4dd15c472"},
+  "User7": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d43bae2b43f4bc2cfc6334927b98d57be7cf9bad202e19fd80fdda6f8046738c"}
+ },
+ "colour-raw-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bbe86f73bdb675f94cafe32139fcead5c4acb189f00f985af98a2b4515a02623"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "caaa2ae4a367bc90b1bcb6338e047b5d6db12a75eea98ae126804a26b5369d4e"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bdfbcf088ae949209d4df088237822f976f5d492bdd81ba76735cfb2ee064280"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "24d9230a0f538a0fa71f60505d080bbc19f1c513f05ce8156519df238407c7e9"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a68ebcf108f8bd12450b54b153b9942d2b26f04e11b93d8368468cfe5153a6b3"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "f4361b3bd3d61a6d4769729ce48512f6f68d35d104d6c648a50fbc917493b1c7"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "62a8cec7202293f87509d262c90a28e7a467aaeec162b6e062e45a8e26361a58"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9b90447643641b109e3dde7ea8089d094365d45d7091961580425e970daaf3b"}
+ },
+ "colour-raw-13": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6c80c8002db7178ec244d9bd0c4e6ac52aba23b3ebc03b57086a2baf604ef8d1"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7bb1ed0e442d2d70c563168d7d538a93f22230769299632660a93aefdc86d311"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2d6feb173ff24c316ce838f741c5e55ab20040bd7a38e633a431b38da8025e18"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ce3ce5f6fe3e1eac5694107f0c0d55c7a5d2428a674b1682429039de8888acb3"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3dd9a464205a462fc14798dee49c8bca716f109dd14f72b9860c32e91f5f9695"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "bb0ae781e0807d25967f8a9d59be3a9591a5a6bc8c7dc7bad1221d126b4b202d"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "9c04d199d4b3616055e698b96ccab3ebeaf168a0063a8a40a207cf58bc6c0a3a"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9f52d8221e6a90635dd3f2bb7bc6869fd584ecd3a528d3c095416c809cd0c14"}
+ },
+ "colour-raw-23": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0f6a38031ace05232d1b84cd3b6185e2802dcaf6f1d279646f60c76b49e84f12"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "611dacb1d2943b5a8e1ed572cf883889670293ca11146f75d17c1963db661bfc"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "1e3f6776949d861eacc75915f407cddc5841e4590bd75510af29078f56100aa8"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4befbf5047f62e00d428fefb9af83e041843447e09eb1ca845d9a3812c5a7591"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a05d5399c91c15079d2cd39506450637c4464a4cbaab381a298b0079bc1bac5d"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "00de200db0c4b4920f0ed12a582450547c8d8bd2cf403e9afebe81603f533746"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "faee2ddb9919477e1758ba1b91bfd4a78ffd2e8234f19ed92e4f57b020662e3c"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "094669be21679dda7d355b7e1a0be7d799efeb388f74c6c8503b0e2c05db79fd"}
+ },
+ "colour-raw-7": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "169ff74c2536f96c12e8a30b1db1164f553bd9e3a3b0057c9b00d37840593b93"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "946e9cf47bc9309e34090b2e88700d028378a567445b9b613148a26912b6521f"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "01c17db70ca6059e8c45d848179cedbc941f96008830d27162a5e0985618fa43"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "130da3c9e397f684d609499ba21b2753381290e4e3aeb699e35c96fe9724fce1"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e4db3d5765001394668b07a441329b99fe16ab8b671bb77c4ebe37aa37e71104"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ab67cbe8905266530e21795a1f2bb29723d5e16ed5dbad7a04533a3117910a82"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "12e94084478078bdd317c44510239745f39d50aa9343a8af9333b670a564a719"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "51f4682c77470c6ec572ee132ceebecd2f8ec6445153668db7618d532ce79d17"}
+ },
+ "colour-srgb-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bbe86f73bdb675f94cafe32139fcead5c4acb189f00f985af98a2b4515a02623"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "caaa2ae4a367bc90b1bcb6338e047b5d6db12a75eea98ae126804a26b5369d4e"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bdfbcf088ae949209d4df088237822f976f5d492bdd81ba76735cfb2ee064280"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "24d9230a0f538a0fa71f60505d080bbc19f1c513f05ce8156519df238407c7e9"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a68ebcf108f8bd12450b54b153b9942d2b26f04e11b93d8368468cfe5153a6b3"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "f4361b3bd3d61a6d4769729ce48512f6f68d35d104d6c648a50fbc917493b1c7"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "62a8cec7202293f87509d262c90a28e7a467aaeec162b6e062e45a8e26361a58"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9b90447643641b109e3dde7ea8089d094365d45d7091961580425e970daaf3b"}
+ },
+ "colour-srgb-13": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6c80c8002db7178ec244d9bd0c4e6ac52aba23b3ebc03b57086a2baf604ef8d1"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7bb1ed0e442d2d70c563168d7d538a93f22230769299632660a93aefdc86d311"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2d6feb173ff24c316ce838f741c5e55ab20040bd7a38e633a431b38da8025e18"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ce3ce5f6fe3e1eac5694107f0c0d55c7a5d2428a674b1682429039de8888acb3"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3dd9a464205a462fc14798dee49c8bca716f109dd14f72b9860c32e91f5f9695"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "bb0ae781e0807d25967f8a9d59be3a9591a5a6bc8c7dc7bad1221d126b4b202d"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "9c04d199d4b3616055e698b96ccab3ebeaf168a0063a8a40a207cf58bc6c0a3a"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9f52d8221e6a90635dd3f2bb7bc6869fd584ecd3a528d3c095416c809cd0c14"}
+ },
+ "colour-srgb-23": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0f6a38031ace05232d1b84cd3b6185e2802dcaf6f1d279646f60c76b49e84f12"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "611dacb1d2943b5a8e1ed572cf883889670293ca11146f75d17c1963db661bfc"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "1e3f6776949d861eacc75915f407cddc5841e4590bd75510af29078f56100aa8"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4befbf5047f62e00d428fefb9af83e041843447e09eb1ca845d9a3812c5a7591"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a05d5399c91c15079d2cd39506450637c4464a4cbaab381a298b0079bc1bac5d"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "00de200db0c4b4920f0ed12a582450547c8d8bd2cf403e9afebe81603f533746"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "faee2ddb9919477e1758ba1b91bfd4a78ffd2e8234f19ed92e4f57b020662e3c"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "094669be21679dda7d355b7e1a0be7d799efeb388f74c6c8503b0e2c05db79fd"}
+ },
+ "colour-srgb-7": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "169ff74c2536f96c12e8a30b1db1164f553bd9e3a3b0057c9b00d37840593b93"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "946e9cf47bc9309e34090b2e88700d028378a567445b9b613148a26912b6521f"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "01c17db70ca6059e8c45d848179cedbc941f96008830d27162a5e0985618fa43"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "130da3c9e397f684d609499ba21b2753381290e4e3aeb699e35c96fe9724fce1"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e4db3d5765001394668b07a441329b99fe16ab8b671bb77c4ebe37aa37e71104"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ab67cbe8905266530e21795a1f2bb29723d5e16ed5dbad7a04533a3117910a82"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "12e94084478078bdd317c44510239745f39d50aa9343a8af9333b670a564a719"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "51f4682c77470c6ec572ee132ceebecd2f8ec6445153668db7618d532ce79d17"}
+ },
+ "colour-working-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bbe86f73bdb675f94cafe32139fcead5c4acb189f00f985af98a2b4515a02623"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "caaa2ae4a367bc90b1bcb6338e047b5d6db12a75eea98ae126804a26b5369d4e"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bdfbcf088ae949209d4df088237822f976f5d492bdd81ba76735cfb2ee064280"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "24d9230a0f538a0fa71f60505d080bbc19f1c513f05ce8156519df238407c7e9"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a68ebcf108f8bd12450b54b153b9942d2b26f04e11b93d8368468cfe5153a6b3"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "f4361b3bd3d61a6d4769729ce48512f6f68d35d104d6c648a50fbc917493b1c7"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "62a8cec7202293f87509d262c90a28e7a467aaeec162b6e062e45a8e26361a58"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9b90447643641b109e3dde7ea8089d094365d45d7091961580425e970daaf3b"}
+ },
+ "colour-working-13": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6c80c8002db7178ec244d9bd0c4e6ac52aba23b3ebc03b57086a2baf604ef8d1"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7bb1ed0e442d2d70c563168d7d538a93f22230769299632660a93aefdc86d311"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2d6feb173ff24c316ce838f741c5e55ab20040bd7a38e633a431b38da8025e18"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ce3ce5f6fe3e1eac5694107f0c0d55c7a5d2428a674b1682429039de8888acb3"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3dd9a464205a462fc14798dee49c8bca716f109dd14f72b9860c32e91f5f9695"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "bb0ae781e0807d25967f8a9d59be3a9591a5a6bc8c7dc7bad1221d126b4b202d"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "9c04d199d4b3616055e698b96ccab3ebeaf168a0063a8a40a207cf58bc6c0a3a"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c9f52d8221e6a90635dd3f2bb7bc6869fd584ecd3a528d3c095416c809cd0c14"}
+ },
+ "colour-working-23": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0f6a38031ace05232d1b84cd3b6185e2802dcaf6f1d279646f60c76b49e84f12"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "611dacb1d2943b5a8e1ed572cf883889670293ca11146f75d17c1963db661bfc"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "1e3f6776949d861eacc75915f407cddc5841e4590bd75510af29078f56100aa8"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4befbf5047f62e00d428fefb9af83e041843447e09eb1ca845d9a3812c5a7591"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a05d5399c91c15079d2cd39506450637c4464a4cbaab381a298b0079bc1bac5d"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "00de200db0c4b4920f0ed12a582450547c8d8bd2cf403e9afebe81603f533746"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "faee2ddb9919477e1758ba1b91bfd4a78ffd2e8234f19ed92e4f57b020662e3c"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "094669be21679dda7d355b7e1a0be7d799efeb388f74c6c8503b0e2c05db79fd"}
+ },
+ "colour-working-7": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "169ff74c2536f96c12e8a30b1db1164f553bd9e3a3b0057c9b00d37840593b93"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "946e9cf47bc9309e34090b2e88700d028378a567445b9b613148a26912b6521f"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "01c17db70ca6059e8c45d848179cedbc941f96008830d27162a5e0985618fa43"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "130da3c9e397f684d609499ba21b2753381290e4e3aeb699e35c96fe9724fce1"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e4db3d5765001394668b07a441329b99fe16ab8b671bb77c4ebe37aa37e71104"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ab67cbe8905266530e21795a1f2bb29723d5e16ed5dbad7a04533a3117910a82"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "12e94084478078bdd317c44510239745f39d50aa9343a8af9333b670a564a719"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "51f4682c77470c6ec572ee132ceebecd2f8ec6445153668db7618d532ce79d17"}
+ },
+ "coverage-srgb8-ties-0": {
+  "User0": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "d9454cb3c64529017f3168e55ab44afc8fcf232f7d1e6dca2700e7a52da918f2"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "7e41c16cd6aa5d9080491acaa91366ff6e0c32f42f95747eee6537aec22689ed"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ceb5513c135621cfec098dce9b4411e6ee81e19544d1f97876c2f1dea15934e0"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "3c32cf3312cdc52ddd9c895983fbc51635fba0553865f23c7df775ec265bd4f4"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "c00f4a25dbfb36a84b70c1f3dc4d308f935f80621aaac3948e3293860697220e"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "d2aa24637226d7da187deefadf5ec98758c40c37ad36e706bf53c2268cc5960f"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "666d371a06bb2a99defef8ac10e9b11617a6afb9d0b6cac7bce02d5cd4c24c07"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "5bc85ed001e1311f2a817c3b7e320d7500946141c8dbd3511cfbb3488ba4c14d"},
+  "User8": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "0e1ff356c34ffd465dec3152bae25d7885d2dd9ecf4320f27249d48ceba28064"},
+  "User9": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "b5a854965bc1ae6539dfb8b83a84c7b6ffc25e2455459b2e15d0353d1c162808"}
+ },
+ "coverage-srgb8-ties-5": {
+  "User0": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "bce7d62f2921d73bdf24431c3a395412974a03a6807e08a46e8153fe8b8c83a7"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "272408651cf33af03818f3e776b0975e96275a8b90e9806edd1a1e1d450ad286"},
+  "User2": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "2760bd51169e9ccace7749e58b03cd0974a9a41c25f38b143534595faa82c3fc"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b29ec3f1c45bb26d708d74d984de8cff292752970627319a264b47452e85070b"},
+  "User4": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "233b3fd7d41b8fcd8def2d7dd4138b6f5acb8892c0ff6e37c6ce423c172e0670"},
+  "User5": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "64af79f831c789790ef58d8311a21625384139882f96198068a311b01b6f93dd"},
+  "User6": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "b084f215823f4c291d1269a2aa10be8dbbf862355a86d9924f788f89d1597297"},
+  "User7": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "009a29b48fce207565beeacdf22b1c6e97e99a284d1f0f604fab90ee9b44e68f"},
+  "User8": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "4e61bc03d4c2617772f53b116873fb928027e03e58bac6a07227961629ed13c2"},
+  "User9": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "2b0795fd409cf8f4bdf3687bc507cba463fbaa30d13aca6ef189cdbd4db10491"}
+ },
+ "effect-order-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "bd71a8fd45862858db815025980e983736dbfaa615f055fd8189dc62cc67f04c"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ce649b7be625a0ac061435d674184e50b5d5f2d1212aa3499896acded7d55b63"}
+ },
+ "effect-order-1": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8d5641259721a58e8fde2e62883c8a575ed7ccf9c36c69b87076bf772b82e068"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ce649b7be625a0ac061435d674184e50b5d5f2d1212aa3499896acded7d55b63"}
+ },
+ "effect-order-2": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "75377cf1708cf17a4ca1b7ddc6e1414ec8197dc2a75e9799e7d0633cc231aad6"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "467c3ed1edfd57836466d11644be26023935ddfde815fed6316a08fb31f48f39"}
+ },
+ "effect-order-3": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e6560bf42a483af8e288ef984d5bf4975ce9ba8ee4814ed97b0fba9ee477480d"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "467c3ed1edfd57836466d11644be26023935ddfde815fed6316a08fb31f48f39"}
+ },
+ "effect-order-4": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5f39e2b4b34ff78497a2798d85cf699831a00b5d611913c7bb6b322a5c5e6a35"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ce649b7be625a0ac061435d674184e50b5d5f2d1212aa3499896acded7d55b63"}
+ },
+ "effect-order-5": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "292125a5452334cf88c4e60b697da727fe3d544d0c417eddc67a90afa7488e11"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "467c3ed1edfd57836466d11644be26023935ddfde815fed6316a08fb31f48f39"}
+ },
+ "effect-order-6": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4f0c9ddfae4543eb70f4cf6e81c4dee7edfd4eabb63d8de28d8192528af0b3b7"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "588e72aec9d8356f9d77e1e295a2933a4c323c896efed7128b0d23b58dcbb1f7"}
+ },
+ "effect-order-7": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4514d57055e83d0b4a8ab8f06efc333d70102c9fc1f94b2706b58c79242144f5"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e68bd7f10d6a7eb048bef2ad5674752a70a56dea26c79e2f4236d68db086edd6"}
+ },
+ "fill-default-sources": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "f191d6e313c1ef9ecac6fb91cba60e0cbccddb7e28ec240409db4511b4e4fde8"},
+  "BaseMetalness": {"format": "L8", "size": [256, 256, 1], "sha256": "d4189b4248080394b7a4a253143d8345c77261de700a5a4bc68e298e64c9ceee"},
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "9a7f76ed23fba4383d6d690e807d87ca455a1a224f31999621f4162c8581d8ad"},
+  "SpecularRoughness": {"format": "L8", "size": [256, 256, 1], "sha256": "ceaef6c5eee9b7c9a0cb142eb1f92bad0c80a56df5782e6041cea142ad3430c9"}
+ },
+ "group-coverage-0": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "e2ef53e4c601ff967dc90f558433f5392ffc1e808696303aa37ad1e2b0b4e8bc"},
+  "User1": {"format": "L32F", "size": [256, 256, 1], "sha256": "3d343005b773b834693bfde8ecf08af1f05cab999ab394058c1f5d71aaa36e4f"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d001225ea19f21ca39ab0fd0abeb8c44e200b9d915bbcb9f9f66dc345f2f6956"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ba27174e187fd9d1074468966785143415cfe1dc46c3c051237588c18acd5367"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "ab7e0e2eb6cf26076d3ee0eab15e8709d4ca691cef9454b174555ff6d2c4fb20"},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "e8257eccb7d7201c84935404d79a8383bd2d7d678fe54d3e533741e5dff80427"}
+ },
+ "group-coverage-1": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d67d29ec1d11821687e11bc9d9be0f224dd8086d8e4c77184f7c2c1cc2297d19"},
+  "User1": {"format": "L32F", "size": [256, 256, 1], "sha256": "2f455e61fbe728bdb2ca15a18c94bce762046326aaf5eea0f10c3ca58dfe89a0"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4fd81a9d53e6af023e5dc99ba3accfc67ad555882d36b3f9644fc7a017c7acf1"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "68e80e87ec86fe5a7328e7e743bcf06b34471f0bc636c61e6755f45acb4281e7"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "6d9547c4b71a5287b2c9e00ab44b17064e0004a24f7b53019777810d0b452fca"},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "0a70b91bac3546c7695a53949e4299bbadda7ce0606fe8e54f81baa1e22e1f41"}
+ },
+ "group-coverage-2": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "812ce2240d03bba8348e1cc147b95e3ed0d8fd963cc511765a70c31d9736eacd"},
+  "User1": {"format": "L32F", "size": [256, 256, 1], "sha256": "1d01c29ad5b479df66dcd41265ba1fc8b5c11224b2fb3df23dfd203e847812b7"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "95f0499708a235a89b4b393473b57ada4e70d355ad08df80e49aecdcb009be07"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "ea47845c4c5fa2af9a2a5397adfc2fd338ea6b20052920c5202ea1671516bcf8"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "f3b63f6a03d8b67d1023b7659387e82f38a1c74de4b4271b047a45d5f42edf7a"},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "3f049003369ccaacc433d5f38454a0dae6ff29ceda967e5c902d1ee5ecaadf62"}
+ },
+ "group-coverage-3": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "b5a854965bc1ae6539dfb8b83a84c7b6ffc25e2455459b2e15d0353d1c162808"},
+  "User1": {"format": "L32F", "size": [256, 256, 1], "sha256": "1154eff68af6956db8ea52dc86104186061ba156e1de61d96a3ade504186e68d"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0933da4ea326a8997bf1c787bfbc28cb7eb16ca02aaaf51d5c7d526b6741eda6"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "0e1ff356c34ffd465dec3152bae25d7885d2dd9ecf4320f27249d48ceba28064"},
+  "User4": {"format": "RGB8", "size": [256, 256, 3], "sha256": "b7699ea41e9bc7e09ca6cf7422a5c772e461022481b3cc3acf7e1c039ef6a662"},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "6b457687052989d68cce53dd89038cebe5d0efb09b091d8890bbba6aaaaa504e"}
+ },
+ "group-mask-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5f454e8786f8620294743b67516dcb500a4e46dddaf812d3a3d0626ae5412de5"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "be70b5ff9df61ad4d78751be12db4d084cf47fb716bb9c0208fbf4b02dc400ce"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "6c47796b366c55adae1d521513ee8893948fc874d078a6960229182502218472"}
+ },
+ "group-mask-1": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5f454e8786f8620294743b67516dcb500a4e46dddaf812d3a3d0626ae5412de5"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "be70b5ff9df61ad4d78751be12db4d084cf47fb716bb9c0208fbf4b02dc400ce"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "6c47796b366c55adae1d521513ee8893948fc874d078a6960229182502218472"}
+ },
+ "group-mask-2": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6d2ebc81dc6be806b8f3086252c49b3caf46d423d58df766a6e17769fa3b9ab2"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "f26d247bf96ef80e62e44a4e99b25fd6286baf95f916d5e30396eda76c5bb740"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "598bb8afca387cbfe7ff9ae475b3b01c97fbaa3f693e60c49bbc39d52a780f86"}
+ },
+ "group-mask-3": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6d2ebc81dc6be806b8f3086252c49b3caf46d423d58df766a6e17769fa3b9ab2"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "f26d247bf96ef80e62e44a4e99b25fd6286baf95f916d5e30396eda76c5bb740"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "598bb8afca387cbfe7ff9ae475b3b01c97fbaa3f693e60c49bbc39d52a780f86"}
+ },
+ "group-passthrough-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0df03e941ff567a7ee5b299632161b3b691426181b9165cc552d7e7ab8ade12a"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "fe418e94ebf63771735db403f23ba615e43d9f62b2e9c839b101cd2828669ab8"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "60e4fc0f3de1a226e57e6ba049e2e5364e3129a80b0b992c2e52b8fdbc98ed55"}
+ },
+ "group-passthrough-1": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "60dc309936b59d7181f23fd4f82cf283bb1d22680af581cc06f3ea05b3713424"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "1ef4841b88eb0996adb54190ff93ae0764a8fbb0eb95c1b1cb439ffc2b9a421b"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "8d2defdad940fa2eae22aea77581d862f84c7c3b0d491b2c42ea6ade151c7769"}
+ },
+ "group-passthrough-2": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "535ecf7c0488769f55034e5a0a712ed57ebc9ad39639375a89c824949c59dc0e"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "2888ab141803ea4ee95e5db3f00566af4285734efeb83ba5961940f779ede372"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "96532b65221d12a02cdb551f37a67d10339bcdf3bce5523a1ebc31f0b1c621c1"}
+ },
+ "group-passthrough-3": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "498e5f8f0e33be87c5a086cb23197036fc30454339484b2620786091d8a22406"},
+  "User1": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "a3a5b5e148c8632dd981d68578da919cec1b05095d2c711be0221962cbea336d"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "06c1718fda266ecc855b18fecfdf44452a63ad6b362413cae5e8b43d9e35f7cc"}
+ },
+ "height-1024": {
+  "Height": {"format": "L16F", "size": [1024, 1024, 1], "sha256": "b1b867caaa7eb9ea31d2fa05967f1e665d2ae81d10f34530ecd135e79c42bd06"},
+  "Normal": {"format": "RGB16F", "size": [1024, 1024, 3], "sha256": "3dea27b939706998d879b893410b1862787154f7455acafe8ffa217b96759872", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [1024, 1024, 3], "sha256": "4a02e0b438aebd2b31cb80970352e3a30d0b1fcb460220f13d19757837cbfb39"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [1024, 1024, 3], "sha256": "54ee550e06b7105c73676d4b3820c1ec0973ee714723a5f1b2cffb8260a88696"}
+ },
+ "height-1024-sobel": {
+  "Height": {"format": "L16F", "size": [1024, 1024, 1], "sha256": "c16598e1ffa114a943e1496ad5043831480aee248aef112f10bc67421cce2392"},
+  "Normal": {"format": "RGB16F", "size": [1024, 1024, 3], "sha256": "3dea27b939706998d879b893410b1862787154f7455acafe8ffa217b96759872", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [1024, 1024, 3], "sha256": "089a55e113807aee84a879d7515ca9439c5c1ce34b0263b6d4b57cecb779bcf7"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [1024, 1024, 3], "sha256": "746f9743d4974f920ba8105ee90a1404fa137f5e9fb5c3ee39e1cf80fbde5b2d"}
+ },
+ "height-2048": {
+  "Height": {"format": "L16F", "size": [2048, 2048, 1], "sha256": "a1bb7dd75094a41c9e29fea79cb83770a6a43d5012a99aa1a28b6eb8ae8769cf"},
+  "Normal": {"format": "RGB16F", "size": [2048, 2048, 3], "sha256": "8233735e662bdb4ffac6016469d887f8a91cd4d76646a051f80819ed1ba1a1fb", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [2048, 2048, 3], "sha256": "b651c03c37fc7fd49f70a1f0639c96ac62569dd363699ee2043ac001ebfc08d2"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [2048, 2048, 3], "sha256": "f8b9a06b30039dfac039a72959fb28184c0c64cb0ca010fa8c09f1337aa109fa"}
+ },
+ "height-4096": {
+  "Height": {"format": "L16F", "size": [4096, 4096, 1], "sha256": "6989a78d2a69fa614ae588f69fd57afe3b312196f97e62f89c36a94672000f4e"},
+  "Normal": {"format": "RGB16F", "size": [4096, 4096, 3], "sha256": "22512dd9930a12224d7c4fd73dd9aace1cf270cdadf9f162dcec886f39317fd5", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [4096, 4096, 3], "sha256": "0177d6cfd0e7ac194b1f5abde98384ce832658de5e4fd3d6e788d442112bc98c"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [4096, 4096, 3], "sha256": "afcb789bb79a458f2b0a9b004e0e0ab14f8a67aace608a94b6eb3fd85d59e83c"}
+ },
+ "height-512": {
+  "Height": {"format": "L16F", "size": [512, 512, 1], "sha256": "3dfcd117e97deec41bbb6a60b65a82f8ef6f14ad16aa812aae965f29707e9ae8"},
+  "Normal": {"format": "RGB16F", "size": [512, 512, 3], "sha256": "a5b7d2f8f100ca2b51d8c09f6016846d03fccb36fe482ac568355542f8ec5690", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [512, 512, 3], "sha256": "2a592004584df81a6249510c0b84966af123065d7acbb7fb4cc111e7766601f6"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [512, 512, 3], "sha256": "8c1ec8f081d3ed63dc465370493e5b1a1ba5ff1aa3f7de21b20f4040ea9aac35"}
+ },
+ "height-amplitude": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "4a5c0fe07f16667b68ffcbdea4a20b6737e762c3f88d9a0f05c6d9e031ee1688"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "206f689170469fd077a1655be21123177c0d994cfdc12beb9700df0fac257831"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "166948d83dd4362581ca7dde679adf62418bed50d2616060d6b82694282c283c"}
+ },
+ "height-empty": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a70729aafd68c4168ce40e9c60b7141850aab9b031b0746adb103011d241ac2"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "5a70729aafd68c4168ce40e9c60b7141850aab9b031b0746adb103011d241ac2"}
+ },
+ "height-mesh-map-0": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4fba3cc65eb2b0863a19047d8fed6019fe0ed18c62a13c056f34740dc53f5c74"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "aff082cc3b42399f3ce6dafe70057227a592ebfa7d15020f527722102a5de4af"}
+ },
+ "height-mesh-map-3": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "8314d1b587fcbed989136a932d263c267f0eeaef57ef4ed22b8bf1a32fedc563"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4ab85d63348daf7a17de10c6495d12cb3ecfdefd6280187ddfc9c96acd740f29"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "fe700e63b8d0e23e59378dceafdf2b85cbf086c1bc9c0ae8f5fc28c779e60be7"}
+ },
+ "height-mesh-map-5": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "9f5a8ecffda83939248848700d453d670e3df78b4c08a6d9955fa1d8cb1d9139"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "e1e75f55036512286ebb2abec899c14bb15c3f155ea2593a072be31e29c41252"}
+ },
+ "height-mesh-map-7": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "8314d1b587fcbed989136a932d263c267f0eeaef57ef4ed22b8bf1a32fedc563"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "861750371661339cedb78a1841818c65934c27409ad5ae1b39606cc9b6829d93"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4cc2e6a85eb33adfdb8775696e54ca0b064723f0902259374b9ed6d4eab115f8"}
+ },
+ "height-mesh-map-directx-0": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471", "constant": [0.0, 0.0, 0.0]},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "aff082cc3b42399f3ce6dafe70057227a592ebfa7d15020f527722102a5de4af"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4fba3cc65eb2b0863a19047d8fed6019fe0ed18c62a13c056f34740dc53f5c74"}
+ },
+ "height-mesh-map-directx-3": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "8314d1b587fcbed989136a932d263c267f0eeaef57ef4ed22b8bf1a32fedc563"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d184519d6dd8937d2eae23d1c60460dae84e4585011d769c38b24d73e998977a"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "d9a7b1cc7d71f48562279ef3afd63424d9fe314aa95973db94c4712a8f1011d8"}
+ },
+ "height-normal-coverage-0": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "4863973c56be3b0a77f3c1cb5217e460ea978c136b86561cfd4feefa81069681"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "945346df0b2cdeea1eae0bbe9cc69a2a63bb6b9dce0bb84b4266ee29ad218254"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "de74b0da1e716323e3019a893d8b6a13093b14aa8b7fefa982416b4534f885bb"}
+ },
+ "height-normal-coverage-1": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "1e2e8f56ce1a3638b7b621a80161d570e32fe3eb89766b320d8c6fb1f7a9871e"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "bb569e66c6b4d8f29cd40329fa20ce68735badb4750f878c35d805ebb3268f2a"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "a1f8e32f4de5765a4a5e3af11884c001d5bb276c09b1b0a2dd282343e4a3bd7c"}
+ },
+ "height-normal-coverage-3": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "1a76dc053db716f7c7b5259b5828a4b1aa5bb16181e57d5e0a098b58469b40b7"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "da254e516d88db22bf525da8640f5875e436340dd1d7bb007b2624088594f14b"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "a6fefaf9d8e90fbbf237b9e71f6cc141e2e8d1cacd63019547b60ef696f460c0"}
+ },
+ "height-sharp-0": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "6d45487211313b27a0739ced3d30a92a53329f907aa15b3bf4cf7ad1eac2a44d"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "7540b787694f4ecfb338e3d4154b871ff3d2f46609ccbf3677f333626fbafaae"}
+ },
+ "height-sharp-2": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "4c3466df8dd80c6591b58336fdea5776e5aab3c5f2e2f581900ac29aa713dd38"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "42768b66498dc3984fe63c2c2cf053db306f3b83484e435d21374d3691ca0d4d"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "399dab0273a6c65c74b531908158d59eff163e7464aef4fd4acb0b245a6776c3"}
+ },
+ "height-sharp-7": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "46b1cb5842cff1ebe73077a8f256b02100f563bd3a3feeabfe2ac4ea23eae163"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "fa58ea36810da9c677ddd582d9a5bc07a89cf0ea602b2892f6635847974bd456"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "0a76a2e4f16aaf6c6c8e90ce6dee7aae1268d569519ffaa21e2df8494dc48158"}
+ },
+ "height-signed-addition-0": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "27cdbcef5f2558fd7100f741de3663267dd1f47d5281f1993a3a798bed6b70ee"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "b9eee5cf8b18e5a2e0d41c84b727a4c82d9eb753e23f9123a342b49f140c6ff5"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "e940a5d2a2ea655db4f8f69a2b6230a389580bbc4ca46bc623ad69301826fa0f"}
+ },
+ "height-signed-addition-3": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "bab5f280da280e4616c933923a8259a8c5a44bce43b6aa469e276c547a1a3cdf"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "37e1a36dcd64675f614d6ad900b6de8ca3ab8179c3d7e4a3983d9216ba25380c"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "37e1a36dcd64675f614d6ad900b6de8ca3ab8179c3d7e4a3983d9216ba25380c"}
+ },
+ "height-sobel-0": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "cef36254f256ef1050e76e230dbf5dc5a0fb4c67301b68c56225db230dcc6dd0"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "f16e411172ed8b33b3f1cfd0ab38d49f1e05ef3d16264697ce4d0b9535cf5c99"}
+ },
+ "height-sobel-2": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "4c3466df8dd80c6591b58336fdea5776e5aab3c5f2e2f581900ac29aa713dd38"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "bb81afce0440980b5382f3f53d501e4395b5d1a8022f2c61ca1b4aac4c99693b"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4ca393fe3550abd6d59d12403381876e4e1f6ac64696fb73a6102b914bcd48b5"}
+ },
+ "height-sobel-7": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "46b1cb5842cff1ebe73077a8f256b02100f563bd3a3feeabfe2ac4ea23eae163"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "012d5fcf97d0c96a246e3a4278d8b48b9cc02f6e3737c81ee4c1b9531ac8df9e", "constant": [0.49803921580314636, 0.49803921580314636, 1.0]},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "bb65c59f6d705a64be617603ff28e681d511158dfdd6729e0cf810e27fa7e714"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "28f85973a5dcdea25ffce756d4c57c2fe51571b3ef8f03ede1fcdaab135316c8"}
+ },
+ "levels-0": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "1fb85b0856d2d945cfc58422922322e9d3afe948843131fd46e3abb6aab78285"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "e4b44c75984eca95518342e4dcf5d4153728ea1b238cd03a31b97ee2ef7bccc5"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5bc734286ceaf61bd5a13dd64802fdffc3e24a5ace4e8f01962ddc64dd389e4c"},
+  "User3": {"format": "L16F", "size": [256, 256, 1], "sha256": "a4a24aed34272e02c896aadcbba31a922f66de6bed881febf06870f4dbd6bd1c"}
+ },
+ "levels-1": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "7e50de47838680e6844d56a9f230fe2e7434bd93d23445a9b52f206bbf636f02"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "f3f49e9f0499664975fc68a21c20bd3a291fefb6afb01b024055006e9d38e7d3"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5bc734286ceaf61bd5a13dd64802fdffc3e24a5ace4e8f01962ddc64dd389e4c"},
+  "User3": {"format": "L16F", "size": [256, 256, 1], "sha256": "d0ce8ac2a8d55a735997a475a64f885c54df8ff7f03e14f529aa9a69e668fd5b"}
+ },
+ "levels-2": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "cd359a323023b4b21d88142e9c7ce3b0f3c00777e5ddc80291905cb42df1d6b1"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "96a21a06b6c6cb34a4631e2f0f95618e30fc739bfc2670bc9c7fdec67822d5a9"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "804d6aafbd96ec05772ec25a981bb65e504e027512f09d27ecb0fdb733d72f05"},
+  "User3": {"format": "L16F", "size": [256, 256, 1], "sha256": "7dcd6e4a03bcce8a12a76f516528c446e54a2a8da012cfb623d8c2d22ecab095"}
+ },
+ "levels-3": {
+  "User0": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "591146cdaf38d986abec96b046e93b54426d64041e386909c3e01fe942fb031e"},
+  "User1": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "3237b88fd07d6c3904f48f687d9de69cb15e47b2bc942fa0d2e3f7bf92f88734"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "804d6aafbd96ec05772ec25a981bb65e504e027512f09d27ecb0fdb733d72f05"},
+  "User3": {"format": "L16F", "size": [256, 256, 1], "sha256": "96299dcd9302142ec8b452762481686dc0f628fe093bac4e84b2a09f0ab3aad7"}
+ },
+ "mask-precision-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a2e77849b8af92812b4c55a01ce27371843e88a92900625ca2f95d2fbfa2ccc6"},
+  "User1": {"format": "L16", "size": [256, 256, 1], "sha256": "8a0d57ed4dc36660d58fce978589d1806c49f73f4759d7f02b1c2cd2995561ce"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "f0c947cd62b32b18c813f4e8648906e9709f99a169c0d7f66f94004d5b9504f8"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "67aadb39dc3a40a53f72efcdee4330837b91f646b6dee95103d5609fa8d8ad1a"},
+  "User4": {"format": "L8", "size": [256, 256, 1], "sha256": "0d45017a9bd7206dfff279181a359ac4579d4caac31d088ea8f38ea6932ed712"}
+ },
+ "mask-precision-1": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a2e77849b8af92812b4c55a01ce27371843e88a92900625ca2f95d2fbfa2ccc6"},
+  "User1": {"format": "L16", "size": [256, 256, 1], "sha256": "8a0d57ed4dc36660d58fce978589d1806c49f73f4759d7f02b1c2cd2995561ce"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "f0c947cd62b32b18c813f4e8648906e9709f99a169c0d7f66f94004d5b9504f8"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "67aadb39dc3a40a53f72efcdee4330837b91f646b6dee95103d5609fa8d8ad1a"},
+  "User4": {"format": "L8", "size": [256, 256, 1], "sha256": "0d45017a9bd7206dfff279181a359ac4579d4caac31d088ea8f38ea6932ed712"}
+ },
+ "mask-precision-2": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5ae27ba7d0dcddf0873b4c9c7eacc3f71aee15a545eb01703c38da58645633b8"},
+  "User1": {"format": "L16", "size": [256, 256, 1], "sha256": "5c3f3256a273b830de70f9dc4db1ff88ba245306575cafe160aaa9cc570b9f90"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4f95c2b60c8330582605cfd418fabf8dd18e18442566d7cccd54b167ecd300c2"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "e685a36cd8f1412b88f8f97e1ea9881b73d83c1ce4a6b6af4c995c1b8791be67"},
+  "User4": {"format": "L8", "size": [256, 256, 1], "sha256": "5e074851e412add1a020e84b4f9496a55c9b4f7f3ead9211073e118a50475ee1"}
+ },
+ "mask-precision-3": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "fe71925d4afd3d2df00dec40046231afd0cb67f145861baab10b49c4ffc37797"},
+  "User1": {"format": "L16", "size": [256, 256, 1], "sha256": "889f58bca01bccd9692235357c7a54d32ed93152cf9e0d9d5a678ad1c568d915"},
+  "User2": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "12d467cdb62df677518d4b8ad1205fe24cd8aab75c7652c6862225ccee7e5d31"},
+  "User3": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "94b78e5047e78e00e7c6c00eebfc9cebfdabd9273b8f5ee73637809d5d6e566a"},
+  "User4": {"format": "L8", "size": [256, 256, 1], "sha256": "637667ae28435f09b80af0013b9de83bbce1b698eda106e96708d42c1b61bf70"}
+ },
+ "mask-stack": {
+  "BaseColor": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "9643cf825def6c7a539b242009a7b924f7fec18e73e6a289cd829224f2c625a0"}
+ },
+ "normal-channel-normal": {
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "5d4b5e17224ec4e3a10d8f97eb2959f9a1f66189316f51d6dc1cd000bd133d97"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "4ade1c769d0bd67adb33fa10c560893e1bdfdc38e72337c4fac43128a7429234"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "269a52a57732529eb2cb0c4ecd0c8b70d12a54cf0dea7005bad8c3900fc412f9"}
+ },
+ "normal-channel-normalmapcombine": {
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "c2abb9a4c51610d93240373ec5bc880b4ba2b9a590aeb22913e960c69c4406cd"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "c5de4db980aa8645c3dfddc39b9520f2810d42a81fe295baabd000905ff49553"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "46d67a76e54234b0b2d71c750c507602e136bb0f00290a8d1ba12decae113c69"}
+ },
+ "normal-channel-normalmapdetail": {
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "aa8d81ab8c2ce0b6303d21126408a15aab6e623ee472bed78c78dd7ff33a6123"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "09f0dd368bbbe9327cfcfa6ba36692c3de0aee76d2da05b12e82e17860af03cc"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "8ef63321cfe048545957e922294023368821323b6765e7a5e24a338daef4860d"}
+ },
+ "normal-channel-normalmapinversedetail": {
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "38eab088127c85f49bc3957de86a82a01b24332a4ee3b00a55c0fa534223c3a8"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "eb16bcfe03e7eaeb5c9707f683c89757558266b1213674d58e37285fe64411e2"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3b58ba24a33c9442220500299c9b0979dae80884f498440c0d33c3a2de92f487"}
+ },
+ "normal-import-0": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "8314d1b587fcbed989136a932d263c267f0eeaef57ef4ed22b8bf1a32fedc563"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "0de1931fc33b98d41219c8dee5e1dc308d808bb161cf2c6062c9493f2a3cc0e9"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3afd1e0f69e257f1289a8b6d5be07156a008ad1766b3fc797e72b18951e3ab46"}
+ },
+ "normal-import-1": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "28722564ebb07de4f27c78bb4875c3bfa66119f637c5e08a361349234e5c067f"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "0bb5e02998c6e2ba4ba6e411fbfbced9e83818f91a4bf153035c129ff94b8773"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3ac7dea0c5b36ce6309c9bcadb0fbe930f9b0a8da99b7533aff1c18e2d909858"}
+ },
+ "normal-import-directx-0": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "8314d1b587fcbed989136a932d263c267f0eeaef57ef4ed22b8bf1a32fedc563"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "0de1931fc33b98d41219c8dee5e1dc308d808bb161cf2c6062c9493f2a3cc0e9"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3afd1e0f69e257f1289a8b6d5be07156a008ad1766b3fc797e72b18951e3ab46"}
+ },
+ "normal-import-directx-1": {
+  "Height": {"format": "L16F", "size": [256, 256, 1], "sha256": "fcf6e10c19921e8085ffbb28925fbc9a83d9cf6b1e159c9547e21eb70d6d2b1a"},
+  "Normal": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "28722564ebb07de4f27c78bb4875c3bfa66119f637c5e08a361349234e5c067f"},
+  "Normal_DirectX": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "0bb5e02998c6e2ba4ba6e411fbfbced9e83818f91a4bf153035c129ff94b8773"},
+  "Normal_OpenGL": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "3ac7dea0c5b36ce6309c9bcadb0fbe930f9b0a8da99b7533aff1c18e2d909858"}
+ },
+ "quantisation-thirds-0": {
+  "SubsurfaceRadiusScale": {"format": "L32F", "size": [256, 256, 1], "sha256": "dd7d75c6c5c1f88e36a611578ea5b14ebb95a1dcdc3a087e74500b9355bced53"},
+  "User0": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "edb83c5a6692f48dd7d67b9e8880ebcb23105ac9d70b3c894958d40d60b5f443"},
+  "User1": {"format": "RGB8", "size": [256, 256, 3], "sha256": "a79bdc2945896d2d0b34f119b3ffe9c0912e359eece16da206cf1395ce72c8ab"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d3fa7d52f2c54520611ed8d636948b7bf90fbd958123c9a723286c533c4d1057"},
+  "User3": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "327b53961aa9edab1a9780050e19f7e96fed81896cfa85d6683f7ccfcaa4a873"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "12cca015943b3f24d316c64adda0411f8a31a67cd5152e72bb081a7874ad01c9"},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "fcde09f61a0fbf3a5017492857e99e321166ab1f341bf6fe82b5ec2672617c1d"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "7ef0e2c2f131b720e783391b7c538b6eb71c6e7a1988fae91698c49f5de64a7c"},
+  "User7": {"format": "L16F", "size": [256, 256, 1], "sha256": "2abbe0112dcf6983dbaecdbdcfdfdff0741a32626e4a0522e10905e7a89e9a7c"}
+ },
+ "quantisation-thirds-1": {
+  "SubsurfaceRadiusScale": {"format": "L32F", "size": [256, 256, 1], "sha256": "5885ca3a7484ee5f44b782f16f04a711a9566dfc6df510f179a138749b4b160d"},
+  "User0": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "92e1f15052d3659fc7567c083c53ecf3f868ab7dfc68a5bec51e4af91277c7f7"},
+  "User1": {"format": "RGB8", "size": [256, 256, 3], "sha256": "b5f642b18f5a8df6d26dd9dd2e1cbaac54ab3541803f9d595a26daa9c72c7e5e"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2b38a795d5f13130c0ffa086a21e6987a80de2cbaeae89309cbbc141cc199b23"},
+  "User3": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "1f2a3bb28744edfb29f486d16d40bd1e37516182f89cea8b8b6e16007a7e8d73"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "62eb99bad394fac70951da520d88d66b2d9fcd7ece4e09c596c294d295269fe2"},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "f018c961d900b444397b8a877d323323e0a17db7bcb4465a9c91dbda09f979b8"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "a1ee899b3a367c1b0adc10b3b2330aca16790496245e6ac5f1c9f2fa7d5bfd4d"},
+  "User7": {"format": "L16F", "size": [256, 256, 1], "sha256": "1bff17fef72ef1d6beb6f527ea7435dfbae070593643afc4947d2467a36b830f"}
+ },
+ "quantisation-thirds-2": {
+  "SubsurfaceRadiusScale": {"format": "L32F", "size": [256, 256, 1], "sha256": "251e6e9329fc89a62c8c5068c73087422ce409fb503443406d547ab332671d71"},
+  "User0": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "284ef0bf097355df9f8016f1fd46b6aeccdcbcae1a28b3c592ce58f2b7bcd43f"},
+  "User1": {"format": "RGB8", "size": [256, 256, 3], "sha256": "ed339751717d8d5d6d8515ed8f8b849711149651d49a6fa4919d64c684062e4b"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f317b6968e089f81138947c42e79f33beae10e05d68f3a7db1666d516b265f67"},
+  "User3": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "b208c12fc42329c3742051a89c8146435adfc2f7e480e66989353a4c27c3e90c"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "e887cf4f9578b3b208e3bf2b71f49ad55fbeb6d367505f8b135db3648a18f681"},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "ddbb9da8aee07d229e04531edfa92422c8a2a17c16e19eb2b8d7c71eac0e7ae4"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "9a47f14b57456d2dbcf6c78ef5a8c1903d34bc7aa64b12cef8e60341592e3457"},
+  "User7": {"format": "L16F", "size": [256, 256, 1], "sha256": "9132a2aa78f4936780f8ed616d136b6a8abb9cb529d3a6d8516b8c28dc977f3d"}
+ },
+ "quantisation-thirds-3": {
+  "SubsurfaceRadiusScale": {"format": "L32F", "size": [256, 256, 1], "sha256": "a40adffb49a942b6d322d1e91c9ed48f0c168976633ac5640f8120f797f069c1"},
+  "User0": {"format": "sRGB8", "size": [256, 256, 3], "sha256": "1797c719ac618d6fe6414624c70b8b001068b1a8fdbeb40e84c2d7ab9817c54b"},
+  "User1": {"format": "RGB8", "size": [256, 256, 3], "sha256": "1b6fbb6ae9efafd76015bf57ec62a122612291cd519f1a55556cde4c53a10672"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "9bcfb9203bc907a0bb4a0526f5b4737d1da152d03a11f690169f4aa1de99313b"},
+  "User3": {"format": "RGB16F", "size": [256, 256, 3], "sha256": "15b8626dfad5d28da7a5279f71c4b9c23bb0a3131beaba37674ec5889642a149"},
+  "User4": {"format": "RGB32F", "size": [256, 256, 3], "sha256": "8f5d1f9f14b2cf3cf77e74c15ccfdaba518d5747e8a9b998aa7bec539ff35235"},
+  "User5": {"format": "L8", "size": [256, 256, 1], "sha256": "08da56caf77c929d68f371253f53792858e02a356a6229352a00267c8dd38a95"},
+  "User6": {"format": "L16", "size": [256, 256, 1], "sha256": "06b7c057096934640b833bcf68454f017d1df4c230725e18f2a1616831dcfe40"},
+  "User7": {"format": "L16F", "size": [256, 256, 1], "sha256": "38929fc0c0b5cb36d043cdeef88c83c46e6f1a514e252cc9d554490a0bc46e11"}
+ },
+ "uv-anisotropic-hq": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "163759dfaffb3fc4f3c327bd561874f0e0e6c04a66ea51f85ed737227ebb2f5f"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ee6cd273422b19a76b9d41f687a9ed886a5910ddeeeee485653bed1a48b5a142"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c90d1beaf1b68cd2466e8f37194b4d5994ba3b3095d61da1eefd1904ebdd25e9"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7d3967493ec4b376a0c576f14bd99a3b9e79be5bf11668c3ea09809f0282bcd6"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "fc610293db3d4117d9462de1864b6ec2cd3bdb3c0026577121208012bdeb720b"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "1d6e72124fe1649ad249f14b8a2efc4e69df2cf40a17a711dbcfb04bf891a849"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c8da5de859f4ff85e7dead09a7a767ca8d1c04b90d7d6a20c0423b91537c97b2"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b7031897b485c094998c616727cb215c173d9ea4290b4b987c9b4a1d15cb32b2"},
+  "User8": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c93ae0032263bf9ccc3135ac4afd14a35f0b860e740bb428274a66623b3ebba5"},
+  "User9": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b4473d3054559092eaf906360c3bd976abb7f5d96f107319e8d1e0d0a94f38b2"}
+ },
+ "uv-anisotropic-impulse-hq": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c5247998015468b418036c358e14852481acc4b6177f30cda781b565a391eb4e"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "dc1e568a5e558b9e51846634d4daac7854b73455e4a5abd3871dacf7b7e4aa54"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5176aacd87774d2df054fcc9d76994cd02f122ec68c315bd0da15c462a785187"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d95c4e1ab179e7fd8ca485757bb323430ba713b62f5faba0ed8db1da7c0cfad3"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5b7fbccd34449131bd08f21bb0f428e116d36bbbdd35ef9b5f8c036e7fab29ff"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "9aba602275f2b794b850c7b8f71c94dbaf86ba79cb612366af9dfd8dc61e3fef"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6250a63a1d5a40e827fe8ed4e547753e33ba2f9c6566f56eb88866bd22858dad"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2fdf1d6efa1bca663cfe94b621cd842566810dfbb02b19c2d625be3c0462ebde"},
+  "User8": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0c2e1e995b37fbfd87de569580335cdd9ada83936fc3699b95d0f3ce699629c3"},
+  "User9": {"format": "RGB16", "size": [256, 256, 3], "sha256": "203fdc09ba0b1de96535ffbf78dcfd195589b2293894fa2696875a3b70e50a2c"}
+ },
+ "uv-anisotropic-impulse-sharp": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b721bedb2eec9e8c44dbd92358f2deaf3e48ebf6cfe4e6b6e69617747fc9072e"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "aca99cfd4b0a67f0848e34f2e3ffbfa1706bf420b874437ffd8f7c5bd3c8bbd8"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f24136ac8598c43e3592df6e256c56f0ffb6772065dcc06af5bbd91efa499c42"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ad403dd87fcba4adb1d9d1c10e95b1fd4f1d390a0f1d3117029b51bf4eaa8321"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2d4514006ec84bd5e328f4d697e030e3712d3416ff2f4fbb6c119aec41b6009b"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c62debb3a8443d8cae32593a0496ee4e614ec4f3ca1f015223fd78ec9359feec"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "eed9fb31c878d1b2a3538b4458046369d6ab079c5cec72bf0083f83b075c7330"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f1254efc97f35b86553fc004a0eef3d59a4129d0a03500c9e55c028cd9aa8709"},
+  "User8": {"format": "RGB16", "size": [256, 256, 3], "sha256": "07af28b5c00b4686d1c0c96553094765535e39a55df92afbb1c5c650734e0060"},
+  "User9": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2d598a0d35f224f61edbe562633ff20d506e9ea28f553e4555c3a38d4a7a82fc"}
+ },
+ "uv-anisotropic-sharp": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c341503f4d37c88ce6fa81d2bde0432557f60fcc77ccad3e5569468ca3744a48"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "771ecdc6a0855164dfb0fa3b5c01b14eb033741085751658d3329c020e97c949"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2e0bf817c6ebb7ce3464183d782998f52a337845cfa687239f5d7bf8c2530cb2"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2ef1ac69db048217a941ab55ec67b8adf43f15564e61819c2b8f0146a3550246"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "53c0b3a46aa44cc06f0549b162cf16a3b9180d8d5a13f9bf4825fd043132ebad"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "3fea91d9aea868d1aea1b45bc02df21a0686aa9c6b851a3c852f62095e53edb7"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "9392bc99d514416e403fe5446b3ad07e4cafef0e7d04714dad67d6265fd31d9a"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2696a07357ec58f9fea310decdd5406634907dce73f6eca8d6c4717b700d35f5"},
+  "User8": {"format": "RGB16", "size": [256, 256, 3], "sha256": "827b3f3a09122093ec9dd56fc23e896d2f7aef4a4b76763294b76fb04185e057"},
+  "User9": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e2a3fd181fbc390bdbd98eef38ee272cba0c26f956dc877b863d581e9ca3728b"}
+ },
+ "uv-impulse-hq": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "02dee5b6808abb64f90fa14403cdc112263da8838c0958992c94c2e44cc29588"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "878945ed35e34b6ad83cb94c00d94331fbc393a2e5311b593a7c12091e823d36"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e4501cb98b3b4803867b09ecba6435ea2013881f3ec8220fa2419b7f7aefbdcd"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "75a30911221bb94f3a8677a94f29afafd6b9d98db1bad3606b8f3690d5982924"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "609e49578cee5f29e0748da397054ed77dd08e3731720c991b7cbefa7be065b8"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e4d8298322aa70ac82c2489a12a1306d88cc4e12e160194cf8a7c9997c5cefbd"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "29d7262a15b97cff83a2f1c6d697f1e34729d4b4a835b476acc55f81f7ba75bd"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b2634f21d8e0b00599e6b2a08a99bf67a17dc4cec919c4949e9ac354bc59007d"}
+ },
+ "uv-impulse-sharp": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e8a1746aa9762a207d77bb59df5fba43637deb4a6bfb1c8860fc77255e7f8385"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "cb67ec5bd17d4b161c549851f08957919808bb10414af7ade7e77d72142b334f"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "52076a00648823476020c7c524a122ca0654da753be82d217f76f72e4d5092c2"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e11ac93d628f8b1aaa17dad0b364f93b1ee911985ec6252726a01f9afd15a226"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e1d38b5c0da1fd84c86c7a51c094cab763de49a42eab8cfd72bc13d125c26db4"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "1f8eaa5120251b2de47efcdc420bc4144beff1730503fcd7f921c226d49c3085"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "920e3395f4a14cc93d51589b3cfe1125e2a00ecf75400738d13da531df31c5a7"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "737acaff07362c46fad6dad77906ab0ffda556e5ae418b96a168ba3fbbfa5d76"}
+ },
+ "uv-lod-boundaries-hq": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4a46668ed209a0aeaa5fd9d86625571ade0d8f04422f4c4063bff6c05a251229"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "fc71d5bcabc885ea45ba15571caaf258767b35f52b7b923ec20066df87ecb11a"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8650dadd66f6d17caa044398242e1493e773539150cce2d70d88d08735d56a8b"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "232c39e5fe23514a9c651d8520267914914fb2c8919bc132d3055321e49845dd"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "38bbb94d089b38af4c56eb1a543cdaaaee62b48307d790f5cfa43fd43332bbb2"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ddea93f2c3735773b33c1580721fb5ee4523838e3c7ae2298d39da48ea2c8e8d"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "be4002bae802f14a445426abe58a7168ead208219f027c59f852f8c86355954b"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d315c3ccf5d165410360748afbbc47f65dbd5237590f46a7fcf146a41af50b89"},
+  "User8": {"format": "RGB16", "size": [256, 256, 3], "sha256": "563bb0ded3a52cb00b88bc2fa45be5a5ca857dd5d5f3f6223e69a780e2e6459e"},
+  "User9": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4869bc140582c1e3438b468fbade9b7c1238f268c2f426ef13b6dae40e740b5b"}
+ },
+ "uv-lod-boundaries-sharp": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "40331d43066718c52b80a3328e121d881024b062f842f4508133c67e82bc80ff"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a99580e6ec18e4221cca13d99663b90557ebb8adc6032412866678171163d50e"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5c866f00fa3058a4d106b5b1a1c4417892af438fd9bc600bab893c61e6d30220"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d2eeae2f1f1887c20679327a49f891b084db16ed3d10cc5926f53936e4c0f49e"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "acdf742021a45b2d9b618515e9e9750b36ca60449db1166ff3934c5ca87dce47"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a2b578b6146829406fb12e8dc0386e7c5351336c1e396a1451f35d21982f947c"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "280cbeb8362ac5546c9935cfe1010a585f468df9a053ffddb2fac837df6c2642"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "44d62bf771d110ef6db5b76f04f311715c4e40e2e89ae414fcc12e0253f4e1ba"},
+  "User8": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a5d55829eb5dd628b6752d42a3233eac56778c9dbc9a1c6e23d6b8abb30de254"},
+  "User9": {"format": "RGB16", "size": [256, 256, 3], "sha256": "990beb914df4a8b38d5517bbef933b36800f4f291ee59564d5c97bb2856f1763"}
+ },
+ "uv-lod-hq": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c4845af128418ed23d97317a82c986ee8b8d4ec945f87eeaf5794136f6349501"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2482e63b54f28a02e73704be609de0d8da5a3157c5b13c749a2d23b77fd21fc1"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "838934b2492be547c0dc2ac7f46b95ee229909e2537651b5735661781fbd1b8e"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "3547696c27820518e0e910bfdf776c54606ad083d3e034d7a1027593a7ffd9a3"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "214e1643e6eddd45dec34762c9310d55da5b10db7b888d7a444cb8acd956b385"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "43d48dc25d542b3edc332a4022563cb56a78eb079e31c0b3e592cca797b40275"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "e7a902ccdacc43cb5003bcc970a8ba20d7ba9822d7d81d29ec220440eb4a67b1"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "7287c71d23bbba75a82d14479a561f8b62fb2938c0649e5a5044436d860667f5"}
+ },
+ "uv-lod-sharp": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "08f3b6e041316dee225b43512f2875c7db523d52fa78b7e926d899df870270e5"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "577431a927e4fd3175a8075fa4bb2e0a8b4f237f5755308baad7cd8fdeb3fc96"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2b8d42a16d5cc09f4fd3617b2b0591e9756468639b5c94a0315264beb7b222df"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8d9f5997ab3832e3bb3a2347663047c776ddbcd9311f0b88a72e2af085e6a23d"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "838400a302079a21c96b776b07e37a51d78099c4f8a02626b5c5ee55c280f43b"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "34b4710fc1b18015f77ff728448af879318bc32504341abfc3d9bd786ba685be"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "fd735120068c211dad0d7fddcac47e8857bca6b891fc166d19bfacf5674cdc0e"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "387739936b5dfaae68669d3419d143929c53d9d4ec0b7c3dc337be5d8a1706fc"}
+ },
+ "uv-magnify-0": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "62035b7e9a0d714c0f0929c8cd202701f747dfb7305e9d5b91f1a2da1c121a49"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8823b29601b795e7163748bb67b20c0ee25c468b3285ed19e5611d350edc97f7"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0248c4829bb80a49207a4b57d223cd428db4451fdaf2beeae1621f3f2ad4bf2d"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c98bd2ecbdbdaa844ed48051a60156cccd940ff1c99a17d7267fe9197f4438cf"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "17552f542b788ec450dd49c8d3a177bcdc2dc15ad3c7569e20e15d0bfc62685f"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "cc590039363a4a64d6fc0a1197bb00159a736465610ac6bbbd3f06f0416fb1f5"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8d18af81b3c617714ae8e0ef77a4a067c038d10f7e0e209a0c9ecfdac207d4f7"}
+ },
+ "uv-magnify-1": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "62035b7e9a0d714c0f0929c8cd202701f747dfb7305e9d5b91f1a2da1c121a49"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8823b29601b795e7163748bb67b20c0ee25c468b3285ed19e5611d350edc97f7"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0248c4829bb80a49207a4b57d223cd428db4451fdaf2beeae1621f3f2ad4bf2d"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c98bd2ecbdbdaa844ed48051a60156cccd940ff1c99a17d7267fe9197f4438cf"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "17552f542b788ec450dd49c8d3a177bcdc2dc15ad3c7569e20e15d0bfc62685f"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "310d5483b425134c5802f7e2a5e6dfee733e0ae1a006820b5ba742f041f01b84"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8d18af81b3c617714ae8e0ef77a4a067c038d10f7e0e209a0c9ecfdac207d4f7"}
+ },
+ "uv-magnify-2": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f8a6c82062bcf15fee71a9cdc6f1a04583d415d3f6cd77f99102f9640dcb2592"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a5e7e406ed825b503fc157e28bbb91eef6fffc1b427be1c76183821ec32efacb"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2d0b85f215b59ea39cf9e8eb819b30ae5ef0d41d03f4e27f6952d23b8f790244"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "72d76a1d24eceb35e4a467a134b372790df18b7c4dc770d152610e802dedcf98"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b056d1201376219e9756cd46e530ac467780033e4f4494f520817d4595ea613b"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f597926804574d4e73ce48a77df7121f5e6f9469d5296057a8fcd9b571d4b4e3"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"}
+ },
+ "uv-magnify-3": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "cc3097b76638229baa33fb4446d1af1f72bfc9ee04871cf7989eb6375f355357"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8823b29601b795e7163748bb67b20c0ee25c468b3285ed19e5611d350edc97f7"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6a79b67d69a7ad16e8d60c035dd47de8f9983dee10dc0963bdb74ae082728f7a"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4a8317b3dba9ae354f50f79373173e081af3a67785b179e9b49cb116e499ea4f"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "ce50b77f291fe41f4e23af25d7826acf5359f7ab6e8b8a439a517125f10f0bc2"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "6108a486355ecd15486eead7cc03143362cb2b4d0b8d74663b071ec0a814653f"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2b9c6eea54dd127038f5c3887f86a209d78688291ec3bb8647c8149127c155dd"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "a6f399c0c78916b552b037d8ebfb73674235007a728ad9d72a491bea7005bc88"}
+ },
+ "uv-minify-hq": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8fb0c1582176ce623aa8bc2c5286df983cec4704d463f72bb07c9e83ce717aec"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5c4c774dc7e924fc12df552e5d769c91e456a092d40e12a3fbb7cfadffd4d2bf"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "519cfec72b1ea9095ae966c0955c18661407cb4d30d9f1ccf022fbceb4b9aae0"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "742088ba86d4278e2bde51544c162e461a37827ea825d589f6085ae1872890c4"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "0206f3d4d8f2b1ea2f02369ad9e0198ae44e3686e7c230cfc5393478d16b16bc"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "416870fdb77a8e0af8f5cfec2c4017268a60c0e237fa410f1e6a575ef5d2ae4b"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "c6d34c6e6f85fde45d3879e6691c03a49029f27b9c3ab0d7525fae34b96b845e"}
+ },
+ "uv-minify-sharp": {
+  "User0": {"format": "RGB16", "size": [256, 256, 3], "sha256": "57d6ae0a5b637c9ce14e72069caa65b11557a28aa8bb8d9ccd71cff0e7b9f611"},
+  "User1": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b72f8c07eaf6b21376d2145a9b09a4584991b9209e56612d1eedee8c96598c9f"},
+  "User2": {"format": "RGB16", "size": [256, 256, 3], "sha256": "2d8087d8c37ed41272a2d99251c2d57dc9b2997bd146bdec94e9b1cf4d5686f1"},
+  "User3": {"format": "RGB16", "size": [256, 256, 3], "sha256": "4d5463751fed76f09116e3612c9cfd267b1228be24028238725f818b50c72b83"},
+  "User4": {"format": "RGB16", "size": [256, 256, 3], "sha256": "b1ef6e502c63e5dafb939406765c6f8a8bdf741393acf13a72dfb0ba80c4efc0"},
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d5cff4872ab6f5f5ce1bfc7b6474cdc60c3b27c8c107e18fc860b36c40a30775"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "9b7645387682de4fc5f2167bddb1d35cadb797071df375116e1b6e0a648f3aec"}
+ },
+ "uv-rotation-hq": {
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "3c520a705d00395fe17c31110c29c81cdee6800902e95f17151606e5a8e12eef"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "8cd2104b2533b5a2a0b54684332d3ef08f126d8b8b2f437f2bbfe7bf467cb00b"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "45be6bedb64632bb8a6b32a4f2e6f2af900cacfde45e62c7a221614ae2e26c13"},
+  "User8": {"format": "RGB16", "size": [256, 256, 3], "sha256": "85b9319e37800a9ac862800f347954ffcf273c2e42c2e00d6cd5f6d933a88517"},
+  "User9": {"format": "RGB16", "size": [256, 256, 3], "sha256": "581b3c73f58f458b812a8edce62c54cbadf7c4843742686f8792930d8343976b"}
+ },
+ "uv-rotation-sharp": {
+  "User5": {"format": "RGB16", "size": [256, 256, 3], "sha256": "d177a56939b8e38e32926b92bff824afd2ebe90beadd5ccb457125d812a1694c"},
+  "User6": {"format": "RGB16", "size": [256, 256, 3], "sha256": "f002354f33bee2eda335003b97d1a36ae02330398d40455d2c61fe11a5da1ee5"},
+  "User7": {"format": "RGB16", "size": [256, 256, 3], "sha256": "eb2320f22ee5d4b61317756936776556e4a2a8efe7a41ea7248dc140a96a4bd1"},
+  "User8": {"format": "RGB16", "size": [256, 256, 3], "sha256": "5a76a8ec796c813afd513e8f18229ce68ee74f470bc5d50b05a598f7accec132"},
+  "User9": {"format": "RGB16", "size": [256, 256, 3], "sha256": "42c3d61768f3ddcf717e0a25d8f967b2b5f0428aa82a53029febf2f8234573ed"}
+ }
+}

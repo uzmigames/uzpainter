@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from tools.parity.recorder.job import canonical_json
+from tests.support.canonical import canonical_json
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

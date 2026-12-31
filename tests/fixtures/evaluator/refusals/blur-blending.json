@@ -1,0 +1,70 @@
+{
+ "about": "a Blur content effect blended in Multiply",
+ "error": "unsupported_node",
+ "message": "the Blur filter blended other than Normal at opacity 1",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+    "png": "field-a.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1135,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1"
+    ],
+    "effects": [
+     {
+      "kind": "filter",
+      "uid": 1139,
+      "asset": "uzasset://filter/blur@1",
+      "active_channels": [
+       "User0",
+       "User1"
+      ],
+      "blending": {
+       "User0": {
+        "mode": "Multiply",
+        "opacity": 1.0
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "outputs": [
+   "User0"
+  ]
+ }
+}

@@ -1,7 +1,7 @@
 """`ChannelType` lists every documented member (phase1.2_docmodel-capability-manifest).
 
 The document model (`src/uzp_core/types/enums.h`), the manifest schema and the capability
-manifest's documented-symbol record (`tools/parity/recorder/documented_symbols.json`, A-PYDOC)
+manifest's documented-symbol record (`tools/capabilities/documented_symbols.json`, A-PYDOC)
 name the same 85 members.
 """
 
@@ -11,7 +11,7 @@ import json
 import re
 from pathlib import Path
 
-from tools.parity.recorder.provenance import documented_symbols
+from tools.capabilities.documented_symbols import documented_symbols
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ENUMS_H = REPO_ROOT / "src" / "uzp_core" / "types" / "enums.h"

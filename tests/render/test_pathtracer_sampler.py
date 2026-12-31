@@ -4,7 +4,7 @@ phase3.4_path-tracer-transport items 2.4, 2.6 (CPU distribution and density), 2.
 `src/render/pathtracer/`), built once per session with `zig build pathtracer-tests`. No GPU.
 
 The native cases check hand-derived values, exact stratification and documented bounds; the
-comparison with the Phase 0 render prototype (`tools/parity/render_fits/sampler.py`, a separate
+comparison with the Phase 0 render prototype (`tests/render/sampler_reference.py`, a separate
 implementation of Burley 2020) checks that both give the same sample bits.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tools.parity.render_fits import sampler
+from tests.render import sampler_reference as sampler
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

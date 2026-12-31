@@ -36,7 +36,7 @@ from tests.export.test_uze_preset import (
     shipped_config,
     variant_presets,
 )
-from tools.parity.feasibility import png
+from tools.images import png
 
 UZTEXTURE_MAGIC = 0x5A585455
 FORMAT_CODES = {"BC5": 3, "BC7": 4, "BC4": 5}

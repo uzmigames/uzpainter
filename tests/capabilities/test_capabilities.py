@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import copy
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -21,6 +20,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
+from tools.capabilities.documented_symbols import documented_symbols
 from tools.capabilities.generate_capabilities import (
     ADDITIONS_PATH,
     INVENTORY_PATH,
@@ -28,17 +28,12 @@ from tools.capabilities.generate_capabilities import (
     generate,
     render,
 )
-from tools.parity.recorder.provenance import documented_symbols, inventory_symbols
 from tools.planning.open_tasks import open_tasks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GENERATOR = REPO_ROOT / "tools" / "capabilities" / "generate_capabilities.py"
 SCHEMA_PATH = REPO_ROOT / "tools" / "capabilities" / "capabilities.schema.json"
 PROJECT_H = REPO_ROOT / "src" / "uzp_core" / "types" / "project.h"
-PYTHON_DOC_ENV = "UZP_PAINTER_PYTHON_DOC"
-DEFAULT_OBJECTS_INV = Path(
-    r"C:\Program Files\Adobe\Adobe Substance 3D Painter\resources\python-doc\objects.inv"
-)
 TIER0_GOLDEN = "tier0/api-probes/fill-layer-readback"
 
 # The release gaps named in docs/architecture/10-python-api.md §3 (item 3.4).
@@ -205,11 +200,11 @@ def test_supported_entry_with_tier0_evidence_is_generated(tmp_path: Path) -> Non
     assert Draft202012Validator(load(SCHEMA_PATH)).is_valid(result)
 
 
-def test_supported_entry_naming_an_unknown_golden_fails(tmp_path: Path) -> None:
+def test_supported_entry_without_evidence_fails(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
     entry = inventory_entry(inventory, "substance_painter.layerstack.Node.set_opacity")
-    entry.update(status="supported", since="0.1.0", tier_evidence=["tier0/api-probes/missing"])
-    assert "names no Tier 0 public manifest" in generation_error(tmp_path, inventory)
+    entry.update(status="supported", since="0.1.0", tier_evidence=[])
+    assert "requires Tier 0 evidence" in generation_error(tmp_path, inventory)
 
 
 def test_pending_evidence_entry_without_owner_fails_naming_it(tmp_path: Path) -> None:
@@ -339,29 +334,6 @@ def test_inventory_covers_every_recorded_documented_symbol() -> None:
         assert any(e == expected or e.startswith(page + "#") for e in anchors[symbol]), symbol
 
 
-def test_inventory_matches_the_python_doc_inventory() -> None:
-    """Every Python object of Painter 12.1.0's python-doc has an entry, and every anchor exists.
-
-    Runs where the public documentation is available: `UZP_PAINTER_PYTHON_DOC` names its
-    `objects.inv`, or Painter is installed at the default location (the owner's machine).
-    """
-    objects_inv = Path(os.environ.get(PYTHON_DOC_ENV, DEFAULT_OBJECTS_INV))
-    if not objects_inv.is_file():
-        pytest.skip(f"python-doc inventory not available ({objects_inv})")
-    documented = inventory_symbols(objects_inv)
-    python_objects = {name for name in documented if "/" not in name and name.startswith("sub")}
-    inventory = load(INVENTORY_PATH)
-    listed = {e["symbol"] for e in inventory["entries"] if e["context"] == "any"}
-    assert sorted(python_objects - listed) == []
-    for entry in inventory["entries"]:
-        anchors = [e for e in entry["evidence"] if e.startswith("python-doc/")]
-        assert anchors, entry["symbol"]
-        for anchor in anchors:
-            page, _, fragment = anchor.removeprefix("python-doc/").partition("#")
-            name = fragment.removeprefix("module-") if fragment else page.removesuffix(".html")
-            assert documented.get(name) == page, (entry["symbol"], anchor)
-
-
 # ── Compositor registrations (phase1.14_compositor-core item 2.8, decision 081) ────────────
 
 COMPOSITOR_PATH = REPO_ROOT / "tools" / "capabilities" / "compositor-capabilities.json"
@@ -438,19 +410,6 @@ def test_compositor_entries_state_evidence_or_owner(manifest: dict[str, Any]) ->
         tasks = owner.findall(entry["notes"])
         assert tasks, entry["symbol"]
         assert all(t in active or t in archived for t in tasks), (entry["symbol"], tasks)
-
-
-def test_tier_evidence_resolves_through_the_current_envelope(tmp_path: Path) -> None:
-    """Decision 037: goldens recorded only under the current envelope are valid evidence."""
-    golden = "tier0/semantics/group-coverage-order"
-    assert not (
-        REPO_ROOT / "parity" / "manifests" / "tier0" / "semantics" / "group-coverage-order.json"
-    ).exists()
-    inventory = load(INVENTORY_PATH)
-    entry = inventory_entry(inventory, "substance_painter.layerstack.Node.set_opacity")
-    entry.update(status="supported", since="0.1.0", tier_evidence=[golden])
-    result = generate(inventory_path=write(tmp_path / "inventory.json", inventory))
-    assert any(e["tier_evidence"] == [golden] for e in result["entries"])
 
 
 def test_compositor_gap_without_owner_fails(tmp_path: Path) -> None:

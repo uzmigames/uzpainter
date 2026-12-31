@@ -20,7 +20,6 @@ from typing import Any
 
 import numpy as np
 
-from tests.export.encoders_tier0 import srgb_to_working
 from tests.supervisor.conftest import (
     OCIO_CONFIG,
     PLANE,
@@ -31,10 +30,11 @@ from tests.supervisor.conftest import (
     run_script,
     with_a_refused_bitmap,
 )
-from tools.parity import ocio_srgb_table
-from tools.parity.fit.decode import decode
+from tests.working_colour import srgb_to_working
+from tools import ocio_srgb_table
+from tools.images.decode import decode
 
-PROBE_IMAGES = REPO_ROOT / "parity" / "fixtures" / "api-probes"
+PROBE_IMAGES = REPO_ROOT / "tests" / "fixtures" / "images"
 BASE = ("--gpu-backend", "vulkan", "--test-gpu-unavailable")
 
 # Every typed tool of 11 §2 the worker serves (the supervisor's own are listed separately).

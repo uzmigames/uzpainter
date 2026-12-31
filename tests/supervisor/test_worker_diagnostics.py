@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 
 from tests.supervisor.conftest import PLANE, Pipe, run_script
-from tools.parity.fit.decode import decode
+from tools.images.decode import decode
 
 PROJECT = """
 from uzpainter import colormanagement as cm, diagnostics, layerstack as ls, project, resource
@@ -84,7 +84,7 @@ def test_diagnostics_tools_equal_the_python_views(
     work = tmp_path / "work"
     work.mkdir()
     project = tmp_path / "diag.uzp"
-    images = Path(__file__).resolve().parents[2] / "parity" / "fixtures" / "api-probes"
+    images = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "images"
     py = run_script(
         painter,
         tmp_path,

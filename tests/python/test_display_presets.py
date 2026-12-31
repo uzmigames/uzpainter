@@ -593,28 +593,16 @@ result = states
 """
 
 
-def test_render_evidence_needs_the_parity_state(run: Run) -> None:
+def test_double_sided_leaves_the_parity_state(run: Run) -> None:
     """Decision 196 option (b), amendment of 2026-10-19: with the `ref_match` preset lit by the
     render standard's own HDRI the state is the parity state, a stored `double_sided` true makes
-    it a non-parity state and an explicit false restores parity. A Tier 3 comparison rejects a
-    candidate render captured in the non-parity state as render evidence, whatever its values; the
-    parity state is admitted and still needs a register entry to pass (no render parity is
-    claimed)."""
-    from tools.parity.verdict import Comparison, Outcome, evaluate
-
+    it a non-parity state and an explicit false restores it."""
     if not REF_MATCH_HDRI.is_file():
         pytest.skip(f"{REF_MATCH_HDRI} is not on this machine (set UZP_RENDER_STANDARD)")
     states = ok(run(f"HDRI = {REF_MATCH_HDRI.as_posix()!r}\n" + PARITY))
     assert states["default"]["parity"] is True
     assert states["on"]["parity"] is False
     assert states["explicit_false"]["parity"] is True
-    domain = "tier3/analytic/sphere-constant-material"
-    on = Comparison("3", domain, [0.5], [0.5], candidate_display_state=states["on"])
-    rejected = evaluate(on, [])
-    assert rejected.outcome is Outcome.FAIL
-    assert rejected.reason.startswith("rejected as render evidence")
-    parity = Comparison("3", domain, [0.5], [0.5], candidate_display_state=states["explicit_false"])
-    assert evaluate(parity, []).outcome is Outcome.BLOCKED
 
 
 OCIO = """

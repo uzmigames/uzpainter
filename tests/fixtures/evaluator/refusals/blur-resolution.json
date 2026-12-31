@@ -1,0 +1,67 @@
+{
+ "about": "a Blur content effect at 512 px",
+ "error": "unsupported_node",
+ "message": "the Blur filter at 512 x 512",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   512,
+   512
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1135,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.25,
+       0.5,
+       0.75
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       0.25,
+       0.5,
+       0.75
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1"
+    ],
+    "effects": [
+     {
+      "kind": "filter",
+      "uid": 1139,
+      "asset": "uzasset://filter/blur@1",
+      "active_channels": [
+       "User0",
+       "User1"
+      ]
+     }
+    ]
+   }
+  ],
+  "outputs": [
+   "User0"
+  ]
+ }
+}

@@ -13,7 +13,7 @@
 //   sobol        Owen-scrambled Sobol: direction numbers, first points, nested scrambling,
 //                1D and (0,2) stratification, seeds
 //   sobol-dump   one `VALUES <json>` line of sample bits for the comparison with the Phase 0
-//                prototype (tools/parity/render_fits/sampler.py)
+//                prototype (tests/render/sampler_reference.py)
 //   lambert      the Lambert lobe behind the BSDF interface
 //   environment  the piecewise-constant 2D environment distribution and its densities
 //   env-mis      one-bounce irradiance of a single bright patch with environment sampling,

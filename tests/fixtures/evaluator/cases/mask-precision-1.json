@@ -1,0 +1,172 @@
+{
+ "about": "mask values and mask effects at 16 bits",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "L16"
+   },
+   {
+    "type": "User2",
+    "format": "RGB32F"
+   },
+   {
+    "type": "User3",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User4",
+    "format": "L8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "56f8bc389fe0ebad12c5610d177cd5ac50d61bcda96357fee9d334279b0b6bfa",
+    "png": "mask-codes.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1035,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User2": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User3": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     },
+     "User4": {
+      "uniform": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4"
+    ],
+    "mask": {
+     "background": "Black",
+     "effects": [
+      {
+       "kind": "fill",
+       "uid": 1043,
+       "source": {
+        "bitmap": "56f8bc389fe0ebad12c5610d177cd5ac50d61bcda96357fee9d334279b0b6bfa",
+        "color_space": "Data"
+       },
+       "mode": "Normal",
+       "opacity": 1.0
+      }
+     ]
+    }
+   },
+   {
+    "kind": "fill",
+    "uid": 1028,
+    "name": "layer 2",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "uniform": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "color_space": "Working"
+     },
+     "User2": {
+      "uniform": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "color_space": "Working"
+     },
+     "User3": {
+      "uniform": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "color_space": "Working"
+     },
+     "User4": {
+      "uniform": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4"
+  ]
+ }
+}

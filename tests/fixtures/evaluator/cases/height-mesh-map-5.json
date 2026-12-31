@@ -1,0 +1,78 @@
+{
+ "about": "Height and Normal channels, and the normal maps computed from them",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "BaseColor",
+    "format": "sRGB8"
+   },
+   {
+    "type": "BaseMetalness",
+    "format": "L8"
+   },
+   {
+    "type": "Height",
+    "format": "L16F"
+   },
+   {
+    "type": "Normal",
+    "format": "RGB16F"
+   },
+   {
+    "type": "SpecularRoughness",
+    "format": "L8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "991d61449d8b85607d696f4886ff10a57eef8f0484749e2be6cc97d39c2fb3dc",
+    "png": "height-ramps.png"
+   },
+   {
+    "sha256": "d6b52db099f6bd551a57632524cc66a9e8bda8c0867fbd31fdbcafa7a19aacea",
+    "png": "normal-b.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1026,
+    "name": "layer 1",
+    "blending": {
+     "Height": {
+      "mode": "Normal",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "Height": {
+      "bitmap": "991d61449d8b85607d696f4886ff10a57eef8f0484749e2be6cc97d39c2fb3dc",
+      "color_space": "DataSigned"
+     }
+    },
+    "active_channels": [
+     "Height"
+    ]
+   }
+  ],
+  "outputs": [
+   "Height",
+   "Normal"
+  ],
+  "height_to_normal_method": "SmoothSobel",
+  "normal_map_format": "OpenGL",
+  "virtual_outputs": [
+   "Normal_OpenGL",
+   "Normal_DirectX"
+  ],
+  "normal_mesh_map": {
+   "sha256": "d6b52db099f6bd551a57632524cc66a9e8bda8c0867fbd31fdbcafa7a19aacea",
+   "convention": "OpenGL"
+  }
+ }
+}

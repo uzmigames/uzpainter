@@ -19,7 +19,7 @@ import pytest
 from tests.export.test_export_encoders import TEMPLATES, chan
 from tests.export.test_export_publication import one
 from tools.consumers.gltf import _pixels, run_fixture
-from tools.parity.feasibility import png
+from tools.images import png
 from tools.program import EXE
 
 SIZE = 256
@@ -171,7 +171,7 @@ def publication(export_tests: Path, tmp_path: Path) -> Publication:
 
 
 def consume(publication: Publication, exe: Path, output: Path) -> dict[str, Any]:
-    manifest = Path(__file__).resolve().parents[2] / "parity/manifests/consumers/gltf/wand-v1.json"
+    manifest = Path(__file__).resolve().parents[2] / "tests/fixtures/consumers/gltf-wand-v1.json"
     return run_fixture(
         publication.root,
         publication.mesh,
@@ -223,7 +223,7 @@ def test_one_packed_texture_can_supply_occlusion_and_metallic_roughness(
     publication: Publication, gltf_consumer: Path, tmp_path: Path
 ) -> None:
     """R-314 uses one ORM file for two glTF slots; bindings need not name distinct files."""
-    manifest = Path(__file__).resolve().parents[2] / "parity/manifests/consumers/gltf/wand-v1.json"
+    manifest = Path(__file__).resolve().parents[2] / "tests/fixtures/consumers/gltf-wand-v1.json"
     output = tmp_path / "consumer-orm"
     report = run_fixture(
         publication.root,
@@ -261,7 +261,7 @@ CORE = {slot: name for slot, name in BINDINGS.items() if slot != "emissive"}
 
 
 def consume_core(publication: Publication, exe: Path, output: Path) -> dict[str, Any]:
-    manifest = Path(__file__).resolve().parents[2] / "parity/manifests/consumers/gltf/wand-v1.json"
+    manifest = Path(__file__).resolve().parents[2] / "tests/fixtures/consumers/gltf-wand-v1.json"
     return run_fixture(
         publication.root,
         publication.mesh,
@@ -305,7 +305,7 @@ def test_an_unbound_emissive_needs_the_receipt_to_report_it_skipped(
 
 
 def test_the_core_slots_are_required(publication: Publication, tmp_path: Path) -> None:
-    manifest = Path(__file__).resolve().parents[2] / "parity/manifests/consumers/gltf/wand-v1.json"
+    manifest = Path(__file__).resolve().parents[2] / "tests/fixtures/consumers/gltf-wand-v1.json"
     partial = {slot: name for slot, name in CORE.items() if slot != "occlusion"}
     with pytest.raises(ValueError, match="four core glTF texture bindings"):
         run_fixture(

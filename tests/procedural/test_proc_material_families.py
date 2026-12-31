@@ -25,7 +25,7 @@ from typing import Any
 
 import pytest
 
-from tools.parity.proc_cert.batch import Domain
+from tests.procedural.domain import Domain
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

@@ -49,7 +49,7 @@ from tests.export.padding_reference import (
     tap_count,
     unfold,
 )
-from tools.parity.feasibility import png
+from tools.images import png
 
 Quad = tuple[list[tuple[float, float, float]], list[tuple[float, float]]]  # positions, UVs
 
@@ -875,7 +875,7 @@ def test_a_float32_channel_pads_its_operands_before_the_read_out(
     (`FileRaster::operands`), not on the values it writes: `process` with `operands` writes the
     covered values unchanged and, outside them, `ring`'s padding of the operands (each chain
     through 1 - (1 - m), the read-out over the white base); without them, the values are padded."""
-    from tools.parity.fit.decode import decode
+    from tools.images.decode import decode
 
     s = 1 / 32
     a = (
@@ -1019,8 +1019,8 @@ def test_coverage_snaps_vertices_to_a_256th_of_a_texel(export_tests: Path, tmp_p
     """Decision 281: a texel centre 1/1000 texel outside an island's left edge is covered (the edge
     snaps onto it, and the top-left rule keeps a left edge, decision 408), one 3/1000 texel outside
     is not; a centre on a right edge is not covered (decision 408). In UzPainter's coverage,
-    `padding_reference`'s and tools/parity/coverage's alike."""
-    from tools.parity.coverage import coverage, obj_triangles
+    `padding_reference`'s and tests/support/coverage's alike."""
+    from tests.support.coverage import coverage, obj_triangles
 
     mesh = Mesh(
         [
@@ -1280,10 +1280,7 @@ def test_own_comparator_keeps_tau_and_far_roles_separate(
     export_tests: Path, tmp_path: Path
 ) -> None:
     """Own-order correction must not leak its fused determinant into tau or far ordering."""
-    mesh = (
-        Path(__file__).resolve().parents[2]
-        / "parity/fixtures/tier0-semantics/meshes/corner-reach.obj"
-    )
+    mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/corner-reach.obj"
     expected = {
         (34, 38): [(33, 38), (34, 37), (33, 39), (33, 37)],
         (185, 37): [(173, 36), (172, 37), (186, 37), (185, 38)],
@@ -1340,9 +1337,7 @@ def test_far_tap_keeps_its_own_chart_rigid(export_tests: Path, tmp_path: Path) -
     distance is |q - P| with P as is (all of the path's hinges are in the far chart or ungated),
     and differs from the development that unfolds every gated hinge (decision 282 alone).
     UzPainter's taps, their distances and the ring values equal `padding_reference`'s."""
-    mesh = (
-        Path(__file__).resolve().parents[2] / "parity/fixtures/tier0-semantics/meshes/hinge-far.obj"
-    )
+    mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/hinge-far.obj"
     size = 512
     values = np.random.default_rng(342).random((size, size, 3)).astype(F32)
     raw, result = tmp_path / "values.f32", tmp_path / "result.f32"
@@ -1424,10 +1419,7 @@ def test_far_window_takes_taus_own_island(export_tests: Path, tmp_path: Path) ->
     island 124 takes its three own neighbours of row 49 and, as a far tap at its frame distance,
     (22, 48) of its own island, which J's island alone (decision 275) left out. UzPainter's taps,
     their distances and the ring value equal `padding_reference`'s."""
-    mesh = (
-        Path(__file__).resolve().parents[2]
-        / "parity/fixtures/tier0-semantics/meshes/tie-sweep-seams-centred.obj"
-    )
+    mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/tie-sweep-seams-centred.obj"
     size = 512
     values = np.random.default_rng(356).random((size, size, 3)).astype(F32)
     raw, result = tmp_path / "values.f32", tmp_path / "result.f32"
@@ -1492,10 +1484,7 @@ def test_far_window_takes_every_island_and_turns_j_into_taus_plane(
     hinged behind J, which no seam of tau's island reaches; J is then the window's far triangle.
     Each far tap's distance is |q - plane_rotation(P, J, tau)|. UzPainter's taps, their distances
     and the ring value equal `padding_reference`'s."""
-    mesh = (
-        Path(__file__).resolve().parents[2]
-        / "parity/fixtures/tier0-semantics/meshes/hinge-vary.obj"
-    )
+    mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/hinge-vary.obj"
     size = 512
     values = np.random.default_rng(364).random((size, size, 3)).astype(F32)
     raw, result = tmp_path / "values.f32", tmp_path / "result.f32"
@@ -1578,10 +1567,7 @@ def test_far_point_crosses_an_island_that_covers_no_texel(
     strip 0.4375 texel deep that covers no texel centre; the far point is carried on across J into
     the island on J's other side, three of whose texels are far taps. UzPainter's taps, their
     distances and the ring value equal `padding_reference`'s."""
-    mesh = (
-        Path(__file__).resolve().parents[2]
-        / "parity/fixtures/tier0-semantics/meshes/hinge-vary.obj"
-    )
+    mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/hinge-vary.obj"
     size = 512
     values = np.random.default_rng(365).random((size, size, 3)).astype(F32)
     raw, result = tmp_path / "values.f32", tmp_path / "result.f32"
@@ -1655,10 +1641,7 @@ def test_far_tap_takes_the_least_distance_over_its_open_windows(
     54's J than through the nearest seam's (facet 55), and the taps' order equals the one decoded
     from Painter's recording. UzPainter's taps, their distances and the ring value equal
     `padding_reference`'s."""
-    mesh = (
-        Path(__file__).resolve().parents[2]
-        / "parity/fixtures/tier0-semantics/meshes/bevelled-cube.obj"
-    )
+    mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/bevelled-cube.obj"
     size = 256
     values = np.random.default_rng(366).random((size, size, 3)).astype(F32)
     raw, result = tmp_path / "values.f32", tmp_path / "result.f32"
@@ -1734,10 +1717,7 @@ def test_seam_strip_ends_lie_on_the_vertex_grid(export_tests: Path, tmp_path: Pa
     copies. UzPainter's taps, their distances and the ring values equal `padding_reference`'s."""
     from tests.export.padding_reference import strip_covers
 
-    mesh = (
-        Path(__file__).resolve().parents[2]
-        / "parity/fixtures/tier0-semantics/meshes/padding-joint-bend.obj"
-    )
+    mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/padding-joint-bend.obj"
     size = 512
     values = np.random.default_rng(368).random((size, size, 3)).astype(F32)
     raw, result = tmp_path / "values.f32", tmp_path / "result.f32"

@@ -18,7 +18,7 @@ from jsonschema import Draft202012Validator
 from tests.mesh.mesh_fixtures import GltfNode, Primitive, gltf_document
 from tests.python.conftest import PLANE, REPO_ROOT, Run
 from tests.python.test_pyapi_native import CONFIG_EXPRESSION, ok
-from tools.parity.recorder.job import canonical_json
+from tests.support.canonical import canonical_json
 
 SCHEMA = REPO_ROOT / "src" / "uzp_core" / "schema" / "recipe.schema.json"
 

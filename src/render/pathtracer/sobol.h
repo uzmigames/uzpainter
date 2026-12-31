@@ -14,7 +14,7 @@
 // direction numbers m_i (dimension 0 the van der Corput sequence; dimensions 1-3 the polynomials
 // x + 1, x^2 + x + 1 and x^3 + x + 1 with m = (1), (1, 3) and (1, 3, 1)).
 //
-// The algorithm is the one of the Phase 0 render prototype (tools/parity/render_fits/sampler.py,
+// The algorithm is the one of the Phase 0 render prototype (tests/render/sampler_reference.py,
 // parity/semantics/iray.json entry `transport`); tests/render/test_pathtracer_sampler.py checks
 // that both give the same bits on a grid of seeds, pixels, sample indices and dimensions.
 //

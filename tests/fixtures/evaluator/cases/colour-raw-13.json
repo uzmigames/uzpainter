@@ -1,0 +1,139 @@
+{
+ "about": "bitmaps and uniform colours read as raw",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "RGB16"
+   },
+   {
+    "type": "User2",
+    "format": "RGB16"
+   },
+   {
+    "type": "User3",
+    "format": "RGB16"
+   },
+   {
+    "type": "User4",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User5",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User6",
+    "format": "sRGB8"
+   },
+   {
+    "type": "User7",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1140,
+    "name": "layer 1",
+    "blending": {},
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.611764705882,
+       0.61568627451,
+       0.619607843137
+      ],
+      "color_space": "Raw"
+     },
+     "User4": {
+      "uniform": [
+       0.611764705882,
+       0.61568627451,
+       0.619607843137
+      ],
+      "color_space": "Raw"
+     },
+     "User1": {
+      "uniform": [
+       0.623529411765,
+       0.627450980392,
+       0.63137254902
+      ],
+      "color_space": "Raw"
+     },
+     "User5": {
+      "uniform": [
+       0.623529411765,
+       0.627450980392,
+       0.63137254902
+      ],
+      "color_space": "Raw"
+     },
+     "User2": {
+      "uniform": [
+       0.635294117647,
+       0.639215686275,
+       0.643137254902
+      ],
+      "color_space": "Raw"
+     },
+     "User6": {
+      "uniform": [
+       0.635294117647,
+       0.639215686275,
+       0.643137254902
+      ],
+      "color_space": "Raw"
+     },
+     "User3": {
+      "uniform": [
+       0.647058823529,
+       0.650980392157,
+       0.654901960784
+      ],
+      "color_space": "Raw"
+     },
+     "User7": {
+      "uniform": [
+       0.647058823529,
+       0.650980392157,
+       0.654901960784
+      ],
+      "color_space": "Raw"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1",
+     "User2",
+     "User3",
+     "User4",
+     "User5",
+     "User6",
+     "User7"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1",
+   "User2",
+   "User3",
+   "User4",
+   "User5",
+   "User6",
+   "User7"
+  ]
+ }
+}

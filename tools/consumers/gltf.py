@@ -27,7 +27,7 @@ from typing import Any, NoReturn
 
 import numpy as np
 
-from tools.parity.feasibility import png
+from tools.images import png
 
 SLOTS = ("baseColor", "metallicRoughness", "normal", "occlusion", "emissive")
 REQUIRED_SLOTS = SLOTS[:4]  # emissive is optional in glTF 2.0 (module docstring)

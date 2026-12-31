@@ -3,11 +3,9 @@
 
 The native cases (`uzp-mesh-tests.exe run`, listed in `test_mesh_import.NATIVE_CASES`) cover the
 mirrored-UV, hard-edge, coincident-opposite-faces, defect and two-island fixtures. These tests add
-the certificate of every format's import report and the normal-convention fixture re-run with the
-production tangent frames: `uzp-normal-bake.exe` (`tests/mesh/normal_bake.cpp`) bakes the P0-NORMAL
-pairs through `src/mesh/` and must equal the Phase 0 prototype's bakes byte for byte (CPU
-lane) and reproduce `parity/semantics/tangent-frame.json` against the private Painter recordings
-(owner's machine, decision 028).
+the certificate of every format's import report and two mesh pairs baked with the production
+tangent frames: `uzp-normal-bake.exe` (`tests/mesh/normal_bake.cpp`) bakes them through `src/mesh/`
+and must equal the bakes of the prototype (`src/prototype/`) code for code (CPU lane).
 """
 
 from __future__ import annotations
@@ -31,17 +29,14 @@ from tests.mesh.mesh_fixtures import (
     gltf_document,
     write_gltf,
 )
-from tools.parity.normal_convention.__main__ import residual_numbers
-from tools.parity.normal_convention.cases import FIXTURE_DIR
-from tools.parity.normal_convention.fixtures import pairs
-from tools.parity.normal_convention.prototype import PrototypeBake, run_prototype
-from tools.parity.normal_convention.report import SEMANTICS_PATH, semantics_document
-from tools.parity.normal_convention.study import OracleUnavailable, run_study
-from tools.parity.schemas import load_json
-from tools.parity.store.store import locate
+from tools.images import png
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+MESHES = REPO_ROOT / "tests" / "fixtures" / "meshes"
+# Ray distances (file units): the frontal distance reaches every high triangle of the pair and no
+# other surface lies within reach, so the hit is the analytic one.
+RAY_DISTANCES = {"plane-dome": (0.5, 0.01), "hemisphere": (0.02, 0.02)}
 
 # The triangle of every format: (0,0,0), (1,0,0), (0,1,0) facing +Z, UVs (0.1, 0.1), (0.9, 0.1),
 # (0.1, 0.9) with v up: tangent +X, bitangent +Y, sign +1.
@@ -70,15 +65,27 @@ def bake_prefix(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return prefix / "bin"
 
 
-def _bakes(exe: Path, out: Path) -> dict[str, PrototypeBake]:
-    return {pair: run_prototype(exe, pair, FIXTURE_DIR, out) for pair in pairs()}
-
-
-@pytest.fixture(scope="session")
-def production_bakes(
-    bake_prefix: Path, tmp_path_factory: pytest.TempPathFactory
-) -> dict[str, PrototypeBake]:
-    return _bakes(bake_prefix / f"uzp-normal-bake{EXE}", tmp_path_factory.mktemp("production"))
+def _bakes(exe: Path, out: Path) -> dict[str, dict[str, Any]]:
+    """The decoded maps, face ids and summary the executable writes for each pair, by file name."""
+    bakes: dict[str, dict[str, Any]] = {}
+    for pair, (height, depth) in RAY_DISTANCES.items():
+        proc = subprocess.run(
+            [
+                *(str(exe), "--low", str(MESHES / f"{pair}-low.obj")),
+                *("--high", str(MESHES / f"{pair}-high.obj"), "--size", "512"),
+                *("--max-height", repr(height), "--max-depth", repr(depth)),
+                *("--out-dir", str(out), "--name", pair),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=600,
+            check=False,
+        )
+        assert proc.returncode == 0, f"{exe.name} {pair}: {proc.stdout}{proc.stderr}"
+        bakes[pair] = {p.name: png.read(p) for p in sorted(out.glob(f"{pair}-*.png"))}
+        bakes[pair]["summary"] = json.loads((out / f"{pair}-summary.json").read_text("utf-8"))
+        assert len(bakes[pair]) == 11, sorted(bakes[pair])  # world, faces, 8 tangent maps, summary
+    return bakes
 
 
 def _certificate(exe: Path, path: Path) -> dict[str, Any]:
@@ -154,38 +161,16 @@ def test_certificate_of_every_format(bake_prefix: Path, tmp_path: Path, fmt: str
     assert cert["mesh"]["triangles"] == 1 and cert["mesh"]["objects"] == 1
 
 
-def test_production_frames_bake_as_the_prototype(
-    bake_prefix: Path, production_bakes: dict[str, PrototypeBake], tmp_path: Path
-) -> None:
-    """Every map of both P0-NORMAL pairs baked over the production importer and tangent frames
-    equals the Phase 0 prototype's, code for code (CPU lane)."""
-    prototype = _bakes(bake_prefix / f"uzp-normal-prototype{EXE}", tmp_path)
-    for pair, bake in production_bakes.items():
-        assert bake.maps.keys() == prototype[pair].maps.keys()
-        for name, codes in bake.maps.items():
-            assert np.array_equal(codes, prototype[pair].maps[name]), (pair, name)
-        assert np.array_equal(bake.low_face, prototype[pair].low_face), pair
-        assert np.array_equal(bake.high_face, prototype[pair].high_face), pair
-        assert bake.summary == prototype[pair].summary, pair
-
-
-def test_normal_convention_rerun_reproduces_the_verdict(
-    production_bakes: dict[str, PrototypeBake],
-) -> None:
-    """The production frames reproduce the P0-NORMAL verdicts and every published residual
-    against Painter's recordings (private store; owner's machine, decision 028)."""
-    try:
-        study = run_study(locate(), production_bakes)
-    except OracleUnavailable as error:
-        pytest.skip(f"oracle_unavailable (no store, decision 028): {error}")
-    semantics = semantics_document(study)
-    published = load_json(SEMANTICS_PATH)
-    assert residual_numbers(semantics) == residual_numbers(published)
-    verdicts = {e["entry_id"]: e["status"] for e in semantics["entries"]}
-    assert verdicts == {e["entry_id"]: e["status"] for e in published["entries"]}
-    modes = {g: v["best_mode"] for g, v in study["frames"].items()}
-    assert modes == {
-        "phase0/normal-convention/hemisphere/per-fragment": "PerFragment",
-        "phase0/normal-convention/hemisphere/per-vertex": "PerVertex",
-        "phase0/normal-convention/hemisphere/project-default": "PerVertex",
-    }
+def test_production_frames_bake_as_the_prototype(bake_prefix: Path, tmp_path: Path) -> None:
+    """Every map of both mesh pairs baked over the production importer and tangent frames equals
+    the independent prototype's, code for code (CPU lane)."""
+    production_dir, prototype_dir = tmp_path / "production", tmp_path / "prototype"
+    production_dir.mkdir()
+    prototype_dir.mkdir()
+    production = _bakes(bake_prefix / f"uzp-normal-bake{EXE}", production_dir)
+    prototype = _bakes(bake_prefix / f"uzp-normal-prototype{EXE}", prototype_dir)
+    for pair, maps in production.items():
+        assert maps.keys() == prototype[pair].keys()
+        assert maps.pop("summary") == prototype[pair].pop("summary"), pair
+        for name, codes in maps.items():
+            assert np.array_equal(codes, prototype[pair][name]), (pair, name)

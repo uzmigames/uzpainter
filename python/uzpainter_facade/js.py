@@ -39,7 +39,8 @@ EXPRESSION = re.compile(
     r"\s*(?P<path>alg(?:\.[A-Za-z_][A-Za-z0-9_]*)+)\s*(?:\((?P<args>.*)\))?\s*;?\s*", re.DOTALL
 )
 
-# The converted-map and mesh-map identifiers Painter returns (`p22b-host-application` s24-s25).
+# The converted-map and mesh-map identifiers the reference program returns (`p22b-host-application`
+# s24-s25).
 CONVERTED_MAP_IDENTIFIERS = [
     "1/ior", "ao_mixed", "diffuse", "f0", "glossiness", "glossiness2", "normal_directx",
     "normal_opengl", "reflection", "specular", "unity4diff", "unity4gloss", "view_2d",
@@ -48,7 +49,7 @@ MESH_MAP_IDENTIFIERS = [
     "normal_base", "world_space_normals", "id", "ambient_occlusion", "curvature", "position",
     "thickness", "height", "bent_normals", "opacity",
 ]  # fmt: skip
-# Painter's error for a JavaScript call into C++ with missing arguments (s23).
+# The reference program's error for a JavaScript call into C++ with missing arguments (s23).
 INCOMPATIBLE_ARGUMENTS = (
     "TypeError: Passing incompatible arguments to C++ functions from JavaScript is not allowed."
 )

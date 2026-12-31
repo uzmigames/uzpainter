@@ -11,9 +11,7 @@ The native cases run `uzp-proc-generator-tests.exe` (`tests/procedural/generator
 machine at a time.
 
 Only `generator/occlusion@2` is certified (decision 424): its record is `exact`, it is the only
-generator an alias names (decision 324), and `test_occlusion_v2_equals_painter_on_its_batch`
-compares its native CPU lane with the private goldens of its batch (skipped without the store).
-Every `@1` record stays `unavailable`.
+generator an alias names (decision 324). Every `@1` record stays `unavailable`.
 """
 
 from __future__ import annotations
@@ -27,7 +25,7 @@ from typing import Any
 
 import pytest
 
-from tools.parity.proc_cert.batch import Domain, load_batch
+from tests.procedural.domain import Domain
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -75,7 +73,7 @@ FAMILIES = (
 KERNEL_PASSES = 16
 GPU_CASES = 18
 OCCLUSION2 = "uzasset://generator/occlusion@2"
-OCCLUSION2_BATCH = REPO_ROOT / "parity/manifests/phase3/proc-cert/generator__occlusion@2/batch.json"
+OCCLUSION2_REPORT = "parity/reports/phase3/proc-cert/generator__occlusion@2/2d91b5b1c67e5698.json"
 # One channel for the scalar maps, three for the vector ones.
 CHANNELS = {"AO": 1, "Curvature": 1, "Thickness": 1, "Position": 3, "WorldSpaceNormal": 3}
 
@@ -123,7 +121,7 @@ def test_generator_domain_is_declared_before_calibration(asset: str) -> None:
 
 def test_only_the_certified_occlusion_generator_has_an_alias() -> None:
     """Decision 324: only an `exact` asset gets an alias. `generator/occlusion@2` is exact
-    (decision 424); its record declares the batch's domain and names its corpus and report."""
+    (decision 424); its record declares its domain and names its corpus and report."""
     library = json.loads((SHIPPED / "library.json").read_text(encoding="utf-8"))
     assert {path for path, _ in GENERATORS.values()} <= set(library["records"])
     assert "records/generator.occlusion@2.json" in library["records"]
@@ -139,19 +137,17 @@ def test_only_the_certified_occlusion_generator_has_an_alias() -> None:
         }
     ]
     document = record("records/generator.occlusion@2.json")
-    batch = json.loads(OCCLUSION2_BATCH.read_text(encoding="utf-8"))
     assert document["asset"] == OCCLUSION2 and document["usage"] == "GENERATOR"
-    assert document["domain"] == batch["domain"]
+    domain = Domain(document["domain"])
+    assert domain.sets == {"ao_invert": [0, 1], "global_invert": [0, 1]} and not domain.ranges
+    assert set(domain.inputs) == {"AO", "WorldSpaceNormal"}
     assert document["defaults"] == {"ao_invert": 0, "global_invert": 0}
+    assert domain.params_refusal(document["defaults"]) is None
     assert document["corpus"] == {
-        "calibration": batch["calibration"]["corpus_id"],
-        "held_out": batch["held_out"]["corpus_id"],
+        "calibration": "generator-occlusion-2-calibration-2026-11-09",
+        "held_out": "generator-occlusion-2-held-out-2026-11-10",
     }
-    pin = batch["held_out"]["sha256"]
-    report_path = f"parity/reports/phase3/proc-cert/generator__occlusion@2/{pin[:16]}.json"
-    assert document["parity"] == {"status": "exact", "report": report_path}
-    report = json.loads((REPO_ROOT / report_path).read_text(encoding="utf-8"))
-    assert report["outcome"] == "exact" and report["certified"] is True
+    assert document["parity"] == {"status": "exact", "report": OCCLUSION2_REPORT}
 
 
 @pytest.fixture(scope="session")
@@ -338,52 +334,3 @@ def test_occlusion_v2_follows_the_certified_model(generator_tests: Path, tmp_pat
         "the seam serves the certified occlusion@2 inside its domain",
     ):
         assert check in passed
-
-
-def test_occlusion_v2_equals_painter_on_its_batch(generator_tests: Path, tmp_path: Path) -> None:
-    """3.1 (CPU, private store): the native CPU lane of `generator/occlusion@2` equals Painter on
-    every compared texel (decision 423 §1) of the 40 calibration cases (the §6 matrix's 36 and
-    the spent knob cube set's 4 regression cases) and 8 held-out cases of its batch. The goldens
-    stay in the store and pytest's own temporary folder; only counts print."""
-    import numpy as np
-
-    from tools.parity.proc_cert.raster import decode
-    from tools.parity.proc_generators.coverage import covered_texels
-    from tools.parity.store.store import locate
-
-    store = locate()
-    if store is None:
-        pytest.skip("no private store on this machine: the goldens are unavailable")
-    batch = load_batch(OCCLUSION2_BATCH)
-    cases = [*batch.cases(batch.calibration), *batch.cases(batch.held_out)]
-    assert len(cases) == 48
-    differing: dict[str, int] = {}
-    for case in cases:
-        rasters = {}
-        for usage, (spec, ref) in [*case.inputs.items(), ("oracle", (case.output, case.oracle))]:
-            data = store.load(ref.sha256, ref.size_bytes)
-            assert data is not None, f"{case.case_id} {usage}: oracle_unavailable"
-            rasters[usage] = np.asarray(decode(spec, ref.encoding, data), np.float32)
-        resolution = case.output.resolution
-        ao_path, wsn_path, out_path = (tmp_path / n for n in ("ao.f32", "wsn.f32", "out.f32"))
-        ao_path.write_bytes(np.ascontiguousarray(rasters["AO"], "<f4").tobytes())
-        wsn_path.write_bytes(np.ascontiguousarray(rasters["WorldSpaceNormal"], "<f4").tobytes())
-        proc = subprocess.run(
-            [
-                *(str(generator_tests), "evaluate-occlusion", str(tmp_path), str(SHIPPED)),
-                *(str(ao_path), str(wsn_path), str(out_path), str(resolution)),
-                *(str(int(case.params["ao_invert"])), str(int(case.params["global_invert"]))),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=600,
-            check=False,
-        )
-        assert proc.returncode == 0, case.case_id + ": " + proc.stdout + proc.stderr
-        out = np.fromfile(out_path, "<f4").reshape(resolution, resolution)
-        covered = covered_texels(rasters["WorldSpaceNormal"])
-        oracle = rasters["oracle"][..., 0]
-        differing[case.case_id] = int(
-            (out[covered].view(np.uint32) != oracle[covered].view(np.uint32)).sum()
-        )
-    assert not {k: v for k, v in differing.items() if v}, differing

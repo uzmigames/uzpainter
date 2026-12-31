@@ -70,8 +70,8 @@ SOURCE = "substance_painter.source"
 _ls = uzpainter.layerstack
 ChannelType = uzpainter.textureset.ChannelType
 
-# The module Painter's binding names in its missing-attribute errors on a layerstack enum
-# (`phase1-blending-modes-layer` s9, s79 and `-mask` s11, both recordings).
+# The module the reference program's binding names in its missing-attribute errors on a layerstack
+# enum (`phase1-blending-modes-layer` s9, s79 and `-mask` s11, both recordings).
 PAINTER_BINDING = "_substance_painter.layerstack"
 
 
@@ -88,10 +88,11 @@ class _PainterEnum(enum.Enum, metaclass=_PainterEnumType):
     pass
 
 
-# Painter 12.1.5's BlendingMode: the native members but PassThrough, which Painter's API does not
-# have although its documentation lists it (`phase1-blending-modes-layer` s9-s10, s79-s80 and
-# `-mask` s11-s12, both recordings: setting it raises AttributeError and the mode stays Normal).
-# The native API keeps PassThrough (a group's pass-through blending).
+# The reference program 12.1.5's BlendingMode: the native members but PassThrough, which the
+# reference program's API does not have although its documentation lists it
+# (`phase1-blending-modes-layer` s9-s10, s79-s80 and `-mask` s11-s12, both recordings: setting it
+# raises AttributeError and the mode stays Normal). The native API keeps PassThrough (a group's
+# pass-through blending).
 NATIVE_ONLY_BLENDING = frozenset({"PassThrough"})
 BlendingMode: type[_PainterEnum] = _PainterEnum(  # type: ignore[call-arg, assignment]
     "BlendingMode",
@@ -136,8 +137,8 @@ DEFAULT_SOURCES: dict[str, tuple[float, float, float]] = {
 # `phase1-layer-navigation` s78-s79, both recordings). A new mask fill has no source (`mask-stack`
 # defaults of step 6).
 MASK_RESET_SOURCE = (1.0, 1.0, 1.0)
-# Painter's channel numbers in its context errors ("Channel 0 isn't valid in this context" for
-# BaseColor, `mask-stack` s15, s17, s26); other channels are named.
+# The reference program's channel numbers in its context errors ("Channel 0 isn't valid in this
+# context" for BaseColor, `mask-stack` s15, s17, s26); other channels are named.
 PAINTER_CHANNEL_NUMBERS = {"BaseColor": 0}
 
 MONO_CONTEXT = "Only valid in mono channel context"
@@ -205,7 +206,7 @@ def decodes_colour(native_node: Any, channel: Any) -> bool:
     return colour_managed(native_node, channel) and not str(channel.name).startswith("User")
 
 
-# ── Projection parameters (Painter's dataclasses) ────────────────────────────────────────────
+# ── Projection parameters (the reference program's dataclasses) ───────────────────────────────────
 
 
 @dataclasses.dataclass
@@ -459,7 +460,7 @@ class SourceSubstance:
     @property
     def mask_output(self) -> str:
         native = self._native()
-        stored = native._mask_output()  # a split source raises Painter's context error
+        stored = native._mask_output()  # a split source raises the recorded context error
         return str(stored) if stored is not None else self._default_mask()
 
     @mask_output.setter
@@ -505,7 +506,8 @@ class SourceSubstance:
         elif isinstance(source, (resource.ResourceID, resource.Resource)):
             identifier = source.identifier() if isinstance(source, resource.Resource) else source
             bound = resource.to_native(identifier)
-            # Painter reads a plugged bitmap back as Data (`source-substance-presets-inputs` s44).
+            # The reference program reads a plugged bitmap back as Data
+            # (`source-substance-presets-inputs` s44).
             native._set_input_bitmap(name, bound, "Data")
             SESSION.bound_context[("input", self._node, name)] = identifier.context
         elif isinstance(source, AnchorPointEffectNode):
@@ -584,8 +586,8 @@ class SourceSubstance:
                     "alpha": None,
                 }
             elif isinstance(value, (list, tuple)):
-                # Painter's refusal of a list or a tuple for a colour parameter (the 2026-11-11
-                # material channel survey, felt and leather grain).
+                # The reference program's refusal of a list or a tuple for a colour parameter (the
+                # 2026-11-11 material channel survey, felt and leather grain).
                 items = ", ".join(type(item).__name__ for item in value)
                 raise TypeError(
                     f"Bad value for property '{name}': expected value of type <Color> but got "
@@ -618,8 +620,8 @@ class SourceSubstance:
                 "default source resolution requires recorded asset metadata "
                 "(phase3.1_proc-backend-seam)"
             )
-        # Painter's getter returns `value` as a list, not the tuple a constructor takes
-        # (tier0/api-probes/source-substance-single-output, r1 and r2).
+        # The reference program's getter returns `value` as a list, not the tuple a constructor
+        # takes (tier0/api-probes/source-substance-single-output, r1 and r2).
         return ResolutionOverride(ResolutionMode(value.mode), list(value.value), value.log2_offset)
 
     @resolution.setter
@@ -686,7 +688,7 @@ class OutputMapping:
     def __setitem__(self, channel: Any, output: str) -> None:
         source = self._source
         native = source._native()
-        native._output_mapping()  # a split source raises Painter's context error first
+        native._output_mapping()  # a split source raises the recorded context error first
         if not isinstance(channel, ChannelType):
             raise TypeError("an output mapping key is a ChannelType")
         if output not in source.image_outputs:
@@ -804,7 +806,7 @@ for _source in (
     InputBitmap,
 ):
     _source.__module__ = SOURCE
-# Painter's classes as the recorder reads them (`type(value)`; s39, s44 of
+# The reference program's classes as the recorder reads them (`type(value)`; s39, s44 of
 # `source-substance-presets-inputs`).
 InputUniformColor.__name__ = InputUniformColor.__qualname__ = "SourceUniformColor"
 InputBitmap.__name__ = InputBitmap.__qualname__ = "SourceBitmap"
@@ -1103,8 +1105,8 @@ class _Fill(Node):
     def is_symmetry_enabled(self) -> bool:
         native = self._native()
         if native.get_projection_mode() == _ls.ProjectionMode.UV:
-            # Painter reads no symmetry of a UV fill, layer or effect (`phase1-layer-navigation`
-            # s60 and s71, both recordings).
+            # The reference program reads no symmetry of a UV fill, layer or effect
+            # (`phase1-layer-navigation` s60 and s71, both recordings).
             raise ValueError(SYMMETRY_3D)
         return bool(native.is_symmetry_enabled())
 
@@ -1112,14 +1114,14 @@ class _Fill(Node):
     def set_symmetry_enabled(self, enabled: bool) -> None:
         native = self._native()
         if enabled and native.get_projection_mode() == _ls.ProjectionMode.UV:
-            # Painter's refusal on a UV fill, both P21-E recordings (s28, decision 319); the 3D
-            # projection modes stay a release gap (phase3.4_smart-projections).
+            # The reference program's refusal on a UV fill, both P21-E recordings (s28, decision
+            # 319); the 3D projection modes stay a release gap (phase3.4_smart-projections).
             raise ValueError(SYMMETRY_3D)
         native.set_symmetry_enabled(enabled)
 
     def get_material_source(self) -> Any:
-        # Painter's refusals, both `phase1-layer-navigation` recordings: a mask-stack fill has no
-        # material (s75), a fill in split mode is not in material edition (s72-s73).
+        # The reference program's refusals, both `phase1-layer-navigation` recordings: a mask-stack
+        # fill has no material (s75), a fill in split mode is not in material edition (s72-s73).
         native = self._native()
         if native.is_in_mask_stack():
             raise uzpainter.EditionContextException(MULTI_CONTEXT)
@@ -1131,7 +1133,7 @@ class _Fill(Node):
     @edits
     def set_material_source(self, source: Any) -> Any:
         # A material is served from the project's own multi-output capture of the resource
-        # (decision 413): the Painter identifier selects its recorded default state.
+        # (decision 413): the reference identifier selects its recorded default state.
         if isinstance(source, resource.Resource):
             source = source.identifier()
         if not isinstance(source, resource.ResourceID):
@@ -1380,7 +1382,8 @@ class InsertPosition:
     __slots__ = ("_kind", "_node", "_node_stack", "_stack")
 
     def __init__(self, node_id: int, node_stack: Any = None) -> None:
-        # Painter's raw form: inside `node_stack` of the node, or above the node without one.
+        # The reference program's raw form: inside `node_stack` of the node, or above the node
+        # without one.
         self._kind = "inside" if node_stack is not None else "above"
         self._node = int(node_id)
         self._node_stack = node_stack
@@ -1482,11 +1485,11 @@ def check_position(position: Any, kind: Kind, mask_only: str | None = None) -> s
     return "root" if parent is None else "Substack"
 
 
-# The native inserts give a new node Painter's effective defaults (decision 115): per-channel
-# blending of a fill, fill effect or group in a content stack (Height LinearDodge, Normal
-# NormalMapDetail), a fill's recorded default sources (DEFAULT_SOURCES) with its active channels
-# empty, and the names "Fill", "Folder", "Levels - Base color" (a content-stack levels effect,
-# affecting BaseColor) and "Compare mask".
+# The native inserts give a new node the reference program's effective defaults (decision 115):
+# per-channel blending of a fill, fill effect or group in a content stack (Height LinearDodge,
+# Normal NormalMapDetail), a fill's recorded default sources (DEFAULT_SOURCES) with its active
+# channels empty, and the names "Fill", "Folder", "Levels - Base color" (a content-stack levels
+# effect, affecting BaseColor) and "Compare mask".
 def insert(
     call: str, position: Any, kind: Kind, mask_only: str | None = None, name: str | None = None
 ) -> Any:
@@ -1514,7 +1517,8 @@ def insert_paint(position: Any) -> Any:
 def insert_group(position: Any) -> Any:
     with one_transaction("layerstack.insert_group"):
         node, _ = insert("insert_group", position, Kind.LAYER)
-        # Painter's new group is collapsed (`phase1-layer-navigation` s55, first recording).
+        # The reference program's new group is collapsed (`phase1-layer-navigation` s55, first
+        # recording).
         node._native().set_collapsed(True)
     return node
 
@@ -1631,8 +1635,8 @@ def get_root_layer_nodes(stack: Any) -> list[Any]:
     return [wrap(native) for native in _ls.get_root_layer_nodes(native_of(stack))]
 
 
-# Painter's error for a uid that names no node, a deleted one included (`phase1-delete-node`
-# s19-s21, both recordings).
+# The reference program's error for a uid that names no node, a deleted one included
+# (`phase1-delete-node` s19-s21, both recordings).
 INVALID_NODE = "This node is not valid"
 
 
@@ -1691,8 +1695,8 @@ def _in_current_texture_set(native: Any) -> None:
 
 
 def _not_scoped() -> None:
-    # Painter's refusal names the innermost scope (`phase1-layer-navigation` s103, both
-    # recordings).
+    # The reference program's refusal names the innermost scope (`phase1-layer-navigation` s103,
+    # both recordings).
     if SESSION.scopes:
         raise RuntimeError(
             f'This method can\'t be called from a ScopedModification ("{SESSION.scopes[-1]}")'
@@ -1748,8 +1752,8 @@ class ScopedModification:
     __slots__ = ("_name",)
 
     def __init__(self, name: str) -> None:
-        # The history entry's name in Painter (UzPainter keeps no undo history), and the scope its
-        # refusals name.
+        # The history entry's name in the reference program (UzPainter keeps no undo history), and
+        # the scope its refusals name.
         self._name = name
 
     def __enter__(self) -> ScopedModification:

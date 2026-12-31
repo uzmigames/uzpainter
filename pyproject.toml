@@ -37,29 +37,14 @@ module = ["uzpainter", "uzpainter.*", "uzpainter_facade", "uzpainter_facade.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# OpenEXR Python binding (BSD-3-Clause): decodes float exports in tools/parity/fit on the
+# OpenEXR Python binding (BSD-3-Clause): tests decode float exports with it on the
 # owner's machine only; it ships no type information.
 module = ["OpenEXR"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# NVIDIA FLIP's Python package (BSD-3-Clause, N-FLIP): diagnostic metric of the render fits
-# (tools/parity/render_fits) on the owner's machine only; it ships no type information.
-module = ["flip_evaluator"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-# Windows UI automation of Painter's panels (tools/parity/recorder/painter_ui.py, decision 029):
-# pywinauto, pywin32 and Pillow are dev-only dependencies on the owner's machine; hosted CI does
-# not install them, and pywinauto and pywin32 ship no type information.
-module = ["pywinauto", "pywinauto.*", "win32gui", "win32ui", "PIL", "PIL.*"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-# SciPy (BSD-3-Clause): the linear-programming feasibility tests of
-# tools/parity/vk_sampler_probe/texture_unit.py on the owner's machine only; scipy-stubs is not
-# installed.
-module = ["scipy", "scipy.*"]
+# Pillow: the consumer checks and export tests read pictures with it; hosted CI does not install it.
+module = ["PIL", "PIL.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
@@ -71,11 +56,6 @@ ignore_missing_imports = true
 follow_imports = "skip"
 
 [[tool.mypy.overrides]]
-# PyYAML (tests reading the CI workflows) ships no type information; types-PyYAML is not installed.
-module = ["yaml"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
 # OpenCV (Apache-2.0): tests/python/test_production_profile.py writes and reads PNGs with it on the
 # owner's machine only; hosted CI does not install it.
 module = ["cv2"]
@@ -85,6 +65,5 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--import-mode=importlib"
-# Owner rule (AGENTS.override.md): pytest keeps only its latest run's temporary folders. They
-# stay outside the repository because test stores must (parity/CONTRACT.md §6.4).
+# Owner rule (AGENTS.override.md): pytest keeps only its latest run's temporary folders.
 tmp_path_retention_count = 1

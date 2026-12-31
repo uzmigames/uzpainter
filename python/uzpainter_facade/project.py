@@ -140,15 +140,15 @@ Settings.__module__ = MODULE
 
 # Settings the native project does not take yet, with what settles each (decision 110).
 # `default_save_path` and `export_path` are taken and change nothing a documented call reads, as
-# Painter's P21-B recordings show (decision 319): `get_default_export_path`, an export without
-# `exportPath`, `save()` of the untitled project and `file_path()` are as without them.
+# The reference program's P21-B recordings show (decision 319): `get_default_export_path`, an export
+# without `exportPath`, `save()` of the untitled project and `file_path()` are as without them.
 SETTING_GAPS = {
     "mesh_settings": "phase3.1_assets3d-cutover",
     "auto_unwrap_settings": "phase4.5_uv-tiles",
 }
 
 # The mesh-map files `create` binds, by the suffix of their name `<texture set>_<suffix>`: the
-# seven Painter's P21-A recordings bind (decision 319). Any other name is unrecorded.
+# seven the reference program's P21-A recordings bind (decision 319). Any other name is unrecorded.
 MESH_MAP_SUFFIXES = {
     "ambient_occlusion": "AO",
     "curvature": "Curvature",
@@ -495,7 +495,7 @@ def _reload(path: str, import_cameras: bool, callback: Callable[[ReloadMeshStatu
                 _p.reload_mesh(path, import_cameras=import_cameras)
                 SESSION.dirty = True
                 SESSION.rename_run = None
-            except Exception as error:  # reported through the status, as Painter
+            except Exception as error:  # reported through the status, as the reference program
                 print(f"[ERROR] reload_mesh: {type(error).__name__}: {error}", file=sys.stderr)
                 status = ReloadMeshStatus.ERROR
         host.set_edition(True)

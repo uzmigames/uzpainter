@@ -149,8 +149,7 @@ STANDARD_ROOTS = tuple(
 def standard_library(fullname: str, path: Sequence[str] | None) -> bool:
     """Whether an import is the interpreter's own standard library: a built-in or frozen module, or
     a module of a standard-library name whose file lies under the standard library's directories
-    outside site-packages (the recorder's rule, `tools.parity.recorder.script_run`). A same-named
-    file elsewhere on `sys.path` is not."""
+    outside site-packages. A same-named file elsewhere on `sys.path` is not."""
     top = fullname.partition(".")[0]
     if top in sys.builtin_module_names:
         return True

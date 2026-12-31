@@ -103,16 +103,17 @@ SPACE_ENUMS: tuple[type[enum.Enum], ...] = (
 for _enum in SPACE_ENUMS:
     _enum.__module__ = MODULE
 
-# The colour-management configurations the facade evaluates (10 §4): only Painter's Legacy mode,
-# whose working space is linear sRGB with sRGB input and output. The native project reports an
-# unset mode for a project it created; Legacy is the mode every Tier 0 golden was recorded in.
+# The colour-management configurations the facade evaluates (10 §4): only the reference program's
+# Legacy mode, whose working space is linear sRGB with sRGB input and output. The native project
+# reports an unset mode for a project it created; Legacy is the mode every Tier 0 golden was
+# recorded in.
 PROFILES = {"": "legacy", "legacy": "legacy"}
 # The evaluator profile that paints past the recordings (src/evaluator/profile.h).
 PRODUCTION_PROFILE = "uzp-production-1"
 DEFAULT_PROFILE = "legacy"
 OCIO_PROFILE = "ocio"
-# SHA-256 of Painter 12.1.5's resources/ocio/substance/config.ocio (decision 134): the evaluator's
-# kPainterOcioConfigSha256 (src/evaluator/sources.h).
+# SHA-256 of the reference program 12.1.5's resources/ocio/substance/config.ocio (decision 134): the
+# evaluator's kPainterOcioConfigSha256 (src/evaluator/sources.h).
 PAINTER_OCIO_CONFIG_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 OCIO_GAP = "phase1.15_compositor-colour-fits item 2.6, decision 202"
 
@@ -384,9 +385,9 @@ def space_member(name: str) -> Any:
 
 # ── Bitmap colour spaces (Legacy mode) ──────────────────────────────────────────────────────────
 
-# Channels whose bitmap sources Painter 12.1.5 reports in the Data space when the steps set none
-# (the recorded `get_source` readbacks; tests/evaluator/test_compositor_tile_dag.py uses the same
-# table to build its specs).
+# Channels whose bitmap sources the reference program 12.1.5 reports in the Data space when the
+# steps set none (the recorded `get_source` readbacks; tests/evaluator/test_compositor_tile_dag.py
+# uses the same table to build its specs).
 DATA_CHANNELS = frozenset(
     {"AO", "BaseMetalness", "SpecularRoughness", *(f"User{i}" for i in range(10))}
 )
@@ -469,15 +470,15 @@ def default_bitmap_space(channel: str | None, colour_image: bool) -> Any:
     )
 
 
-# Painter's refusal of the sRGB space where it does not offer it: on a user channel of every format
-# but sRGB8 and on a mask's mono source (`srgb-bitmap-variants-v2` s4 and s5, both recordings;
-# decision 174). The bitmap keeps its space.
+# The reference program's refusal of the sRGB space where it does not offer it: on a user channel of
+# every format but sRGB8 and on a mask's mono source (`srgb-bitmap-variants-v2` s4 and s5, both
+# recordings; decision 174). The bitmap keeps its space.
 SRGB_REFUSAL = "Invalid colorspace 'standard sRGB'"
 
 
-# The OCIO configuration space Painter reports as the string "sRGB": its native tag is qualified so
-# that it is not the generic member's "sRGB" (src/evaluator/sources.h `BitmapColourSpaceIn`, which
-# evaluates it as that same space under the pinned OCIO profile only).
+# The OCIO configuration space the reference program reports as the string "sRGB": its native tag is
+# qualified so that it is not the generic member's "sRGB" (src/evaluator/sources.h
+# `BitmapColourSpaceIn`, which evaluates it as that same space under the pinned OCIO profile only).
 OCIO_STRING_TAGS = {"sRGB": "OcioColorSpace.sRGB"}
 
 
@@ -505,8 +506,8 @@ def bitmap_space_member(tag: str) -> Any:
     return space_member(tag)
 
 
-# The spaces Painter offers for a bitmap on BaseColor under OCIO with its substance config after the
-# generic three, as strings (`export-ocio-encode` s43-s45, both recordings).
+# The spaces the reference program offers for a bitmap on BaseColor under OCIO with its substance
+# config after the generic three, as strings (`export-ocio-encode` s43-s45, both recordings).
 OCIO_COLOUR_SPACES = (
     "Linear",
     "sRGB",
@@ -519,8 +520,8 @@ OCIO_COLOUR_SPACES = (
 )
 
 
-# The channels whose bitmaps Painter lists the data spaces for, outside sRGB8 (P20-A: BaseMetalness
-# and SpecularRoughness in L8, Height in L16F).
+# The channels whose bitmaps the reference program lists the data spaces for, outside sRGB8 (P20-A:
+# BaseMetalness and SpecularRoughness in L8, Height in L16F).
 DATA_LISTED_CHANNELS = frozenset({"BaseMetalness", "SpecularRoughness", "Height"})
 
 

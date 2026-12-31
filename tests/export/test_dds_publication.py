@@ -16,7 +16,7 @@ from PIL import Image
 from tests.export.test_export_encoders import TEMPLATES, chan
 from tests.export.test_export_plan import config, mapping, project, rgb, texture_set
 from tests.export.test_export_publication import call, one, receipt_of, validate
-from tools.parity.feasibility import png
+from tools.images import png
 
 SIZE = 256
 

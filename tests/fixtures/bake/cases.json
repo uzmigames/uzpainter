@@ -1,0 +1,292 @@
+{
+  "normal-plane": {
+    "low": "bake/meshes/plane-low.obj",
+    "usage": "Normal",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.05"
+    ],
+    "usage_sets": [],
+    "high": "bake/meshes/plane-high.obj"
+  },
+  "normal-bevelled-cube": {
+    "low": "meshes/bake-cube-low.obj",
+    "usage": "Normal",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "FilterMethod=By mesh name",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.04"
+    ],
+    "usage_sets": [],
+    "high": "meshes/bake-cube-high.obj"
+  },
+  "normal-hemisphere-per-vertex": {
+    "low": "bake/meshes/hemisphere-low.obj",
+    "usage": "Normal",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.02",
+      "--set",
+      "MaxDepth=0.02"
+    ],
+    "usage_sets": [],
+    "high": "bake/meshes/hemisphere-high.obj"
+  },
+  "normal-hemisphere-per-fragment": {
+    "low": "bake/meshes/hemisphere-low.obj",
+    "usage": "Normal",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerFragment",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.02",
+      "--set",
+      "MaxDepth=0.02"
+    ],
+    "usage_sets": [],
+    "high": "bake/meshes/hemisphere-high.obj"
+  },
+  "normal-sphere-absolute-0-01": {
+    "low": "bake/meshes/sphere-on-ground.obj",
+    "usage": "Normal",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "LowAsHigh=true",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.01",
+      "--set",
+      "MaxDepth=0.01"
+    ],
+    "usage_sets": []
+  },
+  "normal-sphere-absolute-0-05": {
+    "low": "bake/meshes/sphere-on-ground.obj",
+    "usage": "Normal",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "LowAsHigh=true",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.05"
+    ],
+    "usage_sets": []
+  },
+  "position-bevelled-cube-all-axis-none-full-scene": {
+    "low": "meshes/bake-cube-low.obj",
+    "usage": "Position",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "FilterMethod=By mesh name",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.04"
+    ],
+    "usage_sets": [
+      "Position:Mode=All axis",
+      "Position:Normalization=None",
+      "Position:NormalizationScale=Full Scene"
+    ],
+    "high": "meshes/bake-cube-high.obj"
+  },
+  "position-bevelled-cube-all-axis-none-per-material": {
+    "low": "meshes/bake-cube-low.obj",
+    "usage": "Position",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "FilterMethod=By mesh name",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.04"
+    ],
+    "usage_sets": [
+      "Position:Mode=All axis",
+      "Position:Normalization=None",
+      "Position:NormalizationScale=Per Material"
+    ],
+    "high": "meshes/bake-cube-high.obj"
+  },
+  "position-plane-all-axis-none-full-scene": {
+    "low": "bake/meshes/plane-low.obj",
+    "usage": "Position",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.05"
+    ],
+    "usage_sets": [
+      "Position:Mode=All axis",
+      "Position:Normalization=None",
+      "Position:NormalizationScale=Full Scene"
+    ],
+    "high": "bake/meshes/plane-high.obj"
+  },
+  "position-plane-all-axis-none-per-material": {
+    "low": "bake/meshes/plane-low.obj",
+    "usage": "Position",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.05"
+    ],
+    "usage_sets": [
+      "Position:Mode=All axis",
+      "Position:Normalization=None",
+      "Position:NormalizationScale=Per Material"
+    ],
+    "high": "bake/meshes/plane-high.obj"
+  },
+  "world-space-normal-bevelled-cube": {
+    "low": "meshes/bake-cube-low.obj",
+    "usage": "WorldSpaceNormal",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "FilterMethod=By mesh name",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.04"
+    ],
+    "usage_sets": [],
+    "high": "meshes/bake-cube-high.obj"
+  },
+  "world-space-normal-plane": {
+    "low": "bake/meshes/plane-low.obj",
+    "usage": "WorldSpaceNormal",
+    "options": [
+      "--format",
+      "OpenGL",
+      "--tangent-space",
+      "PerVertex",
+      "--set",
+      "OutputSize=9,9",
+      "--set",
+      "DilationWidth=0",
+      "--set",
+      "RelativeScale=false",
+      "--set",
+      "MaxHeight=0.05",
+      "--set",
+      "MaxDepth=0.05"
+    ],
+    "usage_sets": [],
+    "high": "bake/meshes/plane-high.obj"
+  }
+}

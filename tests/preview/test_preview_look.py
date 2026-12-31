@@ -19,7 +19,7 @@ import numpy.typing as npt
 import pytest
 
 from tests.preview.conftest import NO_GPU
-from tools.parity.feasibility import png
+from tools.images import png
 
 pytestmark = pytest.mark.skipif(NO_GPU, reason="UZP_NO_GPU=1: a look is drawn on the graphics card")
 

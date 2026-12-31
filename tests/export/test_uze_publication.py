@@ -16,7 +16,7 @@ import pytest
 
 from tests.export.test_export_encoders import GRID, TEMPLATES, chan
 from tests.export.test_export_publication import consumed, one
-from tools.parity.feasibility import png
+from tools.images import png
 
 SIZE = 128
 NEGATIVE_X = 5

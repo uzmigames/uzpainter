@@ -1,0 +1,131 @@
+{
+ "about": "the order of the layers and an opacity or group between them",
+ "spec": {
+  "template": "default",
+  "resolution": [
+   256,
+   256
+  ],
+  "channels": [
+   {
+    "type": "User0",
+    "format": "RGB16"
+   },
+   {
+    "type": "User1",
+    "format": "sRGB8"
+   }
+  ],
+  "resources": [
+   {
+    "sha256": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+    "png": "field-a.png"
+   },
+   {
+    "sha256": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+    "png": "field-b.png"
+   }
+  ],
+  "layers": [
+   {
+    "kind": "fill",
+    "uid": 1094,
+    "name": "layer 1",
+    "blending": {
+     "User0": {
+      "mode": "Normal",
+      "opacity": 1.0
+     },
+     "User1": {
+      "mode": "Normal",
+      "opacity": 1.0
+     }
+    },
+    "sources": {
+     "User0": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "7d793137ca4e9c567388c6bf20e067893226b7a3321a4107082a0aa45fdda143",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1"
+    ]
+   },
+   {
+    "kind": "fill",
+    "uid": 1086,
+    "name": "layer 2",
+    "blending": {
+     "User0": {
+      "mode": "Subtract",
+      "opacity": 0.8
+     },
+     "User1": {
+      "mode": "Subtract",
+      "opacity": 0.8
+     }
+    },
+    "sources": {
+     "User0": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     },
+     "User1": {
+      "bitmap": "41e32d4b07a6ea2255ddcec8c7e871c5b609bddf0c92eedd6df0dd3ea61abb05",
+      "color_space": "Data"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1"
+    ]
+   },
+   {
+    "kind": "fill",
+    "uid": 1078,
+    "name": "layer 3",
+    "blending": {
+     "User0": {
+      "mode": "Divide",
+      "opacity": 0.6
+     },
+     "User1": {
+      "mode": "Divide",
+      "opacity": 0.6
+     }
+    },
+    "sources": {
+     "User0": {
+      "uniform": [
+       0.6,
+       0.3,
+       0.9
+      ],
+      "color_space": "Working"
+     },
+     "User1": {
+      "uniform": [
+       0.6,
+       0.3,
+       0.9
+      ],
+      "color_space": "Working"
+     }
+    },
+    "active_channels": [
+     "User0",
+     "User1"
+    ]
+   }
+  ],
+  "outputs": [
+   "User0",
+   "User1"
+  ]
+ }
+}

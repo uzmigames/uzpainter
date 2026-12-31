@@ -18,7 +18,8 @@ from typing import Any
 import uzpainter
 
 # The project Metadata context holding the SHA-1 of each imported resource (keyed by its SHA-256),
-# from which Painter's resource version `<sha1>.image` is rebuilt after save and reopen.
+# from which the reference program's resource version `<sha1>.image` is rebuilt after save and
+# reopen.
 RESOURCE_METADATA = "uzpainter.facade"
 RESOURCE_KEY = "resource_sha1"
 RESOURCE_ORIGIN_KEY = "resource_origin"
@@ -46,9 +47,9 @@ class Session:
 
     def reset(self) -> None:
         """Forgets the per-project state (a project was created, opened or closed)."""
-        # An edit call since the last save, even one that left every value as it was: Painter
-        # then reports the project as needing saving (`textureset-project-readback` s12 after
-        # reopen: re-binding the same mesh map), where the native store sees no new revision.
+        # An edit call since the last save, even one that left every value as it was: the reference
+        # program then reports the project as needing saving (`textureset-project-readback` s12
+        # after reopen: re-binding the same mesh map), where the native store sees no new revision.
         self.dirty = False
         # The native revision at which the project is as saved although the store counts
         # revisions since the save: a run of value edits that restored every value it changed.
@@ -58,12 +59,12 @@ class Session:
         self.selection_type: dict[int, Any] = {}
         self.ui_mode: Any = None
         # The context of the ResourceID last bound per binding key, in this session only
-        # (Painter keeps the identifier it was given until the project is reloaded).
+        # (the reference program keeps the identifier it was given until the project is reloaded).
         self.bound_context: dict[tuple[Any, ...], str] = {}
         # Canonical origins belong to contents restored at open, not later imports or saves.
         self.opened_resource_origins: dict[str, str] = {}
-        # The open file only keeps a never saved project between two processes of one Painter
-        # session (the Assets3D adapter): the project is still untitled to the script.
+        # The open file only keeps a never saved project between two processes of one the reference
+        # program session (the Assets3D adapter): the project is still untitled to the script.
         self.untitled = False
 
     def project_started(self) -> None:

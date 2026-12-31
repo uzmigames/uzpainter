@@ -26,11 +26,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pytest
 from jsonschema import Draft202012Validator
 
 from tests.export.conftest import REPO_ROOT
-from tests.export.encoders_tier0 import _mesh_of, _painter_files, write_export
 from tests.export.test_export_encoders import GRID, export, files_under, spec
 from tests.export.test_export_plan import (
     FULL_CHANNELS,
@@ -42,11 +40,6 @@ from tests.export.test_export_plan import (
     refused,
     texture_set,
 )
-from tests.export.tier0 import export_spec, needs_store
-from tools.parity.envelope.registry import current_envelope, manifest_root
-from tools.parity.fit.oracle import load
-from tools.parity.guard.guard import content_hashes, load_index, run_guard, worktree_snapshot
-from tools.parity.store.store import default_root, locate
 
 PRESETS = REPO_ROOT / "assets" / "export-presets"
 SCHEMA = REPO_ROOT / "src" / "export" / "preset-provenance.schema.json"
@@ -469,52 +462,6 @@ def test_gltf_preset_packs_the_gltf_slots(export_tests: Path, tmp_path: Path) ->
     assert gap["channel"] == "SpecularWeight" and "not applied by the export" in gap["gap"]
 
 
-@pytest.mark.parametrize("suffix,depth", [("predefined", 16), ("predefined-padding", 8)])
-def test_gltf_layout_matches_private_r314_and_pipeline_repeats(suffix: str, depth: int) -> None:
-    """R-314 confirms layout; this does not claim UzPainter/Painter pixel parity."""
-    needs_store()
-    preset = json.loads((PRESETS / f"{GLTF}.json").read_text(encoding="utf-8"))
-    for mode in ("legacy", "ocio"):
-        golden = load(
-            locate(),
-            manifest_root(current_envelope())
-            / f"tier0/semantics/export-presets-gltf-{suffix}-{mode}.json",
-        )
-        for recording in golden.recordings.values():
-            [capture] = [
-                output
-                for output in recording.outputs.values()
-                if output.get("call", "").endswith("PredefinedExportPreset.list_output_maps")
-            ]
-            observed = capture["value"][GLTF_NAME]
-            assert observed["url"] == GLTF_URL
-            assert len(observed["output_maps"]) == 4
-            for authored, oracle in zip(preset["maps"][:4], observed["output_maps"], strict=True):
-                assert oracle["fileName"] == authored["fileName"].replace(
-                    "$textureSet", "uzp_bevelled_cube"
-                )
-                assert oracle["parameters"] == authored["parameters"]
-                normalized = [
-                    {**channel, "srcMapName": channel["srcMapName"].lower()}
-                    for channel in oracle["channels"]
-                ]
-                expected = [
-                    {**channel, "srcMapName": channel["srcMapName"].lower()}
-                    for channel in authored["channels"]
-                ]
-                assert normalized == expected
-            maps = golden.maps(recording.recording_id)
-            assert len(maps) == 4
-            for output_id in maps:
-                assert (
-                    golden.output(recording.recording_id, output_id)["storage_format"][
-                        "bits_per_channel"
-                    ]
-                    == depth
-                )
-                assert golden.map_sha256("r1", output_id) == golden.map_sha256("r2", output_id)
-
-
 # ── The Blender preset (R-095: `export-presets-ocio` s31, `export-presets-legacy` s34) ───────
 
 # Each map as R-095's readbacks list it: its name, its sources ("RGB": R, G, B from R, G, B; "L":
@@ -558,8 +505,7 @@ TUNIC_FILES = [
     "DefaultMaterial_Roughness_Raw.png",
     "DefaultMaterial_Displacement_Raw.png",
 ]
-TUNIC_CONFIG = REPO_ROOT / "parity" / "fixtures" / "tier1" / "tunic-v10" / "export-config.json"
-PROBE = "probe-presets-bevelled-cube-blender-{}"
+TUNIC_CONFIG = REPO_ROOT / "tests" / "fixtures" / "export-configs" / "tunic-v10.json"
 
 
 def blender_map(label: str, sources: str, kind: str, name: str, depth: str) -> dict[str, Any]:
@@ -659,97 +605,6 @@ def test_blender_preset_plans_painters_files(export_tests: Path, tmp_path: Path)
     assert f"{CUBE}_Emission_sRGB.png" in paths(r[6])
 
 
-def test_pbr_layout_matches_private_r095_readback(export_tests: Path, tmp_path: Path) -> None:
-    """R-095 confirms the PBR preset: in r1 and r2 of both sessions Painter's readback
-    (`export-presets-ocio` s30, `export-presets-legacy` s33) is the shipped preset, six maps named
-    `$mesh_$textureSet_<Map>(_$colorSpace)(.$udim)`, and its own parameters raise for want of a
-    padding algorithm. It loads as confirmed by its Painter name, URL and id."""
-    installed = export_tests.parent / "assets" / "export-presets"
-    preset = json.loads((PRESETS / f"{PBR}.json").read_text(encoding="utf-8"))
-    for x in resolve(export_tests, installed, [PBR_NAME, PBR_URL, PBR], tmp_path):
-        assert x["id"] == PBR and x["layout"] == "confirmed" and x["pending"] == ["R-095"], x
-        assert x["maps"] == [m["fileName"] for m in preset["maps"]]
-    needs_store()
-    record = json.loads((PRESETS / f"{PBR}.provenance.json").read_text(encoding="utf-8"))
-    cited = {r["record_sha256"] for r in record["privateRecords"]}
-    root = manifest_root(current_envelope()) / "tier0" / "semantics"
-    for name in ("export-presets-ocio", "export-presets-legacy"):
-        golden = load(locate(), root / f"{name}.json")
-        assert golden.record_sha256 in cited
-        for recording in golden.recordings.values():
-            [layout] = [
-                o
-                for o in recording.outputs.values()
-                if o.get("call", "").endswith("ResourceExportPreset.list_output_maps")
-                and o["args"].get("preset") == PBR_URL
-            ]
-            assert layout["value"] == preset["maps"], name
-            [own] = [
-                o
-                for o in recording.outputs.values()
-                if o.get("args", {}).get("config") == "probe-presets-bevelled-cube-pbr-mr-own"
-            ]
-            assert own["raised"]["type"] == "ValueError"
-            assert "padding algorithm could not be resolved" in own["raised"]["message"]
-
-
-def test_blender_layout_matches_private_r095_readback() -> None:
-    """R-095 confirms the layout, the names and the channel counts; this does not claim pixel
-    parity. In r1 and r2 of `export-presets-ocio` and `export-presets-legacy`, Painter's readback
-    of the Blender preset is the shipped preset exactly; its own parameters raise for want of a
-    padding algorithm; the pipeline rule writes the files `test_blender_preset_plans_painters_files`
-    plans, each RGB at 16 bits. The Tunic's files are the five it plans, each RGB. Each record is
-    one the provenance cites."""
-    needs_store()
-    preset = json.loads((PRESETS / f"{BLENDER}.json").read_text(encoding="utf-8"))
-    root = manifest_root(current_envelope())
-
-    def one(outputs: list[dict[str, Any]], call: str, key: str, value: str) -> dict[str, Any]:
-        [found] = [
-            o
-            for o in outputs
-            if o.get("call", "").endswith(call) and o.get("args", {}).get(key) == value
-        ]
-        return found
-
-    for name, files in (
-        ("export-presets-ocio", OCIO_FILES),
-        ("export-presets-legacy", LEGACY_FILES),
-    ):
-        golden = load(locate(), root / "tier0" / "semantics" / f"{name}.json")
-        assert golden.record_sha256 in BLENDER_RECORDS
-        assert set(golden.recordings) == {"r1", "r2"}
-        for recording in golden.recordings.values():
-            outputs = list(recording.outputs.values())
-            layout = one(outputs, "ResourceExportPreset.list_output_maps", "preset", BLENDER_URL)
-            assert layout["value"] == preset["maps"], name
-            own = one(outputs, "export.list_project_textures", "config", PROBE.format("own"))
-            assert own["raised"]["type"] == "ValueError"
-            assert "padding algorithm could not be resolved" in own["raised"]["message"]
-            written = one(
-                outputs, "export.export_project_textures", "config", PROBE.format("pipeline")
-            )
-            assert written["value"]["textures"] == {CUBE: files}, name
-            step = written["output_id"].removesuffix("export")
-            maps = {
-                o["map"]: o["storage_format"]
-                for o in outputs
-                if o["kind"] == "exported_map" and o["output_id"].startswith(step)
-            }
-            assert sorted(maps) == sorted(files), name
-            assert all(s["channels"] == 3 and s["bits_per_channel"] == 16 for s in maps.values())
-    tunic = load(locate(), root / "phase2" / "tier1" / "tunic-v10.json")
-    assert tunic.record_sha256 in BLENDER_RECORDS
-    for recording in tunic.recordings.values():
-        maps = {
-            o["map"]: o["storage_format"]
-            for o in recording.outputs.values()
-            if o["kind"] == "exported_map"
-        }
-        assert sorted(maps) == sorted(f.removesuffix(".png") for f in TUNIC_FILES)
-        assert all(s["channels"] == 3 for s in maps.values())
-
-
 # ── The Assets3D five-map preset ─────────────────────────────────────────────
 
 
@@ -782,8 +637,8 @@ def test_five_map_preset_plans_the_pipeline_maps(export_tests: Path, tmp_path: P
 def test_five_map_preset_writes_basecolor_srgb_encoded(export_tests: Path, tmp_path: Path) -> None:
     """Decision 126: an export through the five-map preset writes BaseColor (sRGB8) as the PNG 16
     write of the sRGB encode of its linear read-out, beside the other maps the stack has."""
-    from tests.export.tier0 import evaluate_files, srgb16
-    from tools.parity.fit.decode import decode
+    from tests.support.srgb import evaluate_files, srgb16
+    from tools.images.decode import decode
 
     spec_path = spec(tmp_path / "spec", GRID)
     out = tmp_path / "out"
@@ -800,73 +655,5 @@ def test_five_map_preset_writes_basecolor_srgb_encoded(export_tests: Path, tmp_p
 
 # ── Tier 0 (owner's machine) ─────────────────────────────────────────────────
 
-PLANE_GOLDEN = "semantics/height-normal-plane-amplitudes"
-
-
-def test_five_map_preset_normal_equals_painter_files(export_tests: Path, tmp_path: Path) -> None:
-    """3.1 (the part the current envelope records): the five-map preset's Normal map, written by
-    WriteExport on the rebuilt plane goldens (s0-s3), is byte-identical to the Normal_OpenGL PNG 16
-    file Painter exported (r1, and r2 where it equals r1, decision 032). The preset's other maps
-    have no Painter record on a UzmiGames fixture yet (recording R-095)."""
-    needs_store()
-    golden = load(locate(), manifest_root(current_envelope()) / "tier0" / f"{PLANE_GOLDEN}.json")
-    manifest = golden.manifest
-    [step] = [
-        s["step"]
-        for s in manifest["instruction_sequence"]["steps"]
-        if s["call"].endswith("export_project_textures")
-        and "virtualMap/Normal_OpenGL:RGB" in s["args"]["maps"]
-        and s["args"].get("file_format", "png") == "png"
-    ]
-    compared = 0
-    for texture_set_name in ("s0", "s1", "s2", "s3"):
-        workdir = tmp_path / texture_set_name
-        built = export_spec(manifest, texture_set_name, workdir / "spec")
-        built["mesh"] = str(_mesh_of(manifest))
-        out = workdir / "out"
-        config = shipped_config(
-            FIVE_MAP,
-            exportPath=out.as_posix(),
-            exportList=[
-                {"rootPath": texture_set_name, "filter": {"outputMaps": ["$textureSet_Normal"]}}
-            ],
-        )
-        result = write_export(export_tests, built, workdir / "spec", config, workdir / "run")
-        assert "error" not in result, result
-        [written] = result["written"]
-        assert written["relativePath"] == f"{texture_set_name}_Normal.png"
-        r1 = _painter_files(golden, "r1", step, texture_set_name)
-        painter_name = f"{texture_set_name}_Normal_OpenGL.png"
-        assert written["sha256"] == r1[painter_name], f"{texture_set_name}: differs from r1"
-        r2 = _painter_files(golden, "r2", step, texture_set_name).get(painter_name)
-        if r2 == r1[painter_name]:
-            assert written["sha256"] == r2
-        compared += 1
-    assert compared == 4
-
 
 # ── 3.4 Guard ────────────────────────────────────────────────────────────────
-
-
-def test_shipped_presets_pass_the_guard() -> None:
-    """3.4: no shipped preset file or record holds a private oracle record, and none matches a
-    private-store hash (the repository guard of P0-STORE, with the owner's store index where it
-    exists); the guard does see these files: an index holding a preset's hash blocks it."""
-    snapshot = worktree_snapshot(REPO_ROOT, ["assets/export-presets/"])
-    assert sorted(snapshot.checked) == sorted(
-        f"assets/export-presets/{p.name}" for p in PRESETS.iterdir()
-    )
-    root = default_root()
-    index_path = root / "index.json" if root is not None else None
-    index = load_index(index_path) if index_path is not None and index_path.is_file() else None
-    assert run_guard(REPO_ROOT, snapshot, index) == []
-    planted = frozenset(content_hashes((PRESETS / f"{FIVE_MAP}.json").read_bytes()))
-    findings = run_guard(REPO_ROOT, snapshot, planted)
-    assert [(f.path, f.rule) for f in findings] == [
-        (f"assets/export-presets/{FIVE_MAP}.json", "store-hash")
-    ]
-    if index is None:
-        pytest.skip(
-            "no private store index on this machine: the store-hash rule ran on a planted "
-            "index only (hosted CI, decision 028)"
-        )

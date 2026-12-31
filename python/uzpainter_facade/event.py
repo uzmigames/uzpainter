@@ -136,8 +136,9 @@ class TextureStateEventAction(enum.Enum):
     REMOVE = 2
 
 
-# The minimum period between two texture update events: Painter's default until a script sets
-# it, 2000 ms in both recordings of Tier 0 `phase1-texture-throttling` (P21-C, decision 319).
+# The minimum period between two texture update events: the reference program's default until a
+# script sets it, 2000 ms in both recordings of Tier 0 `phase1-texture-throttling` (P21-C, decision
+# 319).
 DEFAULT_THROTTLING_PERIOD = datetime.timedelta(milliseconds=2000)
 _THROTTLING: dict[str, datetime.timedelta] = {}
 

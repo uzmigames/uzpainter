@@ -25,8 +25,8 @@ from tests.export.conftest import export_tests as export_tests
 from tools.program import EXE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PLANE = REPO_ROOT / "parity" / "fixtures" / "meshes" / "plane.obj"
-PROBE_IMAGES = REPO_ROOT / "parity" / "fixtures" / "api-probes"
+PLANE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "plane.obj"
+PROBE_IMAGES = REPO_ROOT / "tests" / "fixtures" / "images"
 
 # Prepended to every script: the modules, the plane fixture and helpers.
 PRELUDE = f"""

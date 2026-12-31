@@ -26,7 +26,6 @@ concurrency:
 #   tests/supervisor    not yet run in the CI-like simulation (stopped for time)
 #   tests/toolchain     not yet run in the CI-like simulation (stopped for time)
 #   tests/vendoring     not yet run in the CI-like simulation (stopped for time)
-#   tests/parity        not yet run in the CI-like simulation (stopped for time)
 #   tests/store         run started but not finished in the CI-like simulation (stopped for time)
 jobs:
   cpu-tests:
