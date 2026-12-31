@@ -121,7 +121,7 @@ fs::path RepoRoot() {
 // ── display ──────────────────────────────────────────────────────────────────────────────────
 
 int RunDisplay() {
-    Check(!UnsupportedConfiguration(PinnedConfiguration()), "the pinned configuration (OCIO, substance config, "
+    Check(!UnsupportedConfiguration(PinnedConfiguration()), "the pinned configuration (OCIO, shipped config, "
                                                             "Default - sRGB) is supported");
     struct Case {
         const char* name;
@@ -158,7 +158,7 @@ int RunDisplay() {
                   label.find("decision 038") != std::string::npos,
               std::string("the preview panel labels ") + c.name + " as not displayed (decision 038)", label);
     }
-    Check(DisplayLabel(pinned) == "OCIO, Painter's substance config, Default - sRGB (decision 042)",
+    Check(DisplayLabel(pinned) == "OCIO, the reference program's shipped config, Default - sRGB (decision 042)",
           "the preview panel labels the pinned configuration", DisplayLabel(pinned));
 
     // Binary16 conversions: every pattern round-trips; ties go to even.
@@ -472,7 +472,7 @@ int RunViewportUnsupported(const fs::path& dir) {
         {"Legacy Linear", {"legacy", "", "Linear", "Default - sRGB"}},
         {"Legacy ACES", {"legacy", "", "ACES", "Default - sRGB"}},
         {"ACE mode", {"ace", "", "", "Default - sRGB"}},
-        {"another OCIO view", {"ocio", std::string(kSubstanceConfigSha256), "", "Un-tone-mapped"}},
+        {"another OCIO view", {"ocio", std::string(kReferenceConfigSha256), "", "Un-tone-mapped"}},
     };
     for (const auto& [name, config] : configs) {
         scene.display = config;

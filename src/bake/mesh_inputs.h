@@ -11,12 +11,12 @@
 //   normal (transformed by the inverse transpose) and its first UV set.
 // - Low parts: one per object of the texture set's material, in object order, named after the
 //   object. High meshes: one per object, every triangle.
-// - Cage parts: Adobe's page states only that an imported cage has the same number of vertices
-//   as the base mesh. UzPainter's reading (pending-evidence): the cage file's vertex i is the low
-//   file's vertex i, so a low corner's cage point is the cage file's position of the corner's
-//   position index. Both files must have identity object transforms (which transform carries a
-//   vertex shared between objects is not established).
-// Parity with Painter is not claimed.
+// - Cage parts: the reference program's page states only that an imported cage has the same number
+//   of vertices as the base mesh. UzPainter's reading (pending-evidence): the cage file's vertex i
+//   is the low file's vertex i, so a low corner's cage point is the cage file's position of the
+//   corner's position index. Both files must have identity object transforms (which transform
+//   carries a vertex shared between objects is not established).
+// Parity with the reference program is not claimed.
 
 #include <string_view>
 #include <vector>

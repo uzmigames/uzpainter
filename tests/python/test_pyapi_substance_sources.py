@@ -1,4 +1,4 @@
-"""Synthetic project snapshots exercise source edits; these are not Painter parity evidence."""
+"""Synthetic project snapshots exercise source edits; these are not reference parity evidence."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ def test_own_asset_resource_ids_roundtrip_without_url_form_decoding(facade: Run)
     assert (
         ok(
             facade("""
-from substance_painter import resource
-native = uzpainter.resource.ResourceID
+from uzpainter import resource
+native = uzpainter_native.resource.ResourceID
 for version in ("1", "1.2.3-rc.1+build.7"):
     url = "resource://uzasset/snapshot/authored-test?version=" + version
     for cls in (native, resource.ResourceID):
@@ -73,7 +73,7 @@ result = True
 
 
 @pytest.mark.parametrize("api", ["run", "facade"])
-def test_substance_snapshot_edits_export_and_reopen(
+def test_source_snapshot_edits_export_and_reopen(
     api: str, request: pytest.FixtureRequest, snapshot_project: None, tmp_path: Path
 ) -> None:
     execute: Run = request.getfixturevalue(api)
@@ -83,15 +83,15 @@ def test_substance_snapshot_edits_export_and_reopen(
     output["channels"][0]["srcMapName"] = "user0"
     output["parameters"].update(fileFormat="exr", bitDepth="32f", paddingAlgorithm="passthrough")
     script = """
-uzpainter.project.open(WORK + "/snapshot.uzp")
+uzpainter_native.project.open(WORK + "/snapshot.uzp")
 node = ls.get_root_layer_nodes(ts.get_active_stack())[0]
 value = node.get_source(CT.User0)
 assert isinstance(value, source.SourceSubstance)
 identity = value.resource_id if FACADE else value.resource_id()
 assert identity.url() == "resource://uzasset/snapshot/authored-test?version=1"
-assert uzpainter.resource.ResourceID.from_url(identity.url()).url() == identity.url()
+assert uzpainter_native.resource.ResourceID.from_url(identity.url()).url() == identity.url()
 invalid_url = "resource://project/image?version=1"
-assert raises(uzpainter.resource.ResourceID.from_url, invalid_url) is not None
+assert raises(uzpainter_native.resource.ResourceID.from_url, invalid_url) is not None
 assert value.active_output == "scalar"
 assert value.get_parameters() == {"amount": 0.5, "$randomseed": 7}
 # The original snapshot was recorded without metadata: its outputs are unknown, not guessed.
@@ -143,7 +143,7 @@ value.active_output = "scalar"
 files = []
 def capture(name):
     config["exportPath"] = WORK + "/" + name
-    result = uzpainter.export.export_project_textures(config)
+    result = uzpainter_native.export.export_project_textures(config)
     files.append(result["files"][0]["path"])
 capture("original")
 value.set_parameters({"amount": 0.625})
@@ -159,13 +159,13 @@ value.set_parameters({"amount": 0.5})
 assert raises(held.value).startswith("UnsupportedProcedural:")
 value.set_parameters({"amount": 0.625})
 assert held.value() == 0.625 and held == value.get_properties()["amount"]
-revision = uzpainter.project.revision()
-assert raises(uzpainter.baking.BakingParameters.set, {held: 1}).startswith("TypeError:")
-assert uzpainter.project.revision() == revision
+revision = uzpainter_native.project.revision()
+assert raises(uzpainter_native.baking.BakingParameters.set, {held: 1}).startswith("TypeError:")
+assert uzpainter_native.project.revision() == revision
 capture("alternate")
-uzpainter.project.save()
-uzpainter.project.close()
-uzpainter.project.open(WORK + "/snapshot.uzp")
+uzpainter_native.project.save()
+uzpainter_native.project.close()
+uzpainter_native.project.open(WORK + "/snapshot.uzp")
 node = ls.get_root_layer_nodes(ts.get_active_stack())[0]
 value = node.get_source(CT.User0)
 assert value.get_parameters() == {"amount": 0.625, "$randomseed": 7}
@@ -179,15 +179,15 @@ capture("reverted")
 assert raises(getattr, value, "image_outputs").startswith("UnsupportedProcedural:")
 assert raises(value.get_properties).startswith("UnsupportedProcedural:")
 def invalid_transaction():
-    with uzpainter.Transaction("invalid procedural final state"):
+    with uzpainter_native.Transaction("invalid procedural final state"):
         value.set_parameters({"amount": 0.625})
         value.set_parameters({"amount": 0.75})
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 assert raises(invalid_transaction) is not None
-assert uzpainter.project.revision() == revision
+assert uzpainter_native.project.revision() == revision
 assert value.get_parameters() == {"amount": 0.5, "$randomseed": 7}
 capture("rolled-back")
-with uzpainter.Transaction("temporary unsupported procedural state"):
+with uzpainter_native.Transaction("temporary unsupported procedural state"):
     value.set_parameters({"amount": 0.75})
     value.set_parameters({"amount": 0.5})
 assert value.get_parameters()["amount"] == 0.5
@@ -195,17 +195,17 @@ errors = []
 for parameters in ({"amount": 0.75}, {"unknown": 0.5}, {"amount": True},
                    {"amount": 1}, {"amount": "0.5"}, {"amount": float("nan")},
                    {"amount": float("inf")}, {"$randomseed": 7.0}, {"$randomseed": True}):
-    revision = uzpainter.project.revision()
+    revision = uzpainter_native.project.revision()
     error = raises(value.set_parameters, parameters)
     assert error is not None, parameters
     errors.append(error)
-    assert uzpainter.project.revision() == revision
+    assert uzpainter_native.project.revision() == revision
     assert value.get_parameters() == {"amount": 0.5, "$randomseed": 7}
 for name, replacement in (("active_output", "missing"),
                           ("resolution", override(custom, (256, 256), 0))):
-    revision = uzpainter.project.revision()
+    revision = uzpainter_native.project.revision()
     assert raises(setattr, value, name, replacement) is not None
-    assert uzpainter.project.revision() == revision
+    assert uzpainter_native.project.revision() == revision
     assert value.active_output == "scalar"
     assert tuple(value.resolution.value) == (128, 128)
 capture("refused")
@@ -213,14 +213,14 @@ node.set_source(CT.User0, cm.Color(0.25, 0.25, 0.25, "Raw"))
 assert raises(value.get_parameters) is not None
 assert raises(getattr, value, "image_outputs").startswith("ValueError:")
 assert raises(value.set_parameters, {"amount": 0.5}) is not None
-uzpainter.project.close()
-uzpainter.project.open(WORK + "/snapshot-imported.uzp")
+uzpainter_native.project.close()
+uzpainter_native.project.open(WORK + "/snapshot-imported.uzp")
 node = ls.get_root_layer_nodes(ts.get_active_stack())[0]
 value = node.get_source(CT.User0)
 ls.delete_node(node)
 assert raises(value.get_parameters) is not None
 assert raises(setattr, value, "active_output", "scalar") is not None
-uzpainter.project.close()
+uzpainter_native.project.close()
 result = files
 """
     files = ok(

@@ -15,15 +15,16 @@
 //   the active preset varies (the environment, the `ref_match` per-view rotation, the camera), and
 //   raise `UnsupportedInUzPainter` naming the setting, the accepted values and decision 038
 //   for anything else. A refused call changes nothing.
-// - The display configuration is OCIO with Painter's substance config (by SHA-256) and the view
-//   `Default - sRGB`; the colour LUT is none and post effects are off. Tone mapping does not apply
-//   to a colour-managed project (`RuntimeError`, as Painter documents) and is unsupported on a
-//   Legacy one.
+// - The display configuration is OCIO with the reference program's shipped config (by SHA-256) and
+//   the view `Default - sRGB`; the colour LUT is none and post effects are off. Tone mapping does
+//   not apply to a colour-managed project (`RuntimeError`, as the reference program documents) and
+//   is unsupported on a Legacy one.
 // - The shader is the default `open-pbr` instance at its read-back defaults (`ShaderDefaults`).
 //   `double_sided` alone is stored at true or false (decision 196, amendment of 2026-10-19):
 //   project state that no render reads, and a non-parity state while it is true.
-// - A camera is Painter's documented camera in its Y-up scene space (`CameraFromJson`), with
-//   conversion to and from Blender's convention per the standard's `coordinate_contract`.
+// - A camera is the reference program's documented camera in its Y-up scene space
+//   (`CameraFromJson`), with conversion to and from Blender's convention per the standard's
+//   `coordinate_contract`.
 
 #include <array>
 #include <string>
@@ -41,14 +42,14 @@ inline constexpr std::string_view kPresetSchema = "uzpainter/display-preset/1";
 /// The approved source and SHA-256 of `Render-Comparison-Standard.json` (decision 038).
 inline constexpr std::string_view kStandardSource = "U-A3D-RENDERSTD-2";
 inline constexpr std::string_view kStandardSha256 = "2ec4281f7a1414c836eb59aec4fa895db0706c2fc9c4e19433325939a6525be5";
-/// Painter's `resources/ocio/substance/config.ocio` (`parity/reports/phase0/iray-capture-procedure.md`).
+/// The reference program's shipped OCIO config (`parity/reports/phase0/iray-capture-procedure.md`).
 inline constexpr std::string_view kOcioConfigSha256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4";
 /// The resource usage of an environment map.
 inline constexpr std::string_view kEnvironmentUsage = "ENVIRONMENT";
-/// What the preset's `shadows` flag does in UzPainter's renders: nothing. Painter's flag acts only
-/// on its realtime viewport, which is not a target, and Painter disables it in Iray mode;
-/// `painter_viewport` always traces its self-occlusion (decision 251). `State` and the capture
-/// receipt say so.
+/// What the preset's `shadows` flag does in UzPainter's renders: nothing. The reference program's
+/// flag acts only on its realtime viewport, which is not a target, and the reference program
+/// disables it in Iray mode; `painter_viewport` always traces its self-occlusion (decision 251).
+/// `State` and the capture receipt say so.
 inline constexpr std::string_view kShadowsEffect = "none in painter_viewport";
 /// The AO strength `painter_viewport` applies to the AO mesh map, read-only: UzPainter's
 /// provisional preview default s = 1 of glTF's a = 1 + s (ao - 1), changed only by a decision
@@ -112,19 +113,19 @@ json::Object Shader(const core::Project& project);
 /// amendment of 2026-10-19). A refused call changes nothing.
 void SetShaderParameters(core::Edit& edit, const std::string& symbol, const json::Value& parameters);
 
-/// A validated camera record (Painter's convention): `position`, `rotation` (Euler degrees, X
-/// then Y then Z), `projection_type` (`Perspective` | `Orthographic`), `field_of_view` (3-179
-/// degrees), `focal_length` (1-500 mm), `focus_distance` (>= 0), `aperture` (pinned to 0) and
-/// `orthographic_height` (> 0). `ValueError` for a malformed or out-of-range record,
+/// A validated camera record (the reference program's convention): `position`, `rotation` (Euler
+/// degrees, X then Y then Z), `projection_type` (`Perspective` | `Orthographic`), `field_of_view`
+/// (3-179 degrees), `focal_length` (1-500 mm), `focus_distance` (>= 0), `aperture` (pinned to 0)
+/// and `orthographic_height` (> 0). `ValueError` for a malformed or out-of-range record,
 /// `UnsupportedInUzPainter` for an aperture other than 0.
 json::Object CameraFromJson(const json::Value& camera, const std::string& symbol);
 /// The default camera, or null when none is set.
 json::Value DefaultCamera(const core::Project& project);
 /// Sets the default camera (a full record).
 void SetCamera(core::Edit& edit, const json::Value& camera, const std::string& symbol);
-/// One property of the default camera. `NotYetSupported` when no camera is set (Painter's default
-/// framing is unrecorded) and for `field_of_view` / `focal_length`, which Painter couples through
-/// an unrecorded sensor size (decision 132).
+/// One property of the default camera. `NotYetSupported` when no camera is set (the reference
+/// program's default framing is unrecorded) and for `field_of_view` / `focal_length`, which the
+/// reference program couples through an unrecorded sensor size (decision 132).
 void SetCameraProperty(core::Edit& edit, const std::string& property, const json::Value& value);
 /// The default camera's property; `NotYetSupported` when no camera is set.
 json::Value CameraProperty(const core::Project& project, const std::string& property);
@@ -137,8 +138,8 @@ json::Object CameraToBlender(const json::Value& camera);
 /// The inverse of `CameraToBlender`.
 json::Object CameraFromBlender(const json::Value& blender);
 /// The rotation of a camera record (validated as `CameraFromJson`): `Rx @ Ry @ Rz` of its Euler
-/// angles, rows first. Its columns are the camera's right, up and backward axes in Painter's
-/// Y-up scene space (the camera looks along `-column 2`).
+/// angles, rows first. Its columns are the camera's right, up and backward axes in the reference
+/// program's Y-up scene space (the camera looks along `-column 2`).
 std::array<std::array<double, 3>, 3> CameraRotation(const json::Value& camera, const std::string& symbol);
 
 /// Whether `bytes` are an OpenEXR image a display environment can be: a single-part scanline or

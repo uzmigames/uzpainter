@@ -9,9 +9,9 @@
 // (`unsupported_*`, whose API class is also `NotYetSupported`, `ErrorClassName`) and the ones it
 // evaluates without a Tier 0 golden (instance layers, `Mesh` geometry masks, the one-axis wrap
 // modes, content-stack fill effects, mask-stack levels, a DirectX project's Normal channel beyond
-// one bitmap fill at opacity 1). Under OCIO with Painter's substance config the bitmap uses
-// Session O records also need the image's kind and size (sources.h `OcioBitmapRecorded`): given a
-// reader of PNG headers, the check refuses them from the header before mutation, as the
+// one bitmap fill at opacity 1). Under OCIO with the reference program's shipped config the bitmap
+// uses Session O records also need the image's kind and size (sources.h `OcioBitmapRecorded`):
+// given a reader of PNG headers, the check refuses them from the header before mutation, as the
 // evaluation would (decision 240), in the nodes a request touches and in every node of a texture
 // set whose resolution or channels it changes. Both relate a node to its set, which a native
 // Transaction may change in either order (a resize and a rebind to the new size): only the state

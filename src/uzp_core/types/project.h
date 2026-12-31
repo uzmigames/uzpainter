@@ -40,8 +40,8 @@ struct ColorManagement {
 
 struct ProjectSettings {
     NormalMapFormat normal_map_format = NormalMapFormat::OpenGL;
-    /// Unset = `PerVertex`, Painter 12.1.0's observed default; `PerFragment` when the caller sets
-    /// it, as the Assets3D pipeline does (decision 031).
+    /// Unset = `PerVertex`, the reference program 12.1.0's observed default; `PerFragment` when the
+    /// caller sets it, as the Assets3D pipeline does (decision 031).
     TangentSpace tangent_space = TangentSpace::PerVertex;
     ProjectWorkflow workflow = ProjectWorkflow::Default;
     Resolution default_resolution;
@@ -156,7 +156,7 @@ struct Channel {
 };
 
 /// A layer stack; `name` is "" for the ordinary stack. At most one channel per `ChannelType`
-/// (the map key). Root layers are stored top first, as Painter lists them.
+/// (the map key). Root layers are stored top first, as the reference program lists them.
 struct Stack {
     Id id = kNoId;
     std::string name;
@@ -236,12 +236,12 @@ struct DisplayState {
     bool operator==(const DisplayState&) const = default;
 };
 
-struct PainterReference {
+struct ReferenceBuild {
     std::string build;          // e.g. "12.1.0"
     std::string recorded_from;  // where the reference behaviour was recorded
     json::Object extra;
 
-    bool operator==(const PainterReference&) const = default;
+    bool operator==(const ReferenceBuild&) const = default;
 };
 
 struct Versions {
@@ -249,7 +249,7 @@ struct Versions {
     std::string app_version;
     std::string evaluator_profile;
     std::string compat_profile{kCompatProfile};
-    PainterReference painter_reference;
+    ReferenceBuild painter_reference;
     json::Object extra;
 
     bool operator==(const Versions&) const = default;

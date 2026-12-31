@@ -1,14 +1,15 @@
-"""The `substance_painter` compatibility facade (task phase1.20_pyapi-facade, items 3.2-3.8 and the
+"""The `uzpainter` compatibility facade (task phase1.20_pyapi-facade, items 3.2-3.8 and the
 quirks of 3.1 on supported nodes).
 
 Each test runs a script in `uzp-pyapi-tests.exe` (conftest.py, `facade` fixture), which installs
 `python/` beside the embedded interpreter. CPU only: every lane runs these. The comparisons with
-Painter's private goldens are `test_pyapi_facade_tier0.py` (owner's machine).
+the reference program's private goldens are `test_pyapi_facade_tier0.py` (owner's machine).
 """
 
 from __future__ import annotations
 
 import json
+import os
 import struct
 from pathlib import Path
 from typing import Any
@@ -37,7 +38,7 @@ def f32(value: float) -> float:
 
 PROVENANCE = """
 import enum, types
-import substance_painter_plugins
+import uzpainter_plugins
 
 symbols, private = [], []
 ENUM_ATTRIBUTES = {"name", "value"}  # the `.name` every documented enum describes
@@ -83,8 +84,8 @@ def walk(module, qualified):
             symbols.append(["symbol", f"{qualified}.{owner.__name__}.{member}"])
 
 
-walk(sp, "substance_painter")
-walk(substance_painter_plugins, "substance_painter_plugins")
+walk(sp, "uzpainter")
+walk(uzpainter_plugins, "uzpainter_plugins")
 result = {"symbols": symbols, "private": private, "version": sp.__version__,
           "private_attribute": raises(getattr, sp, "_private_helper"),
           "application": [sp.application.version(), list(sp.application.version_info())]}
@@ -99,14 +100,14 @@ def test_every_facade_symbol_is_documented_and_no_private_symbol_exists(facade: 
         symbol
         for kind, symbol in result["symbols"]
         if symbol not in documented
-        # A module is documented by the objects documented under it (`substance_painter.levels`
+        # A module is documented by the objects documented under it (`uzpainter.levels`
         # has no page of its own).
         and not (kind == "module" and any(d.startswith(symbol + ".") for d in documented))
     ]
     assert undocumented == []
     assert len(result["symbols"]) > 500
     # `_version` is the one private module, required by 10 §4 (Versions row).
-    assert result["private"] == ["substance_painter._version"]
+    assert result["private"] == ["uzpainter._version"]
     assert result["private_attribute"].startswith("AttributeError")
     assert result["version"] == "0.3.7"
     version, info = result["application"]
@@ -119,24 +120,24 @@ DESKTOP_ONLY = """
 DESKTOP = ["show_main_window", "get_main_window", "get_layout", "get_layout_mode", "set_layout",
            "reset_layout", "add_dock_widget", "add_plugins_toolbar_widget", "add_menu",
            "add_toolbar", "add_action", "delete_ui_element"]
-calls = {f"substance_painter.ui.{name}": getattr(ui, name) for name in DESKTOP}
+calls = {f"uzpainter.ui.{name}": getattr(ui, name) for name in DESKTOP}
 stack = create()
 image = resource.import_project_resource(IMAGES + "/checker-16.png", resource.Usage.TEXTURE)
-calls["substance_painter.resource.Resource.show_in_ui"] = image.show_in_ui
-calls["substance_painter.resource.show_resources_in_ui"] = (
+calls["uzpainter.resource.Resource.show_in_ui"] = image.show_in_ui
+calls["uzpainter.resource.show_resources_in_ui"] = (
     lambda: resource.show_resources_in_ui([image]))
-calls["substance_painter.event.GraphicalUserInterfaceStarted"] = (
+calls["uzpainter.event.GraphicalUserInterfaceStarted"] = (
     sp.event.GraphicalUserInterfaceStarted)
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 out = {}
 for symbol, call in calls.items():
     try:
         call()
-    except uzpainter.UnsupportedInUzPainter as error:
+    except uzpainter_native.UnsupportedInUzPainter as error:
         out[symbol] = [error.symbol, error.reason, error.alternative]
     else:
         out[symbol] = "returned"
-result = {"raised": out, "revision_unchanged": uzpainter.project.revision() == revision}
+result = {"raised": out, "revision_unchanged": uzpainter_native.project.revision() == revision}
 """
 
 
@@ -236,7 +237,7 @@ JS = """
 stack = create()
 out = {}
 def revision():
-    return uzpainter.project.revision() if project.is_open() else None
+    return uzpainter_native.project.revision() if project.is_open() else None
 
 def run(code):
     before = revision()
@@ -338,46 +339,47 @@ out["no_space"] = [raises(lambda: cm.Color(1, 0, 0).working),
                    list(cm.Color(1, 0, 0).value)]
 out["legacy_space"] = raises(cm.Color, 1, 0, 0, cm.LegacyColorSpace.Linear)
 out["read_space"] = fill.get_source(CT.BaseColor).get_color().color_space.name
-declared = uzpainter.colormanagement.get_color_management()
+declared = uzpainter_native.colormanagement.get_color_management()
 project.save_as(WORK + "/colour.spp")
 project.close()
 project.open(WORK + "/colour.spp")
-out["profile_round_trip"] = uzpainter.colormanagement.get_color_management() == declared
+out["profile_round_trip"] = uzpainter_native.colormanagement.get_color_management() == declared
 out["declared"] = declared["mode"]
 fill = ls.get_node_by_uid(fill.uid())
 out["implicit_base_reopened"] = list(fill.get_source(CT.BaseColor).get_color().working)
 
 # An unpinned configuration (an OCIO project) fails before anything is evaluated.
-original = uzpainter.colormanagement.get_color_management
-uzpainter.colormanagement.get_color_management = lambda: dict(declared, mode="ocio",
+original = uzpainter_native.colormanagement.get_color_management
+uzpainter_native.colormanagement.get_color_management = lambda: dict(declared, mode="ocio",
                                                                  working_space="ACEScg")
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 out["ocio_export"] = raises(sp.export.export_project_textures, {"exportPath": WORK + "/ocio"})
 out["ocio_nothing_written"] = not os.path.exists(WORK + "/ocio")
-out["ocio_revision"] = uzpainter.project.revision() == revision
+out["ocio_revision"] = uzpainter_native.project.revision() == revision
 
-# OCIO with Painter's substance config (decision 202): recorded components read Painter's measured
-# working value; an unrecorded component, an sRGB colour on a data channel and the OCIO encode
-# raise before any change.
-PAINTER_OCIO = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
-uzpainter.colormanagement.get_color_management = lambda: dict(declared, mode="ocio",
-                                                                 config_hash=PAINTER_OCIO)
+# OCIO with the reference program's shipped config (decision 202): recorded components read the
+# reference program's measured working value; an unrecorded component, an sRGB colour on a data
+# channel and the OCIO encode raise before any change.
+REFERENCE_OCIO = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
+uzpainter_native.colormanagement.get_color_management = lambda: dict(declared, mode="ocio",
+                                                                 config_hash=REFERENCE_OCIO)
 fill.set_source(CT.BaseColor, cm.Color(75 / 255, 70 / 255, 65 / 255, cm.GenericColorSpace.sRGB))
 out["ocio_base"] = working(CT.BaseColor)
 fill.set_source(CT.BaseColor, cm.Color(0.2, 0.5, 0.8))
 out["ocio_implicit_base"] = working(CT.BaseColor)
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 out["ocio_unrecorded"] = raises(fill.set_source, CT.BaseColor,
                                 cm.Color(0.2, 0.51, 0.8, cm.GenericColorSpace.sRGB))
 out["ocio_data_srgb"] = raises(fill.set_source, CT.SpecularRoughness,
                                cm.Color(0.2, 0.2, 0.2, cm.GenericColorSpace.sRGB))
 out["ocio_space"] = raises(fill.set_source, CT.BaseColor, cm.Color(0.2, 0.2, 0.2, "Rec709"))
-out["ocio_unchanged"] = uzpainter.project.revision() == revision and working(CT.BaseColor) == (
+out["ocio_unchanged"] = uzpainter_native.project.revision() == revision and working(
+    CT.BaseColor) == (
     out["ocio_implicit_base"])
 out["ocio_raw_rough"] = (fill.set_source(CT.SpecularRoughness, cm.Color(0.37, 0.37, 0.37)),
                          working(CT.SpecularRoughness))[1]
 out["ocio_encode"] = raises(lambda: cm.Color(0.2, 0.2, 0.2, cm.GenericColorSpace.Working).sRGB)
-uzpainter.colormanagement.get_color_management = original
+uzpainter_native.colormanagement.get_color_management = original
 result = out
 """
 
@@ -404,7 +406,8 @@ def test_colour_rules_implicit_space_conversions_and_the_pinned_profile(facade: 
     assert "not a pinned colour profile" in result["ocio_export"]
     assert result["ocio_nothing_written"] is True
     assert result["ocio_revision"] is True
-    # Painter's OCIO readbacks (`export-ocio-encode` s0 and s6, `phase1-srgb-uniform-decode-ocio`)
+    # The reference program's OCIO readbacks (`export-ocio-encode` s0 and s6,
+    # `phase1-srgb-uniform-decode-ocio`)
     assert result["ocio_base"] == [0.07036010175943375, 0.06124616786837578, 0.0528603233397007]
     assert result["ocio_implicit_base"] == [
         0.033104557543992996,
@@ -421,7 +424,7 @@ def test_colour_rules_implicit_space_conversions_and_the_pinned_profile(facade: 
 # ── One stored value for every path (decision 240) ───────────────────────────────────────────────
 
 UNIFORM_PATHS = """
-SUBSTANCE = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
+SHIPPED = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 LEGACY = [
     ("implicit_base", "BaseColor", (0.5, 0.35, 0.2), None),
     ("srgb_base", "BaseColor", (0.5, 0.35, 0.2), "sRGB"),
@@ -457,19 +460,19 @@ def stored(cases):
                 node = ls.insert_fill(ls.InsertPosition.inside_node(holder, ls.NodeStack.Mask))
             else:
                 node = ls.insert_fill(top(stack))
-            native = uzpainter.layerstack.get_node_by_uid(node.uid())
-            nct = uzpainter.textureset.ChannelType
+            native = uzpainter_native.layerstack.get_node_by_uid(node.uid())
+            nct = uzpainter_native.textureset.ChannelType
             nchannel = None if channel is None else getattr(nct, channel)
-            revision = uzpainter.project.revision()
+            revision = uzpainter_native.project.revision()
             if path == "facade":
                 member = getattr(cm.GenericColorSpace, space, space) if space else None
                 raised = raises(node.set_source, None if channel is None else getattr(CT, channel),
                                 cm.Color(*rgb, member))
             else:
                 raised = raises(native.set_source, nchannel,
-                                uzpainter.colormanagement.Color(*rgb, space))
+                                uzpainter_native.colormanagement.Color(*rgb, space))
             if raised:
-                out[name].append([raised, uzpainter.project.revision() == revision])
+                out[name].append([raised, uzpainter_native.project.revision() == revision])
             else:
                 read = native.get_source(nchannel).get_color()
                 out[name].append([list(read.value_raw), read.color_space])
@@ -478,13 +481,14 @@ def stored(cases):
 create()
 legacy = stored(LEGACY)
 project.close()
-uzpainter.project.create(PLANE, uzpainter.project.Settings(default_texture_resolution=256,
-                                                           ocio_config_hash=SUBSTANCE))
+uzpainter_native.project.create(PLANE,
+    uzpainter_native.project.Settings(default_texture_resolution=256,
+                                                           ocio_config_hash=SHIPPED))
 result = {"legacy": legacy, "ocio": stored(OCIO)}
 """
 
 
-def test_every_path_stores_a_uniform_colour_as_painter(facade: Run) -> None:
+def test_every_path_stores_a_uniform_colour_as_reference(facade: Run) -> None:
     """B1 (practical-e2e, decision 240): the facade's `set_source` and the native one store the same
     working value for the same colour, or refuse it with the same error before any change, in
     Legacy and under OCIO, on a decoding channel (BaseColor), a user sRGB8 channel, a data channel
@@ -501,7 +505,8 @@ def test_every_path_stores_a_uniform_colour_as_painter(facade: Run) -> None:
         assert legacy[name] == [given, "Working"], name
     assert legacy["rough_implicit"] == legacy["mask_srgb"] == [[0.5] * 3, "Working"]
     assert legacy["other_space"] == [
-        "ValueError: 'Rec709' is not a colour space of Painter's Legacy colour management",
+        "ValueError: 'Rec709' is not a colour space of the reference program's Legacy "
+        "colour management",
         True,
     ]
     ocio = {name: value[0] for name, value in result["ocio"].items()}
@@ -511,7 +516,8 @@ def test_every_path_stores_a_uniform_colour_as_painter(facade: Run) -> None:
     )
     assert ocio["rough_raw"] == [[f32(0.37)] * 3, "Working"]
     assert ocio["unrecorded"][0].startswith(
-        "NotYetSupported: under OCIO, Painter's working value of the sRGB component 0.35 is not "
+        "NotYetSupported: under OCIO, the reference program's working value of the sRGB "
+        "component 0.35 is not "
         "recorded"
     )
     assert ocio["linear"][0] == (
@@ -529,12 +535,10 @@ def test_every_path_stores_a_uniform_colour_as_painter(facade: Run) -> None:
 
 # ── Colour management at create (decision 207) ──────────────────────────────────────────────────
 
-# Painter's substance config where Painter 12.1 installs it (the Wand's `painter_create.py` names
-# this path); it is hashed, never read otherwise, and never copied into the repository.
-PAINTER_OCIO_CONFIG = Path(
-    r"C:\Program Files\Adobe\Adobe Substance 3D Painter\resources\ocio\substance\config.ocio"
-)
-PAINTER_OCIO_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
+# The reference program's shipped config, where the variable names one; it is hashed, never read
+# otherwise, and never copied into the repository. Without it the tests that need it skip.
+REFERENCE_OCIO_CONFIG = Path(os.environ.get("UZP_REFERENCE_OCIO_CONFIG", "not-named.ocio"))
+REFERENCE_OCIO_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 
 CREATE_COLOUR = """
 def attempt(**variables):
@@ -542,7 +546,7 @@ def attempt(**variables):
         os.environ.pop(name, None)
     os.environ.update(variables)
     raised = raises(create)
-    declared = None if raised else uzpainter.colormanagement.get_color_management()
+    declared = None if raised else uzpainter_native.colormanagement.get_color_management()
     if project.is_open():
         project.close()
     return [raised, declared]
@@ -562,7 +566,7 @@ out = {
     "ace_missing": attempt(PAINTER_ACE_CONFIG=WORK + "/missing.json"),
     "ocio_and_ace": attempt(OCIO=__CONFIG__, PAINTER_ACE_CONFIG=ace),
 }
-out["open_after_refusals"] = uzpainter.project.is_open()
+out["open_after_refusals"] = uzpainter_native.project.is_open()
 
 # As the Wand's painter_create.py: OCIO set in-process right before create.
 for name in ("OCIO", "PAINTER_ACE_CONFIG"):
@@ -583,7 +587,7 @@ project.save_as(WORK + "/ocio.spp")
 project.close()
 del os.environ["OCIO"]
 project.open(WORK + "/ocio.spp")
-out["reopened"] = uzpainter.colormanagement.get_color_management()
+out["reopened"] = uzpainter_native.colormanagement.get_color_management()
 project.close()
 result = out
 """
@@ -592,17 +596,25 @@ result = out
 def test_create_takes_colour_management_from_the_environment_at_the_call(
     facade: Run, tmp_path: Path
 ) -> None:
-    """Painter's documented `create` rule (decision 207): `OCIO` naming Painter's substance config
-    gives an OCIO project with its hash (over `PAINTER_ACE_CONFIG` too), read at the call as the
-    Wand sets it; any other OCIO configuration or ACE raises `NotYetSupported`, a file that cannot
-    be read `ProjectError`, before anything is created; neither variable gives Legacy. On the OCIO
-    project a colour bitmap binds on BaseColor in its default space, sRGB."""
-    if not PAINTER_OCIO_CONFIG.is_file():
-        pytest.skip(f"Painter's substance config is not installed at {PAINTER_OCIO_CONFIG}")
+    """The reference program's documented `create` rule (decision 207): `OCIO` naming the reference
+    program's shipped config gives an OCIO project with its hash (over `PAINTER_ACE_CONFIG` too),
+    read at the call as the Wand sets it; any other OCIO configuration or ACE raises
+    `NotYetSupported`, a file that cannot be read `ProjectError`, before anything is created;
+    neither variable gives Legacy. On the OCIO project a colour bitmap binds on BaseColor in its
+    default space, sRGB."""
+    if not REFERENCE_OCIO_CONFIG.is_file():
+        pytest.skip(
+            f"the reference program's shipped config is not installed at {REFERENCE_OCIO_CONFIG}"
+        )
     png_file(tmp_path / "T_base.png", 256, 3, 8)
-    config = PAINTER_OCIO_CONFIG.as_posix()
+    config = REFERENCE_OCIO_CONFIG.as_posix()
     result = ok(facade(CREATE_COLOUR.replace("__CONFIG__", repr(config))))
-    ocio = {"config_hash": PAINTER_OCIO_SHA256, "io_rules": [], "mode": "ocio", "working_space": ""}
+    ocio = {
+        "config_hash": REFERENCE_OCIO_SHA256,
+        "io_rules": [],
+        "mode": "ocio",
+        "working_space": "",
+    }
     legacy = {"config_hash": "", "io_rules": [], "mode": "", "working_space": ""}
     assert result["legacy"] == [None, legacy]
     assert result["empty"] == [None, legacy]
@@ -615,13 +627,15 @@ def test_create_takes_colour_management_from_the_environment_at_the_call(
         assert result[key][1] is None, key
     assert result["ocio_and_ace"] == [None, ocio]
     assert result["open_after_refusals"] is False
-    # Painter's OCIO readback of (75, 70, 65)/255 in sRGB (`export-ocio-encode` s6, decision 202)
+    # The reference program's OCIO readback of (75, 70, 65)/255 in sRGB (`export-ocio-encode` s6,
+    # decision 202)
     assert result["ocio_base"] == [0.07036010175943375, 0.06124616786837578, 0.0528603233397007]
     assert result["ocio_bitmap"] == "sRGB"
     assert result["reopened"] == ocio
 
 
-# ── Bitmap colour spaces Painter offers and refuses (decision 174) ───────────────────────────────
+# ── Bitmap colour spaces the reference program offers and refuses (decision 174)
+# ───────────────────────────────
 
 BITMAP_SPACES = """
 stack = create()
@@ -638,10 +652,10 @@ def spaces(source):
     return [[type(s).__name__, s.name] for s in source.list_available_color_spaces()]
 
 def attempt(source, space):
-    revision = uzpainter.project.revision()
+    revision = uzpainter_native.project.revision()
     raised = raises(source.set_color_space, space)
     return [raised, type(source.get_color_space()).__name__, source.get_color_space().name,
-            uzpainter.project.revision() == revision]
+            uzpainter_native.project.revision() == revision]
 
 for name, fmt in FORMATS.items():
     image = grey if fmt.startswith("L") else colour
@@ -660,15 +674,15 @@ for space in (cm.GenericColorSpace.Working, cm.LegacyColorSpace.Linear, cm.Legac
 out["grey_base"] = fill.set_source(CT.BaseColor, grey.identifier()).get_color_space().name
 # Still unrecorded (decision 214): a grey bitmap on BaseColor under OCIO, and the default source of
 # a channel outside the default template's five.
-declared = uzpainter.colormanagement.get_color_management()
-original = uzpainter.colormanagement.get_color_management
+declared = uzpainter_native.colormanagement.get_color_management()
+original = uzpainter_native.colormanagement.get_color_management
 OCIO_HASH = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
-uzpainter.colormanagement.get_color_management = lambda: dict(declared, mode="ocio",
+uzpainter_native.colormanagement.get_color_management = lambda: dict(declared, mode="ocio",
                                                                  config_hash=OCIO_HASH)
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 out["ocio_grey"] = [raises(fill.set_source, CT.BaseColor, grey.identifier()),
-                    uzpainter.project.revision() == revision]
-uzpainter.colormanagement.get_color_management = original
+                    uzpainter_native.project.revision() == revision]
+uzpainter_native.colormanagement.get_color_management = original
 stack.add_channel(CT.Emissive, ts.ChannelFormat.sRGB8)
 other = ls.insert_fill(top(stack))
 other.active_channels = {CT.Emissive}
@@ -677,11 +691,11 @@ result = out
 """
 
 
-def test_bitmap_spaces_offered_and_refused_as_painter(facade: Run) -> None:
+def test_bitmap_spaces_offered_and_refused_as_reference(facade: Run) -> None:
     """phase1.15_compositor-colour-fits item 2.2 (decision 174; `srgb-bitmap-variants-v2`): a
     bitmap on a user channel of every format but sRGB8 and a mask's mono source are offered Raw,
-    Data and DataSigned, keep Data, and refuse sRGB with Painter's ValueError before any mutation;
-    a BaseColor bitmap reads back the Working and Legacy spaces it is set to."""
+    Data and DataSigned, keep Data, and refuse sRGB with the reference program's ValueError before
+    any mutation; a BaseColor bitmap reads back the Working and Legacy spaces it is set to."""
     result = ok(facade(BITMAP_SPACES))
     data_spaces = [
         ["GenericColorSpace", "Raw"],
@@ -716,7 +730,7 @@ def test_bitmap_spaces_offered_and_refused_as_painter(facade: Run) -> None:
 
 SCOPED = """
 stack = create()
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 try:
     with ls.ScopedModification("insert then fail"):
         fill = ls.insert_fill(top(stack))
@@ -725,21 +739,24 @@ try:
 except KeyError:
     pass
 roots = [n.get_name() for n in ls.get_root_layer_nodes(stack)]
-result = {"roots": roots, "revisions": uzpainter.project.revision() - revision}
+result = {"roots": roots, "revisions": uzpainter_native.project.revision() - revision}
 """
 
 
 def test_scoped_modification_keeps_the_calls_committed_before_an_exception(facade: Run) -> None:
     result = ok(facade(SCOPED))
-    assert result["roots"] == ["kept", "Layer 1"]  # over Painter's default layer (decision 348)
+    assert result["roots"] == [
+        "kept",
+        "Layer 1",
+    ]  # over the reference program's default layer (decision 348)
     assert result["revisions"] == 2  # insert (one transaction with its defaults), set_name
 
 
-# ── 3.8 substance_painter_plugins ───────────────────────────────────────────────────────────────
+# ── 3.8 uzpainter_plugins ───────────────────────────────────────────────────────────────
 
 PLUGINS = """
 import importlib
-import substance_painter_plugins as plugins
+import uzpainter_plugins as plugins
 root = WORK + "/plugins-root"
 for sub in ("startup", "plugins", "modules"):
     os.makedirs(root + "/" + sub, exist_ok=True)
@@ -793,10 +810,10 @@ out = {"name": fill.get_name(), "defaults": [fill.get_blending_mode(CT.Height).n
 fill.active_channels = {CT.BaseColor, CT.Height}
 fill.set_source(CT.BaseColor, cm.Color(0.8, 0.3, 0.2, "Working"))
 fill.set_source(CT.Height, cm.Color(0.4, 0.4, 0.4, "Raw"))
-fill.active_channels = {CT.BaseColor, CT.Height}  # Painter resets the sources
+fill.active_channels = {CT.BaseColor, CT.Height}  # the reference program resets the sources
 out["reset"] = [list(fill.get_source(c).get_color().working) for c in (CT.BaseColor, CT.Height)]
-native = uzpainter.layerstack.get_node_by_uid(fill.uid())
-native.set_source(CT.BaseColor, uzpainter.colormanagement.Color(0.1, 0.2, 0.3, "Working"))
+native = uzpainter_native.layerstack.get_node_by_uid(fill.uid())
+native.set_source(CT.BaseColor, uzpainter_native.colormanagement.Color(0.1, 0.2, 0.3, "Working"))
 native.active_channels = {CT.BaseColor, CT.Height}  # LAY-01: the native API keeps them
 out["native_kept"] = list(native.get_source(CT.BaseColor).get_color().value_raw)
 fill.set_source(CT.SpecularRoughness, cm.Color(0.5, 0.5, 0.5, "Raw"))
@@ -838,7 +855,7 @@ result = out
 """
 
 
-def test_painter_quirks_on_supported_nodes(facade: Run) -> None:
+def test_reference_quirks_on_supported_nodes(facade: Run) -> None:
     result = ok(facade(QUIRKS))
     assert result["name"] == "Fill"
     assert result["defaults"] == ["LinearDodge"]
@@ -889,6 +906,6 @@ def test_painter_quirks_on_supported_nodes(facade: Run) -> None:
 
 def test_python_sources_are_installed_beside_the_interpreter(pyapi_runner: Path) -> None:
     installed = pyapi_runner.parent / "python"
-    for package in ("substance_painter", "substance_painter_plugins", "uzpainter_facade"):
+    for package in ("uzpainter", "uzpainter_plugins", "uzpainter_facade"):
         assert (installed / package / "__init__.py").is_file()
     assert not list(installed.rglob("*.md"))

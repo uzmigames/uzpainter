@@ -29,7 +29,8 @@ from tests.supervisor.conftest import (
 
 BASE = (*GPU_UNAVAILABLE_ARGS, "--gpu-backend", BACKEND, "--allow-python", "--test-faults")
 TERMINAL = ("succeeded", "failed", "cancelled", "interrupted")
-# Painter's json_config of one 16-bit height PNG of the plane fixture (tests/python's export).
+# The reference program's json_config of one 16-bit height PNG of the plane fixture (tests/python's
+# export).
 EXPORT_CONFIG: dict[str, Any] = {
     "exportShaderParams": False,
     "defaultExportPreset": "height",
@@ -327,7 +328,7 @@ def test_terminal_states_are_read_from_the_ledger_after_a_restart(
 
 
 def test_jobs_in_the_single_process_run_path(painter: Path, tmp_path: Path) -> None:
-    """3.5, 2.5: `uzpainter.jobs` in `UzPainter.exe run`: an export's receipt names the
+    """3.5, 2.5: `uzpainter_native.jobs` in `UzPainter.exe run`: an export's receipt names the
     generation it committed; a queued export cancelled stops before its commit point and is not
     a success; `list()` holds both with their messages."""
     config = json.dumps({**EXPORT_CONFIG, "exportPath": (tmp_path / "export").as_posix()})
@@ -336,7 +337,7 @@ def test_jobs_in_the_single_process_run_path(painter: Path, tmp_path: Path) -> N
         tmp_path,
         f"""
         import json
-        from uzpainter import application, export, jobs, project
+        from uzpainter_native import application, export, jobs, project
         project.create({PLANE.as_posix()!r}, project.Settings(default_texture_resolution=256))
         config = json.loads({config!r})
         done = export.start(config)

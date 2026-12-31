@@ -5,7 +5,7 @@
 // project_export.h). They use no GPU:
 //
 //   export <file.uzp> --config <config.json> --app-version <version> --build <id>
-//       (decision 104) exports the project's current revision with the Painter-compatible
+//       (decision 104) exports the project's current revision with the reference-compatible
 //       configuration (`ExportProject`): the files, plan and receipt published as a new generation
 //       under the configuration's exportPath; the receipt carries the given version and build
 //       (ARC-11). Prints {generation, receipt, receipt_sha256, files: [{root_path, path, size,

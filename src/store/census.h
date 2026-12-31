@@ -4,7 +4,7 @@
 // §3, §7): the store's own instrumentation of first save, repeated one-parameter edits, a
 // raster-plane edit, reopen time, bytes written per edit, compaction time, retained-history size
 // and project versus external dependency bytes, run on the dependency content of a project and
-// compared with the file size of the matched Painter project (`.spp`, only its size is read).
+// compared with the file size of the matched reference project (`.spp`, only its size is read).
 // The report holds numbers and identifiers only (`parity/reports/phase1/store-census.json`).
 //
 // The scripted sequence per project (`CensusProject`), in a work folder of its own:
@@ -48,7 +48,8 @@ struct CensusSetInput {
 
 struct CensusProjectInput {
     std::string id;
-    std::filesystem::path spp;  // the matched Painter project: only its file size is read; empty when none
+    std::filesystem::path spp;  // the matched reference project: only its file size is read; empty
+                                // when none
     std::filesystem::path mesh;
     std::vector<CensusSetInput> sets;
     std::vector<std::filesystem::path> resources;  // further dependency files (imported masks, ...)

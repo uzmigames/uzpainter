@@ -14,7 +14,7 @@
 //   faces before any `usemtl` use the material `default`. `mtllib` names are recorded; material
 //   libraries are not read (texture sets need only the names).
 // - OBJ has one UV set and no unit: units are "unspecified" and the file unit is taken as
-//   Painter's centimetre unless `mesh_unit_scale` says otherwise (`ImportMesh`).
+//   the reference program's centimetre unless `mesh_unit_scale` says otherwise (`ImportMesh`).
 // - `l` and `p` elements have no surface and are counted as skipped; `s`, `vp`, free-form
 //   geometry statements and unknown keywords are ignored.
 

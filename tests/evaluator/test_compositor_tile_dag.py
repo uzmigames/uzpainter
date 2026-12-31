@@ -221,8 +221,8 @@ def test_template_file_structure(path: Path) -> None:
 # ── Stack construction from an instruction sequence ─────────────────────────
 
 
-# Channels whose bitmap sources Painter 12.1.5 reports in the Data colour space when the steps set
-# none (the recorded `get_source` readbacks of the current envelope).
+# Channels whose bitmap sources the reference program 12.1.5 reports in the Data colour space when
+# the steps set none (the recorded `get_source` readbacks of the current envelope).
 DATA_CHANNELS = frozenset(
     {"AO", "BaseMetalness", "SpecularRoughness", *(f"User{i}" for i in range(10))}
 )

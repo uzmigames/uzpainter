@@ -89,21 +89,21 @@ inline constexpr std::string_view kReceiptSchema = "uzpainter/export-receipt/1";
 inline constexpr std::string_view kDiagnosticMeasureMode = "diagnostic-measure";
 inline constexpr std::string_view kNonConformantNote =
     "NON-CONFORMANT: diagnostic measure export (decision 286), written past production's refusals; "
-    "not Painter's output, never deliver it";
+    "not the reference program's output, never deliver it";
 /// The manifest export block's open item of a generation relying on EXC-013 (above).
 inline constexpr std::string_view kIslandPaddingNote =
     "RELIES ON EXC-013 v1 (decision 414): the `infinite` padding outside the UV islands of the listed files is "
-    "not Painter's (the exact rule is phase4.1_export-island-padding-exact); every covered texel is exact";
+    "not the reference program's (the exact rule is phase4.1_export-island-padding-exact); every covered texel is exact";
 /// The manifest export block's open item of a generation relying on EXC-014 (above).
 inline constexpr std::string_view kIslandNormalNote =
     "RELIES ON EXC-014 v1 (decision 417): the covered island-edge texels of the listed combined virtual normals "
-    "(covered, with an uncovered 8-neighbour) read the Height outside the UV islands and are not Painter's (the "
+    "(covered, with an uncovered 8-neighbour) read the Height outside the UV islands and are not the reference program's (the "
     "exact Height is phase4.1_export-island-padding-exact); every other covered texel is exact";
 /// The manifest export block's open item of a generation that lists `uncertified` operations: a
 /// production project's (evaluator/profile.h, decision 433).
 inline constexpr std::string_view kProductionNote =
     "PRODUCTION PROFILE (decision 433): the operations under `uncertified` are UzPainter's own rules, not recorded "
-    "against Painter; the same instructions there may give other texels";
+    "against the reference program; the same instructions there may give other texels";
 /// `non_conformant.undecided[].rule`: the uncovered texels of a combined virtual normal with a
 /// bound Normal mesh map (write.h, decision 308).
 inline constexpr std::string_view kUndecidedNormalRule =

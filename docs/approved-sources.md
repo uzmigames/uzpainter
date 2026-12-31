@@ -245,6 +245,13 @@ Not implementation inputs; they may be named only as `historical context`. Cited
 | QH-SASH-V5-CONTRACT | `docs/analysis/sash-v5-current-round/01-input-contract.md` | Not cited; not audited. Derived from the readback values of a private migration golden, which stay outside the repository |
 | QH-TUNIC-V10-CONTRACT | `docs/analysis/tunic-v10-current-round/01-input-contract.md` | Not cited; not audited. Derived from the readback values of a private migration golden, which stay outside the repository |
 | QH-A3D-CUTOVER-DRAFT | `docs/analysis/assets3d-cutover/01-amendment-draft.md` | Not cited; not audited. Unsigned draft of the Assets3D painting rule's amendment; only the owner's signature binds (decisions 026 and 259) |
+| QH-MATFORMAT-README | `docs/analysis/uz-material-format/README.md` | Not cited; not audited. Our own study of 2026-12-31 from public material pages and measured files of ours |
+| QH-MATFORMAT-TODAY | `docs/analysis/uz-material-format/01-today.md` | Not cited; not audited. Our own study of 2026-12-31 from public material pages and measured files of ours |
+| QH-MATFORMAT-OTHERS | `docs/analysis/uz-material-format/02-what-others-do.md` | Not cited; not audited. Our own study of 2026-12-31 from public material pages and measured files of ours |
+| QH-MATFORMAT-PROPOSAL | `docs/analysis/uz-material-format/03-proposal.md` | Not cited; not audited. Our own study of 2026-12-31 from public material pages and measured files of ours |
+| QH-MATFORMAT-EXPERIMENT | `docs/analysis/uz-material-format/04-first-experiment.md` | Not cited; not audited. Our own study of 2026-12-31 from public material pages and measured files of ours |
+| QH-MATFORMAT-RESULT | `docs/analysis/uz-material-format/05-experiment-result.md` | Not cited; not audited. Our own pictures and measurements of 2026-12-31 |
+| QH-MERGE-MATERIALS | `docs/analysis/merge-materials/README.md` | Not cited; not audited. The contract of 2026-12-31 for joining materials, agreed with Assets3D and UzEngine, from measured files of ours |
 | QH-PROC-FILTER-PARAMS | `docs/analysis/proc-filter-families/01-parameter-discovery.md` | Not cited; not audited. Generated tables of filter parameters read back from the reference program; not a source of UzPainter's values (policy §1.7) |
 | QH-PROC-FILTER-EXC015 | `docs/analysis/proc-filter-families/03-sharpen-exc015-2026-11-10.md` | Not cited; not audited. Verdict counts of `filter/sharpen@2` under EXC-015; decision 430 binds |
 | QH-PROC-GEN-PARAMS | `docs/analysis/proc-generator-families/01-parameter-discovery.md` | Not cited; not audited. Generated tables of generator parameters read back from the reference program; not a source of UzPainter's values (policy §1.7) |

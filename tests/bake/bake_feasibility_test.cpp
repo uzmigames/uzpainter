@@ -1155,7 +1155,8 @@ void CaseParameters() {
     }
     CHECK(DefaultTextureSetState().curvature_method == "FromMesh" && DefaultTextureSetState().textureset_enabled);
 
-    // Painter's metadata answers; the meta properties and an unestablished default refuse.
+    // The reference program's metadata answers; the meta properties and an unestablished default
+    // refuse.
     const Property& suffix = common.at("LowpolySuffix");
     CHECK(std::get<std::string>(suffix.value()) == "_low");
     CHECK(suffix.name() == "Detail.LowpolySuffix" && suffix.widget_type() == "LineEdit");
@@ -1216,7 +1217,7 @@ void CaseParameters() {
     message = ExpectThrow<NotYetSupported>([&] {
         BakingParameters::set({{common.at("DilationWidth"), std::int64_t{8}}, {ao.at("MaxDistance"), 2.0}});
     });
-    CHECK(Contains(message, "outside Painter's range"));
+    CHECK(Contains(message, "outside the reference program's range"));
     unchanged();
     ExpectThrow<NotYetSupported>([&] { BakingParameters::set({{common.at("DilationWidth"), std::int64_t{129}}}); });
     ExpectThrow<NotYetSupported>([&] {
@@ -1546,7 +1547,7 @@ void CaseBakeSettings() {
     refused(bad, "DilationWidth", false);
     bad = saved;
     bad.detail["MaxHeight"] = Value(5.0);
-    refused(bad, "outside Painter's range", true);
+    refused(bad, "outside the reference program's range", true);
     bad = saved;
     bad.per_baker["Normal"]["Foo"] = Value(1);
     refused(bad, "phase3.2_baker-normal", true);
@@ -1578,7 +1579,7 @@ void CaseParametersToRequest() {
     std::string message = ExpectThrow<NotYetSupported>([&] { (void)RequestFromParameters(params, base); });
     CHECK(Contains(message, "OutputSize"));
     BakingParameters::set({{common.at("OutputSize"), Pair{base.output_size_log2[0], base.output_size_log2[1]}}});
-    // Painter's default AO attenuation is not the baker's.
+    // The reference program's default AO attenuation is not the baker's.
     message = ExpectThrow<NotYetSupported>([&] { (void)RequestFromParameters(params, base); });
     CHECK(Contains(message, "Attenuation") && Contains(message, "phase3.4_baker-ao"));
     BakingParameters::set({{common.at("DilationWidth"), std::int64_t{0}},
@@ -1596,7 +1597,7 @@ void CaseParametersToRequest() {
     const MappedRequest mapped = RequestFromParameters(params, base);
     CHECK((mapped.keys_not_read == std::vector<std::string>{"SkewFaceBehavior"}));
     CHECK(!mapped.request.detail.average_normals);
-    // Painter's default "Average normals" (on) maps to the averaged ray direction.
+    // The reference program's default "Average normals" (on) maps to the averaged ray direction.
     CHECK(std::get<bool>(*common.at("SmoothNormals").spec().default_value));
     BakingParameters::set({{common.at("SmoothNormals"), true}});
     CHECK(RequestFromParameters(params, base).request.detail.average_normals);
@@ -1658,7 +1659,8 @@ void CaseParametersToRequest() {
     const MappedRequest sub = RequestFromParameters(params, base);
     CHECK_EQ(sub.request.detail.subsampling, 2u);
     CHECK(SerializeResult(Bake(baker, sub.request)) == SerializeResult(Bake(baker, expected)));
-    // Painter's default relative distances map, and the box-size refusal travels with them.
+    // The reference program's default relative distances map, and the box-size refusal travels with
+    // them.
     BakingParameters::set({{common.at("RelativeScale"), true}});
     BakeRequest bounded = base;
     bounded.project_bounds = BoundingBox{{-2, -2, -2}, {2, 2, 2}};
@@ -2059,7 +2061,7 @@ PropertyValue ParsedValue(const Property& property, const std::string& value) {
 /// file baked as `bake_async` prepares it (`PrepareBakes`): the low mesh through the project
 /// importer (`ImportMeshFile`, its unit scale and bounds), each `HipolyMesh` file through the bake
 /// mesh reader, the request from the texture set's `BakingParameters` after the `--set key=value`
-/// steps of a Painter golden (`Usage:Key` for a baker's own parameter). Writes the result's
+/// steps of a reference golden (`Usage:Key` for a baker's own parameter). Writes the result's
 /// canonical bytes (`--out`) and prints its summary.
 int BakeFilesCommand(int argc, char** argv) {
     std::filesystem::path low_path, out, dump_low;

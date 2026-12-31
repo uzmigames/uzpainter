@@ -22,8 +22,8 @@
 //   <name>-faces.png                           R = low triangle + 1, G = high triangle + 1
 //   <name>-summary.json                        counts and round-trip errors
 // Texels outside the UV triangles hold the flat normal (32768, 32768, 65535) and face 0. Texels
-// inside them whose ray hits nothing hold 0 in every channel, as Painter's bake leaves them
-// before its dilation (parity/reports/phase0/normal-convention.md).
+// inside them whose ray hits nothing hold 0 in every channel, as the reference program's bake
+// leaves them before its dilation (parity/reports/phase0/normal-convention.md).
 
 #include <mikktspace.h>
 #include <spng.h>

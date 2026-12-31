@@ -47,7 +47,8 @@ GOLDENS = REPO_ROOT / "tests" / "preview" / "viewport-goldens.json"
 SPHERE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "preview-sphere.obj"
 ENVIRONMENT = REPO_ROOT / "assets" / "environments" / "studio-small-09.exr"
 JSON_PREFIX = "UZP_JSON:"
-# Painter's substance config (decisions 042, 134): the only display configuration of the viewport.
+# The reference program's shipped config (decisions 042, 134): the only display configuration of the
+# viewport.
 OCIO_CONFIG = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 LEGACY_COLOUR = b'"color_management":{"config_hash":"","io_rules":[],"mode":"","working_space":""}'
 OCIO_COLOUR = (
@@ -137,8 +138,8 @@ def ocio_bundle(exe: Path, folder: Path, mesh: Path = SPHERE) -> Path:
 
     The native `project.create` here makes a Legacy project (no `ocio_config_hash`, decision
     207), so the bundle is a Legacy project's `export-bundle` whose manifest declares OCIO
-    with Painter's substance config, re-hashed: what `painter_viewport` renders today (decision
-    148). `project.open(<bundle>)` imports it as `<bundle>.uzp`.
+    with the reference program's shipped config, re-hashed: what `painter_viewport` renders today
+    (decision 148). `project.open(<bundle>)` imports it as `<bundle>.uzp`.
     """
     folder.mkdir(parents=True, exist_ok=True)
     legacy = folder / "legacy.uzp"
@@ -146,7 +147,7 @@ def ocio_bundle(exe: Path, folder: Path, mesh: Path = SPHERE) -> Path:
     script.write_text(
         textwrap.dedent(
             f"""
-            from uzpainter import display, project, resource
+            from uzpainter_native import display, project, resource
             project.create({mesh.as_posix()!r}, project.Settings(default_texture_resolution=256))
             env = resource.import_project_resource({ENVIRONMENT.as_posix()!r},
                                                    resource.Usage.ENVIRONMENT, "studio")

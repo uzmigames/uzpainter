@@ -29,10 +29,13 @@ PROVENANCE_SCHEMA = REPO_ROOT / "src" / "python" / "environment-provenance.schem
 STANDARD = Path(
     os.environ.get(
         "UZP_RENDER_STANDARD",
-        r"E:\UzmiGames\Assets3D\Pipeline\render\Render-Comparison-Standard.json",
+        r"G:\UzmiGames\Assets3D\Pipeline\render\Render-Comparison-Standard.json",
     )
 )
 STANDARD_SHA256 = "2ec4281f7a1414c836eb59aec4fa895db0706c2fc9c4e19433325939a6525be5"
+# Since 2026-12-28 the file names another path of a Blender script (`blender_cli`), and no value of
+# the light, camera or tone changed; the presets still state the hash they were taken from.
+SAME_VALUES_SHA256 = "0456a81f4a47dd0b974926d08b208ed449bc1c4ed3779eb2fab0beff19d93f0b"
 DECISION = "(decision 038)"
 
 
@@ -48,7 +51,7 @@ def with_shipped(body: str) -> str:
 # ── 3.1 Preset round trip and the standard's values ─────────────────────────────────────────────
 
 ROUND_TRIP = """
-from uzpainter.render import display as rd
+from uzpainter_native.render import display as rd
 create()
 env = resource.import_project_resource(SHIPPED, resource.Usage.ENVIRONMENT, "studio")
 fresh = rd.preset()
@@ -111,7 +114,7 @@ def standard_presets() -> dict[str, dict[str, Any]]:
     if not STANDARD.is_file():
         pytest.skip(f"{STANDARD} is not on this machine (set UZP_RENDER_STANDARD)")
     data = STANDARD.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == STANDARD_SHA256, (
+    assert hashlib.sha256(data).hexdigest() in (STANDARD_SHA256, SAME_VALUES_SHA256), (
         "the standard changed: decision 038 re-opens"
     )
     s = json.loads(data)
@@ -186,15 +189,15 @@ def standard_presets() -> dict[str, dict[str, Any]]:
 def test_presets_equal_the_pipeline_standard(run: Run) -> None:
     """3.1: `common` and `ref_match` hold the standard's values."""
     expected = standard_presets()
-    result = ok(run("from uzpainter.render import display as rd\nresult = rd.presets()"))
+    result = ok(run("from uzpainter_native.render import display as rd\nresult = rd.presets()"))
     assert {p["name"]: p for p in result} == expected
 
 
 # ── 3.2 Missing environment ─────────────────────────────────────────────────────────────────────
 
 MISSING = """
-from uzpainter.render import display as rd
-from uzpainter import display as d
+from uzpainter_native.render import display as rd
+from uzpainter_native import display as d
 create()
 CHECKER = IMAGES + "/checker-16.png"
 texture = resource.import_project_resource(CHECKER, resource.Usage.TEXTURE, "tex")
@@ -232,7 +235,10 @@ def test_missing_environment_fails_without_substitute(run: Run) -> None:
     ):
         assert named in result["missing"], named
     assert result["missing_common"].startswith("ResourceNotFoundError: ")
-    assert "preset 'common' is lit by Painter's starter environment" in result["missing_common"]
+    assert (
+        "preset 'common' is lit by the reference program's starter environment"
+        in result["missing_common"]
+    )
     assert '"Studio White Soft"' in result["missing_common"]
     assert result["not_environment"].startswith("ResourceNotFoundError: ")
     assert result["as_environment"].startswith("ResourceNotFoundError: ")
@@ -283,10 +289,11 @@ def camera(position: list[float], rot: list[float], **lens: Any) -> dict[str, An
     }
 
 
-# Painter cameras on the axes (decision 046's fixture camera is the first): yaw about Painter's
-# up axis (Y) becomes yaw about Blender's up axis (Z) after the 90 degree tilt of the basis. The
-# last column is the rotation the way back returns: the canonical Euler angles of the same matrix
-# (Y in [-90, 90]), so the back view's yaw 180 returns as (180, 0, 180).
+# The reference program's cameras on the axes (decision 046's fixture camera is the first): yaw
+# about the reference program's up axis (Y) becomes yaw about Blender's up axis (Z) after the 90
+# degree tilt of the basis. The last column is the rotation the way back returns: the canonical
+# Euler angles of the same matrix (Y in [-90, 90]), so the back view's yaw 180 returns as (180, 0,
+# 180).
 KNOWN = [
     (
         camera([0.0, 0.0, 60.0], [0.0, 0.0, 0.0]),
@@ -340,7 +347,7 @@ ORTHO_BLENDER = {
 }
 
 CAMERAS = """
-from uzpainter import display as d
+from uzpainter_native import display as d
 known = __KNOWN__
 general = __GENERAL__
 blender_ortho = __ORTHO__
@@ -368,9 +375,9 @@ result = {"to_blender": to_blender, "back": back, "general_blender": general_ble
 
 
 def test_camera_conversion_round_trips_and_follows_the_contract(run: Run) -> None:
-    """3.3: Painter's camera to Blender's convention and back, on known cameras (exact) and a
-    general one (the rotation matrices agree with the contract; the round trip returns the same
-    canonical Euler angles up to float64 rounding of the trigonometry)."""
+    """3.3: the reference program's camera to Blender's convention and back, on known cameras
+    (exact) and a general one (the rotation matrices agree with the contract; the round trip returns
+    the same canonical Euler angles up to float64 rounding of the trigonometry)."""
     body = (
         CAMERAS.replace("__KNOWN__", repr(KNOWN))
         .replace("__GENERAL__", repr(GENERAL))
@@ -403,11 +410,12 @@ def test_camera_conversion_round_trips_and_follows_the_contract(run: Run) -> Non
     assert {k: v for k, v in back.items() if k != "rotation"} == {
         k: v for k, v in GENERAL.items() if k != "rotation"
     }
-    # Blender -> Painter -> Blender: unchanged (orthographic, scene off the origin).
+    # Blender -> the reference program -> Blender: unchanged (orthographic, scene off the origin).
     assert result["ortho_painter"]["projection_type"] == "Orthographic"
     assert result["ortho_painter"]["position"] == [0.0, 1.0, 40.0]
     assert result["ortho_again"] == ORTHO_BLENDER
-    # Painter's Camera properties: no default camera, coupled lens setters, pinned aperture.
+    # The reference program's Camera properties: no default camera, coupled lens setters, pinned
+    # aperture.
     assert all(u.startswith("NotYetSupported: ") and "decision 132" in u for u in result["unset"])
     assert all(c.startswith("NotYetSupported: ") and "sensor size" in c for c in result["coupled"])
     assert (
@@ -422,8 +430,8 @@ def test_camera_conversion_round_trips_and_follows_the_contract(run: Run) -> Non
 # ── 3.4 Tone mapping and values outside the fixed pipeline ─────────────────────────────────────
 
 OUTSIDE = """
-from uzpainter.render import display as rd, shader
-from uzpainter import display as d
+from uzpainter_native.render import display as rd, shader
+from uzpainter_native import display as d
 create()
 before = (project.revision(), rd.preset(), shader.parameters())
 refused = {
@@ -480,7 +488,7 @@ def test_values_outside_the_fixed_pipeline_are_refused_and_change_nothing(run: R
 # ── The stored double-sided state (decision 196, amendment of 2026-10-19) ──────────────────────
 
 DOUBLE_SIDED = """
-from uzpainter.render import display as rd, shader
+from uzpainter_native.render import display as rd, shader
 stack = create()
 fill = ls.insert_fill(top(stack))
 fill.active_channels = {CT.BaseColor, CT.Height}
@@ -578,7 +586,7 @@ def test_double_sided_is_stored_project_state_that_no_export_reads(run: Run) -> 
 REF_MATCH_HDRI = STANDARD.parent / "HDRI" / "TOS-RefMatch-Skeletal-Mage.exr"
 
 PARITY = """
-from uzpainter.render import display as rd, shader
+from uzpainter_native.render import display as rd, shader
 create()
 env = resource.import_project_resource(HDRI, resource.Usage.ENVIRONMENT, "ref-match")
 preset = rd.presets()[1]
@@ -645,7 +653,7 @@ with open(os.path.join(bundle, "bundle.json"), "w", encoding="utf-8") as f:
                "revision": 1, "manifest_sha256": hashlib.sha256(text).hexdigest(), "resources": [],
                "planes": []}, f)
 project.open(bundle)
-from uzpainter import display as d
+from uzpainter_native import display as d
 before = project.revision()
 result = {"mode": cm.get_color_management()["mode"], "get": raises(d.get_tone_mapping),
           "set": raises(d.set_tone_mapping, d.ToneMappingFunction.Linear),
@@ -655,8 +663,9 @@ result = {"mode": cm.get_color_management()["mode"], "get": raises(d.get_tone_ma
 
 def test_tone_mapping_raises_runtime_error_on_a_colour_managed_project(run: Run) -> None:
     """3.4: on an OCIO project `get_tone_mapping` and `set_tone_mapping` raise `RuntimeError`, as
-    Painter documents. The project is a bundle whose manifest declares OCIO (decision 132); the
-    creation path of decision 207 needs Painter's installed config, which this test does not."""
+    the reference program documents. The project is a bundle whose manifest declares OCIO (decision
+    132); the creation path of decision 207 needs the reference program's installed config, which
+    this test does not."""
     result = ok(run(OCIO))
     assert result["mode"] == "ocio" and result["unchanged"]
     for key in ("get", "set"):
@@ -664,7 +673,7 @@ def test_tone_mapping_raises_runtime_error_on_a_colour_managed_project(run: Run)
 
 
 FACADE = """
-from substance_painter import display
+from uzpainter import display
 create()
 env = resource.import_project_resource(SHIPPED, resource.Usage.ENVIRONMENT, "studio")
 none_before = display.get_environment_resource()
@@ -686,8 +695,8 @@ result = {
 
 
 def test_facade_display_symbols(facade: Run) -> None:
-    """3.4 and decision 042: the documented `substance_painter.display` symbols over the native
-    calls, with Painter-shaped resource ids."""
+    """3.4 and decision 042: the documented `uzpainter.display` symbols over the native
+    calls, with reference-shaped resource ids."""
     result = ok(facade(with_shipped(FACADE)))
     assert result["none_before"] is None and result["same"]
     assert result["url"].startswith("resource://project0/studio?version=") and result[

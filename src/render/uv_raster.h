@@ -6,7 +6,7 @@
 // the island and material ids of the triangle covering it, the texel-centre coverage and a
 // conservative coverage mask. Projections, generators and bakers read these buffers.
 //
-// Texel convention (the Phase 0 prototype's, which equals Painter's bakes on the
+// Texel convention (the Phase 0 prototype's, which equals the reference program's bakes on the
 // normal-convention fixture, parity/reports/phase0/normal-convention.md): row 0 of every buffer is
 // the top of the tile (v = 1), texel (col, row) of a W x H buffer has its centre at
 // u = (col + 1/2) / W, v = 1 - (row + 1/2) / H, both relative to the tile's origin.

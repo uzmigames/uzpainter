@@ -10,7 +10,7 @@ def test_invalid_resolution_assignment_preserves_value_and_project(facade: Run) 
     report = facade("""
 import dataclasses
 create()
-before = uzpainter.project.revision()
+before = uzpainter_native.project.revision()
 value = source.ResolutionOverride(source.ResolutionMode.Custom, (128, 4096), 0)
 error = raises(setattr, value, 'value', (257, 512))
 result = {
@@ -19,7 +19,7 @@ result = {
     'dataclass': dataclasses.is_dataclass(value),
     'aliases': source.ResolutionMode.Document is source.ResolutionMode.Asset
         and source.ResolutionMode.Manual is source.ResolutionMode.Custom,
-    'revision_unchanged': uzpainter.project.revision() == before,
+    'revision_unchanged': uzpainter_native.project.revision() == before,
 }
 """)
     assert report["status"] == "ok", report
@@ -67,7 +67,7 @@ result = True
     assert report["status"] == "ok", report
     result, trace = report["result"]
     assert result is True
-    prefix = "substance_painter.source.ResolutionOverride."
+    prefix = "uzpainter.source.ResolutionOverride."
     for name in ("mode", "value", "log2_offset"):
         for action in ("read", "write"):
             assert {

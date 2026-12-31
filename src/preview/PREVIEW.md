@@ -17,7 +17,17 @@ This folder holds `painter_viewport`, the realtime preview of `docs/architecture
 
 ## Display transform (decision 134)
 
-The only supported configuration is `{mode "ocio", config SHA-256 15059d4b…, view "Default - sRGB"}`. That hash identifies Painter's substance config; the constant is the display presets' pin (`src/python/display.h`). The project's colour-management mode decides Legacy or OCIO. The window reads the view, the config pin (when the project's colour management records no hash) and the active preset's clear colour from the display state of the display presets (`python::display::PresetOf`, decision 132). Painter itself does not save the view with the project. Any other configuration fails before any GPU work. The error reads `unsupported_configuration: <what differs> is pinned out of the display transform (decision 038)`. It covers Legacy with tone mapping `Linear` or `ACES`, ACE mode, another mode, OCIO without a hash or with another one, and another view.
+The only supported configuration is
+`{mode "ocio", config SHA-256 15059d4b…, view "Default -
+sRGB"}`. That hash identifies the reference program's shipped config; the constant is the display
+presets' pin (`src/python/display.h`). The project's colour-management mode decides Legacy or OCIO.
+The window reads the view, the config pin (when the project's colour management records no hash) and
+the active preset's clear colour from the display state of the display presets
+(`python::display::PresetOf`, decision 132). The reference program itself does not save the view
+with the project. Any other configuration fails before any GPU work. The error reads
+`unsupported_configuration: <what differs> is pinned out of the display transform (decision
+038)`. It covers Legacy with tone mapping `Linear` or `ACES`, ACE mode, another mode, OCIO without a
+hash or with another one, and another view.
 
 The transform is the calibrated model of the view (`parity/semantics/iray.json` `display-encoding`):
 
@@ -25,7 +35,11 @@ The transform is the calibrated model of the view (`parity/semantics/iray.json` 
 code = round(65535 · encode(binary16(clamp(L, 0, 1))))
 ```
 
-`encode` is the IEC 61966-2-1 encoding. `DisplayTable()` holds the code of each of the 65 536 binary16 patterns, computed in double. The shader rounds to binary16 (`RoundToHalf`, ties to even) and looks up the same table, so GPU codes equal CPU codes. NaN and negative values give 0; values above 1 give 65535. OpenColorIO is not linked, and Painter's config file is never read.
+`encode` is the IEC 61966-2-1 encoding. `DisplayTable()` holds the code of each of the 65 536
+binary16 patterns, computed in double. The shader rounds to binary16 (`RoundToHalf`, ties to even)
+and looks up the same table, so GPU codes equal CPU codes. NaN and negative values give 0; values
+above 1 give 65535. OpenColorIO is not linked, and the reference program's config file is never
+read.
 
 ## Lighting (item 2.1)
 
@@ -135,7 +149,10 @@ The same scene, build, adapter and driver give the same bytes. Kernels are IEEE-
   - **No swap chain.** The image is read back for the CPU anyway, so the capture path and its goldens are unchanged.
   - **Counter.** `preview_status` counts the presents (`presents`).
 - **Panel.** The right-hand panel states that `painter_iray` is unavailable: no capture can exist before P3-PATHTRACER.
-  - It gives the project's display configuration (`DisplayLabel`). That is "OCIO, Painter's substance config, Default - sRGB (decision 042)" for the pinned one. Otherwise it names what differs and says the viewport does not display it, e.g. "Legacy colour management with tone mapping Linear: not displayed, … (decision 038)".
+  - It gives the project's display configuration (`DisplayLabel`). That is "OCIO, the reference
+    program's shipped config, Default - sRGB (decision 042)" for the pinned one. Otherwise it names
+    what differs and says the viewport does not display it, e.g. "Legacy colour management with tone
+    mapping Linear: not displayed, … (decision 038)".
   - It also gives the revision shown, or that no project is open.
   - `preview_status` and the standalone report return the display line as `display`.
 - **Environment.** A project that names no environment is lit by the installation's default, `bin/assets/environments/studio-small-09.exr` checked against its SHA-256 (`DefaultEnvironment`, decision 212); the capture receipt's `environment.default` is then true. A named environment whose bytes are missing fails with no substitute (RES-03).
@@ -165,7 +182,7 @@ The preview tests open their windows on a private desktop that nobody sees (`tes
 
 ## Captures (phase2.2_preview-capture, decision 148)
 
-`uzpainter.render.capture(path, mode, camera, size, samples, seed, preset, stack)` and the worker's `capture` tool live in `src/python/capture.{h,cpp}`. Every capture reads the committed revision once and evaluates it synchronously; inside an open Transaction it refuses. Its receipt names the revision it shows. The modes:
+`uzpainter_native.render.capture(path, mode, camera, size, samples, seed, preset, stack)` and the worker's `capture` tool live in `src/python/capture.{h,cpp}`. Every capture reads the committed revision once and evaluates it synchronously; inside an open Transaction it refuses. Its receipt names the revision it shows. The modes:
 
 - **`painter_iray`** raises `PathTracerUnavailable`, a `NotYetSupported`, before anything else: no argument is checked, no project read, no device created and no file written (P3-PATHTRACER).
 - **`painter_viewport`**:
@@ -174,9 +191,19 @@ The preview tests open their windows on a private desktop that nobody sees (`tes
   - **Checks.** The display configuration, the mesh and the environment are checked before any evaluation or device. An unsupported configuration raises `UnsupportedInUzPainter` with decision 134's `unsupported_configuration` text.
   - **Device.** The pass runs on the worker's engine, or on a device of `run`'s `--gpu-backend` created for the call (`gpu_backend_unavailable` without one). It uploads its buffers and dispatches in one submission, waits for it, and reads both targets back through `TextureReadback`.
   - **Files.** `path`, a 16-bit RGB PNG of the display codes, and `<stem>.exr`, RGB binary16 of the linear colour. Alpha is always 1 and is not written.
-  - **Camera.** A Painter camera record, with right, up and forward `R·x`, `R·y`, `-R·z` for `R = Rx @ Ry @ Rz`. `field_of_view` is taken as the vertical angle; this is UzPainter's convention, not a measured Painter fact. Without one, the display state's default camera, else `FitCamera`. An `Orthographic` record casts parallel rays along the forward axis from the plane through its position; `orthographic_height` is the view's full vertical extent in scene units and the width is that times the aspect, again UzPainter's convention (decision 163). Only hits in front of that plane count, and `field_of_view` does not apply.
+  - **Camera.** A reference camera record, with right, up and forward `R·x`, `R·y`, `-R·z` for
+    `R = Rx @ Ry @
+    Rz`. `field_of_view` is taken as the vertical angle; this is UzPainter's convention, not a
+    measured reference fact. Without one, the display state's default camera, else `FitCamera`. An
+    `Orthographic` record casts parallel rays along the forward axis from the plane through its
+    position; `orthographic_height` is the view's full vertical extent in scene units and the width
+    is that times the aspect, again UzPainter's convention (decision 163). Only hits in front of
+    that plane count, and `field_of_view` does not apply.
   - **Arguments.** `size` is required, `samples` is 1, and `seed` is only recorded.
-  - **Today.** It renders OCIO projects with Painter's substance config whose sources the evaluator takes under OCIO: uniform colours, an 8-bit colour bitmap in sRGB or Raw on an sRGB8 channel at 1:1 and a 16-bit grey mask source at 1:1 (decision 190). Every other source fails before any device work, as in the export.
+  - **Today.** It renders OCIO projects with the reference program's shipped config whose sources
+    the evaluator takes under OCIO: uniform colours, an 8-bit colour bitmap in sRGB or Raw on an
+    sRGB8 channel at 1:1 and a 16-bit grey mask source at 1:1 (decision 190). Every other source
+    fails before any device work, as in the export.
 - **`base_color`, `channel:<name>`, `mask:<uid>`** are texture-space captures of one stack, at its set's resolution.
   - The stack is `stack` (Python) or `texture_set`/`stack` (worker), else the active stack; `mask:<uid>` takes its node's.
   - The export engine compiles and encodes a one-file plan of `documentMap baseColor`, `documentMap <name>` or `diagnosticMap materialMask/<uid>` with padding `passthrough`. In `channel:<name>`, `<name>` is a channel type as `evaluate_channel` and `source_set` take it (`SpecularRoughness`) or the export's documentMap name of one (`specularroughness`); the source is the documentMap the export records for that channel (decision 242). Any other name raises `ValueError` ("names no channel"), and a channel the stack lacks raises "has no channel". It writes a 16-bit PNG at `path` and an OpenEXR 32f at `<stem>.exr`, so each equals the export of its source with the same parameters.
@@ -184,7 +211,12 @@ The preview tests open their windows on a private desktop that nobody sees (`tes
 - **Receipt.** Every capture writes `<stem>.receipt.json` (`src/python/capture-receipt.schema.json`): `{schema, revision, project_uuid, evaluator_profile, render_state_digest, mode, source, encoding, backend, adapter, driver, samples, seed, camera, size, display_configuration, environment, visibility, occlusion, shadows, hashes}`.
   - `render_state_digest` is the SHA-256 of the canonical JSON of the resolved render state. For `painter_viewport` that is the environment, background, camera and pose, size, samples, seed, shader, display configuration, `visibility` and `occlusion`; for the other modes, the source, size and encoding.
   - `visibility` is `{model: "ray_traced_self_occlusion", diffuse_rays, specular_rays}` (decision 251). It is in the digest because the model and its counts change the image, so captures from before and after the self-occlusion are told apart. `samples` keeps its meaning: one camera sample per pixel.
-  - `shadows` is `{requested, effect: "none in painter_viewport"}`, outside the digest. The display state's `shadows` flag (off under `common`, on under `ref_match`) acts in Painter only on its realtime viewport, which is not a target, and Painter disables it in Iray mode; `painter_viewport` always traces its self-occlusion, under both presets (decision 251). `render.display.state()` reports the same as `shadows_effect`, so the flag is declared inert rather than silently ignored (decision 042, ARC-03).
+  - `shadows` is `{requested, effect: "none in painter_viewport"}`, outside the digest. The display
+    state's `shadows` flag (off under `common`, on under `ref_match`) acts in the reference program
+    only on its realtime viewport, which is not a target, and the reference program disables it in
+    Iray mode; `painter_viewport` always traces its self-occlusion, under both presets (decision
+    251). `render.display.state()` reports the same as `shadows_effect`, so the flag is declared
+    inert rather than silently ignored (decision 042, ARC-03).
   - `occlusion` (decision 257) is `{model: "cosine_power_visibility", ao_source, ao_strength: 1.0, ao_channel: "not_applied", axis: "shading_normal_after_fade", cavity, painted_occlusion: "may_compound"}`. `ao_source` lists every texture set in order as `{texture_set, source: "mesh_map" | "none", sha256}`, with the bound AO image's SHA-256, so captures with another AO bake are told apart. It is in the digest. `render.display.state()` reports `ao_strength` and `ao_channel` the same way.
   - `cavity` (decision 258) is `{model: "normal_divergence", version: 1, source: "normal_slot", estimator: "central_difference_4tap_uv_jacobian", slope_nz_min: 0.3, radius: 0.00025, radius_unit, mapping: "1/(1+r*max(0,kappa))", combine: "weight_product_and_specular_min", spacing: "footprint_grid_up_to_3x3_min_1_texel", stacks_with: ["ao_mesh_map", "painted_albedo_occlusion"]}`. `radius` is in metres; `radius_unit` is `metre` where the mesh states its unit (or a mesh unit scale was given) and `mesh_unit_as_metre` where its unit is read as the metre. `render.display.state()` reports `cavity_radius`.
   - `visibility`, `occlusion` and `shadows` are null for the diagnostic modes.

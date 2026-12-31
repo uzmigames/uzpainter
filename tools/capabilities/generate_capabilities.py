@@ -1,6 +1,6 @@
 """Generate `capabilities.json`, the capability manifest (docs/architecture/10-python-api.md §3).
 
-Inputs: `painter-api-inventory.json` (documented Painter symbols, approved source A-PYDOC),
+Inputs: `painter-api-inventory.json` (documented reference symbols, approved source A-PYDOC),
 `compositor-capabilities.json` (the compositor's support of those symbols, operation contexts
 `compositor` and `compositor:<case>`, decision 081) and `uzpainter-additions.json` (UzPainter-only
 modules and operations). Output: one entry per
@@ -14,11 +14,12 @@ Generation fails, naming the entry, when:
 - a `desktop-only-omitted` entry has no `justification`;
 - a `pending-evidence` entry (implemented, no Tier 0 evidence yet; decision 112) has no notes
   naming the task that owns its evidence (`phase<N>.<M>_<name>`);
-- a Painter entry cites no python-doc anchor of the symbol (or its owner) in `evidence`, or an
+- a reference entry cites no python-doc anchor of the symbol (or its owner) in `evidence`, or an
   addition cites no architecture section that exists;
 - a symbol or context names a brush stroke (out of scope, decision 019);
 - a (symbol, context) pair repeats, a field is unknown or malformed, or a symbol is outside its
-  namespace (`substance_painter*` for the inventory, `uzpainter` for the additions);
+  namespace (`uzpainter` and `uzpainter_plugins` for the inventory, `uzpainter_native`
+  for the additions);
 - a release gap of `10-python-api.md` §3 (`RELEASE_GAPS`) is missing or not `release-gap`;
 - a compositor entry has a context outside `compositor` and `compositor:<case>`, has no notes, or
   is a `release-gap` whose notes name no owner task (`phase<N>.<M>_<name>`).
@@ -59,8 +60,8 @@ PRD = Path("docs") / "prd.md"
 
 SCHEMA_ID = "uzpainter/capabilities/1"
 STATUSES = ("supported", "desktop-only-omitted", "release-gap", "pending-evidence")
-PAINTER_ROOTS = ("substance_painter", "substance_painter_plugins")
-NATIVE_ROOT = "uzpainter"
+REFERENCE_ROOTS = ("uzpainter", "uzpainter_plugins")
+NATIVE_ROOT = "uzpainter_native"
 
 SYMBOL = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 CONTEXT = re.compile(r"^[a-z0-9][a-z0-9_.:-]*$")
@@ -85,40 +86,40 @@ ROW_FIELDS = frozenset(
     {"operation", "requirements", "tool", "arguments", "operations", "fixture", "notes"}
 )
 ROW_REQUIRED = ("operation", "requirements", "tool", "fixture")
-PAINTER_ORIGINS = ("inventory", "compositor")
+REFERENCE_ORIGINS = ("inventory", "compositor")
 
 # The release gaps of docs/architecture/10-python-api.md §3, as (symbol, context). An entry
 # leaves this list only together with that section, when the behaviour is supported.
 RELEASE_GAPS: tuple[tuple[str, str], ...] = (
     # Paint layers and paint effects receiving bitmaps and projections
-    ("substance_painter.layerstack.PaintLayerNode", "bitmap-or-projection-content"),
-    ("substance_painter.layerstack.PaintEffectNode", "bitmap-or-projection-content"),
+    ("uzpainter.layerstack.PaintLayerNode", "bitmap-or-projection-content"),
+    ("uzpainter.layerstack.PaintEffectNode", "bitmap-or-projection-content"),
     # Warp and UV-set-to-UV-set projections
-    ("substance_painter.layerstack.ProjectionMode.Warp", "any"),
-    ("substance_painter.layerstack.WarpProjectionParams", "any"),
-    ("substance_painter.layerstack.ProjectionMode.UVSetToUVSet", "any"),
-    ("substance_painter.layerstack.UVSetToUVSetProjectionParams", "any"),
+    ("uzpainter.layerstack.ProjectionMode.Warp", "any"),
+    ("uzpainter.layerstack.WarpProjectionParams", "any"),
+    ("uzpainter.layerstack.ProjectionMode.UVSetToUVSet", "any"),
+    ("uzpainter.layerstack.UVSetToUVSetProjectionParams", "any"),
     # UV-tile workflow
-    ("substance_painter.project.ProjectWorkflow.UVTile", "any"),
-    ("substance_painter.project.ProjectWorkflow.TextureSetPerUVTile", "any"),
+    ("uzpainter.project.ProjectWorkflow.UVTile", "any"),
+    ("uzpainter.project.ProjectWorkflow.TextureSetPerUVTile", "any"),
     # Auto-unwrap
-    ("substance_painter.project.AutoUnwrapSettings", "any"),
+    ("uzpainter.project.AutoUnwrapSettings", "any"),
     # Vector and font sources
-    ("substance_painter.source.SourceVectorial", "any"),
-    ("substance_painter.source.SourceFont", "any"),
+    ("uzpainter.source.SourceVectorial", "any"),
+    ("uzpainter.source.SourceFont", "any"),
     # Material layering
-    ("substance_painter.textureset.TextureSet", "material-layering"),
+    ("uzpainter.textureset.TextureSet", "material-layering"),
     # USD export
-    ("substance_painter.export.export_mesh", "file-format:usd"),
+    ("uzpainter.export.export_mesh", "file-format:usd"),
     # TIFF, PSD, WebP and JPEG 2000 export
-    ("substance_painter.export.export_project_textures", "file-format:tiff"),
-    ("substance_painter.export.export_project_textures", "file-format:psd"),
-    ("substance_painter.export.export_project_textures", "file-format:webp"),
-    ("substance_painter.export.export_project_textures", "file-format:j2k"),
+    ("uzpainter.export.export_project_textures", "file-format:tiff"),
+    ("uzpainter.export.export_project_textures", "file-format:psd"),
+    ("uzpainter.export.export_project_textures", "file-format:webp"),
+    ("uzpainter.export.export_project_textures", "file-format:j2k"),
     # Arbitrary .sbsar evaluation
-    ("substance_painter.source.SourceSubstance", "arbitrary-sbsar"),
+    ("uzpainter.source.SourceSubstance", "arbitrary-sbsar"),
     # The Automatic bake cage
-    ("substance_painter.baking.bake_async", "cage-mode:automatic"),
+    ("uzpainter.baking.bake_async", "cage-mode:automatic"),
 )
 
 
@@ -289,7 +290,8 @@ def anchors_symbol(symbol: str, fragment: str | None) -> bool:
     """A python-doc anchor documents `symbol`: a page anchor, or the symbol or its owner."""
     if fragment is None:
         return True
-    target = fragment.removeprefix("module-")
+    # The manual's addresses keep the module name of the program it documents.
+    target = fragment.removeprefix("module-").replace("substance_painter", "uzpainter")
     return symbol == target or symbol.startswith(target + ".")
 
 
@@ -347,9 +349,11 @@ class Builder:
         evidence = raw["evidence"]
         if not string_list(evidence) or not evidence:
             raise fail("evidence is not a non-empty list of strings")
-        if origin in PAINTER_ORIGINS:
-            if root not in PAINTER_ROOTS:
-                raise fail(f"the inventory lists documented Painter symbols only ({PAINTER_ROOTS})")
+        if origin in REFERENCE_ORIGINS:
+            if root not in REFERENCE_ROOTS:
+                raise fail(
+                    f"the inventory lists documented reference symbols only ({REFERENCE_ROOTS})"
+                )
             anchors = [DOC_ANCHOR.match(e) for e in evidence]
             if not any(m is not None and anchors_symbol(symbol, m.group(1)) for m in anchors):
                 raise fail("evidence cites no public API documentation anchor (python-doc/...)")

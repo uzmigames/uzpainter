@@ -175,9 +175,9 @@ def session_file() -> Path:
 
 @contextlib.contextmanager
 def session_lock(session: Path) -> Iterator[None]:
-    """One adapter call at a time per session file, as Painter serves one call at a time: an OS
-    lock on `<session>.lock`, released by the system if the process dies. A call that cannot
-    take it within about ten seconds fails as a host error."""
+    """One adapter call at a time per session file, as the reference program serves one call at a
+    time: an OS lock on `<session>.lock`, released by the system if the process dies. A call that
+    cannot take it within about ten seconds fails as a host error."""
     session.parent.mkdir(parents=True, exist_ok=True)
     with open(session.with_name(session.name + ".lock"), "a+b") as handle:
         try:
@@ -376,7 +376,10 @@ def execute_python(code: str) -> tuple[dict[str, Any], int]:
         "redirects": extra.get("redirects", {}),
     }
     if scope_sha256 is not None:
-        reply["scope"] = {"capabilities_sha256": scope_sha256, "tool_outside": scope.PAINTER}
+        reply["scope"] = {
+            "capabilities_sha256": scope_sha256,
+            "tool_outside": scope.REFERENCE_PROGRAM,
+        }
     if "diagnostic" in host:  # `UzPainter.exe run --diagnostic-measure-export`: not conformant
         reply["diagnostic"] = host["diagnostic"]
     elif policy is None:

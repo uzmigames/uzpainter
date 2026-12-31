@@ -1,7 +1,7 @@
 """Assemble and check a glTF fixture from one verified published generation.
 
 This CPU fixture uses the pinned fastgltf loader and its structural validator.
-It does not render, certify Painter parity or enable the pending glTF preset.
+It does not render, certify reference parity or enable the pending glTF preset.
 
 Base colour, metallic-roughness, normal and occlusion are always bound. Emissive is
 bound only when the preset wrote an emissive file: glTF 2.0 makes `emissiveTexture`
@@ -468,7 +468,7 @@ def run_fixture(
             gap for entry in published.entries.values() for gap in entry.get("consumer_gaps", [])
         ]
         + gaps,
-        "scope": "CPU structure, geometry and bindings; no render or Painter parity",
+        "scope": "CPU structure, geometry and bindings; no render or reference parity",
     }
     _write_json(output_dir / "report.json", report)
     return report

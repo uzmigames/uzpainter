@@ -21,7 +21,7 @@
 
 namespace uzp::bake {
 
-/// Painter's `BakingStatus` members, plus `Running` before the terminal status.
+/// The reference program's `BakingStatus` members, plus `Running` before the terminal status.
 enum class JobStatus { Running, Success, Cancel, Fail };
 
 const char* JobStatusName(JobStatus status);

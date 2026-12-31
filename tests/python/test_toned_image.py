@@ -1,5 +1,5 @@
-"""`uzpainter.resource.toned_image` (`src/python/material_tone.h`): an image with another average
-and its own detail. CPU only, no project."""
+"""`uzpainter_native.resource.toned_image` (`src/python/material_tone.h`): an image with another
+average and its own detail. CPU only, no project."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def test_an_image_takes_an_average_and_keeps_its_detail(run: Run, tmp_path: Path
         assert cv2.imwrite(str(tmp_path / f"{name}.png"), values)
     got = ok(
         run("""
-        from uzpainter import resource
+        from uzpainter_native import resource
         def tone(name, out, **how):
             resource.toned_image(f"{WORK}/{name}.png", f"{WORK}/{out}.png", **how)
         tone("c", "c1", color=[0.3, 0.4, 0.5])

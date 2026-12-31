@@ -103,7 +103,7 @@ def test_the_dry_run_preflight_blocks_a_mixed_plan_and_changes_nothing(
     result = dry["result"]
     assert set(result) == {"dry_run", "revision", "plan", "textures", "preflight"}, result
     assert result["dry_run"] is True and result["revision"] == revision
-    # The legacy fields: the plan and Painter's list shape, unchanged.
+    # The legacy fields: the plan and the reference program's list shape, unchanged.
     plan = result["plan"]
     planned = [f["relativePath"] for f in plan["files"]]
     assert {"exportPath", "files", "skipped", "hash"} <= set(plan), plan

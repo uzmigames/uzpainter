@@ -57,7 +57,7 @@ double BoundingBoxSize(const BakeRequest& request) {
     if (!request.box_size_metric) {
         throw NotYetSupported(
             "the size of the bounding box a relative distance is measured against (its diagonal or its "
-            "largest extent) is not established: a Painter recording settles it (decision 311; owner "
+            "largest extent) is not established: a reference recording settles it (decision 311; owner "
             "phase3.5_embree-bakers, decision 323)");
     }
     const double size = *request.box_size_metric == BoxSizeMetric::Diagonal ? std::sqrt(ex * ex + ey * ey + ez * ez)

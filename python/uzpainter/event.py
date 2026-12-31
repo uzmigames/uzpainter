@@ -1,5 +1,5 @@
-"""Painter's documented `substance_painter.event` module: the 27 event classes and the dispatcher
-(10 §4; phase1.21). Documented symbols only; the implementation is `uzpainter_facade`
+"""The reference program's documented `uzpainter.event` module: the 27 event classes and the
+dispatcher (10 §4; phase1.21). Documented symbols only; the implementation is `uzpainter_facade`
 (`python/FACADE.md`)."""
 
 from uzpainter_facade.event import (

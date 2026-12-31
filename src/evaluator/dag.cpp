@@ -124,7 +124,7 @@ render::Result<std::optional<RasterSource>> ProductionSourceOf(const Context& ct
                             "is a release gap (phase3.4_smart-projections); use its height on the Height channel",
                             uid);
         }
-        if (PainterOcio(ctx.project)) {
+        if (ReferenceOcio(ctx.project)) {
             return EvalFail(EvalErrorKind::UnsupportedSource, "a Triplanar projection under OCIO is a release gap", uid);
         }
         const BitmapColourSpace space = BitmapColourSpaceIn(ctx.project, bitmap.color_space);
@@ -229,20 +229,21 @@ render::Result<DagSource> ResolveSource(const Context& ctx, const core::FillCont
                 case BitmapColourSpace::Linear: break;
                 case BitmapColourSpace::Srgb:
                     // sRGB8 channels, and an L8 BaseColor, Specular or Emissive (its image checked at
-                    // evaluation); Painter refuses the space on other user channels and on a mask's source,
-                    // and on any other channel it is not recorded (sources.h).
+                    // evaluation); the reference program refuses the space on other user channels
+                    // and on a mask's source, and on any other channel it is not recorded
+                    // (sources.h).
                     if (!mask && SrgbL8MaterialChannel(ctx.channel, ctx.format)) {
                         result.l8Material = true;
                     } else if (mask || (!ctx.tileFormat.srgb && core::ToString(ctx.channel).starts_with("User"))) {
                         return EvalFail(EvalErrorKind::UnsupportedSource,
                                         "an sRGB bitmap on a user channel that is not sRGB8 or as a mask source: "
-                                        "Painter refuses the space there (decision 174)",
+                                        "the reference program refuses the space there (decision 174)",
                                         uid);
                     } else if (!ctx.tileFormat.srgb) {
                         return EvalFail(EvalErrorKind::UnsupportedSource,
                                         "an sRGB bitmap on the " + std::string(core::ToString(ctx.format)) + " channel " +
                                             std::string(core::ToString(ctx.channel)) +
-                                            " is not recorded (Painter reads one decoded on sRGB8 channels and on an L8 "
+                                            " is not recorded (the reference program reads one decoded on sRGB8 channels and on an L8 "
                                             "BaseColor, Specular or Emissive; phase1.15_compositor-colour-fits, decision 208)",
                                         uid);
                     }
@@ -254,7 +255,7 @@ render::Result<DagSource> ResolveSource(const Context& ctx, const core::FillCont
                                         "' is not recorded (phase1.15_compositor-colour-fits)",
                                     uid);
             }
-            if (PainterOcio(ctx.project)) {
+            if (ReferenceOcio(ctx.project)) {
                 // Session O records three bitmap uses under OCIO (sources.h, decision 190).
                 if (mask) {
                     result.ocio = DagSource::Ocio::Grey16Mask;
@@ -354,7 +355,7 @@ render::Result<std::optional<DagSource>> SourceOf(const Context& ctx, const Laye
     return std::optional<DagSource>{std::move(*source)};
 }
 
-/// The float32 parameters Painter stores for one levels component.
+/// The float32 parameters the reference program stores for one levels component.
 arith::LevelsComponent LevelsOf(const core::LevelsComponent& c) {
     return {static_cast<float>(c.input_min), static_cast<float>(c.input_max),
             static_cast<float>(c.gamma),     static_cast<float>(c.output_min),
@@ -439,7 +440,7 @@ void Chain(DagEffect& effect, const Digest& previous, std::vector<DagEffect>& ch
 }
 
 /// The content effects of a fill layer that touch the channel, bottom-up, chained from the
-/// source's hash. Storage keeps Painter's top-first order.
+/// source's hash. Storage keeps the reference program's top-first order.
 render::Result<std::vector<DagEffect>> ContentEffectsOf(const Context& ctx, const Layer& layer,
                                                         const Digest& start) {
     std::vector<DagEffect> chain;
@@ -671,8 +672,8 @@ render::Result<void> AppendLayer(Context& ctx, const Layer& layer, DagList& list
     if (blending.mode == BlendingMode::Disable) return {};
     if (layer.kind == LayerKind::paint) {
         // An empty paint layer (no plane, no content effect) is transparent and contributes
-        // nothing, whatever its mode, opacity and mask: Painter's empty "Layer 1" sits under every
-        // Tier 0 golden (decision 348). Plane content is outside this profile.
+        // nothing, whatever its mode, opacity and mask: the reference program's empty "Layer 1"
+        // sits under every Tier 0 golden (decision 348). Plane content is outside this profile.
         if (!core::IsEmptyPaintLayer(layer)) {
             return EvalFail(EvalErrorKind::UnsupportedNode,
                             "paint plane content and content effects on a paint layer are outside this profile "
@@ -707,9 +708,10 @@ render::Result<void> AppendLayer(Context& ctx, const Layer& layer, DagList& list
     node.mode = blending.mode;
     if (layer.kind == LayerKind::fill && layer.fill && layer.fill->source_mode == core::SourceMode::Material &&
         ctx.channel == ChannelType::Normal && node.mode == BlendingMode::NormalMapDetail) {
-        // Over the empty stack, the only configuration the support check admits, Painter's material
-        // fill writes its Normal rule's value itself (the 2026-11-11 material channel survey, item
-        // 2.16): NormalMapDetail over the flat base does not renormalise it, so it composes as Normal.
+        // Over the empty stack, the only configuration the support check admits, the reference
+        // program's material fill writes its Normal rule's value itself (the 2026-11-11 material
+        // channel survey, item 2.16): NormalMapDetail over the flat base does not renormalise it,
+        // so it composes as Normal.
         node.mode = BlendingMode::Normal;
     }
     node.opacity = static_cast<float>(blending.opacity);
@@ -872,7 +874,7 @@ render::Result<ChannelDag> BuildDag(const core::Project& project, core::Id textu
     Context ctx{project,        dag.profile.id, *set,     *stackPtr, channel,
                 dag.tileFormat, dag.format,     dag.base, dag.grid};
     ctx.procedurals = procedurals;
-    ctx.ocioSoleFill = PainterOcio(project) && OcioSoleFill(*stackPtr, channel);
+    ctx.ocioSoleFill = ReferenceOcio(project) && OcioSoleFill(*stackPtr, channel);
     ctx.float32UniformPlain = dag.profile.float32UniformPlain;
     ctx.uniformGreyUnrounded = dag.profile.uniformGreyUnrounded;
     ctx.production = dag.profile.production;

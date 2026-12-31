@@ -360,7 +360,7 @@ def test_what_a_repaint_changed_is_marked(painter: Path, tmp_path: Path) -> None
 
 PROJECT = """
 import sys
-from substance_painter import colormanagement, layerstack, project, textureset
+from uzpainter import colormanagement, layerstack, project, textureset
 mesh, out = sys.argv[1:]
 project.create(mesh, settings=project.Settings(default_texture_resolution=256))
 stack = textureset.get_active_stack()

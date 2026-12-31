@@ -156,7 +156,7 @@ render::Result<void> CheckSampling(const UvProjection& projection, uint32_t setW
         }
         if (signedRange) {
             return EvalFail(EvalErrorKind::UnsupportedSource,
-                            what + " on the Height channel is a release gap: Painter filters the "
+                            what + " on the Height channel is a release gap: the reference program filters the "
                                    "signed heights and their minification is not measured",
                             node);
         }
@@ -233,7 +233,7 @@ tu::Chain BitmapChain(const DecodedImage& image) {
 bool ReadsMipLevels(const UvProjection& projection, uint32_t setWidth, uint32_t setHeight,
                     const DecodedImage& image) {
     if (!Minifies(projection, setWidth, setHeight, image)) return false;
-    const std::array<float, 6> m = PainterMatrix(projection);
+    const std::array<float, 6> m = ReferenceMatrix(projection);
     const float texel = static_cast<float>(1.0 / setWidth);
     std::array<float, 2> ddx{m[0] * texel, m[3] * texel};
     std::array<float, 2> ddy{m[1] * texel, m[4] * texel};
@@ -249,7 +249,7 @@ bool ReadsMipLevels(const UvProjection& projection, uint32_t setWidth, uint32_t 
     return !fp.magnify && fp.biased > 0;
 }
 
-std::array<float, 6> PainterMatrix(const UvProjection& p) {
+std::array<float, 6> ReferenceMatrix(const UvProjection& p) {
     // The rotation in float32: the angle float32(degrees) float32(pi / 180), its cosine and sine
     // rounded to float32; the linear part S R in float32 products (decision 084).
     const float theta = static_cast<float>(p.rotation) * static_cast<float>(std::numbers::pi / 180.0);
@@ -307,8 +307,8 @@ uint32_t Srgb8Code(float decode) {
 
 namespace {
 
-/// Painter's float32 (u', v') of set texel (i, j) (decision 060).
-std::array<float, 2> PainterPoint(const std::array<float, 6>& m, uint32_t i, uint32_t j, uint32_t setWidth,
+/// The reference program's float32 (u', v') of set texel (i, j) (decision 060).
+std::array<float, 2> ReferencePoint(const std::array<float, 6>& m, uint32_t i, uint32_t j, uint32_t setWidth,
                                   uint32_t setHeight) {
     const float u = static_cast<float>((i + 0.5) / setWidth);
     const float v = static_cast<float>(1.0 - (j + 0.5) / setHeight);
@@ -320,8 +320,8 @@ std::array<float, 2> PainterPoint(const std::array<float, 6>& m, uint32_t i, uin
 /// BilinearSharp and BilinearHQ through the texture unit (projection_uv.h).
 std::array<float, 3> Minified(const UvProjection& p, const tu::Chain& chain, uint32_t i, uint32_t j,
                               uint32_t setWidth, uint32_t setHeight, bool repeat) {
-    const std::array<float, 6> m = PainterMatrix(p);
-    const std::array<float, 2> uv = PainterPoint(m, i, j, setWidth, setHeight);
+    const std::array<float, 6> m = ReferenceMatrix(p);
+    const std::array<float, 2> uv = ReferencePoint(m, i, j, setWidth, setHeight);
     // The gradients: the matrix columns per texel of the (square) set, v counted upwards.
     const float texel = static_cast<float>(1.0 / setWidth);
     const std::array<float, 2> ddx{m[0] * texel, m[3] * texel};
@@ -330,10 +330,10 @@ std::array<float, 3> Minified(const UvProjection& p, const tu::Chain& chain, uin
         return tu::Sample(chain, uv[0], uv[1], ddx, ddy, kSharpBias, repeat, repeat);
     }
     // BilinearHQ: the fine derivatives in the 2 x 2 quad of (i, j).
-    const std::array<float, 2> x0 = PainterPoint(m, i & ~1u, j, setWidth, setHeight);
-    const std::array<float, 2> x1 = PainterPoint(m, i | 1u, j, setWidth, setHeight);
-    const std::array<float, 2> y0 = PainterPoint(m, i, j & ~1u, setWidth, setHeight);
-    const std::array<float, 2> y1 = PainterPoint(m, i, j | 1u, setWidth, setHeight);
+    const std::array<float, 2> x0 = ReferencePoint(m, i & ~1u, j, setWidth, setHeight);
+    const std::array<float, 2> x1 = ReferencePoint(m, i | 1u, j, setWidth, setHeight);
+    const std::array<float, 2> y0 = ReferencePoint(m, i, j & ~1u, setWidth, setHeight);
+    const std::array<float, 2> y1 = ReferencePoint(m, i, j | 1u, setWidth, setHeight);
     const float dux = x1[0] - x0[0];
     const float dvx = x1[1] - x0[1];
     const float duy = y1[0] - y0[0];
@@ -377,7 +377,7 @@ ProjectedTexel ProjectTexel(const UvProjection& p, const DecodedImage& image, ui
                             const tu::Chain* chain) {
     if (chain != nullptr && p.filter != core::FilteringMode::Nearest) {
         const bool repeat = p.wrap == core::UVWrapMode::Repeat;
-        const std::array<float, 2> uv = PainterPoint(PainterMatrix(p), i, j, setWidth, setHeight);
+        const std::array<float, 2> uv = ReferencePoint(ReferenceMatrix(p), i, j, setWidth, setHeight);
         ProjectedTexel result;
         result.covered = repeat || (uv[0] >= 0.0f && uv[0] < 1.0f && uv[1] >= 0.0f && uv[1] < 1.0f);
         if (result.covered) result.value = Minified(p, *chain, i, j, setWidth, setHeight, repeat);

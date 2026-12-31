@@ -1,5 +1,5 @@
-"""`uzpainter.project.dump_recipe` and `rebuild_from_recipe` (phase2.1_recipe-dump-manifest-blocks
-items 2.2, 2.5, 3.1, 3.2 and 3.4; decision 122).
+"""`uzpainter_native.project.dump_recipe` and `rebuild_from_recipe`
+(phase2.1_recipe-dump-manifest-blocks items 2.2, 2.5, 3.1, 3.2 and 3.4; decision 122).
 
 Each test runs scripts in `uzp-pyapi-tests.exe` (conftest.py) on the plane fixture. CPU only. The
 `inspect` side of the recipe (item 3.3) is in test_pyapi_cli.py, which runs `UzPainter.exe`.
@@ -85,7 +85,7 @@ def test_dump_recipe_is_deterministic_and_moves_only_with_the_output(run: Run, f
         project.close()
         project.open(WORK + "/recipe.uzp")
         reopened = project.dump_recipe()
-        with uzpainter.Transaction():
+        with uzpainter_native.Transaction():
             ls.get_node_by_uid(child.uid()).set_opacity(0.25, CT.Height)
             inside = project.dump_recipe()
         edited = project.dump_recipe()
@@ -110,7 +110,7 @@ def test_dump_recipe_is_deterministic_and_moves_only_with_the_output(run: Run, f
     assert set(a["resource_hashes"]) == set(a["recipe"]["resources"])
     assert len(a["resource_hashes"]) == 2  # the mesh and the mask image
     layers = a["recipe"]["texture_sets"][0]["stacks"][0]["root_layers"]
-    # Painter's default "Layer 1" is part of the recipe (decision 348).
+    # The reference program's default "Layer 1" is part of the recipe (decision 348).
     assert [layer["name"] for layer in layers] == ["group", "base", "Layer 1"]
     assert all(
         len(channel["base"]) == 3
@@ -121,11 +121,11 @@ def test_dump_recipe_is_deterministic_and_moves_only_with_the_output(run: Run, f
     second = ok(
         facade("""
         project.open(WORK + "/recipe.uzp")
-        before = uzpainter.project.dump_recipe()["digest"]
+        before = uzpainter_native.project.dump_recipe()["digest"]
         node = ls.get_root_layer_nodes(ts.get_active_stack())[0]
         ls.set_selected_nodes([node])
         selected = len(ls.get_selected_nodes(ts.get_active_stack()))
-        result = {"before": before, "after": uzpainter.project.dump_recipe()["digest"],
+        result = {"before": before, "after": uzpainter_native.project.dump_recipe()["digest"],
                   "selected": selected}
         """)
     )
@@ -263,12 +263,12 @@ def test_an_added_emissioncolor_takes_its_scoped_default_in_the_dump_and_rebuild
     run: Run, tmp_path: Path
 ) -> None:
     """The application's recipe host with the EmissionColor channel defaults restricted to template
-    "default" and sRGB8, one under legacy colour management (decision 295), one under Painter's
-    OCIO configuration (decision 422): a legacy project dumps the legacy one and rebuilds to the
-    same digest, an OCIO project dumps the OCIO one; the rebuild of the legacy dump restated under
-    another OCIO configuration is refused (the rebuilt document's own colour management, never the
-    session's)."""
-    from tests.python.test_pyapi_facade import PAINTER_OCIO_SHA256 as PAINTER_OCIO
+    "default" and sRGB8, one under legacy colour management (decision 295), one under the reference
+    program's OCIO configuration (decision 422): a legacy project dumps the legacy one and rebuilds
+    to the same digest, an OCIO project dumps the OCIO one; the rebuild of the legacy dump restated
+    under another OCIO configuration is refused (the rebuilt document's own colour management, never
+    the session's)."""
+    from tests.python.test_pyapi_facade import REFERENCE_OCIO_SHA256 as REFERENCE_OCIO
 
     body = """
         import hashlib
@@ -288,7 +288,7 @@ def test_an_added_emissioncolor_takes_its_scoped_default_in_the_dump_and_rebuild
         project.close()
         result = {"dump": dump, "rebuilt": rebuilt, "ocio_dump": ocio_dump}
         """
-    first = ok(run(body.replace("OCIO_HASH", repr(PAINTER_OCIO))))
+    first = ok(run(body.replace("OCIO_HASH", repr(REFERENCE_OCIO))))
     defaults = json.loads(
         (REPO_ROOT / "assets" / "templates" / "channel-defaults.json").read_text(encoding="utf-8")
     )

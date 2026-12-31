@@ -7,7 +7,7 @@ refusal of an unqualified device before the Vulkan loader is even loaded (the de
 unavailable-device fixture of the render layer). `vulkan-device`, `vulkan-faults` and
 `vulkan-readback` create Vulkan devices; they skip under `UZP_NO_GPU=1` (decision 028) or when
 the machine has no Vulkan device (exit code 77). None of them is parity evidence for a
-Painter-visible output.
+reference-visible output.
 """
 
 from __future__ import annotations

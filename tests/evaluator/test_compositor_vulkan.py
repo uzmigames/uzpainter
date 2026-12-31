@@ -10,7 +10,7 @@ kernel; `vulkan-height-normal-gpu-vs-cpu` the virtual normal and raw blend kerne
 `vulkan-gpu-vs-cpu` the random stacks of every node kind and channel format;
 `vulkan-diagnostics-gpu-vs-cpu` every diagnostic source (item 3.3). They skip under
 `UZP_NO_GPU=1` and when no qualified Vulkan device exists (exit code 77). None of this is parity
-evidence for a Painter-visible output.
+evidence for a reference-visible output.
 """
 
 from __future__ import annotations

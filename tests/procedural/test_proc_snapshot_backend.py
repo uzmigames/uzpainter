@@ -2,7 +2,7 @@
 `src/store/snapshots.h`, decision 327): frozen project-private procedural snapshots.
 
 The `snapshot` case of `uzp-procedural-tests.exe` (`tests/procedural/procedural_test.cpp`) runs on
-the CPU: it records synthetic snapshots (authored byte patterns, never Painter output) into a
+the CPU: it records synthetic snapshots (authored byte patterns, never reference output) into a
 stored project and checks the signature (2.1), exact-signature serving (2.2), each field mismatch
 (3.2, the imported mesh's identity and plugged inputs included), the `.uzp` planes through
 save/reopen, `inspect --verify` and `export-bundle` (2.3, 3.3) and the refusal of a copy into

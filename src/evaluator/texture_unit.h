@@ -2,10 +2,10 @@
 
 // The recording GPU's anisotropic texture unit for axis-aligned gradients (decisions 061, 071,
 // 083, 084): NVIDIA GeForce RTX 4090, driver 617.14, through Vulkan, sampling a float32 texture
-// with its full mip chain through linear min, mag and mip filters with maxAnisotropy 4. Painter's
-// BilinearSharp and BilinearHQ minify through this unit (decisions 056, 060). It is all integer
-// arithmetic on two measured tables, so this CPU reference and the projection kernel
-// (`shaders/evaluator_project.hlsl`) agree bit for bit. Measured with
+// with its full mip chain through linear min, mag and mip filters with maxAnisotropy 4. The
+// reference program's BilinearSharp and BilinearHQ minify through this unit (decisions 056, 060).
+// It is all integer arithmetic on two measured tables, so this CPU reference and the projection
+// kernel (`shaders/evaluator_project.hlsl`) agree bit for bit. Measured with
 // `tools/parity/vk_sampler_probe` on synthetic textures (`tables.py` writes the tables and
 // validates the whole unit sample for sample against the hardware).
 //
@@ -21,7 +21,7 @@
 // 2. LOD in 1/256. lambda_major = Lmaj[m_major] + 256 (e_major - 3). With d = e_major - e_minor,
 //    lambda = Lod[d][m_major][m_minor] + 256 (e_major - 3) for d <= 2 and lambda_major - 512
 //    otherwise. rho = lambda_major - lambda (0..512, the anisotropy in the LOD domain) and
-//    lambda' = lambda + bias (bias in 1/256: 0 or -384 for Painter).
+//    lambda' = lambda + bias (bias in 1/256: 0 or -384 for the reference program).
 // 3. Levels. With lambda_major <= 0 and lambda' <= 0 the sample is plain magnification: one
 //    bilinear probe of weight 256 on level 0. Otherwise the lower level is k = lambda' >> 8 and
 //    f = lambda' & 255 (k = 0, f = 0 when lambda' < 0; k = M, f = 0 at or above the last level);
@@ -102,15 +102,15 @@ struct Chain {
     std::vector<uint8_t> codes;
 };
 
-/// Painter's mip chain of level-0 texels (rows bottom up, `planes` values per texel; decisions 060, 084):
-/// each texel of a level is the GPU's linear filter of the 2 x 2 block above it at the block's
-/// centre, the four weights 64/256 (operands floor(t 2^(28 - E)) below the largest texel's
-/// exponent E, the sum rounded to float32 ties up).
+/// The reference program's mip chain of level-0 texels (rows bottom up, `planes` values per texel;
+/// decisions 060, 084): each texel of a level is the GPU's linear filter of the 2 x 2 block above
+/// it at the block's centre, the four weights 64/256 (operands floor(t 2^(28 - E)) below the
+/// largest texel's exponent E, the sum rounded to float32 ties up).
 [[nodiscard]] Chain BuildChain(uint32_t size, std::vector<float> level0, uint32_t planes = 3);
 
 /// An sRGB8 bitmap's chain (`Chain::codes`): level 0's codes (rows bottom up, three per texel)
-/// and the level offsets of its full mip chain. Painter's sRGB8 mip levels are not measured
-/// (decision 219), so none is stored.
+/// and the level offsets of its full mip chain. The reference program's sRGB8 mip levels are not
+/// measured (decision 219), so none is stored.
 [[nodiscard]] Chain BuildSrgb8Chain(uint32_t size, std::vector<uint8_t> level0);
 
 /// What a sample resolves to before the texels are read (for tests and the kernel's mirror).

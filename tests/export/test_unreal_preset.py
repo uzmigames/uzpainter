@@ -2,7 +2,8 @@
 (Packed); `assets/export-presets/unreal-engine-packed{,-dds}.json`, `src/export/{preset_aliases,
 plan,receipt}`; decisions 023, 131 and 322).
 
-Every case runs `uzp-export-tests.exe` on the CPU. No case runs Painter, Unreal Engine or the GPU.
+Every case runs `uzp-export-tests.exe` on the CPU. No case runs the reference program, Unreal Engine
+or the GPU.
 
 What these cases establish, and what they do not:
 - The two shipped presets' own content and provenance: recording R-322 (decision 322, admitted
@@ -41,10 +42,10 @@ from tools.images.decode import decode
 PRESETS = REPO_ROOT / "assets" / "export-presets"
 PACKED = "unreal-engine-packed"
 DDS = "unreal-engine-packed-dds"
-PAINTER_NAME = "Unreal Engine (Packed)"
-PAINTER_URL = f"resource://starter_assets/{PAINTER_NAME}"
+REFERENCE_NAME = "Unreal Engine (Packed)"
+REFERENCE_URL = f"resource://starter_assets/{REFERENCE_NAME}"
 # R-322's observed versioned URL (decision 322).
-RECORDED_URL = f"{PAINTER_URL}?version=8339356058946582545.spexp"
+RECORDED_URL = f"{REFERENCE_URL}?version=8339356058946582545.spexp"
 PROVENANCE_SCHEMA = REPO_ROOT / "src" / "export" / "preset-provenance.schema.json"
 RECEIPT_SCHEMA = REPO_ROOT / "src" / "export" / "schema" / "receipt.schema.json"
 PARAMETERS = {"dithering": False, "paddingAlgorithm": "infinite"}
@@ -67,8 +68,8 @@ LAYOUT = {
     f"{P}_Emissive{S}": [(c, "documentMap", "emissive") for c in "RGB"],
     f"{P}_SpecularWeight{S}": [("L", "documentMap", "specularweight")],
 }
-# R-322: the Normal alone dithers among Painter's four maps (SpecularWeight, UzPainter's own
-# extension, does not); the DDS variant's canonical PNG 16 files never dither.
+# R-322: the Normal alone dithers among the reference program's four maps (SpecularWeight,
+# UzPainter's own extension, does not); the DDS variant's canonical PNG 16 files never dither.
 DITHERED = {f"{P}_Normal{S}"}
 # Decision 023: map -> (DDS format, mip class); SpecularWeight has no DDS.
 DDS_TARGETS = {
@@ -135,12 +136,19 @@ def gaps(entry: dict[str, Any]) -> set[str]:
 
 
 def test_unreal_presets_load_confirmed(export_tests: Path, tmp_path: Path) -> None:
-    """2.3, 2.4, 3.6: the Painter name, its URL and R-322's versioned URL resolve to
+    """2.3, 2.4, 3.6: the reference name, its URL and R-322's versioned URL resolve to
     `unreal-engine-packed`; both presets load with layout `confirmed`; their records validate
     against the provenance schema and name R-322's two private records; an unrecorded
     `?version=` is refused naming R-322."""
     installed = export_tests.parent / "assets" / "export-presets"
-    references = [PAINTER_NAME, PAINTER_URL, RECORDED_URL, PACKED, DDS, f"{PAINTER_URL}?version=1"]
+    references = [
+        REFERENCE_NAME,
+        REFERENCE_URL,
+        RECORDED_URL,
+        PACKED,
+        DDS,
+        f"{REFERENCE_URL}?version=1",
+    ]
     r = resolve(export_tests, installed, references, tmp_path)
     assert [x.get("id") for x in r[:5]] == [PACKED, PACKED, PACKED, PACKED, DDS], r
     for x in r[:5]:
@@ -148,7 +156,7 @@ def test_unreal_presets_load_confirmed(export_tests: Path, tmp_path: Path) -> No
         assert x["maps"] == list(LAYOUT)
     assert r[5]["error"] == "NotYetSupported" and "R-322" in r[5]["message"], r[5]
     validator = Draft202012Validator(json.loads(PROVENANCE_SCHEMA.read_text(encoding="utf-8")))
-    for preset_id, answers in ((PACKED, [PAINTER_NAME]), (DDS, [])):
+    for preset_id, answers in ((PACKED, [REFERENCE_NAME]), (DDS, [])):
         record = json.loads((PRESETS / f"{preset_id}.provenance.json").read_text(encoding="utf-8"))
         assert [e.message for e in validator.iter_errors(record)] == []
         assert record["answersTo"] == answers
@@ -183,11 +191,11 @@ def test_unreal_preset_packs_the_documented_layout(export_tests: Path, tmp_path:
 
 
 def test_unreal_presets_plan_by_every_reference(export_tests: Path, tmp_path: Path) -> None:
-    """Decisions 095 and 322: now that R-322 confirms the layout, by its Painter name, its URLs
+    """Decisions 095 and 322: now that R-322 confirms the layout, by its reference name, its URLs
     or its id, named by `defaultExportPreset` or an `exportList` entry, the shipped preset reaches
     the plan; on the skeleton (no AO mesh map) its ORM is AO_Mixed's refusal, nothing else."""
     cases = []
-    for reference in (PAINTER_NAME, PAINTER_URL, RECORDED_URL, PACKED, DDS):
+    for reference in (REFERENCE_NAME, REFERENCE_URL, RECORDED_URL, PACKED, DDS):
         cases.append((SKELETON, config(reference)))
         entry = config("assets3d-inline-five-map")
         entry["exportList"] = [{"rootPath": "s0", "exportPreset": reference}]

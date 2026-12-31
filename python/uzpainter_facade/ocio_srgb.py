@@ -1,5 +1,5 @@
-"""Painter's working value of an sRGB uniform colour component under OCIO with its substance
-config (phase1.15_compositor-colour-fits item 2.6, decision 202): the measured float32
+"""The reference program's working value of an sRGB uniform colour component under OCIO with its
+shipped config (phase1.15_compositor-colour-fits item 2.6, decision 202): the measured float32
 readbacks by float32 input component. Generated from the private goldens (numbers only,
 docs/licensing-and-clean-room.md); do not edit.
 

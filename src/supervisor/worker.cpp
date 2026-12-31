@@ -470,19 +470,19 @@ void Worker::DefineTools() {
     };
     add_job({"project_open", "Opens a project file in the worker (one project at a time; a long job).",
              Schema({{"path", PathProperty("The .uzp file.", "project")}}, {"path"}), false, false, true,
-             Operation("substance_painter.project.open")},
+             Operation("uzpainter.project.open")},
             std::nullopt, [this](const json::Object& a) { return ProjectOpen(a); });
     add_job({"export",
              "Exports the current revision as a new generation with its receipt, then the fixed-name folders (a long "
-             "job): Painter's json_config (`config`), or a shipped preset (`preset`) for the texture sets into "
+             "job): the reference program's json_config (`config`), or a shipped preset (`preset`) for the texture sets into "
              "`output_dir`; size_log2, file_format, bit_depth and padding override every map. With dry_run it returns "
              "the plan, the files the plan lists and a preflight of the export's static refusals per file (blocked, "
              "needs_evaluation, no_known_blocker), and writes nothing.",
              Schema({{"config", json::Object{{"type", json::Array{"object", "string"}},
-                                             {"description", "Painter's json_config, as an object or JSON text."},
+                                             {"description", "The reference program's json_config, as an object or JSON text."},
                                              // Its `exportPath` is a path under the export root.
                                              {"x-uzpainter-paths", json::Object{{"exportPath", "export"}}}}},
-                     {"preset", StringProperty("A shipped export preset (export_presets_list): its id or a Painter "
+                     {"preset", StringProperty("A shipped export preset (export_presets_list): its id or a reference "
                                                "name it answers to.")},
                      {"output_dir", PathProperty("The export folder (the configuration's exportPath).", "export")},
                      {"texture_sets", json::Object{{"type", "array"},
@@ -499,16 +499,16 @@ void Worker::DefineTools() {
                                    {"items", PathProperty("A folder.", "export")},
                                    {"description", "Folders that receive the generation's files under fixed names."}}}},
                     {}),
-             false, false, true, Operation("substance_painter.export.export_project_textures")},
+             false, false, true, Operation("uzpainter.export.export_project_textures")},
             "publication", [this](const json::Object& a) { return Export(a); });
     add({"export_presets_list",
-         "The shipped export presets: id, the Painter names they answer to, their maps, and whether their layout is "
-         "confirmed against Painter's recorded outputs (with the recordings that settle a pending one).",
+         "The shipped export presets: id, the reference names they answer to, their maps, and whether their layout is "
+         "confirmed against the reference program's recorded outputs (with the recordings that settle a pending one).",
          Schema({}, {}), false, false},
         [this](const json::Object& a) { return ExportPresetsList(a); });
     add({"project_close",
          "Closes the open project. Without discard every commit is kept: a saved project's file holds the last "
-         "committed revision, saved or not. discard: true drops what was not saved, as Painter's close does: a saved "
+         "committed revision, saved or not. discard: true drops what was not saved, as the reference program's close does: a saved "
          "project returns to its last save (one revert, saved; the dropped revisions stay in its history), an "
          "untitled project is deleted (closing an untitled project needs it).",
          Schema({{"discard", json::Object{{"type", "boolean"},
@@ -516,11 +516,11 @@ void Worker::DefineTools() {
                                                           "save, or delete an untitled project."}}}},
                 {}),
          false, false, true,
-         Operation("substance_painter.project.close")},
+         Operation("uzpainter.project.close")},
         [this](const json::Object& a) { return ProjectClose(a); });
     add({"project_save", "Names a checkpoint of the current revision (save; `full` also compacts).",
          Schema({{"mode", json::Object{{"type", "string"}, {"enum", json::Array{"incremental", "full"}}}}}, {}), false,
-         false, true, Operation("substance_painter.project.save")},
+         false, true, Operation("uzpainter.project.save")},
         [this](const json::Object& a) { return ProjectSave(a); });
     add({"project_inspect",
          "The open project: path, revision and texture sets with their stacks; with `path`, the inspection report of a "
@@ -563,7 +563,7 @@ void Worker::DefineTools() {
                                            {"description", "Channel types, Normal_OpenGL or Normal_DirectX."}}},
                  {"path", PathProperty("The export folder, relative to the output root.", "export")}},
                 {"uid", "channels", "path"}),
-         false, false, true, Operation("uzpainter.diagnostics.isolate")},
+         false, false, true, Operation("uzpainter_native.diagnostics.isolate")},
         [this](const json::Object& a) { return IsolateLayer(a); });
     add({"material_views",
          "Exports the material's mask and its views with their leaks (diagnosticMap materialMask, materialView, "
@@ -571,13 +571,13 @@ void Worker::DefineTools() {
          Schema({{"mask", UidProperty("The material: a fill layer or group.")},
                  {"path", PathProperty("The export folder, relative to the output root.", "export")}},
                 {"mask", "path"}),
-         false, false, true, Operation("uzpainter.diagnostics.material_views")},
+         false, false, true, Operation("uzpainter_native.diagnostics.material_views")},
         [this](const json::Object& a) { return MaterialViews(a); });
     add({"region_stats", "Statistics of a map inside a material's region (diagnosticMap regionStats/<map>/<uid>).",
          Schema({{"mask", UidProperty("The material: a fill layer or group.")},
                  {"map", StringProperty("A channel type, Normal_OpenGL or Normal_DirectX.")}},
                 {"mask", "map"}),
-         false, false, true, Operation("uzpainter.diagnostics.region_stats")},
+         false, false, true, Operation("uzpainter_native.diagnostics.region_stats")},
         [this](const json::Object& a) { return RegionStats(a); });
     // The display state of the fixed render pipeline (src/python/display.h; decisions 038, 042, 132).
     add({"display_get", "The display state: the active preset's fields, `parity` and the shader.", Schema({}, {}), false,
@@ -611,11 +611,11 @@ void Worker::DefineTools() {
          "196).",
          Schema({{"parameters", json::Object{{"type", "object"}}}}, {"parameters"}), true, false},
         [this](const json::Object& a) { return ShaderSet(a); });
-    add({"camera_get", "The default camera in Painter's convention and in Blender's (null when none is set).",
+    add({"camera_get", "The default camera in the reference program's convention and in Blender's (null when none is set).",
          Schema({}, {}), false, false},
         [this](const json::Object& a) { return CameraGet(a); });
     add({"camera_set",
-         "Sets the default camera from a whole record, in Painter's convention (`camera`) or Blender's (`blender`).",
+         "Sets the default camera from a whole record, in the reference program's convention (`camera`) or Blender's (`blender`).",
          Schema({{"camera", json::Object{{"type", "object"}}}, {"blender", json::Object{{"type", "object"}}}}, {}), true,
          false},
         [this](const json::Object& a) { return CameraSet(a); });
@@ -630,7 +630,7 @@ void Worker::DefineTools() {
                                          "<name> is a channel type as evaluate_channel takes it (SpecularRoughness) "
                                          "or the export's documentMap name (specularroughness).")},
                  {"path", PathProperty("The .png to write, relative to the output root.", "export")},
-                 {"camera", json::Object{{"type", "object"}, {"description", "painter_viewport: a camera record (Painter's convention)."}}},
+                 {"camera", json::Object{{"type", "object"}, {"description", "painter_viewport: a camera record (the reference program's convention)."}}},
                  {"size", json::Object{{"type", "array"},
                                        {"items", json::Object{{"type", "integer"}, {"minimum", 1}}},
                                        {"minItems", 2},
@@ -644,7 +644,7 @@ void Worker::DefineTools() {
                                 "painter_viewport: a standard preset's name or a whole preset. The project must store "
                                 "the preset's environment (resource_import, usage ENVIRONMENT), which UzPainter does "
                                 "not ship: for 'ref_match' the render standard's HDRI/TOS-RefMatch-Skeletal-Mage.exr "
-                                "(Assets3D Pipeline/render), for 'common' Painter's \"Studio White Soft\"."}}},
+                                "(Assets3D Pipeline/render), for 'common' the reference program's \"Studio White Soft\"."}}},
                  {"texture_set",
                   json::Object{{"type", "string"},
                                {"description", "base_color, channel:<name>: the texture set; the active one when omitted."},
@@ -656,7 +656,7 @@ void Worker::DefineTools() {
                 {"mode", "path"}),
          // painter_iray's own release gap (`mode:painter_iray`) is refused by the tool itself
          // (PathTracerUnavailable, decision 148), before the path is looked at.
-         false, true, false, Operation("uzpainter.render.capture")},
+         false, true, false, Operation("uzpainter_native.render.capture")},
         [this](const json::Object& a) { return CaptureTool(a); });
     // The typed tool families (typed_tools.h; task phase2.6_mcp-typed-tool-families, decision 164).
     const ToolContext context{
@@ -889,7 +889,7 @@ json::Object Worker::Execute(const json::Value& id, const json::Object& request,
     }
 }
 
-/// A long job: `body` runs on the native job pool (`uzpainter.jobs`) while this thread waits for it;
+/// A long job: `body` runs on the native job pool (`uzpainter_native.jobs`) while this thread waits for it;
 /// its progress and its commit point go to the supervisor as `job_progress` events, and a
 /// `worker/cancel` asks it to stop at its next checkpoint. The job's id is the request's `job_id`
 /// (the supervisor's), or the native one. The reply carries the job's receipt (`job`); a job that
@@ -1052,10 +1052,10 @@ python::JobBody Worker::Export(const json::Object& arguments) {
     const std::optional<std::string> preset = StringField(arguments, "preset");
     if (config && config->IsNull()) config = nullptr;
     if ((config == nullptr) == !preset.has_value()) {
-        throw CallError{"invalid_arguments", "export needs exactly one of config (Painter's json_config) and preset", {}};
+        throw CallError{"invalid_arguments", "export needs exactly one of config (the reference program's json_config) and preset", {}};
     }
     if (config && !(config->IsObject() || config->IsString())) {
-        throw CallError{"invalid_arguments", "export needs config (Painter's json_config, an object or JSON text)", {}};
+        throw CallError{"invalid_arguments", "export needs config (the reference program's json_config, an object or JSON text)", {}};
     }
     std::vector<std::string> fixed_names;
     if (const json::Value* given = Field(arguments, "fixed_names"); given && !given->IsNull()) {
@@ -1181,7 +1181,7 @@ json::Object Worker::ExportPresetsList(const json::Object&) {
         const exporter::ShippedPreset preset = exporter::LoadShippedPreset(directory, id);
         json::Array aliases;
         for (const exporter::PresetAlias& alias : exporter::PresetAliases()) {
-            if (alias.presetId == id) aliases.push_back(std::string(alias.painterName));
+            if (alias.presetId == id) aliases.push_back(std::string(alias.referenceName));
         }
         json::Array maps;
         for (const exporter::MapSpec& map : preset.spec.maps) maps.push_back(map.fileName);

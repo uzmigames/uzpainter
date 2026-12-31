@@ -8,7 +8,7 @@
 //       finds a failure
 //   inspect <file.uzp> --recipe [--revision N]
 //       prints the revision's recipe dump (`InspectRecipe`), the JSON
-//       `uzpainter.project.dump_recipe()` returns for it
+//       `uzpainter_native.project.dump_recipe()` returns for it
 //   export-bundle <file.uzp> <dir|file.zip> [--revision N]
 //       writes the bundle (`bundle.h`) and prints its summary
 //   store-census --inputs <inputs.json> --assets-root <dir> --work <dir> --out <report.json> [--edits N]

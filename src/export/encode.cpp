@@ -32,17 +32,18 @@ float PngValue(const PlannedChannel& channel, float v) {
     return v;
 }
 
-/// Painter 12.1.5's sRGB encode of a linear value before its PNG write (decisions 091 and 126):
-/// 12.92 x up to 0.0031308, else fma(1.055, exp2(0.41666 log2 x), -0.055) with the recording GPU's
-/// log2 and exp2 (hwmath.h `Pow`: the product one float32 multiplication) and one fused rounding.
+/// The reference program 12.1.5's sRGB encode of a linear value before its PNG write (decisions 091
+/// and 126): 12.92 x up to 0.0031308, else fma(1.055, exp2(0.41666 log2 x), -0.055) with the
+/// recording GPU's log2 and exp2 (hwmath.h `Pow`: the product one float32 multiplication) and one
+/// fused rounding.
 float SrgbExportEncode(float x) {
     if (x <= 0.0031308f) return 12.92f * x;
     return evaluator::arith::Fma(1.055f, evaluator::hw::Pow(x, 0.41666f), -0.055f);
 }
 
-/// The 16-bit PNG code of the operand of each sRGB8 code under OCIO with Painter's substance
-/// config (encode.h `OcioSrgbPng16Code`): `export-ocio-encode` s3 BaseColor at PNG 16 (step 46)
-/// against its PNG 8 (step 47), r1 and r2 identical.
+/// The 16-bit PNG code of the operand of each sRGB8 code under OCIO with the reference program's
+/// shipped config (encode.h `OcioSrgbPng16Code`): `export-ocio-encode` s3 BaseColor at PNG 16 (step
+/// 46) against its PNG 8 (step 47), r1 and r2 identical.
 constexpr uint16_t kOcioSrgbPng16[256] = {
     0u, 258u, 517u, 775u, 1033u, 1292u, 1551u, 1809u, 2067u, 2325u, 2584u, 2835u, 3073u, 3343u, 3600u, 3845u,
     4116u, 4375u, 4622u, 4893u, 5152u, 5401u, 5641u, 5900u, 6177u, 6418u, 6676u, 6950u, 7190u, 7446u, 7716u, 7956u,
@@ -197,7 +198,8 @@ EncodedImage EncodeFile(const PlannedFile& file, const FileRaster& raster, const
         float v = PngValue(file.channels[c], value);
         const bool encoded = !raster.srgbEncoded.empty() && raster.srgbEncoded[c] != 0;
         if (encoded && raster.ocio && bits == 16) {
-            // OCIO: Painter's recorded code (EvaluateFileOn refused every other value).
+            // OCIO: the reference program's recorded code (EvaluateFileOn refused every other
+            // value).
             const std::optional<uint16_t> code = OcioSrgbPng16Code(v);
             if (!code) throw std::invalid_argument("export: an unrecorded OCIO sRGB value in " + file.relativePath);
             return *code;

@@ -9,7 +9,7 @@
 //       0 printed, 2 usage error, 3 the shipped file is missing or unreadable (a broken install,
 //       reported as `UZP_JSON:{"status": "host_error", "error": {type, message}}`).
 //
-// `uzpainter.capabilities` (BindCapabilities): `profile()` is the compatibility profile
+// `uzpainter_native.capabilities` (BindCapabilities): `profile()` is the compatibility profile
 // "painter-12.1-api-0.3.7"; `manifest()` the parsed document; `entry(symbol, context="any")` the
 // entry of a symbol in an operation context, or None.
 
@@ -35,7 +35,7 @@ bool IsCapabilitiesCommand(std::string_view verb);
 /// Runs `args` (the verb first) and returns the exit status.
 int RunCapabilitiesCommand(const std::vector<std::string>& args, std::FILE* out, std::FILE* err);
 
-/// Defines `uzpainter.capabilities` in `m`.
+/// Defines `uzpainter_native.capabilities` in `m`.
 void BindCapabilities(pybind11::module_& m);
 
 }  // namespace uzp::python

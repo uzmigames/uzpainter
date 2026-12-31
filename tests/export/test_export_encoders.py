@@ -9,11 +9,12 @@ the private oracle store and skip, saying so, on a machine without it (hosted CI
 the local run on the owner's machine (`parity/reports/phase1/export-processing-encoders.md`) is
 their evidence:
 
-- every PNG and OpenEXR file Painter exported in the current envelope, decoded and encoded again
-  by UzPainter's writers, is byte-identical;
+- every PNG and OpenEXR file the reference program exported in the current envelope, decoded and
+  encoded again by UzPainter's writers, is byte-identical;
 - the goldens of `encoders_tier0.EXPORT_GOLDENS`, rebuilt and written by `WriteExport` in two
   processes, give the dry run's files, identical across the processes and byte-identical to
-  Painter's files of each export step (r1, and r2 wherever r2 equals r1, decision 032);
+  the reference program's files of each export step (r1, and r2 wherever r2 equals r1, decision
+  032);
 - `parity/semantics/export-processing.json` is what those comparisons derive.
 """
 
@@ -459,10 +460,10 @@ def test_height_is_written_signed_to_png(export_tests: Path, tmp_path: Path) -> 
 
 def test_srgb8_material_channels_are_written_encoded(export_tests: Path, tmp_path: Path) -> None:
     """2.6 (decision 126): an sRGB8 BaseColor is written to PNG 16 as the sRGB encode of its linear
-    value (Painter 12.1.5's encode, `tier0.srgb16`) and to OpenEXR 32f linear, equal to the sRGB8
-    User0 read-out of the same bitmap; an sRGB8 material channel no recording shows (Diffuse) is
-    refused before writing; a template whose BaseColor base is inferred from its PNG export only
-    fails its evaluation (`unsupported_source`) before writing."""
+    value (the reference program 12.1.5's encode, `tier0.srgb16`) and to OpenEXR 32f linear, equal
+    to the sRGB8 User0 read-out of the same bitmap; an sRGB8 material channel no recording shows
+    (Diffuse) is refused before writing; a template whose BaseColor base is inferred from its PNG
+    export only fails its evaluation (`unsupported_source`) before writing."""
     from tests.support.srgb import srgb16
 
     pytest.importorskip("OpenEXR", reason="decodes the OpenEXR 32f BaseColor; owner's machine only")
@@ -579,9 +580,10 @@ def test_canonical_emission_encoding_refuses_unrecorded_domains(
 def test_l8_material_channels_are_written_encoded(export_tests: Path, tmp_path: Path) -> None:
     """Decision 204: an empty L8 BaseColor (float32(0.8)) and Specular (float32(10/255), its
     channel default) are written to PNG with the sRGB encode of the linear value in R, B and L and
-    the linear write in G, as Painter's export-l8-material files hold them (s3, r1 and r2). Under
-    OCIO, or in any other file than the RGB or L file of the one channel each letter reading its
-    own, the PNG is refused before writing; their OpenEXR files hold the linear value."""
+    the linear write in G, as the reference program's export-l8-material files hold them (s3, r1 and
+    r2). Under OCIO, or in any other file than the RGB or L file of the one channel each letter
+    reading its own, the PNG is refused before writing; their OpenEXR files hold the linear
+    value."""
     document = {
         "name": "s0",
         "resolution": [256, 256],

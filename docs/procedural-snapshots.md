@@ -434,7 +434,7 @@ is never enriched: a new observation needs a new capture of a new fixture.
 `assets bind-snapshot` binds the typed map when it is recorded, and otherwise the signature's
 parameters. `SignatureJson` and `SignatureHash` are unchanged, because they encode by value.
 `SourceSubstance.resource_id` returns the observed ResourceID for the exact current admitted
-snapshot when it was recorded: native `uzpainter.resource._ObservedResourceID`, facade
+snapshot when it was recorded: native `uzpainter_native.resource._ObservedResourceID`, facade
 `resource.ObservedResourceID`. Both are provenance only. They return the recorded parts, and
 `url()` returns the recorded URL, never one rebuilt from the parts. They are not resource IDs any
 call resolves, imports, binds, searches or replaces with. The native calls refuse them by type

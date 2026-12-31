@@ -1,16 +1,17 @@
-"""`substance_painter.event`: the 27 documented event classes and the dispatcher
+"""`uzpainter.event`: the 27 documented event classes and the dispatcher
 (`python/FACADE.md` §9; 10 §4; task phase1.21_pyapi-dispatcher-lifecycle).
 
-Handlers run on the Python dispatcher thread of the native module (`uzpainter.event`,
+Handlers run on the Python dispatcher thread of the native module (`uzpainter_native.event`,
 `src/python/dispatcher.h`), after the transition they report is committed, and never while the
 document lock is held. `emit_sync` is how a synchronous operation reports a transition: it queues
-the delivery and waits for it, so the handlers run before the operation returns, as Painter calls
-them (the Tier 0 `during_step` of the save and lifecycle events); on the dispatcher thread itself
-the delivery runs inline. `emit` queues without waiting (an asynchronous operation's worker).
+the delivery and waits for it, so the handlers run before the operation returns, as the reference
+program calls them (the Tier 0 `during_step` of the save and lifecycle events); on the dispatcher
+thread itself the delivery runs inline. `emit` queues without waiting (an asynchronous operation's
+worker).
 
 `Dispatcher.connect` holds the callback weakly (it is dropped once the callback is collected) and
-`connect_strong` strongly, as Painter documents. A handler's exception is printed on the standard
-error and the other handlers still run.
+`connect_strong` strongly, as the reference program documents. A handler's exception is printed on
+the standard error and the other handlers still run.
 
 `TextureStateEvent` follows committed native document-texture invalidations, with lifecycle,
 engine suspension and per-texture throttling handled by `texture_state.py`.
@@ -33,9 +34,9 @@ import weakref
 from collections.abc import Callable
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
-MODULE = "substance_painter.event"
+MODULE = "uzpainter.event"
 
 
 class Event:
@@ -43,15 +44,16 @@ class Event:
 
 
 class GraphicalUserInterfaceStarted(Event):
-    """Event sent once Painter's desktop UI has started: UzPainter has none, so the event never
-    happens and creating it raises UnsupportedInUzPainter."""
+    """Event sent once the reference program's desktop UI has started: UzPainter has none, so the
+    event never happens and creating it raises UnsupportedInUzPainter."""
 
     __slots__ = ()
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        raise uzpainter.UnsupportedInUzPainter(
-            "substance_painter.event.GraphicalUserInterfaceStarted",
-            "it marks the start of Painter's desktop user interface, which changes no texture, "
+        raise uzpainter_native.UnsupportedInUzPainter(
+            "uzpainter.event.GraphicalUserInterfaceStarted",
+            "it marks the start of the reference program's desktop user interface, which "
+            "changes no texture, "
             "render or script-visible state, and UzPainter has no desktop UI",
             "start the script's work directly, or connect to ProjectEditionEntered",
         )
@@ -160,8 +162,8 @@ class TextureStateEvent(Event):
 
     @staticmethod
     def set_cache_key_invalidation_throttling_period(period: datetime.timedelta) -> None:
-        """Set the minimum duration between two texture update events (at least 500 ms; Painter's
-        refusal of 499 ms, `p22b-host-events` s15)."""
+        """Set the minimum duration between two texture update events (at least 500 ms; the
+        reference program's refusal of 499 ms, `p22b-host-events` s15)."""
         if period < datetime.timedelta(milliseconds=500):
             raise ValueError("duration below 500ms are invalid")
         _THROTTLING["period"] = period
@@ -370,16 +372,16 @@ for _cls in (*EVENT_CLASSES, Dispatcher):
 
 def emit(event: Any) -> None:
     """Queues the delivery of `event` on the dispatcher thread."""
-    uzpainter.event.post(functools.partial(DISPATCHER._deliver, event))
+    uzpainter_native.event.post(functools.partial(DISPATCHER._deliver, event))
 
 
 def emit_sync(event: Any) -> None:
     """Delivers `event` on the dispatcher thread before returning."""
     emit(event)
-    uzpainter.event.flush()
+    uzpainter_native.event.flush()
 
 
 def call_sync(callback: Callable[..., Any], *args: Any) -> None:
     """Calls a facade callback on the dispatcher thread before returning."""
-    uzpainter.event.post(functools.partial(_guarded, callback, *args))
-    uzpainter.event.flush()
+    uzpainter_native.event.post(functools.partial(_guarded, callback, *args))
+    uzpainter_native.event.flush()

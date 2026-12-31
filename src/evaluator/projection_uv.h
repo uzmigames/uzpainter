@@ -29,9 +29,9 @@
 //   That is magnification and 1:1 (a footprint of at most one texel).
 // - Bilinear minification (a footprint above one texel) goes through the recording GPU's
 //   anisotropic texture unit (texture_unit.h, decisions 060, 083, 084) on the bitmap's float32
-//   mip chain stored bottom-up (`BitmapChain`), with Painter's arithmetic around it (decision
-//   060), all for a square power-of-two bitmap on a square set and a rotation that is a multiple
-//   of 90 degrees (other cases fail in `CheckSampling`):
+//   mip chain stored bottom-up (`BitmapChain`), with the reference program's arithmetic around it
+//   (decision 060), all for a square power-of-two bitmap on a square set and a rotation that is a
+//   multiple of 90 degrees (other cases fail in `CheckSampling`):
 //   - the UV in float32 (decisions 060, 084): the angle t = float32(r) float32(pi / 180), c =
 //     float32(cos t), s = float32(sin t), the linear part S R in float32 products m00 = s_u c,
 //     m01 = s_u s, m10 = -s_v s, m11 = s_v c, the translation in float32 operations m02 = (m00
@@ -120,12 +120,13 @@ struct UvProjection {
 /// each axis (the texel centres are computed by exact power-of-two scaling) or when a bilinear
 /// filter minifies outside the texture unit's measured domain: a rotation that is not a multiple
 /// of 90 degrees, a bitmap that is not square with a power-of-two side, a non-square set, or
-/// `signedRange` (the Height channel: Painter filters the signed heights, `ProjectTexel`, and its
-/// minification of them is not measured), for a float32 bitmap source that a bilinear filter
-/// would minify (an sRGB bitmap is decoded to float32 after this check, sources.h), and for a
-/// bilinear magnification with `signedRange` on a set above 2048 texels on either axis, except the
-/// recorded one: 16x of a square 256 px bitmap under the identity BilinearHQ Repeat projection on a
-/// 4096 x 4096 set (decisions 400 and 402; 256 to 2048 are recorded exact).
+/// `signedRange` (the Height channel: the reference program filters the signed heights,
+/// `ProjectTexel`, and its minification of them is not measured), for a float32 bitmap source that
+/// a bilinear filter would minify (an sRGB bitmap is decoded to float32 after this check,
+/// sources.h), and for a bilinear magnification with `signedRange` on a set above 2048 texels on
+/// either axis, except the recorded one: 16x of a square 256 px bitmap under the identity
+/// BilinearHQ Repeat projection on a 4096 x 4096 set (decisions 400 and 402; 256 to 2048 are
+/// recorded exact).
 [[nodiscard]] render::Result<void> CheckSampling(const UvProjection& projection,
                                                  uint32_t setWidth, uint32_t setHeight,
                                                  const DecodedImage& image, bool signedRange,
@@ -147,7 +148,7 @@ inline constexpr int kFilterOperandBits = 28;
 /// nearest float32, ties away from zero (up for t >= 0). A texel weighed 256 comes back unchanged.
 /// Signed texels are the Height channel's (height-to-normal.json `height-normal-resolution` and
 /// `height-magnification-4096`: exact on its magnified sets, 2x to 16x; at 16x the rounded w11
-/// is what Painter does, decision 402).
+/// is what the reference program does, decision 402).
 [[nodiscard]] float BilinearFilter(const std::array<uint32_t, 4>& weights,
                                    const std::array<float, 4>& texels);
 
@@ -169,16 +170,17 @@ inline constexpr int kFilterOperandBits = 28;
 [[nodiscard]] bool ReadsMipLevels(const UvProjection& projection, uint32_t setWidth, uint32_t setHeight,
                                   const DecodedImage& image);
 
-/// Painter's float32 UV matrix (m00, m01, m02, m10, m11, m12) of a projection (decision 060).
-[[nodiscard]] std::array<float, 6> PainterMatrix(const UvProjection& projection);
+/// The reference program's float32 UV matrix (m00, m01, m02, m10, m11, m12) of a projection
+/// (decision 060).
+[[nodiscard]] std::array<float, 6> ReferenceMatrix(const UvProjection& projection);
 
 /// The texel (i, j) of the set (whole-set indices) projected from `image`; a grey bitmap feeds
 /// all three channels, a colour bitmap its first three. With `signedRange` (the Height channel)
-/// every bitmap texel is its signed value RangeValue(t, true) before the filter: Painter filters
-/// the signed heights (height-to-normal.json `height-normal-resolution`; filtering t and then
-/// taking 2 v - 1 leaves 16 values of the 512 set one half step off). `chain` is the bitmap's
-/// `BitmapChain` when the projection minifies (`Minifies`), else null; `CheckSampling` refuses a
-/// minifying projection with `signedRange`.
+/// every bitmap texel is its signed value RangeValue(t, true) before the filter: the reference
+/// program filters the signed heights (height-to-normal.json `height-normal-resolution`; filtering
+/// t and then taking 2 v - 1 leaves 16 values of the 512 set one half step off). `chain` is the
+/// bitmap's `BitmapChain` when the projection minifies (`Minifies`), else null; `CheckSampling`
+/// refuses a minifying projection with `signedRange`.
 [[nodiscard]] ProjectedTexel ProjectTexel(const UvProjection& projection, const DecodedImage& image,
                                           uint32_t i, uint32_t j, uint32_t setWidth,
                                           uint32_t setHeight, bool signedRange = false,

@@ -1,4 +1,4 @@
-// `uzpainter.resource`: project resources by content hash, their URLs, imports and the in-place
+// `uzpainter_native.resource`: project resources by content hash, their URLs, imports and the in-place
 // replacement of a bitmap or mask resource on one node (LAY-08).
 //
 // A project resource is identified by `resource://project/<name>?version=<sha256>`
@@ -130,7 +130,7 @@ void BindResource(py::module_& m) {
 
     py::class_<ObservedResourceIdHandle> observed(
         m, "_ObservedResourceID",
-        "A ResourceID a Painter recording observed (decision 361): provenance only, never resolved.");
+        "A ResourceID a reference recording observed (decision 361): provenance only, never resolved.");
     observed.def_readonly("context", &ObservedResourceIdHandle::context)
         .def_readonly("name", &ObservedResourceIdHandle::name)
         .def_readonly("version", &ObservedResourceIdHandle::version)

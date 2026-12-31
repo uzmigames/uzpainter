@@ -6,13 +6,14 @@ every lane). The Tier 0 cases read the private oracle store and skip, saying so,
 without it (hosted CI, decision 028); the local run on the owner's machine
 (`parity/reports/phase1/export-plan-compiler.md`) is their evidence:
 
-- the dry run of every exporting golden of the current oracle envelope equals the files Painter
-  wrote for that configuration (item 3.5, Painter's side);
+- the dry run of every exporting golden of the current oracle envelope equals the files the
+  reference program wrote for that configuration (item 3.5, the reference program's side);
 - the virtual maps marked supported (`Normal_OpenGL`, `Normal_DirectX` and, in its scope,
   `AO_Mixed`, decision 411), evaluated through the plan (`EvaluateFileOn`) and written with each
   file's write rule, equal their goldens (item 3.6; the converted maps are release gaps,
   decision 092), and the published `parity/semantics/virtual-maps.json` is what that comparison
-  derives. Painter's r1 is the exact target where its recordings differ (decision 032).
+  derives. The reference program's r1 is the exact target where its recordings differ (decision
+  032).
 """
 
 from __future__ import annotations
@@ -227,9 +228,9 @@ def test_pipeline_presets_expand(export_tests: Path, tmp_path: Path) -> None:
 
 
 def test_recorder_and_shipped_patterns_expand(export_tests: Path, tmp_path: Path) -> None:
-    """3.1: `$textureSet_<name>` (the recorder's pattern), the optional groups of Adobe's preset
-    patterns (empty `$colorSpace` under legacy colour management and empty `$udim` in the
-    Default workflow drop their group) and `/` sub-folders, over two texture sets."""
+    """3.1: `$textureSet_<name>` (the recorder's pattern), the optional groups of the reference
+    program's preset patterns (empty `$colorSpace` under legacy colour management and empty `$udim`
+    in the Default workflow drop their group) and `/` sub-folders, over two texture sets."""
     cfg = config(
         [
             mapping("$textureSet_BaseColor(_$colorSpace)(.$udim)", rgb("documentMap", "basecolor")),
@@ -342,20 +343,21 @@ def test_wildcards_and_groups(export_tests: Path, tmp_path: Path) -> None:
     assert paths(saved[0]) == ["golden_x.png"]
 
 
-# Painter's substance config, `evaluator::kPainterOcioConfigSha256` (decision 190).
+# The reference program's shipped config, `evaluator::kReferenceOcioConfigSha256` (decision 190).
 OCIO_CONFIG_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 BLENDER_PRESET = REPO_ROOT / "assets" / "export-presets" / "blender-principled-bsdf.json"
 
 
 def test_ocio_colour_space_of_normal_opengl_png16(export_tests: Path, tmp_path: Path) -> None:
-    """3.1 (decision 190): under OCIO with Painter's substance config, `$colorSpace` of a PNG 16
-    RGB file whose R, G and B read R, G and B of virtualMap Normal_OpenGL is `Raw`, as Painter
-    names it (`export-presets-ocio` step 35, `tunic-v10`): through the shipped Blender preset's
-    maps given inline, and through its Normal map as Painter's readback lists it (s31). Not
-    recorded, so refused: that file at PNG 8, as OpenEXR, as L, with its channels swapped or read
-    as luma, another virtual map, and Normal_OpenGL mixed with a document channel. Normal_DirectX's
-    RGB is `Raw` (R-322's `Normal_Raw`, decision 422). The document channels keep their names, and
-    under Legacy the wildcard stays empty. This pins names only, not pixel parity."""
+    """3.1 (decision 190): under OCIO with the reference program's shipped config, `$colorSpace` of
+    a PNG 16 RGB file whose R, G and B read R, G and B of virtualMap Normal_OpenGL is `Raw`, as the
+    reference program names it (`export-presets-ocio` step 35, `tunic-v10`): through the shipped
+    Blender preset's maps given inline, and through its Normal map as the reference program's
+    readback lists it (s31). Not recorded, so refused: that file at PNG 8, as OpenEXR, as L, with
+    its channels swapped or read as luma, another virtual map, and Normal_OpenGL mixed with a
+    document channel. Normal_DirectX's RGB is `Raw` (R-322's `Normal_Raw`, decision 422). The
+    document channels keep their names, and under Legacy the wildcard stays empty. This pins names
+    only, not pixel parity."""
     channels = {"BaseColor": "sRGB8", "Height": "L16F", "Normal": "RGB16F"}
     ocio = project(
         texture_set("s0", channels), color_management="ocio", config_hash=OCIO_CONFIG_SHA256
@@ -713,8 +715,8 @@ def test_resolution_order(export_tests: Path, tmp_path: Path) -> None:
 
 
 def test_mixed_ao_is_rejected_with_ao_mixed(export_tests: Path, tmp_path: Path) -> None:
-    """3.4: the pipeline's `Mixed_AO` (which crashed Painter) is rejected and the alternatives
-    start with the documented `AO_Mixed`; nothing is written."""
+    """3.4: the pipeline's `Mixed_AO` (which crashed the reference program) is rejected and the
+    alternatives start with the documented `AO_Mixed`; nothing is written."""
     out = tmp_path / "out"
     cfg = config([mapping("$textureSet_AO", grey("virtualMap", "Mixed_AO"))], ["s0"])
     cfg["exportPath"] = out.as_posix()
@@ -755,8 +757,8 @@ def test_identifiers_are_checked(export_tests: Path, tmp_path: Path) -> None:
     are checked with their alternatives; documentMap spellings follow the documented and recorded
     ones; shader parameters are a release gap, and a shelf preset UzPainter ships whose layout no
     recording confirms is refused (decision 095). Undocumented keys at the root and in a preset map
-    are ignored as Painter ignores them (probe P10); elsewhere they are not recorded. A legacy
-    name whose pairing the stack lacks makes the dry run raise (probe P13)."""
+    are ignored as the reference program ignores them (probe P10); elsewhere they are not recorded.
+    A legacy name whose pairing the stack lacks makes the dry run raise (probe P13)."""
     base = rgb("documentMap", "basecolor")
 
     def with_map(channels: list[dict[str, str]]) -> dict[str, Any]:
@@ -842,12 +844,12 @@ def test_identifiers_are_checked(export_tests: Path, tmp_path: Path) -> None:
 
 
 def test_presence_and_sources(export_tests: Path, tmp_path: Path) -> None:
-    """Maps whose documentMap is absent, and white-only maps, are skipped and listed (Painter
-    writes neither); black-only maps are skipped as listed by Painter but not written (probe P8);
-    an absent alpha drops to an RGB file (P7); an unbound mesh map is an export error the dry run
-    raises (P12); srcChannel L of a colour is its luma (P5); unrecorded presence cases, release-gap
-    virtual maps and mesh maps are refused; supported virtual and mesh maps resolve with their
-    EXP-09 role (decisions 085, 091)."""
+    """Maps whose documentMap is absent, and white-only maps, are skipped and listed (the reference
+    program writes neither); black-only maps are skipped as listed by the reference program but not
+    written (probe P8); an absent alpha drops to an RGB file (P7); an unbound mesh map is an export
+    error the dry run raises (P12); srcChannel L of a colour is its luma (P5); unrecorded presence
+    cases, release-gap virtual maps and mesh maps are refused; supported virtual and mesh maps
+    resolve with their EXP-09 role (decisions 085, 091)."""
     base = rgb("documentMap", "basecolor")
     cases = [
         (
@@ -1084,7 +1086,7 @@ def test_plan_hash_is_stable_and_sensitive(export_tests: Path, tmp_path: Path) -
     assert ok(a)["hash"] != ok(c)["hash"]
 
 
-# ── 3.5 Dry run = the files Painter wrote (Tier 0, owner's machine) ──────────
+# ── 3.5 Dry run = the files the reference program wrote (Tier 0, owner's machine) ──────────
 
 
 # ── 3.6 Virtual-map goldens through the plan (owner's machine) ───────────────
@@ -1104,12 +1106,13 @@ def test_ao_mixed_plans_in_its_scope_and_refuses_outside_it(
 ) -> None:
     """Decisions 411, 418 and 419: AO_Mixed is planned on an L16 or L32F AO channel or without an
     AO channel, with a bound AO mesh map and no AO layer (the skeleton's fills change no channel),
-    under legacy colour management or OCIO with Painter's substance config, and under that OCIO
-    with neither an AO mesh map nor an AO channel; refused before anything is planned otherwise,
-    naming `phase3.2_unreal-ue56-packed-preset` item 2.10 and decision 411."""
+    under legacy colour management or OCIO with the reference program's shipped config, and under
+    that OCIO with neither an AO mesh map nor an AO channel; refused before anything is planned
+    otherwise, naming `phase3.2_unreal-ue56-packed-preset` item 2.10 and decision 411."""
     ao = config([mapping("$textureSet_ao", grey("virtualMap", "AO_Mixed"))], ["s0"])
-    # Painter 12.1.5 substance OCIO config (evaluator/sources.h kPainterOcioConfigSha256).
-    PAINTER_OCIO = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
+    # The reference program 12.1.5 shipped OCIO config (evaluator/sources.h
+    # kReferenceOcioConfigSha256).
+    REFERENCE_OCIO = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 
     def with_ao(fmt: str, mesh_maps: tuple[str, ...] = ("AO",), **settings: Any) -> Any:
         channels = {**FULL_CHANNELS, "AO": fmt}
@@ -1127,23 +1130,26 @@ def test_ao_mixed_plans_in_its_scope_and_refuses_outside_it(
             (with_ao("L16", ()), ao),
             (with_ao("L8"), ao),
             (with_ao("L16", color_management="ocio", config_hash="0" * 64), ao),
-            (with_ao("L16", color_management="ocio", config_hash=PAINTER_OCIO), ao),
+            (with_ao("L16", color_management="ocio", config_hash=REFERENCE_OCIO), ao),
             (without_ao(), ao),
-            (without_ao(color_management="ocio", config_hash=PAINTER_OCIO), ao),
+            (without_ao(color_management="ocio", config_hash=REFERENCE_OCIO), ao),
             (without_ao(()), ao),
-            (without_ao((), color_management="ocio", config_hash=PAINTER_OCIO), ao),
-            (with_ao("L16", (), color_management="ocio", config_hash=PAINTER_OCIO), ao),
+            (without_ao((), color_management="ocio", config_hash=REFERENCE_OCIO), ao),
+            (with_ao("L16", (), color_management="ocio", config_hash=REFERENCE_OCIO), ao),
         ],
         tmp_path,
     )
-    # Decision 418: OCIO with Painter's config, and a stack without an AO channel (c = 1).
+    # Decision 418: OCIO with the reference program's config, and a stack without an AO channel (c =
+    # 1).
     for result in (*r[:2], *r[5:8]):
         assert ok(result)["files"][0]["channels"][0]["source"]["virtualMap"] == "AO_Mixed"
     owner = "phase3.2_unreal-ue56-packed-preset item 2.10, decision 411"
     refused(r[2], "NotYetSupported", '"AO_Mixed"', "AO mesh map", owner)
     refused(r[3], "NotYetSupported", '"AO_Mixed"', "L16 or L32F AO channel only, not L8", owner)
     # Another OCIO configuration is refused by the plan before AO_Mixed is resolved.
-    refused(r[4], "NotYetSupported", "OCIO with Painter's substance config", "decision 190")
+    refused(
+        r[4], "NotYetSupported", "OCIO with the reference program's shipped config", "decision 190"
+    )
     refused(r[8], "NotYetSupported", '"AO_Mixed"', "AO mesh map", owner)
     # Decision 419: under OCIO, no AO mesh map and no AO channel (the Tunic) plans; an AO channel
     # without a mesh map stays refused.

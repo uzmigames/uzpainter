@@ -1,5 +1,5 @@
-"""Painter's documented `substance_painter.textureset` module: the facade over the native
-`uzpainter` module (texture sets, stacks and channels). Documented symbols only; the
+"""The reference program's documented `uzpainter.textureset` module: the facade over the native
+`uzpainter_native` module (texture sets, stacks and channels). Documented symbols only; the
 implementation is `uzpainter_facade` (`python/FACADE.md`)."""
 
 from uzpainter_facade.textureset import (

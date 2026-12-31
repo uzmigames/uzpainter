@@ -4,7 +4,7 @@ items 2.1 and 3.2, and phase6_portable-materials item 1.3): a group or a mask wr
 from one project and inserted in another, the slots a target fills, and `apply_smart`, the native
 `painter_layer_stack.py smart`.
 
-CPU only. Every expected value is UzPainter's own: nothing here states a Painter output."""
+CPU only. Every expected value is UzPainter's own: nothing here states a reference output."""
 
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ from tests.python.test_production_profile import SETUP, ok, shape_maps
 # Appended to `SETUP`: the material the tests carry, and what they compare it by.
 PRESET = """
 import hashlib
-nls = uzpainter.layerstack
-snapshot = uzpainter.diagnostics.snapshot_layer_tree
+nls = uzpainter_native.layerstack
+snapshot = uzpainter_native.diagnostics.snapshot_layer_tree
 KEYS = ("node", "kind", "name", "visible", "slot", "index", "params")
 
 def mesh_maps():
@@ -104,10 +104,10 @@ def maps(folder):
     return out
 
 def stored():
-    return sorted(str(r.url()) for r in uzpainter.resource.list_project_resources())
+    return sorted(str(r.url()) for r in uzpainter_native.resource.list_project_resources())
 
 def revision():
-    return uzpainter.project.revision()
+    return uzpainter_native.project.revision()
 """
 
 
@@ -233,8 +233,8 @@ kept = ls.insert_fill(top(stack))
 before = (revision(), snapshot(), stored())
 try:
     ls.insert_smart_material(top(stack), WORK + "/plate")
-except uzpainter.UnsupportedProcedural as error:
-    refused = {"asset": error.asset, "gap": isinstance(error, uzpainter.NotYetSupported)}
+except uzpainter_native.UnsupportedProcedural as error:
+    refused = {"asset": error.asset, "gap": isinstance(error, uzpainter_native.NotYetSupported)}
 unchanged = before == (revision(), snapshot(), stored())
 
 group = ls.insert_group(top(stack))
@@ -291,7 +291,8 @@ content = ls.InsertPosition.inside_node(target, ls.NodeStack.Content)
 bare = fill_of(top(stack), "Bare", BaseColor=grey(0.2))
 no_mask = ls.InsertPosition.inside_node(bare, ls.NodeStack.Mask)
 before = (revision(), snapshot(), stored())
-native_top = nls.InsertPosition.from_textureset_stack(uzpainter.textureset.get_active_stack())
+native_top = nls.InsertPosition.from_textureset_stack(
+    uzpainter_native.textureset.get_active_stack())
 native_mask = nls.InsertPosition.inside_node(native(target), nls.NodeStack.Mask)
 refusals = [
     raises(ls.insert_smart_mask, content, WORK + "/veins"),
@@ -356,7 +357,8 @@ nls.export_smart_preset(native(group), WORK + "/horn")
 project.close()
 
 stack = production()
-native_top = nls.InsertPosition.from_textureset_stack(uzpainter.textureset.get_active_stack())
+native_top = nls.InsertPosition.from_textureset_stack(
+    uzpainter_native.textureset.get_active_stack())
 insert = lambda **slots: nls.insert_smart_preset(native_top, WORK + "/horn", slots=slots)
 wrong = raises(insert, gum=WORK + "/M_root.png")
 missing = raises(insert, root=WORK + "/no.png")
@@ -485,9 +487,9 @@ no_size = raises(nls.export_smart_preset, group, WORK + "/none", extent_cm=0.0)
 project.close()
 settings = project.Settings(default_texture_resolution=256, mesh_unit_scale=4.0)
 project.create(PLANE, settings=settings)
-uzpainter.project.set_evaluator_profile("uzp-production-1")
+uzpainter_native.project.set_evaluator_profile("uzp-production-1")
 stack = ts.get_active_stack()
-at = nls.InsertPosition.from_textureset_stack(uzpainter.textureset.get_active_stack())
+at = nls.InsertPosition.from_textureset_stack(uzpainter_native.textureset.get_active_stack())
 
 def scales(folder="plate", **options):
     group = ls.get_node_by_uid(nls.insert_smart_preset(at, f"{WORK}/{folder}", **options).uid())

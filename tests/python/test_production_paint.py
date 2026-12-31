@@ -1,10 +1,10 @@
 """The paint a material of the Assets3D library needs from the production profile (decision 435):
 the three cloud grunges, the crackle, the Ambient Occlusion generator and the Blur filter of a
-mask. A script asks for them by Painter's names; UzPainter answers with patterns and rules of its
-own, lists every use as `uncertified` in the export receipt and refuses them in a project of an
-exact profile.
+mask. A script asks for them by the reference program's names; UzPainter answers with patterns and
+rules of its own, lists every use as `uncertified` in the export receipt and refuses them in a
+project of an exact profile.
 
-CPU only. Expected values are UzmiGames' own; nothing here states a Painter output."""
+CPU only. Expected values are UzmiGames' own; nothing here states a reference output."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ CLOUDS = {
 PAINT = (
     SETUP
     + """
-from substance_painter import levels as lv
+from uzpainter import levels as lv
 
 def masked(resolution=256):
     stack = production(resolution)
@@ -48,7 +48,7 @@ def sheet(folder, log2=8):
                                              "sizeLog2": log2, "paddingAlgorithm": "passthrough",
                                              "dithering": False}}]})
     assert files.status == export.ExportStatus.Success, files.message
-    return uzpainter.jobs.list()[-1].wait()["receipt"]
+    return uzpainter_native.jobs.list()[-1].wait()["receipt"]
 
 def grunge(at, name, scale=None):
     fill = ls.insert_fill(at)
@@ -385,8 +385,8 @@ result = {
                     resource.ResourceID("starter_assets", "sharpen/sharpen")),
 }
 source.set_parameters({"intensity": 2.0})
-exact = [p for p in uzpainter.project.evaluator_profiles() if p != "uzp-production-1"]
-result["leave"] = raises(uzpainter.project.set_evaluator_profile, exact[0])
+exact = [p for p in uzpainter_native.project.evaluator_profiles() if p != "uzp-production-1"]
+result["leave"] = raises(uzpainter_native.project.set_evaluator_profile, exact[0])
 sheet("made")
 project.save_as(WORK + "/paint.uzp", project.ProjectSaveMode.Full)
 project.close()
@@ -433,7 +433,7 @@ def test_an_exact_project_keeps_refusing_them(facade: Run) -> None:
             + """
 stack = create()
 fill, at = white_over_black(stack)
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 native = at._native()
 result = {
     "refused": {
@@ -442,13 +442,14 @@ result = {
             "Ambient Occlusion", "Blur")},
         "generator": raises(ls.insert_generator_effect, at, STARTER["occlusion"]),
         "filter": raises(ls.insert_filter_effect, at, STARTER["blur"]),
-        **{url: raises(uzpainter.layerstack.insert_production_effect, native, url) for url in (
+        **{url: raises(uzpainter_native.layerstack.insert_production_effect, native,
+            url) for url in (
             "uzasset://production-generator/ambient-occlusion@1",
             "uzasset://production-filter/blur@1")},
     },
-    "unknown": raises(uzpainter.layerstack.insert_production_effect, native,
+    "unknown": raises(uzpainter_native.layerstack.insert_production_effect, native,
                       "uzasset://production-filter/sharpen@1"),
-    "unchanged": uzpainter.project.revision() == revision and not fill.mask_effects(),
+    "unchanged": uzpainter_native.project.revision() == revision and not fill.mask_effects(),
 }
 """
         )

@@ -1,7 +1,7 @@
-// `uzpainter.baking.BakingParameters` and `uzpainter.properties.Property`: the bake parameter
+// `uzpainter_native.baking.BakingParameters` and `uzpainter_native.properties.Property`: the bake parameter
 // model (`src/bake/baking_parameters.h`, phase3.1_baker-request-model item 3.1, decision 323)
-// bound to Python, shaped like Painter's documented `substance_painter.baking.BakingParameters`
-// and `substance_painter.properties.Property`.
+// bound to Python, shaped like the reference program's documented
+// `uzpainter.baking.BakingParameters` and `uzpainter.properties.Property`.
 //
 // Both are thin handles, like every handle here (bindings.h): a `BakingParameters` holds its
 // texture set's id, a `Property` that id and its key's spec. Each call resolves them again
@@ -10,7 +10,7 @@
 //
 // - `common()` and `baker(usage)` give the keys of the authored table, ordered by short name.
 // - `set({Property: value})` is one transaction (`bake::EditBakingSession` inside `Mutate`). An
-//   `Enum` takes the integer `enum_value(label)` gives, as Painter's does.
+//   `Enum` takes the integer `enum_value(label)` gives, as the reference program's does.
 // - `get_enabled_bakers()`, `is_baker_enabled()` and `is_textureset_enabled()` give the texture set's
 //   stored baking state (`bake::LoadBakeState`), their setters store it in one transaction each;
 //   `get_curvature_method()` gives the fresh one.
@@ -19,13 +19,13 @@
 // of a key whose default is not established, a value outside a key's range, a value for a baker
 // outside `bake::StoresBakerValues`, and the curvature method setter and UV-tile members (owner
 // phase3.5_embree-bakers). A production project also stores Curvature's values and takes distances
-// in centimetres past Painter's range (decision 434).
+// in centimetres past the reference program's range (decision 434).
 //
 // `bake_async(texture_set, usages=None)` and `bake_selected_textures_async(usages=None)` start a bake
 // job of the open project (`bake/job_session.h`, decision 355) on the native job pool and return its
 // `jobs.Job` (kind `bake`): the named texture set, or every texture set, with `usages` or each
 // set's enabled bakers. Every refusal raises before any work; `BusyError` while another job runs.
-// The facade's `substance_painter.baking` wraps them with Painter's `StopSource` and events.
+// The facade's `uzpainter.baking` wraps them with the reference program's `StopSource` and events.
 //
 // `misses(texture_set)` reads, for each map a production bake bound, how many texels' rays met no high
 // surface; `save_miss_image(texture_set, usage, path)` writes their picture (decision 434).
@@ -57,7 +57,7 @@ namespace {
 
 constexpr const char* kStateOwner = "phase3.5_embree-bakers";
 
-/// Painter's documented `baking.CurvatureMethod`.
+/// The reference program's documented `baking.CurvatureMethod`.
 enum class CurvatureMethod { FromMesh, FromNormalMap };
 
 struct BakingParametersHandle {
@@ -114,7 +114,8 @@ py::dict Handles(core::Id texture_set, const std::map<std::string, bake::Propert
     return out;
 }
 
-/// A value as Painter's `value()` returns it: an `Enum` as its integer, a pair as a tuple.
+/// A value as the reference program's `value()` returns it: an `Enum` as its integer, a pair as a
+/// tuple.
 py::object ToPython(const bake::PropertySpec& spec, const bake::PropertyValue& value) {
     return std::visit(
         [&](const auto& v) -> py::object {
@@ -232,7 +233,7 @@ std::map<core::MeshMapUsage, MissRecord> ReadMisses(OpenProject& open, const cor
     return out;
 }
 
-/// Starts a bake job (see above) and returns its `uzpainter.jobs.Job`.
+/// Starts a bake job (see above) and returns its `uzpainter_native.jobs.Job`.
 py::object StartBake(const std::vector<std::string>& texture_sets,
                      const std::optional<std::vector<core::MeshMapUsage>>& usages) {
     if (const std::optional<std::string> busy = JobEngine::Get().Busy()) {
@@ -253,7 +254,7 @@ py::object StartBake(const std::vector<std::string>& texture_sets,
         return Session::Get().Mutate("baking.bake_async", arguments, call).revision;
     });
     const std::string id = JobEngine::Get().Start("bake", std::move(body), {}, true)->id();
-    for (const py::handle job : py::module_::import("uzpainter").attr("jobs").attr("list")()) {
+    for (const py::handle job : py::module_::import("uzpainter_native").attr("jobs").attr("list")()) {
         if (job.attr("id").cast<std::string>() == id) return py::reinterpret_borrow<py::object>(job);
     }
     throw std::logic_error("the bake job " + id + " is not listed");
@@ -462,7 +463,7 @@ void BindBaking(py::module_& baking, py::module_& properties) {
     // change (decision 323).
     for (const char* name : {"set_curvature_method", "get_enabled_uv_tiles", "set_enabled_uv_tiles",
                              "is_uv_tile_enabled", "set_uv_tile_enabled"}) {
-        const std::string message = std::string("uzpainter.baking.BakingParameters.") + name +
+        const std::string message = std::string("uzpainter_native.baking.BakingParameters.") + name +
                                     " is a release gap (" + kStateOwner + "; decision 323)";
         parameters.def(name, [message](const BakingParametersHandle&, const py::args&, const py::kwargs&) {
             ThrowNotYetSupported(message);

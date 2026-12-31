@@ -48,7 +48,7 @@ def test_baking_project(baking_project_tests: Path, tmp_path: Path, case: str) -
 def test_model_equals_the_authored_table(baking_project_tests: Path, tmp_path: Path) -> None:
     """2.8 (decision 323): the native model's keys, names, labels, widget types, value types, enum
     values, ranges and defaults equal `assets/defaults/baking.json`, which the private capture
-    check compares with Painter (`tests/bake/test_bake_defaults.py`)."""
+    check compares with the reference program (`tests/bake/test_bake_defaults.py`)."""
     dump = tmp_path / "catalog.json"
     result = subprocess.run(
         [str(baking_project_tests), "catalog", str(dump)],

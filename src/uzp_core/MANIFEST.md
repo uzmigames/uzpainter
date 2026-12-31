@@ -10,7 +10,7 @@ of the output-determining part of it (§8).
 
 | Path | Content |
 |---|---|
-| `types/enums.h` | Enumerations and their manifest spellings (documented Painter member names; lower-case kinds of `04-…` §1) |
+| `types/enums.h` | Enumerations and their manifest spellings (documented reference member names; lower-case kinds of `04-…` §1) |
 | `types/ids.h` | Persistent 64-bit ids |
 | `types/layers.h` | Layers, effects, masks, sources, projections, paint planes, smart-preset provenance |
 | `types/project.h` | Project, settings, mesh reference, texture sets, UV tiles, mesh-map bindings, bake settings, stacks, channels, resources, display state, versions |
@@ -37,7 +37,7 @@ escaped only where JSON requires it. The bytes equal Python's
 and independent of the order in which maps were filled. Unordered collections are written in a
 fixed order: maps by key, `active_channels` by name, UV tiles by UDIM, resource entries by name.
 Lists with meaning keep their order: texture sets (mesh material order), stacks, root layers and
-sub-layers (top first, as Painter lists them), effects (stack order).
+sub-layers (top first, as the reference program lists them), effects (stack order).
 
 The parser rejects duplicate keys, invalid UTF-8, lone surrogates, non-finite numbers and integers
 outside the signed 64-bit range, so a manifest that loads has exactly one canonical form.
@@ -80,8 +80,8 @@ but an anchor point of the same texture set; and any cycle of anchor references 
 layer or inside a group's sub-stack; effects beside an effect or inside a layer's content or mask
 stack (the mask must exist); compare mask and colour selection effects only in mask stacks. A
 rejected insertion throws `ValueError` and leaves the project unchanged. New nodes get structural
-defaults only; Painter's default parameter values for new nodes are Tier 0 observations and are
-applied by the operations that create nodes, not by this model.
+defaults only; the reference program's default parameter values for new nodes are Tier 0
+observations and are applied by the operations that create nodes, not by this model.
 
 ## 6. Known limits
 

@@ -7,7 +7,7 @@ old)` returns `[]`; `update(old, new)` returns `[old]`, AO then binds `new` and 
 `alias`, in the session and after save and reopen), from P22-A `phase1-mesh-map-update` (a fill
 bound to the replaced resource binds the new one), and from the documented facade contract
 (python/FACADE.md: any edit call marks the project unsaved; a native `Transaction` that raises
-commits nothing). No Painter value is in this file.
+commits nothing). No reference value is in this file.
 """
 
 from __future__ import annotations
@@ -58,10 +58,10 @@ def test_replacing_a_resource_by_itself_replaces_nothing(facade: Run) -> None:
         + """
 project.save_as(os.path.join(WORK, "alias.spp"))
 saved = project.needs_saving()
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 returned = resource.update_layer_stack_resource(old, old)
 result = {"saved": saved, "returned": returned, "bound": bound(),
-          "revision_unchanged": uzpainter.project.revision() == revision,
+          "revision_unchanged": uzpainter_native.project.revision() == revision,
           "needs_saving": project.needs_saving()}
 """
     )
@@ -125,17 +125,17 @@ fill.set_source(CT.BaseColor, old)
 def fill_name():
     return ls.get_node_by_uid(fill.uid()).get_source(CT.BaseColor).resource_id.name
 
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 inside = None
 try:
-    with uzpainter.Transaction("outer"):
+    with uzpainter_native.Transaction("outer"):
         resource.update_layer_stack_resource(old, new)
         inside = bound() + [fill_name()]
         raise KeyError("abort")
 except KeyError:
     pass
 result = {"inside": inside, "after": bound() + [fill_name()],
-          "revision_unchanged": uzpainter.project.revision() == revision}
+          "revision_unchanged": uzpainter_native.project.revision() == revision}
 """
     )
     assert report["status"] == "ok", report

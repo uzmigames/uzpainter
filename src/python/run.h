@@ -3,7 +3,7 @@
 // `UzPainter.exe run <script.py> [args...] [--gpu-backend dx12|vulkan]` (docs/architecture/
 // 01-overview.md §4, 02-runtime-topology.md §1, 10-python-api.md §2; task
 // phase1.22_pyapi-cli-capabilities, decision 111): one process in the worker role hosts the script
-// in the embedded interpreter, with `uzpainter` and `substance_painter` importable.
+// in the embedded interpreter, with `uzpainter_native` and `uzpainter` importable.
 //
 // `--gpu-backend <name>` is the process's backend wherever it appears among the arguments before
 // `--` (it is not passed to the script; everything after `--` is, as given); dx12 by default. The

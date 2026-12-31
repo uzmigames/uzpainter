@@ -2,8 +2,9 @@
 
 Decision 436. `uv unwrap` cuts, flattens and packs a triangle mesh and gives the same mesh back with
 the UV. `uv check` measures the UV of any mesh and writes nothing. Neither needs a GPU, a window, a
-project or Substance Painter. This is UzPainter's own unwrap: it does not reproduce Painter's
-Auto-Unwrap, which stays refused at project creation (`docs/architecture/12-mesh-import.md` §8).
+project or the reference program. This is UzPainter's own unwrap: it does not reproduce the
+reference program's Auto-Unwrap, which stays refused at project creation
+(`docs/architecture/12-mesh-import.md` §8).
 
 ```
 UzPainter.exe uv unwrap low.fbx --parts parts.json --out folder

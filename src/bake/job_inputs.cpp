@@ -245,7 +245,7 @@ PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, 
         }
         const std::string cage_mode = std::get<EnumLabel>(common.at("CageMode").value()).label;
         if (cage_mode == "Automatic (experimental)") {
-            throw NotYetSupported("CageMode 'Automatic (experimental)': its cage is not established against Painter "
+            throw NotYetSupported("CageMode 'Automatic (experimental)': its cage is not established against the reference program "
                                   "(06-baking.md section 3; phase3.5_embree-bakers item 3.1, decision 323)");
         }
         if (cage_mode == "Custom file") {

@@ -1,4 +1,4 @@
-// The native edits the `uzpainter` API and the typed MCP tools share (edits.h).
+// The native edits the `uzpainter_native` API and the typed MCP tools share (edits.h).
 
 #include "python/edits.h"
 
@@ -300,12 +300,12 @@ bool DecodesColour(const std::map<core::ChannelType, core::Channel>& channels, c
 bool OcioColourProfile(const core::Project& project) {
     const core::ColorManagement& cm = project.settings.color_management;
     if (cm.mode.empty() || cm.mode == "legacy") return false;
-    if (evaluator::PainterOcio(project)) return true;
+    if (evaluator::ReferenceOcio(project)) return true;
     throw core::NotYetSupported("colour management '" + cm.mode + "' (working space '" + cm.working_space +
                                 "', config hash '" + cm.config_hash +
-                                "') is not a pinned colour profile; only Painter's Legacy mode and OCIO with Painter's "
-                                "substance config (SHA-256 " +
-                                std::string(evaluator::kPainterOcioConfigSha256.substr(0, 8)) +
+                                "') is not a pinned colour profile; only the reference program's Legacy mode and OCIO with the reference program's "
+                                "shipped config (SHA-256 " +
+                                std::string(evaluator::kReferenceOcioConfigSha256.substr(0, 8)) +
                                 "...) are supported (decisions 107, 190 and 202)");
 }
 
@@ -318,7 +318,7 @@ std::array<double, 3> WorkingColour(const std::array<double, 3>& rgb, const std:
         if (!decodes && srgb) OcioUnrecorded("an sRGB uniform colour on a channel that does not decode it");
         if (!srgb && !given) OcioUnrecorded("a uniform colour in the colour space '" + name + "'");
     } else if (!srgb && !given) {
-        throw core::ValueError("'" + name + "' is not a colour space of Painter's Legacy colour management");
+        throw core::ValueError("'" + name + "' is not a colour space of the reference program's Legacy colour management");
     }
     std::array<double, 3> working{};
     for (std::size_t c = 0; c < 3; ++c) {  // every component before any change
@@ -326,13 +326,13 @@ std::array<double, 3> WorkingColour(const std::array<double, 3>& rgb, const std:
         if (!decodes || !srgb) {
             working[c] = x;  // as given (a channel that does not decode: decision 115)
         } else if (!ocio) {
-            working[c] = evaluator::PainterLegacySrgbDecode(x);
-        } else if (const std::optional<float> value = evaluator::PainterOcioSrgbDecode(x)) {
+            working[c] = evaluator::ReferenceLegacySrgbDecode(x);
+        } else if (const std::optional<float> value = evaluator::ReferenceOcioSrgbDecode(x)) {
             working[c] = *value;
         } else {
             throw core::NotYetSupported(
-                "under OCIO, Painter's working value of the sRGB component " + core::json::FormatDouble(rgb[c]) +
-                " is not recorded: the decode is Painter's measured value of the components c / 255 and of the other "
+                "under OCIO, the reference program's working value of the sRGB component " + core::json::FormatDouble(rgb[c]) +
+                " is not recorded: the decode is the reference program's measured value of the components c / 255 and of the other "
                 "recorded components, and no analytic decode reproduces it (" + std::string(kOcioGap) +
                 "; a Tier 0 readback of the component settles it)");
         }
@@ -407,7 +407,7 @@ void SetMeshMapResource(core::Edit& edit, core::Id set_id, core::MeshMapUsage us
 // ── Resources ───────────────────────────────────────────────────────────────────────────────────
 
 ResourceFile ReadResourceFile(const std::string& file_path, ResourceUsage usage, const std::optional<std::string>& name) {
-    // A Substance archive, whatever its usage: UzPainter has no runtime that executes one and
+    // A `.sbsar` archive, whatever its usage: UzPainter has no runtime that executes one and
     // reserves none (05-procedural-content.md §5, decisions 002 and 006). Refused before the file
     // is read.
     if (const std::filesystem::path archive = PathFromUtf8(file_path); Lower(Utf8(archive.extension())) == ".sbsar") {
@@ -419,9 +419,9 @@ ResourceFile ReadResourceFile(const std::string& file_path, ResourceUsage usage,
     }
     if (usage == ResourceUsage::COLOR_LUT) {
         ApiError error("UnsupportedInUzPainter",
-                       "uzpainter.resource.import_project_resource is not supported in UzPainter: a COLOR_LUT "
+                       "uzpainter_native.resource.import_project_resource is not supported in UzPainter: a COLOR_LUT "
                        "resource; the colour LUT is pinned to none by the fixed render pipeline (decision 038)");
-        error.symbol = "uzpainter.resource.import_project_resource";
+        error.symbol = "uzpainter_native.resource.import_project_resource";
         error.reason = "a COLOR_LUT resource; the colour LUT is pinned to none by the fixed render pipeline "
                        "(decision 038)";
         throw error;
@@ -460,7 +460,7 @@ std::string ImportResourceFile(core::Edit& edit, store::ProjectStore& store, con
     const std::string sha256 = ImportResource(edit, store, file.bytes, file.entry, file.mime, file.kind, file.origin);
     if (group) {
         for (core::ResourceMeta& meta : edit.project().resources.at(sha256)) {
-            // The resource group (Painter's `group` argument) is kept with the entry.
+            // The resource group (the reference program's `group` argument) is kept with the entry.
             if (meta.name == file.entry) meta.extra["group"] = *group;
         }
     }
@@ -475,9 +475,9 @@ std::vector<core::Id> ReplaceLayerStackResource(core::Edit& edit, const Resource
     // The same content: no binding changes.
     if (from == to) return nodes;
     // Mesh maps are not rebound here. A mesh-map binding holds the content hash only, so it
-    // cannot tell the named resource from another name of the same bytes, which Painter keeps
-    // bound (`p22b-mesh-map-alias-update` s9-s11). The facade rebinds the mesh maps bound to the
-    // named resource in the same transaction (decision 336).
+    // cannot tell the named resource from another name of the same bytes, which the reference
+    // program keeps bound (`p22b-mesh-map-alias-update` s9-s11). The facade rebinds the mesh maps
+    // bound to the named resource in the same transaction (decision 336).
     for (core::TextureSet& set : edit.project().texture_sets) {
         for (core::Stack& stack : set.stacks) Rebind(stack.root_layers, from, to, nodes);
     }

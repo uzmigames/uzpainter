@@ -1,4 +1,4 @@
-// The open project and the mutation contract of the `uzpainter` module (session.h).
+// The open project and the mutation contract of the `uzpainter_native` module (session.h).
 
 #include "python/session.h"
 
@@ -286,9 +286,9 @@ void CheckCreateSettings(const CreateSettings& settings) {
         ThrowNotYetSupported("project workflow " + std::string(core::ToString(*settings.workflow)) +
                              " is a release gap: the UV-tile workflow (phase4.5_uv-tiles)");
     }
-    if (settings.ocio_config_hash && *settings.ocio_config_hash != evaluator::kPainterOcioConfigSha256) {
+    if (settings.ocio_config_hash && *settings.ocio_config_hash != evaluator::kReferenceOcioConfigSha256) {
         ThrowNotYetSupported("an OCIO project with the configuration " + *settings.ocio_config_hash +
-                             ": only Painter's substance config (" + std::string(evaluator::kPainterOcioConfigSha256) +
+                             ": only the reference program's shipped config (" + std::string(evaluator::kReferenceOcioConfigSha256) +
                              ") is a pinned colour profile (decisions 190, 202 and 207)");
     }
     if (settings.evaluator_profile && !evaluator::FindProfile(*settings.evaluator_profile)) {
@@ -345,8 +345,8 @@ core::TransactionResult Session::Create(const std::filesystem::path& mesh_path, 
     p.versions.evaluator_profile = settings.evaluator_profile.value_or(new_project_profile_);
     if (settings.normal_map_format) p.settings.normal_map_format = *settings.normal_map_format;
     if (settings.tangent_space) p.settings.tangent_space = *settings.tangent_space;
-    // The settings' resolution overrides the template's, as Painter's settings override the
-    // template parameters.
+    // The settings' resolution overrides the template's, as the reference program's settings
+    // override the template parameters.
     if (const std::optional<int> size =
             settings.default_texture_resolution ? settings.default_texture_resolution : fresh->defaultResolution) {
         p.settings.default_resolution.width = *size;
@@ -398,8 +398,9 @@ core::TransactionResult Session::Create(const std::filesystem::path& mesh_path, 
             }
             mesh::CreateTextureSets(edit, imported, mesh::MeshSource{mesh_source, NowUtc()}, channels);
             bake::InitializeBakingSettings(edit.project());
-            // Painter's new stack holds one empty paint layer, "Layer 1", at its bottom (every
-            // structure readback of the Tier 0 api-probes, both recordings; decisions 105, 348).
+            // The reference program's new stack holds one empty paint layer, "Layer 1", at its
+            // bottom (every structure readback of the Tier 0 api-probes, both recordings; decisions
+            // 105, 348).
             std::vector<core::InsertPosition> stacks;
             for (const core::TextureSet& set : edit.project().texture_sets) {
                 for (const core::Stack& stack : set.stacks) stacks.push_back(core::InsertPosition::FromStack(set.id, stack.id));

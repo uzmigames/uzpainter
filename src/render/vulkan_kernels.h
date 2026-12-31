@@ -14,8 +14,8 @@
 //              operation in Vulkan and on the CPU, and no operand or result is subnormal
 //
 // Each storage image declares its format (`[[vk::image_format]]`), so no `...WithoutFormat`
-// feature is needed. These kernels qualify the device path only; they are not Painter outputs and
-// are no parity evidence for any.
+// feature is needed. These kernels qualify the device path only; they are not the reference program
+// outputs and are no parity evidence for any.
 
 #include "render/backend.h"
 

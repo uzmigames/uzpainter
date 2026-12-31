@@ -1,8 +1,8 @@
 """`FillLayerNode.set_source` refuses before its implicit channel activation (facade).
 
-A refusal the caller catches inside an enclosing `uzpainter.Transaction` must leave nothing to
-commit: neither the activation of the target channel nor a source. Authored inputs only (the plane
-and the checker image of the api-probe fixtures); no Painter value is involved.
+A refusal the caller catches inside an enclosing `uzpainter_native.Transaction` must leave nothing
+to commit: neither the activation of the target channel nor a source. Authored inputs only (the
+plane and the checker image of the api-probe fixtures); no reference value is involved.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ image = resource.import_project_resource(IMAGES + "/checker-16.png", resource.Us
 node.set_source(CT.BaseColor, image.identifier())
 
 def state():
-    return (uzpainter.project.revision(), sorted(c.name for c in node.active_channels),
+    return (uzpainter_native.project.revision(), sorted(c.name for c in node.active_channels),
             node.get_source(CT.BaseColor).resource_id.url())
 
 def caught(call, *args):
@@ -31,7 +31,7 @@ def caught(call, *args):
 
 before = state()
 outcomes = []
-with uzpainter.Transaction("refused sources inside a transaction"):
+with uzpainter_native.Transaction("refused sources inside a transaction"):
     # Legacy's default space of a bitmap on Opacity is unrecorded: NotYetSupported.
     outcomes.append(caught(node.set_source, CT.Opacity, image.identifier()))
     # Not a source at all: ValueError.
@@ -39,14 +39,14 @@ with uzpainter.Transaction("refused sources inside a transaction"):
 after_refusals = state()
 # The success path is unchanged: an implicit activation and its source commit together.
 stack.add_channel(CT.User0, ts.ChannelFormat.L8)
-revision = uzpainter.project.revision()
-with uzpainter.Transaction("accepted source"):
+revision = uzpainter_native.project.revision()
+with uzpainter_native.Transaction("accepted source"):
     node.set_source(CT.User0, image.identifier())
 result = {
     "outcomes": outcomes,
     "unchanged": after_refusals == before,
     "opacity_inactive": CT.Opacity not in node.active_channels,
-    "accepted": [CT.User0 in node.active_channels, uzpainter.project.revision() > revision,
+    "accepted": [CT.User0 in node.active_channels, uzpainter_native.project.revision() > revision,
                  node.get_source(CT.User0).resource_id.url() == before[2]],
 }
 """

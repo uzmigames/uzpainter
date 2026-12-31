@@ -3,8 +3,8 @@ phase2.1_recipe-diagnostic-views item 2.6; decision 136), through the worker's p
 process as its supervisor.
 
 CPU only: the worker uses `--test-gpu-unavailable`, and the Diagnostics tools are
-GPU-free. Each tool's output is compared with `uzpainter.diagnostics` on the same saved project
-(`UzPainter.exe run`): the exported files hold the same float32 values as the Python views.
+GPU-free. Each tool's output is compared with `uzpainter_native.diagnostics` on the same saved
+project (`UzPainter.exe run`): the exported files hold the same float32 values as the Python views.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from tests.supervisor.conftest import PLANE, Pipe, run_script
 from tools.images.decode import decode
 
 PROJECT = """
-from uzpainter import colormanagement as cm, diagnostics, layerstack as ls, project, resource
-from uzpainter import export, textureset as ts
+from uzpainter_native import colormanagement as cm, diagnostics, layerstack as ls, project, resource
+from uzpainter_native import export, textureset as ts
 CT = ts.ChannelType
 project.create(PLANE, project.Settings(default_texture_resolution=256))
 stack = ts.get_active_stack()

@@ -1,6 +1,7 @@
-"""Painter's documented `substance_painter.ui` module: the facade over the native `uzpainter`
-module (10 §3: desktop-only members raise UnsupportedInUzPainter; the UI mode is inert state).
-Documented symbols only; the implementation is `uzpainter_facade` (`python/FACADE.md`)."""
+"""The reference program's documented `uzpainter.ui` module: the facade over the native
+`uzpainter_native` module (10 §3: desktop-only members raise UnsupportedInUzPainter; the UI mode is
+inert state). Documented symbols only; the implementation is `uzpainter_facade`
+(`python/FACADE.md`)."""
 
 from uzpainter_facade.ui import (
     ApplicationMenu,

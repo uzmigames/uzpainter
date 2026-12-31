@@ -1,17 +1,17 @@
-"""`substance_painter_plugins`: non-UI `startup/` and `plugins/` modules (10 §1;
+"""`uzpainter_plugins`: non-UI `startup/` and `plugins/` modules (10 §1;
 `python/FACADE.md` §8).
 
 A plugins directory holds `plugins/` (optional components), `startup/` (always loaded by
 `load_startup_modules`) and `modules/` (shared code), each added to `sys.path` by
 `update_sys_path`, `plugins/` first so it takes precedence. `path` starts from the
-`SUBSTANCE_PAINTER_PLUGINS_PATH` environment variable; UzPainter has no installation or user
+`UZPAINTER_PLUGINS_PATH` environment variable; UzPainter has no installation or user
 resource directory of its own to add. A started module's `start_plugin()` runs after loading and
-its `close_plugin()` before unloading. A module that needs Painter's desktop UI (PySide6) fails to
-import: only non-UI modules are supported.
+its `close_plugin()` before unloading. A module that needs the reference program's desktop UI
+(PySide6) fails to import: only non-UI modules are supported.
 
-As Painter's, `plugin_module_names()` and `startup_module_names()` import the modules they list
-(`p22b-host-plugins`: both probe modules were imported, plugin then startup, before the first
-`start_plugin`), and `reload_plugin` reloads the module before its `reload_plugin()` hook runs
+As the reference program's, `plugin_module_names()` and `startup_module_names()` import the modules
+they list (`p22b-host-plugins`: both probe modules were imported, plugin then startup, before the
+first `start_plugin`), and `reload_plugin` reloads the module before its `reload_plugin()` hook runs
 (s12: close, import, reload, start). A listed module that fails to import is reported on the
 standard error and still listed.
 """
@@ -27,12 +27,12 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-PACKAGE = "substance_painter_plugins"
+PACKAGE = "uzpainter_plugins"
 SUBDIRECTORIES = ("plugins", "startup", "modules")
 
 
 def initial_path() -> list[str]:
-    value = os.environ.get("SUBSTANCE_PAINTER_PLUGINS_PATH", "")
+    value = os.environ.get("UZPAINTER_PLUGINS_PATH", "")
     return [entry for entry in value.split(os.pathsep) if entry]
 
 
@@ -49,7 +49,7 @@ def _roots() -> list[Path]:
 
 
 def update_sys_path() -> None:
-    """Update sys.path from `substance_painter_plugins.path` and the environment variable."""
+    """Update sys.path from `uzpainter_plugins.path` and the environment variable."""
     for root in _roots():
         for sub in SUBDIRECTORIES:
             folder = str(root / sub)

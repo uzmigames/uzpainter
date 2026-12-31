@@ -3,7 +3,7 @@
 // The UzPainter asset library (docs/architecture/05-procedural-content.md §3, §5;
 // 03-project-model.md §3; decisions 006 and 324): the procedural assets UzPainter itself ships,
 // each pinned as `uzasset://<family>/<id>@<version>`, each with its provenance record, and the
-// internal compatibility alias table that lets `resource.search` resolve a Painter asset name.
+// internal compatibility alias table that lets `resource.search` resolve a reference asset name.
 //
 // Layout of a library directory (shipped as `bin/assets/procedural/`, `assets/procedural/` in
 // the repository):
@@ -16,16 +16,16 @@
 // Clean room (decision 006): a record names UzPainter's own implementation, written from public
 // literature. Its sources are papers, books, standards or an approved public documentation
 // source (`docs/approved-sources.md`); its licence is Apache-2.0; it carries a UzPainter name,
-// never a Painter asset name of the alias table. The library holds no Adobe content: no `.sbsar`,
-// no captured output, no preset tree.
+// never a reference asset name of the alias table. The library holds no content of the reference
+// program: no `.sbsar`, no captured output, no preset tree.
 //
 // Pinning: a project names an asset by its full URL, version included. `Resolve` returns that
 // exact version or refuses: there is no "latest", no nearest version and no alias in a pin.
 //
-// Aliases: Painter names (shelf, usage, name) mapped to library assets. An alias may name only an
-// asset whose parity status is `exact`: resolving a Painter name to anything else would
-// substitute a different asset (05 §2). A Painter name with no alias is refused, never answered
-// with a similar asset.
+// Aliases: the reference program names (shelf, usage, name) mapped to library assets. An alias may
+// name only an asset whose parity status is `exact`: resolving a reference name to anything else
+// would substitute a different asset (05 §2). A reference name with no alias is refused, never
+// answered with a similar asset.
 
 #include "procedural/seam.h"
 
@@ -50,7 +50,7 @@ inline constexpr std::string_view kAliasSchema = "uzpainter/asset-aliases/1";
 inline constexpr std::string_view kLibraryShelf = "uzpainter";
 /// The reason of a pin whose exact version the library does not hold.
 inline constexpr std::string_view kNotInLibrary = "pinned version not in the asset library";
-/// The reason of a Painter asset name that maps to no certified family.
+/// The reason of a reference asset name that maps to no certified family.
 inline constexpr std::string_view kNoCertifiedFamily = "no certified family";
 
 /// One source of a provenance record: a paper, a book, a standard or an approved public
@@ -99,11 +99,11 @@ struct AssetRecord {
     std::filesystem::path file;
 };
 
-/// One alias: a Painter asset name on a Painter shelf, for a usage.
+/// One alias: a reference asset name on a reference shelf, for a usage.
 struct AssetAlias {
     std::string shelf;  ///< The shelf as a query names it (`starterassets`).
     std::string usage;
-    std::string painterName;
+    std::string referenceName;
     core::AssetUrl asset;
 };
 
@@ -137,9 +137,10 @@ public:
     /// `resource.search(query)` over this library (decision 324 §3). Implemented terms:
     /// `s:<shelf>`, `u:<usage>` and the exact name `n:<name>=` (a backslash escapes the next
     /// character). `s:uzpainter` lists the library by UzPainter names. Any other shelf, or none,
-    /// is Painter's library: only an exact name is answered, through the alias table, and a name
-    /// with no alias raises `UnsupportedProcedural{name, "no certified family"}`. Every other
-    /// query form is a release gap: Painter's query grammar beyond these terms is unrecorded.
+    /// is the reference program's library: only an exact name is answered, through the alias table,
+    /// and a name with no alias raises `UnsupportedProcedural{name, "no certified family"}`. Every
+    /// other query form is a release gap: the reference program's query grammar beyond these terms
+    /// is unrecorded.
     [[nodiscard]] std::expected<std::vector<const AssetRecord*>, SearchRefusal> Search(
         std::string_view query) const;
 

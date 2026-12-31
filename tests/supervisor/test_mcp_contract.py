@@ -278,7 +278,7 @@ def test_a_second_writer_receives_lease_held(
     assert held["error"]["details"]["holder"] == "agent-a"
     assert held["error"]["details"]["active_job"] is None
     assert isinstance(held["error"]["details"]["since"], str)
-    # A read needs no lease: "A" and Painter's default "Layer 1" (decision 348).
+    # A read needs no lease: "A" and the reference program's default "Layer 1" (decision 348).
     assert len(second.call("layer_list")["result"]["nodes"]) == 2
 
     job_id = first.call("test_job", LONG_JOB)["result"]["job_id"]

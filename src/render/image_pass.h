@@ -10,7 +10,7 @@
 // Arithmetic (src/render/shaders/image_common.hlsli): exact integer arithmetic on unorm codes
 // and single IEEE float operations in a fixed order (kernels are IEEE-strict, `-Gis`), so each
 // pass equals its CPU reference (tests/render/reference/) bit for bit and repeats byte for byte.
-// Unorm results are written with Painter's float-to-UNORM rule (parity/semantics/
+// Unorm results are written with the reference program's float-to-UNORM rule (parity/semantics/
 // resampling.json): the value truncated to n + 4 fractional bits, then the nearest code, ties
 // down. 16-bit float results are rounded to the nearest half, ties to even. Float inputs are
 // expected in the normal float32 range: a float32 denormal may be flushed to zero by the GPU.

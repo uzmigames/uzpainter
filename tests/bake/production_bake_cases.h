@@ -532,7 +532,7 @@ void CaseProductionRefusals() {
 
 void CaseProductionParameters() {
     // Centimetres through the parameter model: with the relative switch off a distance may pass
-    // Painter's range, with it on such a number is refused by name.
+    // the reference program's range, with it on such a number is refused by name.
     BakingSession session({"creature"}, true);
     const BakingParameters creature = session.parameters("creature");
     const auto common = creature.common();
@@ -564,7 +564,7 @@ void CaseProductionParameters() {
     BakingParameters::set({{common.at("RelativeScale"), true}});
     const std::string message = ExpectThrow<ValueError>([&] { RequestFromParameters(creature, base); });
     CHECK(Contains(message, "MaxHeight") && Contains(message, "RelativeScale to False"));
-    // An exact session keeps Painter's range and does not store Curvature.
+    // An exact session keeps the reference program's range and does not store Curvature.
     BakingSession exact({"creature"});
     const BakingParameters plain = exact.parameters("creature");
     ExpectThrow<NotYetSupported>([&] { BakingParameters::set({{plain.common().at("MaxHeight"), 0.3}}); });

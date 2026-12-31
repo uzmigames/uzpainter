@@ -28,7 +28,7 @@
 //
 // The shipped library is the repository's `assets/procedural/`. The mesh maps are authored
 // (seeded uniform codes; float32 codes c / 65535 for occlusion@2, whose certified domain reads
-// float32 maps). No case here compares against a Painter output: `evaluate-occlusion` serves the
+// float32 maps). No case here compares against a reference output: `evaluate-occlusion` serves the
 // Python Tier 2a test, which holds the private goldens.
 //
 // Output: `PASS <check>` / `FAIL <check>: <detail>` / `INFO` lines.

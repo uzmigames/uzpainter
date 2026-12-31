@@ -2,7 +2,7 @@
 
 The UzmiGames adapter that lets the Assets3D pipeline scripts drive UzPainter byte-unchanged. Task `phase1.23_pyapi-pipeline-adapter`, decision 113. Architecture: `docs/architecture/10-python-api.md` §2 and §6.
 
-It is not part of the `substance_painter` facade. The facade holds the reference program's documented symbols only. Every adaptation of how the pipeline reaches the reference program is listed here, one entry per adapted call. The scripts themselves are never edited. The wand fixture pins them by SHA-256 (`tests/adapters/assets3d/wand.py`, from the R9 request manifest of decision 099, re-pinned to Assets3D `9a718b9` by decision 144):
+It is not part of the `uzpainter` facade. The facade holds the reference program's documented symbols only. Every adaptation of how the pipeline reaches the reference program is listed here, one entry per adapted call. The scripts themselves are never edited. The wand fixture pins them by SHA-256 (`tests/adapters/assets3d/wand.py`, from the R9 request manifest of decision 099, re-pinned to Assets3D `9a718b9` by decision 144):
 
 | Script | SHA-256 |
 |---|---|
@@ -35,7 +35,9 @@ Any Python 3.13 runs it; the script needs only the standard library. Environment
 - **UzPainter:** `adapters/assets3d/client.py execute_python args.json`, a drop-in for the MCP client with the same command line, runs `UzPainter.exe run adapters/assets3d/runner.py -- <code> <session> <report>`. The runner executes the code as the bridge executes it: the namespace `{"params": {}}`, and `result` normalised with `default=str`.
   - The reply is a superset of the bridge's envelope: `{"success", "data", "stdout", "stderr", "error": {type, message, traceback}, "code_sha256", "last_committed_revision", "session", "exports", "redirects"}`. It is printed as ASCII JSON and also written to `painter-last-response.json` in `SP_MCP_CLIENT_OUTPUT_DIR` when that is set.
   - The exit status is mapped explicitly, not forwarded: 0 when the code ran to its end; 1 for a structured failure (the code raised, or the adapter refused, as the MCP client exits on an error result); 2 for a usage error of the client; 3 when UzPainter could not run the code (missing executable, a host error, an unexpected exit of `run`, or a session held by another call).
-  - Differences: the reply also returns the captured `print()` output, which the reference program keeps in its log. The traceback names the code `<uzpainter-assets3d-adapter>`, where the reference program names it `<substance-painter-mcp>`.
+  - Differences: the reply also returns the captured `print()` output, which the reference program
+    keeps in its log. The traceback names the code `<uzpainter-assets3d-adapter>`, where the
+    reference program names it after its MCP server.
 
 ### M2. The layer-stack script's transport globals
 
@@ -44,17 +46,29 @@ Any Python 3.13 runs it; the script needs only the standard library. Environment
   - The recorder's alternative, replacing `execute()` itself (decision 099 4b), was rejected: it would skip the script's own reply handling.
   - `UZP_ASSETS3D_ROOT` defaults to the script's `ROOT` (the folder holding `AGENTS.md`).
 
-### M3. Private call `_substance_painter.display.save_viewport(path, w, h, _)` (`capture`)
+### M3. Capture of the painting view (`capture`)
 
 - **The reference program:** a private module saves the painting view. It can return a stale camera (`docs/analysis/assets3d-pipeline/02-reference-usage.md` §8).
-- **UzPainter:** a UzmiGames shim exists only in the runner. It is installed into `sys.modules` as `_substance_painter` and `_substance_painter.display` for the adapter's run only, and calls `uzpainter.render.capture(path, "painter_viewport", size=(w, h))`, which always captures the committed revision (decision 148): the PNG at `path`, with an OpenEXR and the capture receipt beside it. A plain `UzPainter.exe run` script and the facade have no such module or symbol, and the capability manifest names none.
-- **Today:** `painter_viewport` renders only the pinned display configuration (OCIO with the reference program's substance config, decisions 038, 134). A project created without `OCIO` is Legacy colour-managed, so on such a project the shim raises `UnsupportedInUzPainter` naming `unsupported_configuration` before any evaluation or device, writes nothing, and the revision is unchanged. On an OCIO project without fill sources the capture succeeds; such a project is opened natively in the call (decision 148; since decision 202 the facade opens it too). Evaluating and exporting fill sources under OCIO are fitted for what Session O records (decisions 190 and 202). Since decision 207, `project.create` with `OCIO` naming the reference program's substance config creates an OCIO project (M9). A created project names no environment, so since decision 212 its capture is lit by the installation's default environment (the shipped CC0 `studio-small-09.exr`, verified by SHA-256), as the reference program lights a new project with an installed default: the receipt's `environment` names it with `default: true`, and the capture is a non-parity preview. The wand's pipeline `capture` runs this way.
+- **UzPainter:** the pipeline's `capture` calls `uzpainter_native.render.capture(path, "painter_viewport", size=(w, h))`, which always captures the committed revision (decision 148): the PNG at `path`, with an OpenEXR and the capture receipt beside it.
+- **Today:** `painter_viewport` renders only the pinned display configuration (OCIO with the
+  reference program's shipped config, decisions 038, 134). A project created without `OCIO` is
+  Legacy colour-managed, so on such a project the call raises `UnsupportedInUzPainter` naming
+  `unsupported_configuration` before any evaluation or device, writes nothing, and the revision is
+  unchanged. On an OCIO project without fill sources the capture succeeds; such a project is opened
+  natively in the call (decision 148; since decision 202 the facade opens it too). Evaluating and
+  exporting fill sources under OCIO are fitted for what Session O records (decisions 190 and 202).
+  Since decision 207, `project.create` with `OCIO` naming the reference program's shipped config
+  creates an OCIO project (M9). A created project names no environment, so since decision 212 its
+  capture is lit by the installation's default environment (the shipped CC0 `studio-small-09.exr`,
+  verified by SHA-256), as the reference program lights a new project with an installed default: the
+  receipt's `environment` names it with `default: true`, and the capture is a non-parity preview.
+  The wand's pipeline `capture` runs this way.
 
 ### M4. Session carried between calls
 
 - **The reference program:** one persistent process. `painter_create.py` creates and saves a project. `sync`, in the next call, edits it without saving. `painter_export.py` saves and exports it. The session also keeps the `resource://project<N>` context counter, the active stack and `needs_saving()`.
 - **UzPainter:** `run` is one process per call. It closes the project left open with the native close, which keeps every committed revision (decisions 105, 111). The session file names what a call left open:
-  - the project file, as the absolute path `open` or `save_as` resolved when it named the file (`uzpainter.project.absolute_file_path()`, decision 118). Each call runs in the client's working directory, so a script that changed directory before a relative `save_as` is still reopened where it saved;
+  - the project file, as the absolute path `open` or `save_as` resolved when it named the file (`uzpainter_native.project.absolute_file_path()`, decision 118). Each call runs in the client's working directory, so a script that changed directory before a relative `save_as` is still reopened where it saved;
   - the facade's project index;
   - the facade's `needs_saving()`;
   - the active stack (texture set and stack name).
@@ -81,7 +95,7 @@ Any Python 3.13 runs it; the script needs only the standard library. Environment
   - **Route.** The consumers keep that fixed-name copy, the only layout the unchanged scripts and consumers know. Before the call reports success, the runner verifies the copy of the run's last export into each folder: the journal names the generation the export published, it is complete (`copied` = `files`, `obsolete` empty), and every file has the receipt's size and SHA-256. Otherwise the call fails with `AdapterExportError`.
   - **Residual: reads after the call are not locked.** Unchanged Blender consumers cannot take the publication lock or open a pinned generation. Another export into the same folder while they read would race them. Assets3D's own reference lock (`collab.py lock acquire --app Painter`, one agent at a time) serialises exports and reads. The pinned-generation route (`OpenPinnedDelivery`) is for consumers that can change, owned by `phase3.1_assets3d-cutover`.
   - **Manifest.** Each export appears in the reply's `exports[]` with its generation, receipt, fixed-name copies and `manifest`. `manifest` holds the receipt's `manifest_files`, with its paths rebased under the Assets3D root (`UZP_ASSETS3D_ROOT`), beside its `manifest_export` block (Assets3D manifest schema v2 `$defs/export`). Generation-relative paths take the generation folder; `project` and `mesh` take the project file and the imported mesh. When a path lies outside the root, `manifest` is null and `manifest_unavailable` gives the reason; the export itself still succeeds. A diagnostic measure export (`UZP_ASSETS3D_DIAGNOSTIC_MEASURE_EXPORT=1`, the Tier 1 runner's measure mode, decision 286) is not conformant: its receipt says `non_conformant` and it never gets a manifest.
-  - **App version and build.** The native export already passes them: `uzpainter.application.version()` and `uzpainter-<build mode>`.
+  - **App version and build.** The native export already passes them: `uzpainter_native.application.version()` and `uzpainter-<build mode>`.
 
 ### M7. Fixture only: repointed arguments files (`UZP_ASSETS3D_OPEN_REDIRECTS`)
 
@@ -98,8 +112,16 @@ Any Python 3.13 runs it; the script needs only the standard library. Environment
 
 ### M9. `OCIO` set by `painter_create.py` before `create`
 
-- **The reference program:** `project.create` takes its colour management from the environment, as documented: `OCIO` naming a configuration gives an OCIO project, else `PAINTER_ACE_CONFIG` an ACE project, else Legacy. The script sets `os.environ["OCIO"]` to the reference program's substance config just before `create`.
-- **UzPainter:** nothing is adapted. The script runs in the `run` process, and the facade's `create` reads both variables at the call (decision 207). The file `OCIO` names is hashed: the reference program's substance config (SHA-256 `15059d4b…`) creates an OCIO project with that hash. Any other configuration, and ACE, raise `NotYetSupported`, and a file that cannot be read raises `ProjectError`, before anything is created. The adapter passes the caller's environment unchanged, so an `OCIO` set in the shell reaches `create` too.
+- **The reference program:** `project.create` takes its colour management from the environment, as
+  documented: `OCIO` naming a configuration gives an OCIO project, else `PAINTER_ACE_CONFIG` an ACE
+  project, else Legacy. The script sets `os.environ["OCIO"]` to the reference program's shipped
+  config just before `create`.
+- **UzPainter:** nothing is adapted. The script runs in the `run` process, and the facade's `create`
+  reads both variables at the call (decision 207). The file `OCIO` names is hashed: the reference
+  program's shipped config (SHA-256 `15059d4b…`) creates an OCIO project with that hash. Any other
+  configuration, and ACE, raise `NotYetSupported`, and a file that cannot be read raises
+  `ProjectError`, before anything is created. The adapter passes the caller's environment unchanged,
+  so an `OCIO` set in the shell reaches `create` too.
 
 ### M10. Saving onto an existing project
 
@@ -230,9 +252,9 @@ signed. This check enforces the rule in software only, and grants no cutover.
 
 - **Client.** After the prerequisites (M11, M12) and the runtime probe, the client reads the code it
   would run, without running it. It resolves every name the code binds to a module of
-  `substance_painter`, `uzpainter` or the shim `_substance_painter`, and every attribute chain read
+  `uzpainter`, `uzpainter_plugins` or `uzpainter_native`, and every attribute chain read
   from such a name. Each resolves to its manifest symbol (`capabilities.json` beside
-  `UzPainter.exe`; the shim's `save_viewport` is `uzpainter.render.capture`). A symbol is in scope
+  `UzPainter.exe`). A symbol is in scope
   when its `any` entry is `supported`. Anything else refuses the call before the session lock, the
   transport files or `run`: `pending-evidence`, `release-gap`, `desktop-only-omitted`, an unlisted
   name, a star import, or code that does not parse. The refusal is
@@ -245,7 +267,7 @@ signed. This check enforces the rule in software only, and grants no cutover.
 - **Limits.** The reading is static.
   - A reference on a branch the code never takes is refused all the same, so nothing of a refused
     round runs. Measured on Assets3D HEAD `d61f0bd8`, `painter_layer_stack.py sync` names
-    `substance_painter.resource.Resource.retrieve` for masks with a cached URL. It was a
+    `uzpainter.resource.Resource.retrieve` for masks with a cached URL. It was a
     `release-gap` in the G2 manifest (`9f4d2abc`), so a production `sync` was refused there. Since
     the Tier 0 `resource-retrieve-cached-url` golden (2026-11-09) it is `supported`, and HEAD's
     `sync` is in scope of a manifest built after it
@@ -262,7 +284,7 @@ signed. This check enforces the rule in software only, and grants no cutover.
   - Diagnostic imports are not scope-checked. They stay possible and flagged (QG-02).
 - **In scope today.** The route-guard probes (M8), the wand's `painter_create.py` and
   `painter_export.py`, and HEAD's `sync` name only `supported` symbols. `smart` and `capture` do
-  not: `capture`'s shim call is `uzpainter.render.capture`, `pending-evidence` because the preview
+  not: `capture`'s shim call is `uzpainter_native.render.capture`, `pending-evidence` because the preview
   pass is never parity evidence (render parity is gate G5's), so a production `capture` is refused.
 
 ## M14 -- Manifest blocks of a conformant export (`manifest_blocks.py`)

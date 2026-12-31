@@ -17,11 +17,11 @@
 //   at least `kInsideThreshold` (a 16-bit mask code of at least 32768). The ID view is the texture
 //   set's ID mesh map inside the region; its leaks are the texels whose ID colour differs from the
 //   region's modal ID colour. The BaseColor, Height, Normal, Roughness and Metallic views are the
-//   full evaluation inside the region (Roughness and Metallic read Painter 12.1's channels
-//   SpecularRoughness and BaseMetalness); their leaks are the texels whose full value differs
-//   (bitwise) from the material's solo evaluation, the stack with every layer that is neither the
-//   material, an enclosing group nor inside the material hidden: another material shows there
-//   (LAY-14). A view the set or stack cannot give is listed as missing.
+//   full evaluation inside the region (Roughness and Metallic read the reference program 12.1's
+//   channels SpecularRoughness and BaseMetalness); their leaks are the texels whose full value
+//   differs (bitwise) from the material's solo evaluation, the stack with every layer that is
+//   neither the material, an enclosing group nor inside the material hidden: another material shows
+//   there (LAY-14). A view the set or stack cannot give is listed as missing.
 // - `region_stats(map, mask)`: statistics of a map over the texels inside a mask (DIA-01).
 //
 // A map is a document channel or a virtual normal map (height_to_normal.h, with its refusals);
@@ -167,8 +167,8 @@ enum class MaterialViewKind : uint8_t { ID, BaseColor, Height, Normal, Roughness
 /// "ID", "BaseColor", "Height", "Normal", "Roughness", "Metallic".
 [[nodiscard]] std::string_view MaterialViewName(MaterialViewKind view);
 /// The channel a view other than ID reads: BaseColor, Height, Normal, SpecularRoughness or
-/// BaseMetalness (Painter 12.1's OpenPBR names; its templates have no legacy Roughness or Metallic
-/// channel).
+/// BaseMetalness (the reference program 12.1's OpenPBR names; its templates have no legacy
+/// Roughness or Metallic channel).
 [[nodiscard]] core::ChannelType MaterialViewChannel(MaterialViewKind view);
 [[nodiscard]] std::optional<MaterialViewKind> ParseMaterialView(std::string_view name);
 

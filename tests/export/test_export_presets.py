@@ -12,7 +12,7 @@ the glTF preset's recorded layout and retained AO_Mixed refusal (R-314, decision
 packing, and the Assets3D five-map preset planning what the pipeline's own inline configuration
 plans. The Tier 0 case reads the private oracle store and skips, saying so, on a machine without
 it (decision 028): the five-map preset's normal map, written on the recorded plane goldens, is
-byte-identical to Painter's files.
+byte-identical to the reference program's files.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ ONE_SET = project(texture_set("s0", FULL_CHANNELS))
 
 def test_provenance_records_are_complete(export_tests: Path) -> None:
     """3.2: every shipped preset has a `.provenance.json` valid under its schema, naming the
-    preset, one packing entry per map in the preset's order, the Painter names the alias table
+    preset, one packing entry per map in the preset's order, the reference names the alias table
     resolves to it, and parity tests that exist; an exact status names its private records."""
     [table] = run(export_tests, "aliases")
     ids = preset_ids()
@@ -166,11 +166,11 @@ def test_a_preset_without_provenance_fails_naming_it(export_tests: Path, tmp_pat
 # ── 3.3 Aliases ──────────────────────────────────────────────────────────────
 
 
-def test_painter_names_resolve_to_shipped_presets(export_tests: Path, tmp_path: Path) -> None:
-    """3.3: Painter's preset names, and their `resource://starter_assets/` URLs without a query or
-    with the recorded version, resolve to the shipped presets (UzPainter ids); an unrecorded
-    version is refused naming R-095 (R-314 for the glTF preset, phase3.1 item 2.4); other text
-    names no shipped preset."""
+def test_reference_names_resolve_to_shipped_presets(export_tests: Path, tmp_path: Path) -> None:
+    """3.3: the reference program's preset names, and their `resource://starter_assets/` URLs
+    without a query or with the recorded version, resolve to the shipped presets (UzPainter ids); an
+    unrecorded version is refused naming R-095 (R-314 for the glTF preset, phase3.1 item 2.4); other
+    text names no shipped preset."""
     installed = export_tests.parent / "assets" / "export-presets"
     references = [
         "Blender (Principled BSDF)",
@@ -208,7 +208,8 @@ def test_painter_names_resolve_to_shipped_presets(export_tests: Path, tmp_path: 
     assert obsolete["id"] is None
 
     # defaultExportPreset "Blender (Principled BSDF)" reaches the shipped preset via ParseConfig;
-    # with its own parameters, which set no padding, it is refused as Painter refuses it (R-095).
+    # with its own parameters, which set no padding, it is refused as the reference program refuses
+    # it (R-095).
     [planned] = plan_many(
         export_tests, [(ONE_SET, shipped_config("Blender (Principled BSDF)"))], tmp_path
     )
@@ -217,7 +218,7 @@ def test_painter_names_resolve_to_shipped_presets(export_tests: Path, tmp_path: 
 
 def test_unconfirmed_presets_are_refused_naming_r095(export_tests: Path, tmp_path: Path) -> None:
     """Decision 095: a preset whose layout no recording confirms is refused before anything is
-    planned, whether named by `defaultExportPreset` or by an `exportList` entry, by its Painter
+    planned, whether named by `defaultExportPreset` or by an `exportList` entry, by its reference
     name, its URL or its id. Every shipped layout is confirmed today, so a test-only copy marks
     the PBR preset's record `unconfirmed`."""
     presets = tmp_path / "presets"
@@ -235,7 +236,7 @@ def test_unconfirmed_presets_are_refused_naming_r095(export_tests: Path, tmp_pat
         refused(
             result,
             "NotYetSupported",
-            "no recording of Painter's output confirms its layout",
+            "no recording of the reference program's output confirms its layout",
             "R-095",
             "decision 095",
         )
@@ -264,10 +265,10 @@ def test_gltf_preset_refuses_unfitted_ao_mixed(export_tests: Path, tmp_path: Pat
 
 
 def test_gltf_preset_plans_on_a_pilot_shaped_set(export_tests: Path, tmp_path: Path) -> None:
-    """Decision 418: on a set shaped like the pilots' (OCIO with Painter's substance config, the
-    default project's channels, so no AO, Emissive, Opacity or SpecularWeight channel, and a bound
-    AO mesh map) the glTF preset plans: base colour RGB, the ORM with AO_Mixed in R, the normal;
-    emissive and SpecularWeight are skipped as absent channels."""
+    """Decision 418: on a set shaped like the pilots' (OCIO with the reference program's shipped
+    config, the default project's channels, so no AO, Emissive, Opacity or SpecularWeight channel,
+    and a bound AO mesh map) the glTF preset plans: base colour RGB, the ORM with AO_Mixed in R, the
+    normal; emissive and SpecularWeight are skipped as absent channels."""
     template = json.loads((REPO_ROOT / "assets/templates/default.json").read_text("utf-8"))
     channels = {c["type"]: c["format"] for c in template["channels"]}
     assert not {"AO", "Emissive", "Opacity", "SpecularWeight"} & set(channels)
@@ -294,10 +295,10 @@ def test_gltf_preset_plans_on_a_pilot_shaped_set(export_tests: Path, tmp_path: P
 
 
 def test_preset_references_resolve_inline_first(export_tests: Path, tmp_path: Path) -> None:
-    """Decision 095: an inline preset of the referenced name wins (Painter's documented
-    behaviour); an inline preset that a shipped preset's id would collide with is refused; an
-    unknown name lists the inline presets, the shipped ids and the Painter names; a shelf or
-    predefined preset UzPainter does not ship is NotYetSupported."""
+    """Decision 095: an inline preset of the referenced name wins (the reference program's
+    documented behaviour); an inline preset that a shipped preset's id would collide with is
+    refused; an unknown name lists the inline presets, the shipped ids and the reference names; a
+    shelf or predefined preset UzPainter does not ship is NotYetSupported."""
     inline_map = {
         "fileName": "$textureSet_x",
         "channels": [
@@ -491,8 +492,9 @@ FIVE_CHANNELS = {
 }
 SEVEN_CHANNELS = {**FIVE_CHANNELS, "EmissionColor": "sRGB8", "Opacity": "L8"}
 CUBE = "uzp_bevelled_cube"
-# The files Painter wrote through the pipeline's PNG 16 infinite rule (R6/R7 `blender-pipeline`):
-# OCIO step 35 and Legacy step 38; and the Tunic's (configuration 7167a93e, export step 2).
+# The files the reference program wrote through the pipeline's PNG 16 infinite rule (R6/R7
+# `blender-pipeline`): OCIO step 35 and Legacy step 38; and the Tunic's (configuration 7167a93e,
+# export step 2).
 OCIO_FILES = [
     f"{CUBE}_{m}.png"
     for m in ("BaseColor_sRGB", "Normal_Raw", "Metallic_Raw", "Roughness_Raw", "Displacement_Raw")
@@ -529,11 +531,12 @@ def blender_packing(label: str) -> list[tuple[str, str, str, str]]:
     return [(c, c if sources == "RGB" else "L", kind, name) for c in "RGB"]
 
 
-def test_blender_preset_is_painters_layout(export_tests: Path, tmp_path: Path) -> None:
+def test_blender_preset_is_reference_layout(export_tests: Path, tmp_path: Path) -> None:
     """R-095 (decision 095): the shipped Blender preset is, map for map and field for field, the
-    layout Painter's readbacks list: seven maps named with `(.$udim)`; Metallic, Roughness, Alpha
-    and Displacement RGB from L; PNG without dithering, Normal 16-bit and the others 8-bit; no
-    padding. Its layout is confirmed, so it loads by its Painter name, URL and id."""
+    layout the reference program's readbacks list: seven maps named with `(.$udim)`; Metallic,
+    Roughness, Alpha and Displacement RGB from L; PNG without dithering, Normal 16-bit and the
+    others 8-bit; no padding. Its layout is confirmed, so it loads by its reference name, URL and
+    id."""
     preset = json.loads((PRESETS / f"{BLENDER}.json").read_text(encoding="utf-8"))
     assert preset == {"name": BLENDER, "maps": [blender_map(*m) for m in BLENDER_LAYOUT]}
     installed = export_tests.parent / "assets" / "export-presets"
@@ -547,14 +550,15 @@ def test_blender_preset_is_painters_layout(export_tests: Path, tmp_path: Path) -
     assert record["parity"]["layout"] == "confirmed" and record["parity"]["status"] == "pending"
 
 
-def test_blender_preset_plans_painters_files(export_tests: Path, tmp_path: Path) -> None:
+def test_blender_preset_plans_reference_files(export_tests: Path, tmp_path: Path) -> None:
     """R-095 R6/R7 and the Tunic (decisions 095 and 190): through the pipeline's PNG 16 infinite
-    rule the Blender preset plans, by name and in order, the files Painter wrote: five under OCIO,
-    on the cube's stack and on the Tunic (its real configuration 7167a93e, given an export path),
-    the absent Emission and Alpha omitted; seven under Legacy. With its own parameters and a
-    padding rule each map keeps its PNG depth, without dithering; with its own parameters alone
-    it is refused, as Painter refuses it (s34, s37: no padding). Under OCIO, `$colorSpace` of an
-    sRGB8 Emission is `sRGB`, as Painter lists `_Emission_sRGB` (decision 422)."""
+    rule the Blender preset plans, by name and in order, the files the reference program wrote: five
+    under OCIO, on the cube's stack and on the Tunic (its real configuration 7167a93e, given an
+    export path), the absent Emission and Alpha omitted; seven under Legacy. With its own parameters
+    and a padding rule each map keeps its PNG depth, without dithering; with its own parameters
+    alone it is refused, as the reference program refuses it (s34, s37: no padding). Under OCIO,
+    `$colorSpace` of an sRGB8 Emission is `sRGB`, as the reference program lists `_Emission_sRGB`
+    (decision 422)."""
     assert hashlib.sha256(TUNIC_CONFIG.read_bytes()).hexdigest().startswith("7167a93e")
     tunic = json.loads(TUNIC_CONFIG.read_text(encoding="utf-8"))
     tunic["exportPath"] = "C:/export"
@@ -601,7 +605,7 @@ def test_blender_preset_plans_painters_files(export_tests: Path, tmp_path: Path)
     for result in r[4:6]:
         refused(result, "ValueError", "paddingAlgorithm is undefined")
     # Decision 422 (R-322's `Emissive_sRGB`): an sRGB8 EmissionColor's RGB is `sRGB` under OCIO,
-    # the `_Emission_sRGB` Painter lists.
+    # the `_Emission_sRGB` the reference program lists.
     assert f"{CUBE}_Emission_sRGB.png" in paths(r[6])
 
 

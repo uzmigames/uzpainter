@@ -126,8 +126,8 @@ def test_a_production_round_takes_no_evaluator_profile(monkeypatch: pytest.Monke
 
 
 def test_the_profile_opens_the_smart_gate_it_serves(monkeypatch: pytest.MonkeyPatch) -> None:
-    mask = "substance_painter.layerstack.insert_smart_mask"
-    search = "substance_painter.resource.search"
+    mask = "uzpainter.layerstack.insert_smart_mask"
+    search = "uzpainter.resource.search"
     statuses = {
         (mask, "any"): "release-gap",
         (search, "any"): "supported",

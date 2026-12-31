@@ -1,6 +1,6 @@
-"""Painter's documented `substance_painter.resource` module: the facade over the native `uzpainter`
-module (10 §4; decision 107: Painter-shaped resource ids; phase1.21: reload and shelves).
-Documented symbols only; the implementation is `uzpainter_facade` (`python/FACADE.md`)."""
+"""The reference program's documented `uzpainter.resource` module: the facade over the native
+`uzpainter_native` module (10 §4; decision 107: reference-shaped resource ids; phase1.21: reload and
+shelves). Documented symbols only; the implementation is `uzpainter_facade` (`python/FACADE.md`)."""
 
 from uzpainter_facade.resource import (
     AllResourcesFilter,

@@ -11,7 +11,7 @@ the lerp chain are float32, each operation correctly rounded, through the record
 reciprocal and square root (tests/support/hwmath.py). So are decision 278's seam gate's face
 normals and their dot product (decision 278's seam gate and decision 282's hinge gate), and
 decision 282's far-tap comparator and its fold. The coverage snaps each vertex to 1/256 texel
-(decision 281). No Painter data is read.
+(decision 281). No reference data is read.
 """
 
 from __future__ import annotations
@@ -39,28 +39,29 @@ COPLANAR = 1e-6
 # Decision 364: unit normals whose cross product is shorter than this are parallel.
 PARALLEL = 1e-10
 KEPT = 8
-# Decision 278's seam gate: the faces' float32 normal dot product at most FOLD_GATE; Painter's
-# constant lies in (FOLD_LOW, FOLD_HIGH].
+# Decision 278's seam gate: the faces' float32 normal dot product at most FOLD_GATE; the reference
+# program's constant lies in (FOLD_LOW, FOLD_HIGH].
 FOLD_GATE = F32(0.985)
 FOLD_LOW = F32(0.98498905)
 FOLD_HIGH = F32(0.98501915)
-# Decisions 279 and 285's seam reach: UV segment distance at most REACH_CAP texels; Painter's cap
-# lies in [REACH_LOW, REACH_HIGH) (bevelled-cube-256 (4, 234)'s edge at 1.77200433 included, the
-# Wand's (740, 1459) edge at 1.78724202 excluded, rounded inward).
+# Decisions 279 and 285's seam reach: UV segment distance at most REACH_CAP texels; the reference
+# program's cap lies in [REACH_LOW, REACH_HIGH) (bevelled-cube-256 (4, 234)'s edge at 1.77200433
+# included, the Wand's (740, 1459) edge at 1.78724202 excluded, rounded inward).
 REACH_CAP = 1.78
 # Decision 366: the reach of the open windows whose J may shorten a far tap's distance;
-# Painter's lies in [1.15943297, 1.18234014) texels (bevelled-cube-256).
+# the reference program's lies in [1.15943297, 1.18234014) texels (bevelled-cube-256).
 WINDOW_REACH = 1.17
 REACH_LOW = 1.7720044
 REACH_HIGH = 1.787242
 # Decision 294's corner reach: a seam edge of a triangle outside tau's planar face whose nearest
 # point to the ring texel's centre is an end V, and which is not collinear (UV |sin| at most
 # COLLINEAR) with another seam edge of the island ending at V, reaches CORNER_GATED texels when
-# another seam edge of the ring texel ending at V is gated, else CORNER_OPEN. Painter's caps lie in
-# [CORNER_GATED_LOW, CORNER_GATED_HIGH) and [CORNER_OPEN_LOW, CORNER_OPEN_HIGH), its collinear
-# threshold below COLLINEAR_HIGH (flagged from COLLINEAR_LOW: an exact continuation is exempt).
-# The bounds round the Wand's edges inward: kept at 0.97461490 (274, 1989) and 1.07592644
-# (634, 1418), dropped at 1.02000402 (175, 1101) and 1.20807410 (566, 1439); decision 294 writes
+# another seam edge of the ring texel ending at V is gated, else CORNER_OPEN. The reference
+# program's caps lie in [CORNER_GATED_LOW, CORNER_GATED_HIGH) and [CORNER_OPEN_LOW,
+# CORNER_OPEN_HIGH), its collinear threshold below COLLINEAR_HIGH (flagged from COLLINEAR_LOW: an
+# exact continuation is exempt). The bounds round the Wand's edges inward: kept at 0.97461490 (274,
+# 1989) and 1.07592644 (634, 1418), dropped at 1.02000402 (175, 1101) and 1.20807410 (566, 1439);
+#       decision 294 writes
 # the open low end 1.075926, which would drop (634, 1418)'s edge.
 CORNER_GATED = 1.0
 CORNER_GATED_LOW = 0.974615
@@ -72,7 +73,7 @@ COLLINEAR = 1e-3
 COLLINEAR_LOW = 1e-6
 COLLINEAR_HIGH = 0.0305
 # The reaches of `Ring.candidates` (decision 285's cap, decision 294's two corner caps and its
-# collinear threshold), as Painter's are taken.
+# collinear threshold), as the reference program's are taken.
 # Seam-strip ownership replaces nominal corner caps; their brackets remain diagnostics.
 REACHES = (REACH_CAP, REACH_CAP, REACH_CAP, COLLINEAR)
 # Decision 294: adjacent own taps whose distances lie within OWN_BAND relative are ordered by

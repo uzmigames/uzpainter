@@ -1,9 +1,9 @@
-"""Painter's default colour space of a bitmap source, in the observed domain only.
+"""The reference program's default colour space of a bitmap source, in the observed domain only.
 
 Shared by the facade (`colour.default_bitmap_space`) and host-side replays, so nothing here imports
-the native `uzpainter` module. The table holds what two admitted Tier 0 probes observed, stable in
-both recordings (`tier0/api-probes/source-bitmap-defaults-unreal-legacy` and `-ocio`): the R-322
-setup, one bitmap per channel, read back with `SourceBitmap.get_color_space`. An entry matches
+the native `uzpainter_native` module. The table holds what two admitted Tier 0 probes observed,
+stable in both recordings (`tier0/api-probes/source-bitmap-defaults-unreal-legacy` and `-ocio`): the
+R-322 setup, one bitmap per channel, read back with `SourceBitmap.get_color_space`. An entry matches
 only its exact context (profile, OCIO configuration hash, installed template id, canonical channel,
 channel format) and an exact PNG descriptor: 16-bit grey or RGB, 256 x 256, no interlace, chunks
 exactly IHDR, IDAT..., IEND. Anything else is a miss (`lookup` returns None): no other depth,
@@ -17,9 +17,9 @@ import zlib
 from dataclasses import dataclass
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-# SHA-256 of the reference program's resources/ocio/substance/config.ocio (decision 134; colour.py
+# SHA-256 of the reference program's shipped OCIO config (decision 134; colour.py
 # pins the same).
-PAINTER_OCIO_CONFIG_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
+REFERENCE_OCIO_CONFIG_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 GREY, RGB = 0, 2  # PNG IHDR colour types
 
 
@@ -49,8 +49,8 @@ class DefaultContext:
 
 @dataclass(frozen=True)
 class SpaceIdentity:
-    """A colour space as Painter's `get_color_space` returns it: an enum class and member name, or
-    `kind == "str"` for a configuration space given as a string."""
+    """A colour space as the reference program's `get_color_space` returns it: an enum class and
+    member name, or `kind == "str"` for a configuration space given as a string."""
 
     kind: str
     name: str
@@ -136,7 +136,7 @@ def _observed(descriptor: PngDescriptor) -> int | None:
 
 
 _LEGACY = ("legacy", None, "pbr-metallic-roughness-alpha-blend")
-_OCIO = ("ocio", PAINTER_OCIO_CONFIG_SHA256, "default")
+_OCIO = ("ocio", REFERENCE_OCIO_CONFIG_SHA256, "default")
 _DATA = SpaceIdentity("DataColorSpace", "Data")
 _DATA_SIGNED = SpaceIdentity("DataColorSpace", "DataSigned")
 _NORMAL = SpaceIdentity("NormalColorSpace", "NormalXYZLeft")

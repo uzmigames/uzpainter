@@ -1,12 +1,12 @@
 #pragma once
 
-// The error classes of the `uzpainter` module (docs/architecture/10-python-api.md §5,
-// `uzpainter.exception`) and the translation of every C++ error the API meets into one of them.
+// The error classes of the `uzpainter_native` module (docs/architecture/10-python-api.md §5,
+// `uzpainter_native.exception`) and the translation of every C++ error the API meets into one of them.
 //
-// Painter-documented classes: `ProjectError`, `ServiceNotFoundError`, `ResourceNotFoundError`,
-// `EditionContextException` (raised where Painter raises them), with Python's own `ValueError` and
-// `RuntimeError`. UzPainter additions: `UnsupportedInUzPainter(symbol, reason, alternative)`,
-// `NotYetSupported` (a release gap, raised before any mutation, decision 082),
+// Reference-documented classes: `ProjectError`, `ServiceNotFoundError`, `ResourceNotFoundError`,
+// `EditionContextException` (raised where the reference program raises them), with Python's own
+// `ValueError` and `RuntimeError`. UzPainter additions: `UnsupportedInUzPainter(symbol, reason,
+// alternative)`, `NotYetSupported` (a release gap, raised before any mutation, decision 082),
 // `UnsupportedProcedural` (a `NotYetSupported` for procedural content), `PathTracerUnavailable` (a
 // `NotYetSupported` for the capture mode `painter_iray`, decision 148), `BusyError(job_id)`,
 // `StaleRevisionError(expected, current)` and `AmbiguousNameError(name, candidates)` (a
@@ -38,7 +38,7 @@ class MaterialMappingError;
 
 namespace uzp::python {
 
-/// A failure the API raises as the `uzpainter.exception` class (or builtin) `cls`.
+/// A failure the API raises as the `uzpainter_native.exception` class (or builtin) `cls`.
 class ApiError : public std::runtime_error {
 public:
     ApiError(std::string cls, const std::string& message) : std::runtime_error(message), cls_(std::move(cls)) {}
@@ -85,14 +85,14 @@ private:
 ApiError FromImportError(const mesh::ImportError& error);
 ApiError FromMaterialMappingError(const mesh::MaterialMappingError& error);
 
-/// Defines the classes in `exception` (the `uzpainter.exception` module) and registers the
+/// Defines the classes in `exception` (the `uzpainter_native.exception` module) and registers the
 /// translator of every C++ error type the API lets through.
 void RegisterExceptions(pybind11::module_& exception);
-/// The class `name` of `uzpainter.exception` (or the builtin `ValueError`, `RuntimeError`, ...).
+/// The class `name` of `uzpainter_native.exception` (or the builtin `ValueError`, `RuntimeError`, ...).
 pybind11::object ExceptionClass(const std::string& name);
 
 /// The canonical JSON of a Python value made of None, bool, int, float, str, list/tuple and dict
-/// with str keys (`RuntimeError` for any other type, as Painter's `Metadata.set`).
+/// with str keys (`RuntimeError` for any other type, as the reference program's `Metadata.set`).
 core::json::Value ToJson(const pybind11::handle& value);
 /// The Python value of a JSON value (dict, list, str, int, float, bool, None).
 pybind11::object FromJson(const core::json::Value& value);

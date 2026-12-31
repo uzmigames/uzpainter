@@ -1,4 +1,4 @@
-"""`substance_painter.resource.Resource.retrieve` outside its Tier 0 golden
+"""`uzpainter.resource.Resource.retrieve` outside its Tier 0 golden
 (`resource-retrieve-cached-url`, compared in `test_pyapi_observed_host_tier0.py`): the usage of
 the resource it returns, an unsaved import, and the identifiers the golden does not record, which
 refuse before anything is read (task phase3.1_assets3d-cutover)."""

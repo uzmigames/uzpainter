@@ -81,7 +81,7 @@ core::ChannelFormat PublishedFormat(MeshMapUsage usage, bool production) {
         case MeshMapUsage::Height:
             throw NotYetSupported(std::string("publishing ") + UsageName(usage) +
                                   ": its map is float32 with no established channel format (decisions 337 and 341); "
-                                  "a binding declares Painter's format, which the Tier 2b goldens settle (owner " +
+                                  "a binding declares the reference program's format, which the Tier 2b goldens settle (owner " +
                                   UsageOwnerTask(usage) + ", " + kOwner + ")");
         case MeshMapUsage::ID:
             throw NotYetSupported(

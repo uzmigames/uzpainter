@@ -236,7 +236,7 @@ private:
     Signal m_signal;
 };
 
-// ── Ambient Occlusion, Painter-compatible (generator/occlusion@2, decision 424) ──
+// ── Ambient Occlusion, reference-compatible (generator/occlusion@2, decision 424) ──
 
 constexpr std::string_view kOcclusion2Body = R"(
 float GenUnormQuotient16(uint d) {

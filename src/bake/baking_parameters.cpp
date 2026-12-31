@@ -308,7 +308,7 @@ int Property::enum_value(const std::string& enum_label) const {
 
 std::string Property::properties() const {
     throw NotYetSupported("the meta properties of " + spec_->short_name +
-                          " carry Painter's descriptive text, which UzPainter does not reproduce (clean room; "
+                          " carry the reference program's descriptive text, which UzPainter does not reproduce (clean room; "
                           "decision 323)");
 }
 
@@ -373,10 +373,10 @@ void CheckRange(const PropertySpec& spec, const PropertyValue& value, bool produ
     const bool low = spec.minimum && below(value, *spec.minimum);
     const bool high = spec.maximum && !(production && IsDistance(spec)) && below(*spec.maximum, value);
     if (low || high) {
-        throw NotYetSupported(spec.short_name + " = " + Text(value) + " lies outside Painter's range [" +
+        throw NotYetSupported(spec.short_name + " = " + Text(value) + " lies outside the reference program's range [" +
                               (spec.minimum ? Text(*spec.minimum) : std::string("-inf")) + ", " +
                               (spec.maximum ? Text(*spec.maximum) : std::string("inf")) +
-                              "]; how Painter treats such a value is not recorded (decision 323)");
+                              "]; how the reference program treats such a value is not recorded (decision 323)");
     }
 }
 
@@ -518,7 +518,7 @@ void BakingSession::Link(const std::vector<std::string>& group, const std::strin
     std::vector<std::string>& current = GroupOf(slot);
     if (!current.empty() && current != ordered) {
         throw NotYetSupported(
-            "regrouping: another group is already linked for these parameters, and how Painter replaces "
+            "regrouping: another group is already linked for these parameters, and how the reference program replaces "
             "it is not established (unlink_all first; decision 311)");
     }
     const ParameterStore& source = *stores_[ref];
@@ -765,13 +765,14 @@ MappedRequest RequestFromParameters(const BakingParameters& parameters, BakeRequ
     };
     MappedRequest out;
     BakeRequest& r = base;
-    // A distance; above Painter's range it is centimetres (only a production project stores one).
+    // A distance; above the reference program's range it is centimetres (only a production project
+    // stores one).
     const auto distance = [&](const std::map<std::string, Property>& group, const char* key, const char* relative) {
         const Property& property = group.at(key);
         const double given = std::get<double>(property.value());
         if (boolean(group, relative) && property.spec().maximum && given > std::get<double>(*property.spec().maximum)) {
             throw ValueError(std::string(key) + " = " + json::FormatDouble(given) + " is a fraction of the bounding box while " +
-                             relative + " is on, and Painter's largest is " + Text(*property.spec().maximum) + ": set " +
+                             relative + " is on, and the reference program's largest is " + Text(*property.spec().maximum) + ": set " +
                              relative + " to False to give it in centimetres (decision 434)");
         }
         return static_cast<float>(given);

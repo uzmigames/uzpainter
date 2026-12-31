@@ -2,11 +2,11 @@
 // of mip generation (src/render/mips.h). One thread per output texel.
 //
 // Filters: Nearest (the source texel under the output texel centre, copied unchanged), Bilinear
-// (Painter's fixed-point bilinear of parity/semantics/resampling.json: 8-bit sub-texel position,
-// integer weights) and Box (exact area weights). Colour modes: Linear (every channel filtered as
-// stored), Srgb (8-bit unorm channels 0-2 decoded through the IEC 61966-2-1 table, filtered in
-// linear float and encoded through the threshold table; channel 3 linear) and Normal (channels
-// 0-2 a vector, filtered then renormalised; channel 3 linear).
+// (the reference program's fixed-point bilinear of parity/semantics/resampling.json: 8-bit
+// sub-texel position, integer weights) and Box (exact area weights). Colour modes: Linear (every
+// channel filtered as stored), Srgb (8-bit unorm channels 0-2 decoded through the IEC 61966-2-1
+// table, filtered in linear float and encoded through the threshold table; channel 3 linear) and
+// Normal (channels 0-2 a vector, filtered then renormalised; channel 3 linear).
 //
 // Resources are named as image_common.hlsli says: heap indices on DX12, slots in the fixed-slot
 // SPIR-V of Vulkan (compiled with the destination's UZP_DST_FORMAT).
@@ -137,7 +137,7 @@ int Wrap(int i, uint size) {
 
 int64_t FloorDiv(int64_t a, int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 
-// Painter's 8-bit sub-texel position of output texel i: X = floor(256 x + 0.5) with
+// The reference program's 8-bit sub-texel position of output texel i: X = floor(256 x + 0.5) with
 // x = (i + 0.5) src / dst - 0.5, computed exactly.
 int64_t SubTexel(uint i, uint src, uint dst) {
     const int64_t numerator =

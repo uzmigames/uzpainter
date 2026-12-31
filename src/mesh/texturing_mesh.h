@@ -15,8 +15,8 @@
 //   instance), each with its transform to the file's scene space and its triangles. A triangle of
 //   an already-triangulated face keeps the face's corners in their order; a polygon of n > 3
 //   corners becomes the fan (c[i], c[i+1], c[n-1]), i = 0..n-3, from its last corner, and is
-//   counted in `ngons_triangulated` (the documented rule, 12 §3: Painter's split, Tier 0
-//   `parity/semantics/polygon-triangulation.json`).
+//   counted in `ngons_triangulated` (the documented rule, 12 §3: the reference program's split,
+//   Tier 0 `parity/semantics/polygon-triangulation.json`).
 // - `materials[]` are the materials faces use, in file order: one texture set each (PRJ-02).
 //   Material identity (name + index) is separate from object identity.
 // - `uv_sets[]` are the file's UV sets after the first (FBX layers after the first, glTF
@@ -88,7 +88,8 @@ struct Material {
     bool operator==(const Material&) const = default;
 };
 
-/// `units {source, scale_to_internal}` (12 §3, PRJ-07). Painter's unit is the centimetre:
+/// `units {source,
+/// scale_to_internal}` (12 §3, PRJ-07). The reference program's unit is the centimetre:
 /// `scale_to_internal` is centimetres per file unit, the effective scale every receipt carries.
 struct Units {
     std::string source;                ///< e.g. "centimeter", "meter", "unspecified"

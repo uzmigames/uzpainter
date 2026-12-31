@@ -73,6 +73,6 @@ jobs:
 
       # Zig is not installed in this job, so the two cases that need a fresh build skip with
       # "zig is not on PATH"; tests.yml runs them with Zig. The doc-overlap cases skip without
-      # Painter's public API documentation.
+      # The reference program's public API documentation.
       - name: Vendoring check and source checks
         run: python -m pytest tests/vendoring/test_vendor_check.py tests/sources -p no:cacheprovider -rs

@@ -1,14 +1,15 @@
-// The `uzpainter` Python module (docs/architecture/10-python-api.md §1, §5, §7), compiled into
+// The `uzpainter_native` Python module (docs/architecture/10-python-api.md §1, §5, §7), compiled into
 // UzPainter.exe and registered as a built-in module: PYBIND11_EMBEDDED_MODULE adds it to
 // CPython's inittab when the executable starts, before the interpreter does, so
-// `import uzpainter` never searches sys.path.
+// `import uzpainter_native` never searches sys.path.
 //
-// Submodules carry Painter's module names wherever a Painter symbol exists (`project`,
-// `textureset`, `layerstack`, `source`, `levels`, `resource`, `export`, `colormanagement`,
-// `properties`, `logging`, `exception`, `application`, `event`, `baking`, `display`) plus the
-// UzPainter-only `jobs`, `render` and `diagnostics`; each is also registered in `sys.modules`, so
-// `import uzpainter.layerstack` works. The mutation contract and the thread rules are in
-// session.h; `uzpainter._selftest` holds the boundary checks of the CPython stages of `selftest`
+// Submodules carry the reference program's module names wherever a reference symbol exists
+// (`project`, `textureset`, `layerstack`, `source`, `levels`, `resource`, `export`,
+// `colormanagement`, `properties`, `logging`, `exception`, `application`, `event`, `baking`,
+// `display`) plus the UzPainter-only `jobs`, `render` and `diagnostics`; each is also registered in
+// `sys.modules`, so `import
+// uzpainter_native.layerstack` works. The mutation contract and the thread rules are in session.h;
+// `uzpainter_native._selftest` holds the boundary checks of the CPython stages of `selftest`
 // (src/selftest/cpython_stages.cpp).
 
 #include "python/assets3d_guard.h"
@@ -26,7 +27,7 @@ namespace py = pybind11;
 namespace {
 
 /// A UzPainter C++ exception type with its own Python exception class
-/// (`uzpainter._selftest.BoundaryError`), registered through pybind11.
+/// (`uzpainter_native._selftest.BoundaryError`), registered through pybind11.
 class BoundaryError : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
@@ -58,7 +59,7 @@ size_t CountRampMismatches(const py::buffer& buffer) {
     throw std::invalid_argument("unknown exception kind: " + kind);
 }
 
-/// The exception classes re-exported by `uzpainter` itself.
+/// The exception classes re-exported by `uzpainter_native` itself.
 constexpr const char* kTopLevelErrors[] = {
     "ProjectError",       "ServiceNotFoundError", "ResourceNotFoundError", "EditionContextException",
     "UnsupportedInUzPainter", "NotYetSupported",  "UnsupportedProcedural", "BusyError",
@@ -67,16 +68,16 @@ constexpr const char* kTopLevelErrors[] = {
 
 }  // namespace
 
-PYBIND11_EMBEDDED_MODULE(uzpainter, m) {
+PYBIND11_EMBEDDED_MODULE(uzpainter_native, m) {
     m.doc() = "UzPainter's native Python API (compiled into UzPainter.exe).";
     py::object modules = py::module_::import("sys").attr("modules");
     const auto submodule = [&](const char* name, const char* doc) {
         py::module_ child = m.def_submodule(name, doc);
-        modules[py::str(std::string("uzpainter.") + name)] = child;
+        modules[py::str(std::string("uzpainter_native.") + name)] = child;
         return child;
     };
 
-    py::module_ exception = submodule("exception", "UzPainter's and Painter's documented exception classes.");
+    py::module_ exception = submodule("exception", "UzPainter's and the reference program's documented exception classes.");
     uzp::python::RegisterExceptions(exception);
     for (const char* name : kTopLevelErrors) m.attr(name) = exception.attr(name);
 

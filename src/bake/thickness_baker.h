@@ -13,14 +13,14 @@
 //   (their mean, with or without the escaped rays, what an escaped ray counts, which hit classes
 //   count) is not recorded.
 // - So every `MaximizeRange` ("Normalization") value is refused before any work (`NotYetSupported`),
-//   Painter's default "Relative to min/max (per UV tile)" included; only a request without a
-//   normalisation (an evidence request no parameter makes) bakes.
+//   the reference program's default "Relative to min/max (per UV tile)" included; only a request
+//   without a normalisation (an evidence request no parameter makes) bakes.
 // - `Spread` other than 180 and `FilterMethodSecondary` other than Always are refused by
 //   `RequestFromParameters` (as for AO). `SubSampling` above 1 and `DilationWidth` above 0 are
 //   refused here. The evidence is bounded at 2^26 rays (texels x `NbSecondary`).
 //
-// Non-hit texels cast no ray: their slots hold `NotCast` and 0. Parity with Painter is not claimed
-// (`pending-evidence`).
+// Non-hit texels cast no ray: their slots hold `NotCast` and 0. Parity with the reference program
+// is not claimed (`pending-evidence`).
 
 #include <cstddef>
 #include <functional>
@@ -55,9 +55,9 @@ void CastThickness(BakeResult& result, std::size_t texel, const Vec3d& point, co
 /// Totals the rays by class into `result.thickness.rays`, serially, after every texel is cast.
 void CountThickness(BakeResult& result);
 
-/// `record` as the binding's `effective_normalization`: the settings by Painter's labels
-/// (`MaximizeRange` null where none is set), the effective distances, the unit and the range (null:
-/// no thickness value, so none applied).
+/// `record` as the binding's `effective_normalization`: the settings by the reference program's
+/// labels (`MaximizeRange` null where none is set), the effective distances, the unit and the range
+/// (null: no thickness value, so none applied).
 core::json::Object ThicknessRecordJson(const ThicknessRecord& record);
 
 }  // namespace uzp::bake

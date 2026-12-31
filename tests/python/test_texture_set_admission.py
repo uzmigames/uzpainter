@@ -49,7 +49,7 @@ def test_resize_budget_is_atomic_and_explicit_transaction_checks_final_state(run
         assert project.revision() == before
         assert tset.get_resolution().width == 256
         try:
-            with uzpainter.Transaction("refused final size"):
+            with uzpainter_native.Transaction("refused final size"):
                 tset.set_resolution(ts.Resolution(8192, 8192))
                 assert tset.get_resolution().width == 8192
         except RuntimeError as error:
@@ -58,7 +58,7 @@ def test_resize_budget_is_atomic_and_explicit_transaction_checks_final_state(run
             raise AssertionError("over-budget transaction committed")
         assert project.revision() == before
         assert tset.get_resolution().width == 256
-        with uzpainter.Transaction("temporary oversize"):
+        with uzpainter_native.Transaction("temporary oversize"):
             tset.set_resolution(ts.Resolution(8192, 8192))
             tset.set_resolution(ts.Resolution(512, 512))
         assert project.revision() == before + 1

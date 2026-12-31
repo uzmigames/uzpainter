@@ -1,4 +1,4 @@
-// `uzpainter.textureset`: texture sets, stacks, channels, resolutions and mesh-map bindings, and
+// `uzpainter_native.textureset`: texture sets, stacks, channels, resolutions and mesh-map bindings, and
 // the active stack (the default `(texture set, stack)` address, inert state otherwise).
 
 #include <algorithm>

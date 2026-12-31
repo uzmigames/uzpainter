@@ -52,7 +52,7 @@ One API call is one transaction: `Execute(document, request, call)`.
    operation record are handed to the commit sink (the store writes both in one SQLite
    transaction) and then published together.
 
-The native `Transaction` (`uzpainter.Transaction`, `10-python-api.md` §7) is the same object
+The native `Transaction` (`uzpainter_native.Transaction`, `10-python-api.md` §7) is the same object
 driven call by call: `Apply` per call, then `Commit`. A call that raises fails the transaction;
 `Rollback`, or destroying it while open, discards every call. Readers keep reading the committed
 revision while a transaction is open.
@@ -119,8 +119,8 @@ duplicate node. Otherwise it inserts at the top of the scope's list.
 
 Ids are persistent (`MANIFEST.md` §3): after a save and reopen through the manifest the same names
 resolve to the same ids in the same scopes, a repeated named insert is still a `no_op`, and new
-ids continue from `next_id`. Painter's own uids are stable only within one session (PRD LAY-06);
-UzPainter's survive save/reopen.
+ids continue from `next_id`. The reference program's own uids are stable only within one session
+(PRD LAY-06); UzPainter's survive save/reopen.
 
 ## 6. Tests
 

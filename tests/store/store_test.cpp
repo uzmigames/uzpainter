@@ -1311,7 +1311,7 @@ int Child(const std::string& fault_name, const fs::path& path) {
 
 /// A structurally valid `filter_source_observations` namespace for project `uuid`, every key its
 /// body's hash. `edit_descriptors` changes the two descriptors and `edit_entry` the entry before
-/// their keys (and the entry's context hash) are computed. Placeholder values, no Painter record.
+/// their keys (and the entry's context hash) are computed. Placeholder values, no reference record.
 json::Value Observations(const std::string& uuid,
                          const std::function<void(json::Object& host, json::Object& filter)>& edit_descriptors = {},
                          const std::function<void(json::Object& entry)>& edit_entry = {}) {

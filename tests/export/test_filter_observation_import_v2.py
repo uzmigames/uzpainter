@@ -1,5 +1,5 @@
 """Decision 363: the internal V2 verified-context transaction component on authored evidence
-(authored H artifacts and F context; no Painter or captured data)."""
+(authored H artifacts and F context; no reference or captured data)."""
 
 from __future__ import annotations
 

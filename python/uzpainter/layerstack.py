@@ -1,16 +1,8 @@
-"""Painter's documented `substance_painter.layerstack` module: the facade over the native
-`uzpainter` module (10 §4 Quirks row: Painter's output-changing quirks; inert selection state).
-Documented symbols only; the implementation is `uzpainter_facade` (`python/FACADE.md`)."""
+"""The reference program's documented `uzpainter.layerstack` module: the facade over the native
+`uzpainter_native` module (10 §4 Quirks row: the reference program's output-changing quirks; inert
+selection state). Documented symbols only; the implementation is `uzpainter_facade`
+(`python/FACADE.md`)."""
 
-from uzpainter.layerstack import (
-    FilteringMode,
-    MaskBackground,
-    NodeStack,
-    NodeType,
-    ProjectionMode,
-    ScaleMode,
-    UVWrapMode,
-)
 from uzpainter_facade.nodes import (
     AnchorPointEffectNode,
     BlendingMode,
@@ -56,6 +48,15 @@ from uzpainter_facade.nodes import (
     instantiate,
     set_selected_nodes,
     set_selection_type,
+)
+from uzpainter_native.layerstack import (
+    FilteringMode,
+    MaskBackground,
+    NodeStack,
+    NodeType,
+    ProjectionMode,
+    ScaleMode,
+    UVWrapMode,
 )
 
 __all__ = [

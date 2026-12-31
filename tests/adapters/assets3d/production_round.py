@@ -108,14 +108,14 @@ def diagnostic_session(
     for key in (client.PRODUCTION_ENV, client.DIAGNOSTIC_ENV, "UZP_ASSETS3D_OPEN_REDIRECTS"):
         monkeypatch.delenv(key, raising=False)
     reply, status = client.execute_python(f"""
-import uzpainter
-from substance_painter import project
+import uzpainter_native
+from uzpainter import project
 project.create({str(mesh)!r})
 project.save_as({str(store)!r})
 result = {{
-    "report": uzpainter.project.dump_recipe()["recipe"]["mesh"]["import_report"],
-    "revision": uzpainter.project.revision(),
-    "guard": uzpainter._assets3d_production_status(),
+    "report": uzpainter_native.project.dump_recipe()["recipe"]["mesh"]["import_report"],
+    "revision": uzpainter_native.project.revision(),
+    "guard": uzpainter_native._assets3d_production_status(),
 }}
 """)
     assert status == client.OK, reply
@@ -184,7 +184,7 @@ def check_refused_round(
     with pytest.raises(client.HostError, match=match):
         client.execute_python(f"""
 from pathlib import Path
-from uzpainter import project
+from uzpainter_native import project
 Path({str(sentinel)!r}).write_text("script ran", encoding="utf-8")
 project.Metadata("must-not-run").set("mutation", True)
 project.save()
@@ -209,7 +209,7 @@ def check_warn_diagnostic_round(
     sentinel = root / "diagnostic-executed.txt"
     reply, status = client.execute_python(f"""
 from pathlib import Path
-from uzpainter import project
+from uzpainter_native import project
 Path({str(sentinel)!r}).write_text("diagnostic ran", encoding="utf-8")
 before = project.revision()
 project.Metadata("diagnostic-proof").set("ran", True)
@@ -234,10 +234,10 @@ def check_production_round(painter: Path, tmp_path: Path, monkeypatch: pytest.Mo
     seed = script(
         tmp_path,
         f"""
-        import uzpainter
-        from substance_painter import project
+        import uzpainter_native
+        from uzpainter import project
         project.create({str(mesh)!r})
-        result = uzpainter.project.dump_recipe()["recipe"]["mesh"]["import_report"]
+        result = uzpainter_native.project.dump_recipe()["recipe"]["mesh"]["import_report"]
         project.close()
     """,
     )
@@ -259,18 +259,18 @@ def check_production_round(painter: Path, tmp_path: Path, monkeypatch: pytest.Mo
     for key in (client.IMPORT_DIAGNOSTIC_ENV, client.DIAGNOSTIC_ENV, "UZP_ASSETS3D_OPEN_REDIRECTS"):
         monkeypatch.delenv(key, raising=False)
     reply, status = client.execute_python(f"""
-import uzpainter
-from substance_painter import project
+import uzpainter_native
+from uzpainter import project
 project.create({str(mesh)!r})
 project.save_as({str(store)!r})
-result = {{"revision": uzpainter.project.revision(), "open": project.is_open()}}
+result = {{"revision": uzpainter_native.project.revision(), "open": project.is_open()}}
 """)
     assert status == client.OK, reply
     assert reply["data"]["open"] is True
     assert reply["production_guard"]["mode"] == "armed" and "diagnostic" not in reply
     revision = reply["data"]["revision"]
     reply, status = client.execute_python(f"""
-from uzpainter import project
+from uzpainter_native import project
 before = project.revision()
 reload = project.reload_mesh({str(mesh)!r})
 project.save()
@@ -288,7 +288,7 @@ result = {{"before": before, "after": project.revision(), "reload_status": reloa
     # The guard's exception class is `pending-evidence`, outside the amended scope (M13): the
     # production code catches by name instead of naming the class.
     reply, status = client.execute_python(f"""
-from uzpainter import project
+from uzpainter_native import project
 before = project.revision()
 try:
     project.reload_mesh({str(wrong)!r})
@@ -300,7 +300,7 @@ result = {{"refusal": refusal, "before": before, "after": project.revision()}}
     assert status == client.OK, reply
     assert reply["data"]["refusal"].startswith("Assets3DProductionError: ")
     assert "not the admitted source" in reply["data"]["refusal"]
-    assert reply["scope"]["tool_outside"] == "Adobe Substance 3D Painter"
+    assert reply["scope"]["tool_outside"] == "the reference program"
     assert reply["data"]["before"] == reply["data"]["after"] == revision
     assert store.read_bytes() == before
     assert (

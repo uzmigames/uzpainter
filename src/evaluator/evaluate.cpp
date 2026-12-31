@@ -120,8 +120,8 @@ render::Result<void> CheckNormalTexture(const DagSource& source, uint32_t width,
                     node);
 }
 
-/// An sRGB bitmap as the texture Painter samples (sources.h): a float32 image of its linear
-/// values, the bitmap's size and channel count. A 16-bit code is the GPU's float32 decode of
+/// An sRGB bitmap as the texture the reference program samples (sources.h): a float32 image of its
+/// linear values, the bitmap's size and channel count. A 16-bit code is the GPU's float32 decode of
 /// x = float32(c / 65535): x float32(1 / 12.92) up to 0.04045, above it
 /// pow(fma(x, r, float32(0.055) r), 2.4) with r = float32(1 / 1.055) (the shader's contracted
 /// (x + 0.055) r) and the GPU's pow (hw::Pow). An 8-bit code c is the recording GPU's sRGB8
@@ -158,9 +158,10 @@ render::Result<std::shared_ptr<const DecodedImage>> SrgbDecoded(const DecodedIma
 }
 
 /// A colour bitmap read by a one-channel tile (a mono channel or a mask source) as the texture
-/// Painter samples (sources.h, decision 218): an R16F image of the mean of each texel's three
-/// float32(c / 255) values, ((r + g) + b) / 3, taken as the signed 2 m - 1 on the Height channel,
-/// rounded toward zero to a binary16. Its bilinear filter returns a binary16 (projection_uv.cpp).
+/// the reference program samples (sources.h, decision 218): an R16F image of the mean of each
+/// texel's three float32(c / 255) values, ((r + g) + b) / 3, taken as the signed 2 m - 1 on the
+/// Height channel, rounded toward zero to a binary16. Its bilinear filter returns a binary16
+/// (projection_uv.cpp).
 std::shared_ptr<const DecodedImage> GreyTexture(const DecodedImage& image, bool signedRange) {
     auto grey = std::make_shared<DecodedImage>();
     grey->width = image.width;
@@ -209,11 +210,11 @@ render::Result<void> CheckSrgbL8MaterialBitmap(const UvProjection& projection, u
                     node);
 }
 
-/// An 8-bit Raw bitmap under OCIO with Painter's substance config as the texture Painter samples
-/// (sources.h, decision 190): each code c is float32(c / 255) rounded toward zero to a binary16.
-/// Exact on all 256 codes of `export-ocio-encode` s4 (the authored 8-bit ramp at 1:1 on BaseColor),
-/// r1 and r2; c / 255 itself stores one sRGB8 code higher for c = 176, 245, 247 and 254, and the
-/// binary16 rounded to nearest one code higher for c = 120, 123 and 126.
+/// An 8-bit Raw bitmap under OCIO with the reference program's shipped config as the texture the
+/// reference program samples (sources.h, decision 190): each code c is float32(c / 255) rounded
+/// toward zero to a binary16. Exact on all 256 codes of `export-ocio-encode` s4 (the authored 8-bit
+/// ramp at 1:1 on BaseColor), r1 and r2; c / 255 itself stores one sRGB8 code higher for c = 176,
+/// 245, 247 and 254, and the binary16 rounded to nearest one code higher for c = 120, 123 and 126.
 std::shared_ptr<const DecodedImage> OcioRawDecoded(const DecodedImage& image) {
     auto decoded = std::make_shared<DecodedImage>(image);
     decoded->encoding = render::TexelEncoding::Float32;
@@ -260,8 +261,9 @@ render::Result<void> CheckOcioBitmap(const DagSource& source, uint32_t width, ui
 }
 
 /// A 16-bit sRGB colour bitmap filled alone on an sRGB8 channel under OCIO (decision 422): each
-/// code c is the sRGB8 operand of the code Painter stores for it (`OcioSrgb16Code`), so the fill's
-/// store writes that code. Valid at 1:1 as the one Normal fill at opacity 1 only (CheckOcioBitmap).
+/// code c is the sRGB8 operand of the code the reference program stores for it (`OcioSrgb16Code`),
+/// so the fill's store writes that code. Valid at 1:1 as the one Normal fill at opacity 1 only
+/// (CheckOcioBitmap).
 std::shared_ptr<const DecodedImage> OcioSrgb16Decoded(const DecodedImage& image) {
     auto decoded = std::make_shared<DecodedImage>(image);
     decoded->encoding = render::TexelEncoding::Float32;
@@ -318,7 +320,7 @@ render::Result<PreparedBitmap> PrepareBitmap(const TileGrid& grid, const DagSour
             ReadsMipLevels(source.projection, grid.width, grid.height, *image)) {
             return EvalFail(EvalErrorKind::UnsupportedSource,
                             "bilinear minification of an 8-bit sRGB bitmap that reads its mip levels is a "
-                            "release gap: Painter's sRGB8 mip levels are not measured "
+                            "release gap: the reference program's sRGB8 mip levels are not measured "
                             "(phase1.15_compositor-colour-fits item 2.7, decision 219)", node);
         }
         imageKey += source.l8Material ? "/srgb-l8" : "/srgb";

@@ -10,7 +10,7 @@
 | Archive root | `(none)` (stripped; paths below are relative to it) |
 | Retrieved | 2026-10-10 |
 | Importer | Rulebook task `phase0.7_toolchain-cpython`, run with `python -m tools.vendoring.import_thirdparty` for UzmiGames |
-| Version source | UzPainter's selection: CPython 3.13 because Painter 12.1 ships 3.13.9 (`docs/architecture/10-python-api.md` §1); 3.13.16 (tag `v3.13.16`, released 2026-09-30) is the newest 3.13 release with Windows binaries on the retrieval date; the headers and import library come from the release's full Windows x64 package (the embeddable package has neither), listed with this SHA-256 in python.org's signed release index `windows-3.13.16.json` |
+| Version source | UzPainter's selection: CPython 3.13 because the reference program 12.1 ships 3.13.9 (`docs/architecture/10-python-api.md` §1); 3.13.16 (tag `v3.13.16`, released 2026-09-30) is the newest 3.13 release with Windows binaries on the retrieval date; the headers and import library come from the release's full Windows x64 package (the embeddable package has neither), listed with this SHA-256 in python.org's signed release index `windows-3.13.16.json` |
 | Licence | PSF License Version 2 and the incorporated licences (`LICENSE.txt`, the same file as in `thirdparty/cpython/`) |
 | Licence files | `LICENSE.txt` (verbatim) |
 | Distribution role | build-only: the C API headers and the import library `libs/python313.lib` `UzPainter.exe` links against; nothing of it is shipped |

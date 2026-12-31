@@ -51,8 +51,8 @@
 // Physical size (`PhysicalScale`): a material's record states the size its texture spans
 // (`physical_size_cm`). A UV projection with `ScaleMode.MaterialPhysicalSize` or
 // `CustomPhysicalSize` (scale in centimetres, A-PYDOC) repeats the texture by that size under the
-// project unit rule (12-mesh-import.md §3: Painter's unit is the centimetre, `mesh_unit_scale`
-// 0/None follows the file unit), and the effective units are recorded.
+// project unit rule (12-mesh-import.md §3: the reference program's unit is the centimetre,
+// `mesh_unit_scale` 0/None follows the file unit), and the effective units are recorded.
 //
 // None of these assets is certified: the records say `unavailable`, the seam refuses them, and no
 // alias of the library names them (decision 324). The domains are those of the records.
@@ -152,8 +152,9 @@ std::expected<core::RequestOutcome, UnsupportedProcedural> SetMaterialSource(
 ///   `cm per file unit / size` times per file unit of position.
 /// - The UV projection: one UV unit of the texture set spans `sqrt(W H) / p50` centimetres, where
 ///   p50 is the import certificate's surface-weighted median texel density of the set (px/cm on
-///   its W x H grid), so the texture repeats `cm per UV / size` times per UV unit. Painter's own
-///   rule is not discovered (item 2.1; test 3.2's oracle half), and this one is UzPainter's.
+///   its W x H grid), so the texture repeats `cm per UV / size` times per UV unit. The reference
+///   program's own rule is not discovered (item 2.1; test 3.2's oracle half), and this one is
+///   UzPainter's.
 struct PhysicalScale {
     core::ScaleMode mode = core::ScaleMode::MaterialPhysicalSize;
     std::array<double, 2> physicalSizeCm{};

@@ -4,7 +4,7 @@ through the ray-query cases of `uzp-render-tests.exe` (`tests/render/ray_query_t
 
 `ray-query-reference` needs no GPU. `vulkan-ray-query` and `dx12-ray-query` create a device; they
 skip under `UZP_NO_GPU=1` (decision 028) or when the machine has no device of the backend (exit
-code 77). They qualify the ray-query path; they are no parity evidence for a Painter output.
+code 77). They qualify the ray-query path; they are no parity evidence for a reference output.
 """
 
 from __future__ import annotations

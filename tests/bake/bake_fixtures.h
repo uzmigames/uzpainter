@@ -1,7 +1,7 @@
 #pragma once
 
 // Authored bake fixtures of the CPU baker (decisions 302 and 306): small meshes generated
-// deterministically from a few constants. No Painter data and no Assets3D file is involved.
+// deterministically from a few constants. No reference data and no Assets3D file is involved.
 
 #include <algorithm>
 #include <array>

@@ -4,7 +4,7 @@ any unit and the count and the picture of the texels whose rays met nothing. An 
 refusing them.
 
 CPU only. The fixtures are authored here and every expected value is analytic; nothing here states a
-Painter output."""
+reference output."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ Quad = tuple[tuple[tuple[float, float], tuple[float, float]], tuple[float, float
 BAKE = (
     SETUP
     + """
-from substance_painter import baking
+from uzpainter import baking
 from uzpainter_facade import baking as native
 M = ts.MeshMapUsage
 SEVEN = [M.Normal, M.WorldSpaceNormal, M.ID, M.AO, M.Curvature, M.Position, M.Thickness]
@@ -52,9 +52,9 @@ def centimetres(t):
 
 def bake(t):
     baking.bake_async(t)
-    job = uzpainter.jobs.list()[-1]
+    job = uzpainter_native.jobs.list()[-1]
     report = job.wait()
-    uzpainter.event.drain()
+    uzpainter_native.event.drain()
     return report
 """
 )
@@ -188,10 +188,11 @@ project.open(WORK + "/creature.uzp")
 t = ts.all_texture_sets()[0]
 common = baking.BakingParameters.from_texture_set(t).common()
 result["reopened"] = [common["MaxHeight"].value(), common["RelativeScale"].value()]
-misses = uzpainter.baking.misses(t.name())
+misses = uzpainter_native.baking.misses(t.name())
 result["misses"] = {u.name: m for u, m in misses.items()}
-uzpainter.baking.save_miss_image(t.name(), M.Curvature, WORK + "/misses.png")
-result["other"] = raises(uzpainter.baking.save_miss_image, t.name(), M.Height, WORK + "/none.png")
+uzpainter_native.baking.save_miss_image(t.name(), M.Curvature, WORK + "/misses.png")
+result["other"] = raises(uzpainter_native.baking.save_miss_image, t.name(), M.Height,
+    WORK + "/none.png")
 """
         )
     )
@@ -262,8 +263,8 @@ result["other"] = raises(uzpainter.baking.save_miss_image, t.name(), M.Height, W
 def test_a_centimetre_value_with_its_relative_switch_on_is_refused(
     facade: Run, tmp_path: Path
 ) -> None:
-    """A distance above Painter's range is centimetres: with the switch still on it would be a
-    multiple of the creature's size, so the bake refuses it by name, before any work."""
+    """A distance above the reference program's range is centimetres: with the switch still on it
+    would be a multiple of the creature's size, so the bake refuses it by name, before any work."""
     creature(tmp_path, 1.0)
     result = ok(
         facade(
@@ -305,8 +306,9 @@ result = {"range": raises(p.set, {c["MaxHeight"]: 0.3}),
 p.set({c["LowAsHigh"]: True, c["OutputSize"]: (8, 8), c["DilationWidth"]: 0})
 for usage in (M.Curvature, M.Position, M.Thickness, M.WorldSpaceNormal, M.ID):
     result[usage.name] = raises(native.start, t, [usage])
-result["misses"] = uzpainter.baking.misses(t.name())
-result["picture"] = raises(uzpainter.baking.save_miss_image, t.name(), M.AO, WORK + "/none.png")
+result["misses"] = uzpainter_native.baking.misses(t.name())
+result["picture"] = raises(uzpainter_native.baking.save_miss_image, t.name(), M.AO,
+    WORK + "/none.png")
 """
         )
     )
@@ -337,7 +339,7 @@ c = p.common()
 p.set({c["LowAsHigh"]: True})
 p.set_enabled_bakers([M.Curvature])
 bake(t)
-result = {u.name: m for u, m in uzpainter.baking.misses(t.name()).items()}
+result = {u.name: m for u, m in uzpainter_native.baking.misses(t.name()).items()}
 """
         )
     )

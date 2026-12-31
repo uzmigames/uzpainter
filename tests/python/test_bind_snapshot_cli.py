@@ -1,7 +1,7 @@
 """`UzPainter.exe assets bind-snapshot`: explicit binds of stored synthetic snapshots.
 
-The snapshots are authored test values written by `uzp-export-tests snapshot-bind`, not Painter
-data; these tests establish the product bind route only, no Painter parity.
+The snapshots are authored test values written by `uzp-export-tests snapshot-bind`, not reference
+data; these tests establish the product bind route only, no reference parity.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def run_script(exe: Path, work: Path, body: str) -> Any:
     script = work / "script.py"
     out = work / "result.json"
     script.write_text(
-        "import json\nfrom substance_painter import layerstack as ls, project, source,"
+        "import json\nfrom uzpainter import layerstack as ls, project, source,"
         " textureset as ts\nCT = ts.ChannelType\n"
         f"PLANE = {PLANE.as_posix()!r}\nWORK = {work.as_posix()!r}\n"
         f"{body}\nwith open({out.as_posix()!r}, 'w') as handle:\n    json.dump(result, handle)\n",
@@ -266,14 +266,15 @@ def test_refusals_leave_the_project_untouched(painter: Path, fixture: Fixture) -
 
 
 PROVENANCE_ONLY = """
-import uzpainter
-from substance_painter import display
+import uzpainter_native
+from uzpainter import display
 project.open(WORK + '/bind.uzp')
 node = ls.get_root_layer_nodes(ts.get_active_stack())[0]
 identity = node.get_source(CT.User0).resource_id
-native_node = uzpainter.layerstack.get_root_layer_nodes(uzpainter.textureset.get_active_stack())[0]
+native_node = uzpainter_native.layerstack.get_root_layer_nodes(
+    uzpainter_native.textureset.get_active_stack())[0]
 native = native_node.get_source(CT.User0).resource_id()
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 
 def raised(call, *args):
     try:
@@ -284,7 +285,7 @@ def raised(call, *args):
 
 channels = sorted(channel.name for channel in node.active_channels)
 # User1 is inactive: a caught refusal inside an enclosing transaction must not activate it.
-with uzpainter.Transaction("observed id inside a transaction"):
+with uzpainter_native.Transaction("observed id inside a transaction"):
     in_transaction = raised(node.set_source, CT.User1, identity)
 
 result = {
@@ -294,9 +295,9 @@ result = {
     "facade_set_source": raised(node.set_source, CT.User0, identity),
     "facade_color_lut": raised(display.set_color_lut_resource, identity),
     "native_set_source": raised(native_node.set_source, CT.User0, native),
-    "native_origin": raised(uzpainter.resource.resource_origin, native),
-    "native_replace": raised(uzpainter.resource.update_layer_stack_resource, native, native),
-    "unchanged": uzpainter.project.revision() == revision,
+    "native_origin": raised(uzpainter_native.resource.resource_origin, native),
+    "native_replace": raised(uzpainter_native.resource.update_layer_stack_resource, native, native),
+    "unchanged": uzpainter_native.project.revision() == revision,
 }
 project.close()
 """

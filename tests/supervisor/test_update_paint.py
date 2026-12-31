@@ -22,7 +22,7 @@ FIRST, SECOND = (f"uzasset://production-mask/dirt-cavities@{version}" for versio
 # The mask of the layer "Dirt" as a program of the time of version 1 inserted it.
 AGE = f"""
 import sys
-from uzpainter import layerstack as ls, project, textureset as ts
+from uzpainter_native import layerstack as ls, project, textureset as ts
 project.open(sys.argv[1])
 groups = ls.get_root_layer_nodes(ts.get_active_stack())
 [skin] = [node for node in groups if node.get_name() == "Skin"]

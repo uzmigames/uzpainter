@@ -95,7 +95,8 @@ void FanTriangulation() {
     const std::vector<Triangle>& t = mesh.objects.at(0).triangles;
     CHECK(t.size() == 4);
     CHECK((t[0].corners == std::array<std::uint32_t, 3>{0, 1, 2}));
-    // The fan from the last corner (Painter's split, parity/semantics/polygon-triangulation.json).
+    // The fan from the last corner (the reference program's split,
+    // parity/semantics/polygon-triangulation.json).
     CHECK((t[1].corners == std::array<std::uint32_t, 3>{3, 4, 7}));
     CHECK((t[2].corners == std::array<std::uint32_t, 3>{4, 5, 7}));
     CHECK((t[3].corners == std::array<std::uint32_t, 3>{5, 6, 7}));

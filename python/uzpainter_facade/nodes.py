@@ -1,8 +1,8 @@
-"""`substance_painter.layerstack` and `substance_painter.source`: nodes, sources, insertion,
-selection and `ScopedModification` with Painter's quirks (10 §4 Quirks row; decision 107;
-`python/FACADE.md` §3).
+"""`uzpainter.layerstack` and `uzpainter.source`: nodes, sources, insertion,
+selection and `ScopedModification` with the reference program's quirks (10 §4 Quirks row; decision
+107; `python/FACADE.md` §3).
 
-Painter's quirks reproduced here, each from a Tier 0 api-probe golden:
+The reference program's quirks reproduced here, each from a Tier 0 api-probe golden:
 - Assigning `active_channels` resets the source of every channel of the new set to the channel's
   default (`active-channel-reset`, `active-channel-reset-superset`; the control
   `active-channel-order-control` keeps them). The native API keeps them (LAY-01): both behaviours
@@ -13,7 +13,7 @@ Painter's quirks reproduced here, each from a Tier 0 api-probe golden:
   EditionContextException "Channel <n> isn't valid in this context"); blending and opacity of a
   mask-stack node take None (ValueError), of a content node a channel (ValueError); a node
   without blending raises ValueError (`mask-stack`, `set-source-none-multichannel`).
-- Insertion positions raise ValueError with Painter's messages (`insert-positions`).
+- Insertion positions raise ValueError with the reference program's messages (`insert-positions`).
 - Default names: "Fill", "Folder", "Levels" ("Levels - Base color" in a content stack, whose
   levels affect BaseColor) and "Compare mask" (`insert-positions`).
 - `BlendingMode` has no PassThrough member, a new group is collapsed, a UV fill reads no symmetry,
@@ -45,7 +45,7 @@ import os
 from collections.abc import Callable, Iterable
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 from uzpainter_facade import colour, event, levels, resource
 from uzpainter_facade.procedural import ResolutionMode, ResolutionOverride
@@ -54,7 +54,8 @@ from uzpainter_facade.textureset import Stack, TextureSet, native_of
 
 
 def structural[F: Callable[..., Any]](function: F) -> F:
-    """Marks a call Painter answers with `LayerStacksModelDataChanged` once it is committed."""
+    """Marks a call the reference program answers with `LayerStacksModelDataChanged` once it is
+    committed."""
 
     @functools.wraps(function)
     def call(*args: Any, **kwargs: Any) -> Any:
@@ -65,26 +66,26 @@ def structural[F: Callable[..., Any]](function: F) -> F:
     return call  # type: ignore[return-value]
 
 
-LAYERSTACK = "substance_painter.layerstack"
-SOURCE = "substance_painter.source"
-_ls = uzpainter.layerstack
-ChannelType = uzpainter.textureset.ChannelType
+LAYERSTACK = "uzpainter.layerstack"
+SOURCE = "uzpainter.source"
+_ls = uzpainter_native.layerstack
+ChannelType = uzpainter_native.textureset.ChannelType
 
-# The module the reference program's binding names in its missing-attribute errors on a layerstack
-# enum (`phase1-blending-modes-layer` s9, s79 and `-mask` s11, both recordings).
-PAINTER_BINDING = "_substance_painter.layerstack"
+# The module named in the missing-attribute errors on a layerstack enum.
+REFERENCE_BINDING = "uzpainter.layerstack"
 
 
-class _PainterEnumType(enum.EnumType):
-    """Painter's enum classes: a missing member raises its binding's AttributeError."""
+class _ReferenceEnumType(enum.EnumType):
+    """The reference program's enum classes: a missing member raises its binding's
+    AttributeError."""
 
     def __getattr__(cls, name: str) -> Any:
         raise AttributeError(
-            f"type object '{PAINTER_BINDING}.{cls.__name__}' has no attribute '{name}'"
+            f"type object '{REFERENCE_BINDING}.{cls.__name__}' has no attribute '{name}'"
         )
 
 
-class _PainterEnum(enum.Enum, metaclass=_PainterEnumType):
+class _ReferenceEnum(enum.Enum, metaclass=_ReferenceEnumType):
     pass
 
 
@@ -94,7 +95,7 @@ class _PainterEnum(enum.Enum, metaclass=_PainterEnumType):
 # raises AttributeError and the mode stays Normal). The native API keeps PassThrough (a group's
 # pass-through blending).
 NATIVE_ONLY_BLENDING = frozenset({"PassThrough"})
-BlendingMode: type[_PainterEnum] = _PainterEnum(  # type: ignore[call-arg, assignment]
+BlendingMode: type[_ReferenceEnum] = _ReferenceEnum(  # type: ignore[call-arg, assignment]
     "BlendingMode",
     [
         (name, int(member))
@@ -114,9 +115,10 @@ def blending_to_native(mode: Any) -> Any:
 
 def blending_from_native(native: Any) -> Any:
     if native.name in NATIVE_ONLY_BLENDING:
-        raise uzpainter.NotYetSupported(
-            f"BlendingMode.{native.name} is not a member of Painter's API: reading it through "
-            "substance_painter is unrecorded (phase1.24_python-api-facade item 4.1)"
+        raise uzpainter_native.NotYetSupported(
+            f"BlendingMode.{native.name} is not a member of the reference program's API: "
+            f"reading it through "
+            "uzpainter is unrecorded (phase1.24_python-api-facade item 4.1)"
         )
     return BlendingMode[native.name]
 
@@ -139,7 +141,7 @@ DEFAULT_SOURCES: dict[str, tuple[float, float, float]] = {
 MASK_RESET_SOURCE = (1.0, 1.0, 1.0)
 # The reference program's channel numbers in its context errors ("Channel 0 isn't valid in this
 # context" for BaseColor, `mask-stack` s15, s17, s26); other channels are named.
-PAINTER_CHANNEL_NUMBERS = {"BaseColor": 0}
+REFERENCE_CHANNEL_NUMBERS = {"BaseColor": 0}
 
 MONO_CONTEXT = "Only valid in mono channel context"
 MULTI_CONTEXT = "Only valid in multi channel context"
@@ -150,8 +152,8 @@ SYMMETRY_3D = "Symmetry is only available when using 3D projection modes"
 
 
 def channel_error(channel: Any) -> Exception:
-    number = PAINTER_CHANNEL_NUMBERS.get(channel.name, channel.name)
-    error: Exception = uzpainter.EditionContextException(
+    number = REFERENCE_CHANNEL_NUMBERS.get(channel.name, channel.name)
+    error: Exception = uzpainter_native.EditionContextException(
         f"Channel {number} isn't valid in this context"
     )
     return error
@@ -159,8 +161,9 @@ def channel_error(channel: Any) -> Exception:
 
 def unrecorded_default(channel: Any) -> Exception:
     name = "the mask source" if channel is None else channel.name
-    error: Exception = uzpainter.NotYetSupported(
-        f"Painter's default source of {name} is not recorded: set it before reading or exporting "
+    error: Exception = uzpainter_native.NotYetSupported(
+        f"the reference program's default source of {name} is not recorded: set it before "
+        f"reading or exporting "
         f"it ({colour.CHANNEL_DEFAULTS_PROBE}; phase1.15_compositor-colour-fits)"
     )
     return error
@@ -173,7 +176,9 @@ def colour_managed(native_node: Any, channel: Any) -> bool:
     stack = native_node.get_stack()
     if not stack.has_channel(channel):
         return False
-    return bool(stack.get_channel(channel).format() == uzpainter.textureset.ChannelFormat.sRGB8)
+    return bool(
+        stack.get_channel(channel).format() == uzpainter_native.textureset.ChannelFormat.sRGB8
+    )
 
 
 def channel_format_name(native_node: Any, channel: Any) -> str | None:
@@ -199,9 +204,9 @@ def bitmap_default(native_node: Any, channel: Any, sha256: str) -> Any:
 
 
 def decodes_colour(native_node: Any, channel: Any) -> bool:
-    """Whether Painter decodes an sRGB uniform colour set on `channel` to the working space: a
-    colour-managed channel other than a user channel. A user channel takes a uniform colour as
-    given whatever its space, sRGB8 or not: its readback and its export are the value set
+    """Whether the reference program decodes an sRGB uniform colour set on `channel` to the working
+    space: a colour-managed channel other than a user channel. A user channel takes a uniform colour
+    as given whatever its space, sRGB8 or not: its readback and its export are the value set
     (`colour-ramps-srgb`, `-working`, `-raw`; decision 115)."""
     return colour_managed(native_node, channel) and not str(channel.name).startswith("User")
 
@@ -264,7 +269,7 @@ for _params in (
 
 def projection_to_native(params: Any) -> Any:
     if not isinstance(params, (UVProjectionParams, TriplanarProjectionParams)):
-        raise uzpainter.NotYetSupported(
+        raise uzpainter_native.NotYetSupported(
             f"{type(params).__name__}: projection parameters other than UVProjectionParams and "
             "TriplanarProjectionParams are release gaps (phase3.4_smart-projections, "
             "phase4.1_nodes-projections)"
@@ -283,7 +288,7 @@ def projection_to_native(params: Any) -> Any:
             uv_transformation=transformation,
         )
     if params.shape_crop_mode is not None:
-        raise uzpainter.NotYetSupported(
+        raise uzpainter_native.NotYetSupported(
             "shape_crop_mode of a Triplanar projection is a release gap "
             "(phase3.4_smart-projections)"
         )
@@ -318,7 +323,7 @@ def projection_from_native(native: Any) -> UVProjectionParams | TriplanarProject
     )
 
 
-# ── Sources (`substance_painter.source`) ────────────────────────────────────────────────────────
+# ── Sources (`uzpainter.source`) ────────────────────────────────────────────────────────
 
 
 class SourceUniformColor:
@@ -440,7 +445,7 @@ class SourceSubstance:
         else:
             # A generator or filter effect's get_source() takes no channel.
             source = node.get_source() if self._effect else node.get_source(self._channel)
-        if not isinstance(source, uzpainter.source.SourceSubstance):
+        if not isinstance(source, uzpainter_native.source.SourceSubstance):
             raise ValueError("stale source: the node no longer has this procedural source")
         return source
 
@@ -511,7 +516,7 @@ class SourceSubstance:
             native._set_input_bitmap(name, bound, "Data")
             SESSION.bound_context[("input", self._node, name)] = identifier.context
         elif isinstance(source, AnchorPointEffectNode):
-            raise uzpainter.NotYetSupported(
+            raise uzpainter_native.NotYetSupported(
                 "anchor reference sources are release gaps (phase4.1_nodes-instances-anchors)"
             )
         else:
@@ -529,7 +534,7 @@ class SourceSubstance:
     @property
     def resource_id(self) -> resource.ResourceID:
         native = self._native().resource_id()
-        if isinstance(native, uzpainter.resource._ObservedResourceID):
+        if isinstance(native, uzpainter_native.resource._ObservedResourceID):
             return resource.ObservedResourceID(native)
         return resource.ResourceID(native.context, native.name, native.version)
 
@@ -611,12 +616,12 @@ class SourceSubstance:
         value = self._native().resolution
         if value is None and self._material:
             # The capture records no default resolution of a material source (decision 416).
-            raise uzpainter.UnsupportedProcedural(
+            raise uzpainter_native.UnsupportedProcedural(
                 "a material source's default resolution is not recorded "
                 "(phase3.3_procedural-families item 2.7)"
             )
         if value is None:
-            raise uzpainter.UnsupportedProcedural(
+            raise uzpainter_native.UnsupportedProcedural(
                 "default source resolution requires recorded asset metadata "
                 "(phase3.1_proc-backend-seam)"
             )
@@ -631,7 +636,7 @@ class SourceSubstance:
             raise TypeError("resolution requires a ResolutionOverride")
         if not isinstance(value.mode, ResolutionMode):
             raise TypeError("resolution mode requires a ResolutionMode")
-        self._native().resolution = uzpainter.source._ResolutionOverride(
+        self._native().resolution = uzpainter_native.source._ResolutionOverride(
             value.mode.value, value.value, value.log2_offset
         )
 
@@ -652,16 +657,18 @@ def _colour_parameter(value: Any) -> bool:
 
 def unrecorded(what: str) -> Exception:
     """The refusal of a multiple-output case no recording observed, raised before any change."""
-    return uzpainter.NotYetSupported(f"{what} {OWNER}")
+    return uzpainter_native.NotYetSupported(f"{what} {OWNER}")
 
 
 class OutputMapping:
     """A source's `output_mapping` (decision 413): channel types to output identifiers.
 
     On a material source it reads and assigns the stored mapping item by item; iteration gives
-    the mapped channels, an unmapped channel raises Painter's `ValueError("output not found")`
-    (`source-substance-mapping-access` s33-s37). On a split source every use raises Painter's
-    `EditionContextException` (s17-s31). Assigning an item edits the source in one transaction."""
+    the mapped channels, an unmapped channel raises the reference program's
+    `ValueError("output not
+    found")` (`source-substance-mapping-access` s33-s37). On a split source every use raises the
+    reference program's `EditionContextException` (s17-s31). Assigning an item edits the source in
+    one transaction."""
 
     __slots__ = ("_source",)
 
@@ -723,8 +730,8 @@ class InputUniformColor(SourceUniformColor):
 
 
 class InputBitmap(SourceBitmap):
-    """A bitmap plugged into an image input (s44, s48), or the source Painter returns for an
-    unplugged one, whose `resource_id` raises the recorded error (decision 413)."""
+    """A bitmap plugged into an image input (s44, s48), or the source the reference program returns
+    for an unplugged one, whose `resource_id` raises the recorded error (decision 413)."""
 
     __slots__ = ("_input_name", "_owner")
 
@@ -749,7 +756,7 @@ class InputBitmap(SourceBitmap):
             raise ValueError(str(raised["message"]))
         if "bitmap_sha256" not in state:
             raise ValueError("stale source: the image input no longer holds a bitmap")
-        for native in uzpainter.resource.list_project_resources():
+        for native in uzpainter_native.resource.list_project_resources():
             if native.version == state["bitmap_sha256"]:
                 context = SESSION.bound_context.get(("input", self._owner._node, self._input_name))
                 return resource.from_native(native, context)
@@ -779,12 +786,12 @@ class InputBitmap(SourceBitmap):
 
 class SourceReference:
     """An anchor reference source: a release gap (phase4.1_nodes-instances-anchors). The class
-    exists so that `isinstance` checks of Painter scripts run; constructing one refuses."""
+    exists so that `isinstance` checks of reference scripts run; constructing one refuses."""
 
     __slots__ = ()
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        raise uzpainter.NotYetSupported(
+        raise uzpainter_native.NotYetSupported(
             "anchor reference sources are release gaps (phase4.1_nodes-instances-anchors)"
         )
 
@@ -810,17 +817,17 @@ for _source in (
 # `source-substance-presets-inputs`).
 InputUniformColor.__name__ = InputUniformColor.__qualname__ = "SourceUniformColor"
 InputBitmap.__name__ = InputBitmap.__qualname__ = "SourceBitmap"
-SourceMode = uzpainter.source.SourceMode
+SourceMode = uzpainter_native.source.SourceMode
 
 
 def wrap_source(node: int, channel: Any, native: Any) -> Any:
     if native is None:
         return None
-    if isinstance(native, uzpainter.source.SourceUniformColor):
+    if isinstance(native, uzpainter_native.source.SourceUniformColor):
         return SourceUniformColor(node, channel)
-    if isinstance(native, uzpainter.source.SourceBitmap):
+    if isinstance(native, uzpainter_native.source.SourceBitmap):
         return SourceBitmap(node, channel)
-    if isinstance(native, uzpainter.source.SourceSubstance):
+    if isinstance(native, uzpainter_native.source.SourceSubstance):
         return SourceSubstance(node, channel, origin=observation_origin(native))
     raise TypeError(f"unexpected native source {native!r}")
 
@@ -993,20 +1000,20 @@ class _Fill(Node):
     __slots__ = ()
 
     def _context(self, channel: Any) -> Any:
-        """The native fill after Painter's channel-context check."""
+        """The native fill after the reference program's channel-context check."""
         native = self._native()
         if native.is_in_mask_stack():
             if channel is not None:
                 raise channel_error(channel)
         elif channel is None:
-            raise uzpainter.EditionContextException(MONO_CONTEXT)
+            raise uzpainter_native.EditionContextException(MONO_CONTEXT)
         return native
 
     @property
     def active_channels(self) -> set[Any]:
         native = self._native()
         if native.is_in_mask_stack():
-            raise uzpainter.EditionContextException(MULTI_CONTEXT)
+            raise uzpainter_native.EditionContextException(MULTI_CONTEXT)
         return set(native.active_channels)
 
     @active_channels.setter
@@ -1063,7 +1070,7 @@ class _Fill(Node):
             tag = colour.bitmap_space_tag(space)
             context = identifier.context
         elif isinstance(source, AnchorPointEffectNode):
-            raise uzpainter.NotYetSupported(
+            raise uzpainter_native.NotYetSupported(
                 "anchor reference sources are release gaps (phase4.1_nodes-instances-anchors)"
             )
         else:
@@ -1124,7 +1131,7 @@ class _Fill(Node):
         # fill has no material (s75), a fill in split mode is not in material edition (s72-s73).
         native = self._native()
         if native.is_in_mask_stack():
-            raise uzpainter.EditionContextException(MULTI_CONTEXT)
+            raise uzpainter_native.EditionContextException(MULTI_CONTEXT)
         if native.source_mode() != SourceMode.Material:
             raise RuntimeError("Fill is not in material edition mode")
         native.get_material_source()
@@ -1144,15 +1151,15 @@ class _Fill(Node):
 
 
 def reset_to_default(native: Any, channel: Any) -> None:
-    """Painter's default source on `channel` (None: the mono source) of a native fill. Under OCIO
-    every default is unrecorded (DEFAULT_SOURCES are Legacy recordings; decision 202)."""
+    """The reference program's default source on `channel` (None: the mono source) of a native fill.
+    Under OCIO every default is unrecorded (DEFAULT_SOURCES are Legacy recordings; decision 202)."""
     legacy = colour.active_profile() != colour.OCIO_PROFILE
     if channel is None:
         default = MASK_RESET_SOURCE if legacy else None
     else:
         default = DEFAULT_SOURCES.get(channel.name) if legacy else None
     if default is not None:
-        native.set_source(channel, uzpainter.colormanagement.Color(*default, "Working"))
+        native.set_source(channel, uzpainter_native.colormanagement.Color(*default, "Working"))
     elif native.get_source(channel) is not None:
         native.reset_source(channel)
 
@@ -1324,10 +1331,10 @@ class ColorSelectionEffectNode(EffectNode):
 
 def project_resource(sha256: str) -> resource.ResourceID:
     """The identifier of the project resource stored under `sha256`."""
-    for native in uzpainter.resource.list_project_resources():
+    for native in uzpainter_native.resource.list_project_resources():
         if native.version == sha256:
             return resource.from_native(native)
-    raise uzpainter.ResourceNotFoundError(sha256)
+    raise uzpainter_native.ResourceNotFoundError(sha256)
 
 
 class AnchorPointEffectNode(EffectNode):
@@ -1441,8 +1448,8 @@ MASK_ONLY = {
 
 
 def check_position(position: Any, kind: Kind, mask_only: str | None = None) -> str:
-    """Painter's insertion rules (`insert-positions`): ValueError before any change. Returns
-    the stack the node goes into: "root", "Substack", "Content" or "Mask"."""
+    """The reference program's insertion rules (`insert-positions`): ValueError before any change.
+    Returns the stack the node goes into: "root", "Substack", "Content" or "Mask"."""
     if not isinstance(position, InsertPosition):
         raise TypeError("position must be a layerstack.InsertPosition")
     if position._kind == "top":
@@ -1554,11 +1561,11 @@ def instantiate(position: Any, layer: Any) -> Any:
     return wrap(_ls.instantiate(position._native(), native_node(layer)))
 
 
-def own_effect(substance: Any, usage: str) -> str | None:
-    """UzPainter's own `usage` (generator or filter) a production project runs for `substance`."""
-    if isinstance(substance, resource.Resource):
-        substance = substance.identifier()
-    return resource.production_url(substance, usage)
+def own_effect(asset: Any, usage: str) -> str | None:
+    """UzPainter's own `usage` (generator or filter) a production project runs for `asset`."""
+    if isinstance(asset, resource.Resource):
+        asset = asset.identifier()
+    return resource.production_url(asset, usage)
 
 
 @edits
@@ -1592,8 +1599,9 @@ def _smart_folder(preset: Any) -> str | None:
 @edits
 @structural
 def insert_smart_material(position: Any, smart_material: Any) -> Any:
-    """Inserts a smart material and returns its group. Besides Painter's resource, a release gap,
-    UzPainter takes the path of a folder `uzpainter.layerstack.export_smart_preset` wrote."""
+    """Inserts a smart material and returns its group. Besides the reference program's resource, a
+    release gap, UzPainter takes the path of a folder
+    `uzpainter_native.layerstack.export_smart_preset` wrote."""
     folder = _smart_folder(smart_material)
     if folder is None:
         return _ls.insert_smart_material(position, smart_material)
@@ -1606,7 +1614,7 @@ def insert_smart_material(position: Any, smart_material: Any) -> Any:
 def insert_smart_mask(position: Any, smart_mask: Any) -> list[Any]:
     """Inserts a smart mask in a mask stack; returns the inserted effects. A project of the
     production profile takes the own masks `resource.search` offers it (decision 433). Any project
-    takes the path of a folder `uzpainter.layerstack.export_smart_preset` wrote."""
+    takes the path of a folder `uzpainter_native.layerstack.export_smart_preset` wrote."""
     folder = _smart_folder(smart_mask)
     if folder is not None:
         check_position(position, Kind.EFFECT, "smart")
@@ -1689,7 +1697,7 @@ def _stack_key(native_stack: Any) -> tuple[int, int]:
 
 
 def _in_current_texture_set(native: Any) -> None:
-    active = uzpainter.textureset.get_active_stack()
+    active = uzpainter_native.textureset.get_active_stack()
     if native.get_texture_set() != active.material():
         raise ValueError("The node doesn't belong to the currently selected texture set")
 
@@ -1768,7 +1776,7 @@ ScopedModification.__module__ = LAYERSTACK
 
 
 def drop_group_content_effects() -> None:
-    """Painter does not keep the content effects of a group through save and reopen
+    """The reference program does not keep the content effects of a group through save and reopen
     (`insert-positions` identity/s12 after reopen: missing); a facade save removes them first."""
     doomed: list[Any] = []
 
@@ -1778,7 +1786,7 @@ def drop_group_content_effects() -> None:
             for child in native.sub_layers():
                 visit(child)
 
-    for texture_set in uzpainter.textureset.all_texture_sets():
+    for texture_set in uzpainter_native.textureset.all_texture_sets():
         for stack in texture_set.all_stacks():
             for root in _ls.get_root_layer_nodes(stack):
                 visit(root)
@@ -1788,7 +1796,7 @@ def drop_group_content_effects() -> None:
 
 def check_exportable() -> None:
     """NotYetSupported before an export reads a fill whose active channel holds no source: its
-    Painter default is unrecorded (DEFAULT_SOURCES)."""
+    reference default is unrecorded (DEFAULT_SOURCES)."""
 
     def visit(native: Any) -> None:
         fill = isinstance(native, (_ls.FillLayerNode, _ls.FillEffectNode))
@@ -1803,7 +1811,7 @@ def check_exportable() -> None:
             for child in native.sub_layers():
                 visit(child)
 
-    for texture_set in uzpainter.textureset.all_texture_sets():
+    for texture_set in uzpainter_native.textureset.all_texture_sets():
         for stack in texture_set.all_stacks():
             for root in _ls.get_root_layer_nodes(stack):
                 visit(root)

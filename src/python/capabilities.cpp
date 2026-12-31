@@ -34,7 +34,7 @@ _cache = None
 
 
 def profile():
-    """The compatibility profile UzPainter reproduces: Painter 12.1, Python API 0.3.7."""
+    """The compatibility profile UzPainter reproduces: the reference program 12.1, Python API 0.3.7."""
     return _PROFILE
 
 
@@ -110,7 +110,7 @@ int RunCapabilitiesCommand(const std::vector<std::string>& args, std::FILE* out,
 
 void BindCapabilities(py::module_& m) {
     py::module_ capabilities = m.def_submodule("capabilities", "The capability manifest and the compatibility profile.");
-    py::module_::import("sys").attr("modules")["uzpainter.capabilities"] = capabilities;
+    py::module_::import("sys").attr("modules")["uzpainter_native.capabilities"] = capabilities;
     const std::u8string path = CapabilitiesPath().u8string();
     capabilities.attr("_PATH") = py::str(reinterpret_cast<const char*>(path.c_str()), path.size());
     capabilities.attr("_PROFILE") = kCompatProfile;

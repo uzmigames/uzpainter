@@ -2,9 +2,10 @@
 
 // The authored V2 Filter observation fixture (decision 363) shared by the store tests and the
 // procedural tests. Everything here is synthetic: the provenance hashes are placeholders, never
-// Painter records, and the native proof record built here is a self-consistent structure only, not
-// execution evidence. The mesh is the public authored plane (tests/fixtures/meshes/plane.obj),
-// read beside this header so the test binaries do not depend on their working directory.
+// the reference program records, and the native proof record built here is a self-consistent
+// structure only, not execution evidence. The mesh is the public authored plane
+// (tests/fixtures/meshes/plane.obj), read beside this header so the test binaries do not depend on
+// their working directory.
 
 #include <cstdint>
 #include <cstring>
@@ -28,7 +29,7 @@ namespace uzp::v2fixture {
 
 namespace json = uzp::core::json;
 
-/// The authored host resource URL (not a Painter resource): the snapshot pin names its SHA-256.
+/// The authored host resource URL (not a reference resource): the snapshot pin names its SHA-256.
 inline constexpr const char* kHostUrl = "resource://authored/host?version=1";
 
 /// The bytes of the public authored plane, checked against the domain's mesh literal.

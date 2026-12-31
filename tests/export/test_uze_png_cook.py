@@ -3,7 +3,8 @@
 PNG into the UzEngine delivery (`.uztexture` set + `.uzmat`) through the native preset's own cook.
 
 Every case runs `uzp-export-tests.exe cook-uzengine` (the same `RunCookUzEngineCommand` that
-`UzPainter.exe cook-uzengine` dispatches to) on the CPU. No case runs Painter, UzEngine or the GPU.
+`UzPainter.exe
+cook-uzengine` dispatches to) on the CPU. No case runs the reference program, UzEngine or the GPU.
 
 What these cases establish:
 - Byte identity with the native preset: the canonical PNG 16 maps a native UzEngine export writes,

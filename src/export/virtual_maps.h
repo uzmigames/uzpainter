@@ -2,9 +2,9 @@
 
 // The export's virtual maps (docs/architecture/08-export.md §2; task
 // phase1.15_export-plan-compiler, decisions 086 and 092; parity/semantics/virtual-maps.json). The names
-// are the documented `virtualMap` `srcMapName`s (Painter's public Python API documentation,
-// export.html); their meaning is Adobe's public output-template documentation ("Output
-// templates": converted maps), their operators are fitted on Tier 0 goldens.
+// are the documented `virtualMap` `srcMapName`s (the reference program's public Python API
+// documentation, export.html); their meaning is the reference program's public output-template
+// documentation ("Output templates": converted maps), their operators are fitted on Tier 0 goldens.
 //
 // - `Normal_OpenGL`, `Normal_DirectX`: the combined normal of phase1.12 (mesh normal, Normal
 //   channel and the height-derived normal, `evaluator/height_to_normal.h`), tagged `combined`.
@@ -13,7 +13,7 @@
 //   (padding.h `CheckIslandNormal`, decision 245).
 // - The diagnostic measure export (write.h; `VirtualMapRequest::islandNormal`, decision 308), and
 //   production for a file written under EXC-014 (padding.h `IslandNormalLifted`, decision 417),
-//   compute them on UV islands by Painter's recorded rule instead, not proven exact:
+//   compute them on UV islands by the reference program's recorded rule instead, not proven exact:
 //   1. the stencil reads the Height read-out on the covered texels and, outside them, the
 //      measured ring over the Height's stored operands without its 1 - (1 - m) step, then the
 //      flood (padding.h `PadIslandHeight`; decisions 263, 288 (a));
@@ -45,13 +45,13 @@
 //   UV projection. Decision 418 widens it: any UV coverage (every texel takes the operator; on
 //   incomplete coverage the export pads the uncovered texels under `infinite`, EXC-013, the
 //   covered ones exact on R-314's islanded goldens); no AO channel (c = 1, recorded by
-//   ao-mixed-islands-ocio); OCIO with Painter's substance config, for no AO channel, no AO layer
-//   or R-314's fill only (a 16-bit grey bitmap on an L16 channel at opacity 1). Decision 419:
-//   under OCIO with no AO mesh map and no AO channel, AO_Mixed is 1 on every texel (a = 1, c = 1;
-//   recorded on the Tunic, phase3/tier1/tunic-v10-gltf). Not the stored
+//   ao-mixed-islands-ocio); OCIO with the reference program's shipped config, for no AO channel, no
+//   AO layer or R-314's fill only (a 16-bit grey bitmap on an L16 channel at opacity 1). Decision
+//   419: under OCIO with no AO mesh map and no AO channel, AO_Mixed is 1 on every texel (a = 1, c =
+//   1; recorded on the Tunic, phase3/tier1/tunic-v10-gltf). Not the stored
 //   channel: an L16 channel stores the mix
-//   quantized, an L32F one fma(S - 1, al, 1). After save and reopen Painter's AO_Mixed differs
-//   on blended sets (decision 411).
+//   quantized, an L32F one fma(S - 1, al, 1). After save and reopen the reference program's
+//   AO_Mixed differs on blended sets (decision 411).
 // - `Diffuse`, `Specular`, `Glossiness`, `Glossiness2`, `Unity4Diff`, `Unity4Gloss`,
 //   `reflection`, `1/ior`, `f0`: fitted exactly on their goldens (virtual-maps.json), but they
 //   read each channel's per-texel coverage, which the evaluator does not give, and constants
@@ -127,7 +127,7 @@ struct VirtualMapRequest {
     /// The diagnostic measure export (write.h, decision 308), and production under EXC-014 (decision
     /// 417): the UV
     /// coverage (with its triangles) over which `Normal_OpenGL` and `Normal_DirectX` are computed
-    /// and padded as Painter computes them (below). Null: the whole-tile evaluation.
+    /// and padded as the reference program computes them (below). Null: the whole-tile evaluation.
     const Coverage* islandNormal = nullptr;
     std::shared_ptr<const evaluator::IProceduralSourceProvider> procedurals{};
 };

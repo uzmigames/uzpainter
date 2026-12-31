@@ -5,7 +5,7 @@ Every case runs `uzp-procedural-tests.exe` (`tests/procedural/procedural_test.cp
 `domain`, `primitives` and `kernels` run on the CPU (`kernels` needs `dxcompiler.dll`, installed
 beside the executable); `gpu` needs a DX12 hardware adapter and skips under `UZP_NO_GPU=1` or
 when the executable reports none (exit code 77). Only one GPU run may be on the machine at a
-time. The families in these cases are authored test probes, not Painter assets.
+time. The families in these cases are authored test probes, not reference assets.
 """
 
 from __future__ import annotations

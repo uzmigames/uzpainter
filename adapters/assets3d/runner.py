@@ -5,10 +5,10 @@
 It is the `__main__` script of the run; the Assets3D code it executes is given as a file, and its
 `result` becomes this script's `result`, so the host's `UZP_JSON:` report carries it. In order:
 
-1. **Session.** Painter keeps one session across `execute_python` calls; `run` is one process
-   per call and closes the project left open with the native close, which keeps every committed
-   revision (decisions 105, 111). The session file names what the previous call left open (the
-   project file, the facade's project index behind `resource://project<N>` contexts, its
+1. **Session.** The reference program keeps one session across `execute_python` calls; `run` is one
+   process per call and closes the project left open with the native close, which keeps every
+   committed revision (decisions 105, 111). The session file names what the previous call left open
+   (the project file, the facade's project index behind `resource://project<N>` contexts, its
    `needs_saving()` and the active stack): the project is reopened through the facade and those
    values restored before the code runs. The project file is carried as the absolute path that
    `open` or `save_as` resolved when it named the file (decision 118): the next call runs in the
@@ -17,24 +17,20 @@ It is the `__main__` script of the run; the Assets3D code it executes is given a
    file until the script saves or closes it, and stays untitled to the script. A carried project
    that no longer opens, or a session naming a relative path, fails the call before the code runs
    and empties the session.
-2. **Shim.** `_substance_painter.display.save_viewport(path, w, h, _)`, the pipeline's one
-   private Painter call, is installed into `sys.modules` for this run only; it calls
-   `uzpainter.render.capture(path, "painter_viewport", size=(w, h))`, which captures the committed
-   revision (decision 148) and raises its own errors unchanged.
-3. **Code.** Executed as the community bridge executes it: in a fresh namespace `{"params": {}}`,
+2. **Code.** Executed as the community bridge executes it: in a fresh namespace `{"params": {}}`,
    `result` read back and normalised with `json.dumps(..., default=str)`. A namespace `open` maps
    the fixed-path redirects of `UZP_ASSETS3D_OPEN_REDIRECTS` (the wand fixture's repointed
    arguments files, decision 099 adaptation (a)); no redirect is set outside the fixture.
-4. **Exports.** Each fixed-name copy the run's exports wrote (Painter's flat layout, the route
-   Assets3D's consumers read) is verified against its generation's receipt before the run
+3. **Exports.** Each fixed-name copy the run's exports wrote (the reference program's flat layout,
+   the route Assets3D's consumers read) is verified against its generation's receipt before the run
    reports success, and each receipt's `manifest_files` are rebased under the Assets3D root
    (`UZP_ASSETS3D_ROOT`, decision 097). A receipt that says `non_conformant` (a diagnostic
    measure export, decision 286) gets no manifest, whatever its paths.
-5. **Report.** The session left open, the script's result and the exports go to the report file
+4. **Report.** The session left open, the script's result and the exports go to the report file
    (also on failure).
 
-The pure functions below (`rebase_manifest`, `verify_fixed_names`) take no `uzpainter` import, so
-host-side tests import this module directly; `main` runs only inside UzPainter.
+The pure functions below (`rebase_manifest`, `verify_fixed_names`) take no `uzpainter_native`
+import, so host-side tests import this module directly; `main` runs only inside UzPainter.
 """
 
 from __future__ import annotations
@@ -45,7 +41,6 @@ import json
 import linecache
 import os
 import sys
-import types
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -57,14 +52,15 @@ ROOT_ENV = "UZP_ASSETS3D_ROOT"
 
 
 class AdapterSessionError(RuntimeError):
-    """The session Painter keeps between calls cannot be carried to or from this run."""
+    """The session the reference program keeps between calls cannot be carried to or from this
+    run."""
 
 
 class AdapterExportError(RuntimeError):
     """An export's fixed-name copy does not verify against its receipt."""
 
 
-def install_production_policy(uzpainter: Any, path: Path) -> dict[str, Any] | None:
+def install_production_policy(uzpainter_native: Any, path: Path) -> dict[str, Any] | None:
     """Require the native latch before restoring a session or evaluating external Python."""
     raw = path.read_text(encoding="utf-8")
     policy = json.loads(raw)
@@ -76,7 +72,7 @@ def install_production_policy(uzpainter: Any, path: Path) -> dict[str, Any] | No
         return None
     if not isinstance(policy, dict):
         raise AdapterSessionError("invalid production policy")
-    status = uzpainter._assets3d_production_status()
+    status = uzpainter_native._assets3d_production_status()
     if (
         not isinstance(status, dict)
         or status.get("schema") != "uzpainter/assets3d-production-status/1"
@@ -86,8 +82,8 @@ def install_production_policy(uzpainter: Any, path: Path) -> dict[str, Any] | No
         or status.get("source_sha256") is not None
     ):
         raise AdapterSessionError("host production guard was not REQUIRED before Python")
-    uzpainter._assets3d_install_production_policy(raw)
-    status = uzpainter._assets3d_production_status()
+    uzpainter_native._assets3d_install_production_policy(raw)
+    status = uzpainter_native._assets3d_production_status()
     if (
         not isinstance(status, dict)
         or status.get("schema") != "uzpainter/assets3d-production-status/1"
@@ -104,7 +100,8 @@ def install_production_policy(uzpainter: Any, path: Path) -> dict[str, Any] | No
 
 
 # Why a diagnostic measure export (decision 286), whose receipt says `non_conformant`, has no
-# manifest: it is not Painter's output, so nothing of it may reach an Assets3D manifest.
+# manifest: it is not the reference program's output, so nothing of it may reach an Assets3D
+# manifest.
 NON_CONFORMANT = "not conformant: a diagnostic measure export (decision 286) is never delivered"
 
 
@@ -228,21 +225,6 @@ def normalised(value: Any) -> Any:
 # ── Inside UzPainter ────────────────────────────────────────────────────────────────────────────
 
 
-def install_shim(uzpainter: Any) -> None:
-    """`_substance_painter.display.save_viewport` for this run only (`MIGRATIONS.md` M3)."""
-
-    def save_viewport(path: str, width: int, height: int, *_: Any) -> None:
-        """The painting view as an image (Painter's private call): UzPainter's current state."""
-        uzpainter.render.capture(path, "painter_viewport", size=(width, height))
-
-    package = types.ModuleType("_substance_painter", "UzmiGames shim of the Assets3D adapter.")
-    display = types.ModuleType("_substance_painter.display", "UzmiGames shim: save_viewport.")
-    display.save_viewport = save_viewport  # type: ignore[attr-defined]
-    package.display = display  # type: ignore[attr-defined]
-    sys.modules["_substance_painter"] = package
-    sys.modules["_substance_painter.display"] = display
-
-
 def restore_session(session_file: Path) -> dict[str, Any] | None:
     """Reopen what the previous call left open; the session restored, or None."""
     try:
@@ -251,9 +233,9 @@ def restore_session(session_file: Path) -> dict[str, Any] | None:
         return None
     if not carried:
         return None
-    import substance_painter.project as project
-    import substance_painter.textureset as textureset
-    import uzpainter
+    import uzpainter.project as project
+    import uzpainter.textureset as textureset
+    import uzpainter_native
     from uzpainter_facade.state import SESSION
 
     path = carried["project"]
@@ -270,11 +252,11 @@ def restore_session(session_file: Path) -> dict[str, Any] | None:
             f"the project the previous call left open ({path}) does not open: "
             f"{type(error).__name__}: {error}; the session was emptied"
         ) from error
-    native = bool(uzpainter.project.needs_saving())
+    native = bool(uzpainter_native.project.needs_saving())
     if carried["needs_saving"] and not native:
         SESSION.dirty = True
     elif not carried["needs_saving"] and native:
-        SESSION.clean_revision = uzpainter.project.revision()
+        SESSION.clean_revision = uzpainter_native.project.revision()
     texture_set, stack = carried["active_stack"]
     textureset.set_active_stack(textureset.Stack.from_name(texture_set, stack))
     return dict(carried)
@@ -287,9 +269,9 @@ def untitled_store(session_file: Path) -> Path:
 
 def session_left_open(session_file: Path) -> dict[str, Any] | None:
     """The session this run leaves open (None when no project is open)."""
-    import substance_painter.project as project
-    import substance_painter.textureset as textureset
-    import uzpainter
+    import uzpainter.project as project
+    import uzpainter.textureset as textureset
+    import uzpainter_native
     from uzpainter_facade.state import SESSION
 
     if not project.is_open():
@@ -298,13 +280,13 @@ def session_left_open(session_file: Path) -> dict[str, Any] | None:
     needs_saving = project.needs_saving()
     untitled = project.file_path() is None
     if untitled and not SESSION.untitled:
-        uzpainter.project._save_as_replace(
-            str(untitled_store(session_file)), uzpainter.project.ProjectSaveMode.Incremental
+        uzpainter_native.project._save_as_replace(
+            str(untitled_store(session_file)), uzpainter_native.project.ProjectSaveMode.Incremental
         )
         SESSION.untitled = True
     return {
         # Absolute as resolved when the file was named, never under this run's final directory.
-        "project": uzpainter.project.absolute_file_path(),
+        "project": uzpainter_native.project.absolute_file_path(),
         "untitled": untitled,
         "project_index": SESSION.projects,
         "needs_saving": needs_saving,
@@ -312,11 +294,11 @@ def session_left_open(session_file: Path) -> dict[str, Any] | None:
     }
 
 
-def exports_of_run(uzpainter: Any) -> list[dict[str, Any]]:
+def exports_of_run(uzpainter_native: Any) -> list[dict[str, Any]]:
     """Every export the run published, the last one per fixed-name folder verified."""
     publications = [
         job.wait()
-        for job in uzpainter.jobs.list()
+        for job in uzpainter_native.jobs.list()
         if job.kind == "export" and job.status == "succeeded"
     ]
     latest: dict[str, int] = {}
@@ -371,20 +353,19 @@ def exports_of_run(uzpainter: Any) -> list[dict[str, Any]]:
 
 def main(argv: list[str]) -> Any:
     code_file, session_file, report_file, policy_file = (Path(a) for a in argv[1:5])
-    import uzpainter
+    import uzpainter_native
 
     report: dict[str, Any] = {"session": None, "exports": [], "script_result": None}
     data = code_file.read_bytes()
     report["code_sha256"] = hashlib.sha256(data).hexdigest()
     session: dict[str, Any] | None = None
     try:
-        guard = install_production_policy(uzpainter, policy_file)
+        guard = install_production_policy(uzpainter_native, policy_file)
         if guard is not None:
             report["production_guard"] = guard
         else:
             report["diagnostic"] = "diagnostic-import"
         report["carried"] = restore_session(session_file)
-        install_shim(uzpainter)
         code = data.decode("utf-8")
         linecache.cache[CODE_FILE_NAME] = (len(code), None, code.splitlines(True), CODE_FILE_NAME)
         namespace: dict[str, Any] = {"params": {}}
@@ -397,7 +378,7 @@ def main(argv: list[str]) -> Any:
         finally:
             report["script_result"] = normalised(namespace.get("result"))
             session = session_left_open(session_file)
-        report["exports"] = exports_of_run(uzpainter)
+        report["exports"] = exports_of_run(uzpainter_native)
         return report["script_result"]
     finally:
         if "carried" in report:  # the previous session was read: this run's state replaces it

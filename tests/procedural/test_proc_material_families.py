@@ -2,7 +2,7 @@
 material assets' certified editable domains, outputs and physical sizes, declared in the shipped
 asset library before any calibration (item 2.6, the domain half), and their evaluation with
 every output reachable through `output_mapping` (items 2.2 and 2.3), and the physical-size scale
-modes under the project unit rule (item 2.4; test 3.2, the half that needs no Painter golden).
+modes under the project unit rule (item 2.4; test 3.2, the half that needs no reference golden).
 
 The native cases run `uzp-proc-material-tests.exe` (`tests/procedural/materials_test.cpp`).
 `library`, `families`, `tiling`, `physical` and `domain` run on the CPU; `kernels` needs
@@ -11,7 +11,7 @@ skips under `UZP_NO_GPU=1` or when the executable reports none (exit code 77). O
 may be on the machine at a time.
 
 None of these assets is certified: each record's parity status is `unavailable`, no alias of the
-library names it (decision 324), and no case here compares against a Painter output.
+library names it (decision 324), and no case here compares against a reference output.
 """
 
 from __future__ import annotations
@@ -214,7 +214,7 @@ def test_materials_tile_seamlessly(material_tests: Path, tmp_path: Path) -> None
 def test_physical_size_follows_the_project_unit_rule(material_tests: Path, tmp_path: Path) -> None:
     """2.4, 3.2 (our half): the same material on one mesh imported in two unit scales repeats by
     its physical size, and every receipt records the effective units. The oracle half of 3.2
-    (equal to Painter's outputs) waits on goldens."""
+    (equal to the reference program's outputs) waits on goldens."""
     passed, stdout = run_case(material_tests, "physical", tmp_path)
     for check in (
         "the same material on one mesh in two unit scales repeats by (centimetres per UV or file "

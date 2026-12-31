@@ -9,7 +9,7 @@ device (the native-test seam `EngineOptions::createDevice`; product paths still 
 decision 310): `vulkan-uv-raster` (`tests/render/uv_raster_test.cpp`) and `vulkan-image-passes`
 (`tests/render/image_passes_test.cpp`). They skip under `UZP_NO_GPU=1` (decision 028) and when
 the machine has no DX12 adapter or no Vulkan device (exit code 77). None of them is parity
-evidence for a Painter-visible output.
+evidence for a reference-visible output.
 """
 
 from __future__ import annotations

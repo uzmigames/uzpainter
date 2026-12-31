@@ -1,7 +1,7 @@
 #pragma once
 
 // The diagnostic views of the open project (task phase2.1_recipe-diagnostic-views, decision 136),
-// shared by `uzpainter.diagnostics` (bind_diagnostics.cpp) and the worker's Diagnostics tools
+// shared by `uzpainter_native.diagnostics` (bind_diagnostics.cpp) and the worker's Diagnostics tools
 // (src/supervisor/worker.cpp).
 //
 // - A `DiagnosticRun` reads the committed revision of the open project once (inside an open native
@@ -20,7 +20,8 @@
 // - Decision 245 applies per source too (`exporter::IslandNormalRefusal`): `isolate`,
 //   `contribution` and `region_stats` of Normal_OpenGL or Normal_DirectX on a texture set whose
 //   UV islands do not cover the tile raise `NotYetSupported` before evaluating, as the export of
-//   their source is refused: the island-edge texels read Painter's Height outside the islands.
+//   their source is refused: the island-edge texels read the reference program's Height outside the
+//   islands.
 // - `Export` publishes diagnostic sources as an ordinary export generation (OpenEXR 32f, padding
 //   `passthrough`, so every value is the source's float32 value), with its plan and receipt.
 //

@@ -1,4 +1,4 @@
-"""The native `uzpainter` module (task phase1.19_pyapi-native-module, items 3.1 and 3.3-3.8).
+"""The native `uzpainter_native` module (task phase1.19_pyapi-native-module, items 3.1 and 3.3-3.8).
 
 Each test runs a script in `uzp-pyapi-tests.exe` (conftest.py) on the plane fixture. CPU only.
 """
@@ -18,7 +18,8 @@ from tests.working_colour import srgb_to_working
 from tools import ocio_srgb_table
 from tools.images.decode import decode
 
-# Painter's substance config (decisions 134, 207): the one OCIO configuration a project is made in.
+# The reference program's shipped config (decisions 134, 207): the one OCIO configuration a project
+# is made in.
 OCIO_CONFIG = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 
 
@@ -217,8 +218,9 @@ def test_every_setter_reads_back_through_fresh_handles_and_after_reopen(run: Run
         "ChannelType.Height",
         "ChannelType.SpecularRoughness",
     ]
-    # A uniform colour is stored as Painter stores it, its working value (decision 240): sRGB
-    # decoded on the sRGB8 BaseColor, Raw and a colour without a space on Height as given.
+    # A uniform colour is stored as the reference program stores it, its working value (decision
+    # 240): sRGB decoded on the sRGB8 BaseColor, Raw and a colour without a space on Height as
+    # given.
     assert before["base"] == [[srgb_to_working(c) for c in (0.8, 0.2, 0.1)], "Working"]
     assert before["rough"] == [[f32(0.35)] * 3, "Working"]
     assert before["height"] == [[0.25] * 3, "Working"]
@@ -257,7 +259,7 @@ def test_every_setter_reads_back_through_fresh_handles_and_after_reopen(run: Run
 
 def test_lay01_active_channels_keep_every_source(run: Run) -> None:
     """LAY-01: reassigning active_channels after set_source changes no source (the facade adds
-    Painter's reset, phase1.20)."""
+    the reference program's reset, phase1.20)."""
     result = ok(
         run("""
         stack = create()
@@ -291,7 +293,7 @@ def test_lay01_active_channels_keep_every_source(run: Run) -> None:
     ]
 
 
-def test_inserts_give_painters_effective_defaults(run: Run) -> None:
+def test_inserts_give_reference_effective_defaults(run: Run) -> None:
     """Decision 115: a new fill or group in a content stack blends Height LinearDodge and Normal
     NormalMapDetail (a content fill effect too, once the support check admits it); a new fill
     holds BaseColor 0.8 and Height 0 (working space) with no active channel; the levels effect
@@ -411,20 +413,20 @@ def test_a_project_records_its_template(run: Run) -> None:
     assert set(np.unique(exported.values).tolist()) == {178 * 257}
 
 
-def test_a_project_is_created_under_painters_ocio_config_only(run: Run) -> None:
-    """Decision 207: `Settings(ocio_config_hash=...)` creates an OCIO project with Painter's
-    substance config, which save and reopen keep; any other hash fails before anything is created,
-    and a project created without one is Legacy."""
+def test_a_project_is_created_under_reference_ocio_config_only(run: Run) -> None:
+    """Decision 207: `Settings(ocio_config_hash=...)` creates an OCIO project with the reference
+    program's shipped config, which save and reopen keep; any other hash fails before anything is
+    created, and a project created without one is Legacy."""
     result = ok(
         run("""
-        SUBSTANCE = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
+        SHIPPED = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
         other = raises(project.create, PLANE, project.Settings(ocio_config_hash="ab" * 32))
         open_after_other = project.is_open()
         create()
         legacy = cm.get_color_management()
         project.close()
         project.create(PLANE, project.Settings(default_texture_resolution=256,
-                                               ocio_config_hash=SUBSTANCE))
+                                               ocio_config_hash=SHIPPED))
         created = cm.get_color_management()
         project.save_as(WORK + "/ocio.uzp")
         project.close()
@@ -438,9 +440,9 @@ def test_a_project_is_created_under_painters_ocio_config_only(run: Run) -> None:
     assert result["other"].startswith("NotYetSupported: an OCIO project with the configuration ab")
     assert result["open_after_other"] is False
     assert result["legacy"]["mode"] == "" and result["legacy"]["config_hash"] == ""
-    substance = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
+    shipped_config = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
     assert result["created"] == {
-        "config_hash": substance,
+        "config_hash": shipped_config,
         "io_rules": [],
         "mode": "ocio",
         "working_space": "",
@@ -481,10 +483,10 @@ def test_unknown_attribute_and_stale_handle(run: Run) -> None:
 
 def test_empty_paint_layers(run: Run) -> None:
     """phase4.1_nodes-paint-layers items 2.1, 2.4 and 2.8 (decision 348): `project.create` puts
-    Painter's empty "Layer 1" at the bottom of the stack; `insert_paint` gives a layer named
-    "Paint" (`phase1-layer-stack-events` s14) and, in a content stack, a paint effect, which stays
-    refused; an empty paint layer is edited and evaluated, a content effect on one is refused before
-    any change."""
+    the reference program's empty "Layer 1" at the bottom of the stack; `insert_paint` gives a layer
+    named "Paint" (`phase1-layer-stack-events` s14) and, in a content stack, a paint effect, which
+    stays refused; an empty paint layer is edited and evaluated, a content effect on one is refused
+    before any change."""
     result = ok(
         run("""
         stack = create()
@@ -528,7 +530,7 @@ def test_empty_paint_layers(run: Run) -> None:
 
 LATER_PHASE = [
     # Bake jobs are implemented; test_pyapi_baking covers their events and cancellation.
-    ("uzpainter.baking", "set_linked_group", "phase3.5_embree-bakers"),
+    ("uzpainter_native.baking", "set_linked_group", "phase3.5_embree-bakers"),
 ]
 
 
@@ -560,9 +562,9 @@ def test_later_phase_calls_raise_not_yet_supported_before_mutation(run: Run) -> 
                 ls.InsertPosition.inside_node(fill, ls.NodeStack.Content),
             ),
         ]
-        # `uzpainter.render.capture` is implemented (phase2.2, decision 148); its mode
+        # `uzpainter_native.render.capture` is implemented (phase2.2, decision 148); its mode
         # painter_iray stays a release gap, refused before any work (no file written).
-        iray = raises(uzpainter.render.capture, WORK + "/iray.png", "painter_iray")
+        iray = raises(uzpainter_native.render.capture, WORK + "/iray.png", "painter_iray")
         iray_written = os.path.exists(WORK + "/iray.png")
         result = {
             "out": out,
@@ -611,7 +613,7 @@ def test_failed_call_leaves_no_mutation(run: Run) -> None:
             "errors": errors,
             "rev": [rev, project.revision()],
             "opacity": fill.get_opacity(CT.BaseColor),
-            "last": uzpainter.last_result().status,
+            "last": uzpainter_native.last_result().status,
         }
         """)
     )
@@ -647,13 +649,13 @@ def test_raising_transaction_commits_nothing_and_a_clean_one_commits_once(run: R
         stack = create()
         rev = project.revision()
         try:
-            with uzpainter.Transaction("two layers"):
+            with uzpainter_native.Transaction("two layers"):
                 a = ls.insert_fill(top(stack))
                 b = ls.insert_fill(top(stack))
                 inside = [
                     project.revision(),
                     len(ls.get_root_layer_nodes(stack)),
-                    uzpainter.last_result().status,
+                    uzpainter_native.last_result().status,
                 ]
                 raise KeyError("abort")
         except KeyError:
@@ -663,7 +665,7 @@ def test_raising_transaction_commits_nothing_and_a_clean_one_commits_once(run: R
             len(ls.get_root_layer_nodes(stack)),
             raises(ls.get_node_by_uid, a.uid()),
         ]
-        with uzpainter.Transaction("two layers") as t:
+        with uzpainter_native.Transaction("two layers") as t:
             a = ls.insert_fill(top(stack))
             a.set_name("first")
             b = ls.insert_group(top(stack))
@@ -680,7 +682,8 @@ def test_raising_transaction_commits_nothing_and_a_clean_one_commits_once(run: R
         """)
     )
     rev = result["rev"]
-    # Painter's default "Layer 1" is the bottom root of every new stack (decision 348).
+    # The reference program's default "Layer 1" is the bottom root of every new stack (decision
+    # 348).
     assert result["inside"] == [rev, 3, "pending"]
     assert result["aborted"][:2] == [rev, 1]
     assert result["aborted"][2].startswith("ValueError")
@@ -696,13 +699,13 @@ def test_results_list_created_modified_hidden_and_resources(run: Run) -> None:
         run("""
         stack = create()
         fill = ls.insert_fill(top(stack))
-        created = uzpainter.last_result().created
+        created = uzpainter_native.last_result().created
         hide = fill.set_visible(False)
         same = fill.set_visible(False)
         first = resource.import_project_resource(IMAGES + "/checker-16.png", resource.Usage.TEXTURE)
-        imported = uzpainter.last_result()
+        imported = uzpainter_native.last_result()
         again = resource.import_project_resource(IMAGES + "/checker-16.png", resource.Usage.TEXTURE)
-        skipped = uzpainter.last_result()
+        skipped = uzpainter_native.last_result()
         result = {
             "created": created,
             "fill": fill.uid(),
@@ -734,7 +737,7 @@ def test_a_call_waiting_for_another_threads_transaction_gets_stale_revision(run:
             outcome["error"] = raises(fill.set_name, "from the other thread")
 
 
-        with uzpainter.Transaction():
+        with uzpainter_native.Transaction():
             fill.set_name("inside")
             worker = threading.Thread(target=other)
             worker.start()
@@ -768,9 +771,9 @@ def test_ambiguous_name_fails_before_mutation_and_named_inserts_do_not_duplicate
         insert = raises(ls.insert_fill, top(stack), name="trim")
         after_ambiguous = project.revision()
         g1 = ls.insert_group(top(stack), name="body")
-        r1 = uzpainter.last_result()
+        r1 = uzpainter_native.last_result()
         g2 = ls.insert_group(top(stack), name="body")
-        r2 = uzpainter.last_result()
+        r2 = uzpainter_native.last_result()
         wrong_type = raises(ls.insert_fill, top(stack), name="body")
         child1 = ls.insert_fill(
             ls.InsertPosition.inside_node(g1, ls.NodeStack.Substack), name="trim"
@@ -785,7 +788,7 @@ def test_ambiguous_name_fails_before_mutation_and_named_inserts_do_not_duplicate
         project.open(path)
         stack = ts.get_active_stack()
         g3 = ls.insert_group(top(stack), name="body")
-        r3 = uzpainter.last_result()
+        r3 = uzpainter_native.last_result()
         result = {
             "ab": [a.uid(), b.uid()],
             "ambiguous": ambiguous,
@@ -948,7 +951,8 @@ def test_sync_stack_rebuilds_only_the_named_group_and_hides_others(
     assert (tmp_path / "stack.json").read_bytes() == original  # the JSON is read, never edited
     assert result["status"] == "committed"
     roots = result["roots"]
-    # Painter's default "Layer 1" is hidden like C, as the wand-v1 golden records (decision 348).
+    # The reference program's default "Layer 1" is hidden like C, as the wand-v1 golden records
+    # (decision 348).
     assert [r[0] for r in roots] == ["B", "C", "A keep", "Layer 1"]
     assert [r[1] for r in roots] == [True, False, True, False]  # C hidden (not deleted), A kept
     assert roots[1][2] == result["c"] and roots[2][2] == result["a"]
@@ -972,8 +976,9 @@ def test_sync_stack_rebuilds_only_the_named_group_and_hides_others(
     ]
     assert result["tex"] == ["sRGB", "ProjectionMode.UV", "UVWrapMode.RepeatNone"]
     assert result["lining_height"] == "BlendingMode.Normal"
-    # Painter's insert defaults, as the script's inserted nodes get them (decision 115): Height
-    # adds unless the group replaces it, and a fill without a height keeps the default source 0.
+    # The reference program's insert defaults, as the script's inserted nodes get them (decision
+    # 115): Height adds unless the group replaces it, and a fill without a height keeps the default
+    # source 0.
     assert result["height_blending"] == {
         "B": "BlendingMode.LinearDodge",
         "Outer": "BlendingMode.LinearDodge",
@@ -986,10 +991,10 @@ def test_sync_stack_rebuilds_only_the_named_group_and_hides_others(
     assert result["again"] == ["committed", [], ["M_left", "T_checker"], True]
 
 
-def test_sync_stack_under_ocio_reads_painters_measured_decode(run: Run, tmp_path: Path) -> None:
+def test_sync_stack_under_ocio_reads_reference_measured_decode(run: Run, tmp_path: Path) -> None:
     """Decisions 202 and 212: on an OCIO project, `base` on the sRGB8 BaseColor is stored as the
-    facade stores it, Painter's measured working value of each component (the native table
-    generated from `ocio_srgb.py`); a component the table does not record raises
+    facade stores it, the reference program's measured working value of each component (the native
+    table generated from `ocio_srgb.py`); a component the table does not record raises
     `NotYetSupported` and nothing is committed. The unrecorded component is authored here and
     proven outside the table's 498 entries."""
     unrecorded_component = 0.123456789
@@ -1024,7 +1029,8 @@ def test_sync_stack_under_ocio_reads_painters_measured_decode(run: Run, tmp_path
     assert result["status"] == "committed"
     assert result["base"] == [[codes[204], codes[51], codes[26]], "Working"]
     assert result["refused"].startswith(
-        "NotYetSupported: sync_stack: under OCIO, Painter's working value of the sRGB component "
+        "NotYetSupported: sync_stack: under OCIO, the reference program's working value of "
+        "the sRGB component "
         "0.123456789 is not recorded"
     )
     assert result["refused"].endswith("(the base colour of 'base')")
@@ -1033,9 +1039,10 @@ def test_sync_stack_under_ocio_reads_painters_measured_decode(run: Run, tmp_path
 
 def test_sync_stack_decodes_base_as_every_setter_does(run: Run, tmp_path: Path) -> None:
     """B1, F5 (practical-e2e, decision 240): `sync_stack` stores `base` through the one decode
-    every setter uses, so it equals `set_source` of the same sRGB colour and Painter's float32
-    decode (decision 214). 70, 98 and 133 / 255 are codes where dividing by 1.055f instead of
-    multiplying by its float32 reciprocal (sync_stack's own decode before) misses Painter."""
+    every setter uses, so it equals `set_source` of the same sRGB colour and the reference program's
+    float32 decode (decision 214). 70, 98 and 133 / 255 are codes where dividing by 1.055f instead
+    of multiplying by its float32 reciprocal (sync_stack's own decode before) misses the reference
+    program."""
     (tmp_path / "masks").mkdir()
     stack_json = {
         "title": "T",
@@ -1062,8 +1069,8 @@ def test_sync_stack_decodes_base_as_every_setter_does(run: Run, tmp_path: Path) 
 
 
 OCIO_BITMAPS = f"""
-SUBSTANCE = {OCIO_CONFIG!r}
-project.create(PLANE, project.Settings(default_texture_resolution=256, ocio_config_hash=SUBSTANCE))
+SHIPPED = {OCIO_CONFIG!r}
+project.create(PLANE, project.Settings(default_texture_resolution=256, ocio_config_hash=SHIPPED))
 stack = ts.get_active_stack()
 images = {{name: resource.import_project_resource(WORK + "/" + name + ".png",
                                                   resource.Usage.TEXTURE).identifier()
@@ -1091,7 +1098,7 @@ refused("resized", stack.material().set_resolution, ts.Resolution(512, 512))
 
 # Imported and bound in one transaction: the support check reads the staged bytes.
 def staged():
-    with uzpainter.Transaction("import and bind"):
+    with uzpainter_native.Transaction("import and bind"):
         image = resource.import_project_resource(WORK + "/rgb8_64.png", resource.Usage.TEXTURE)
         other.set_source(CT.BaseColor, image.identifier(), "sRGB")
 refused("staged", staged)
@@ -1144,8 +1151,8 @@ def test_ocio_bitmaps_the_evaluator_refuses_are_refused_before_mutation(
 
 
 OCIO_RESIZE = f"""
-SUBSTANCE = {OCIO_CONFIG!r}
-project.create(PLANE, project.Settings(default_texture_resolution=256, ocio_config_hash=SUBSTANCE))
+SHIPPED = {OCIO_CONFIG!r}
+project.create(PLANE, project.Settings(default_texture_resolution=256, ocio_config_hash=SHIPPED))
 stack = ts.get_active_stack()
 material = stack.material()
 images = {{size: resource.import_project_resource(WORK + "/rgb8_" + str(size) + ".png",
@@ -1160,18 +1167,18 @@ def state():
     return [material.get_resolution().width,
             fill.get_source(CT.BaseColor).resource_id().url() == images[512].url()]
 
-with uzpainter.Transaction("resize, then rebind") as t:
+with uzpainter_native.Transaction("resize, then rebind") as t:
     material.set_resolution(ts.Resolution(512, 512))
     fill.set_source(CT.BaseColor, images[512], "sRGB")
 out["resize_then_rebind"] = [t.result.status, state()]
-with uzpainter.Transaction("rebind, then resize") as t:
+with uzpainter_native.Transaction("rebind, then resize") as t:
     fill.set_source(CT.BaseColor, images[256], "sRGB")
     material.set_resolution(ts.Resolution(256, 256))
 out["rebind_then_resize"] = [t.result.status, state()]
 
 # A transaction whose final state the evaluation refuses commits nothing.
 def resize_only():
-    with uzpainter.Transaction("resize only"):
+    with uzpainter_native.Transaction("resize only"):
         material.set_resolution(ts.Resolution(512, 512))
 revision = project.revision()
 out["resize_only"] = [raises(resize_only), project.revision() == revision, state()]
@@ -1179,10 +1186,10 @@ out["resize_only"] = [raises(resize_only), project.revision() == revision, state
 # Outside a transaction every call commits, so its state is checked: another source first.
 routed = [raises(material.set_resolution, ts.Resolution(512, 512))]
 fill.set_source(CT.BaseColor, cm.Color(0.5, 0.5, 0.5, "Working"))
-routed.append(uzpainter.last_result().status)
+routed.append(uzpainter_native.last_result().status)
 routed.append(material.set_resolution(ts.Resolution(512, 512)).status)
 fill.set_source(CT.BaseColor, images[512], "sRGB")
-routed.append(uzpainter.last_result().status)
+routed.append(uzpainter_native.last_result().status)
 out["routed"] = routed + [state()]
 result = out
 """
@@ -1192,9 +1199,9 @@ def test_an_ocio_resize_and_rebind_commit_in_one_transaction_in_either_order(
     run: Run, tmp_path: Path
 ) -> None:
     """Decision 240 review: under OCIO a texture set holding a 1:1 bitmap is resized and rebound
-    to an image of the new size in one `uzpainter.Transaction`, in either order. The intermediate
-    state of each order is a use Session O does not record; only the state that commits is
-    checked. A transaction that commits such a state is refused at its end; outside one, every
+    to an image of the new size in one `uzpainter_native.Transaction`, in either order. The
+    intermediate state of each order is a use Session O does not record; only the state that commits
+    is checked. A transaction that commits such a state is refused at its end; outside one, every
     call commits and is checked, so another source is bound before the resize."""
     for size in (256, 512):
         png_file(tmp_path / f"rgb8_{size}.png", size, 3, 8)
@@ -1540,7 +1547,7 @@ cold = timed("cold")
 warm = [timed("warm1"), timed("warm2")]
 refused = raises(export.export_project_textures, config("refused", bitDepth="8", dithering=True))
 after = timed("after-refusal")
-capture = uzpainter.render.capture(WORK + "/capture/base.png", "base_color")
+capture = uzpainter_native.render.capture(WORK + "/capture/base.png", "base_color")
 result = {"cold": cold, "warm": warm, "after": after, "refused": refused,
           "refused_written": os.path.exists(WORK + "/refused/generations"),
           "capture": capture["hashes"]["png"]}
@@ -1666,10 +1673,12 @@ job = export.start(config("job"))
 while job.status in ("queued", "running") and job.progress < 0.2:  # 0.2: the job holds it
     time.sleep(0.001)
 before = [job.status, job.progress]
-during = uzpainter.render.capture(WORK + "/during/mask.png", "mask:%d" % detail.uid(), stack=None)
+during = uzpainter_native.render.capture(WORK + "/during/mask.png", "mask:%d" % detail.uid(),
+    stack=None)
 held = job.status
 out = job.wait()
-after = uzpainter.render.capture(WORK + "/after/mask.png", "mask:%d" % detail.uid(), stack=None)
+after = uzpainter_native.render.capture(WORK + "/after/mask.png", "mask:%d" % detail.uid(),
+    stack=None)
 again = timed("again")[1]
 result = {"before": before, "held": held, "during": during["hashes"], "after": after["hashes"],
           "job": {f["relative_path"]: f["sha256"] for f in out["files"]}, "again": again}

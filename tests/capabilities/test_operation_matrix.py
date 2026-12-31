@@ -245,7 +245,7 @@ def test_families_not_in_the_build_are_capability_gaps(matrix: list[dict[str, An
         assert rows[operation]["status"] == "capability gap", operation
     assert rows["export.format.dds"]["gaps"] == [
         {
-            "symbol": "substance_painter.export.export_project_textures",
+            "symbol": "uzpainter.export.export_project_textures",
             "context": "file-format:dds",
             "status": "unlisted",
         }
@@ -267,12 +267,12 @@ def test_a_python_only_operation_needs_python(tmp_path: Path) -> None:
 def test_the_status_follows_the_manifest(tmp_path: Path) -> None:
     """3.3: the status is derived. Once the paint effect leaves the release gaps, its row is
     available, and the build then requires a conformance fixture for it."""
-    # `effect_insert` of kind `paint` creates a `uzpainter.layerstack.PaintEffectNode`.
+    # `effect_insert` of kind `paint` creates a `uzpainter_native.layerstack.PaintEffectNode`.
     additions = load(ADDITIONS_PATH)
     [entry] = [
         e
         for e in additions["entries"]
-        if (e["symbol"], e["context"]) == ("uzpainter.layerstack.PaintEffectNode", "any")
+        if (e["symbol"], e["context"]) == ("uzpainter_native.layerstack.PaintEffectNode", "any")
     ]
     entry.update(
         status="pending-evidence",

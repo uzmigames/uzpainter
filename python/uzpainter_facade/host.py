@@ -1,21 +1,22 @@
-"""Painter's asynchronous host: busy state, edition state, `execute_when_not_busy` and the engine
-computations (`python/FACADE.md` §9; 10 §4; task phase1.21_pyapi-dispatcher-lifecycle; decision
-109).
+"""The reference program's asynchronous host: busy state, edition state, `execute_when_not_busy` and
+the engine computations (`python/FACADE.md` §9; 10 §4; task phase1.21_pyapi-dispatcher-lifecycle;
+decision 109).
 
 A transition changes the state first, then delivers its event, so a handler reads the state
-Painter's handlers read (Tier 0 `lifecycle-events`): `BusyStatusChanged(True)` sees `is_busy()`
-true, `ProjectEditionEntered` sees `is_in_edition_state()` true. Busy events are delivered during
-the call (`event.emit_sync`). `ProjectEditionEntered` after a create or open is queued and
-delivered once the call returns, and any queued entry is flushed before the edition state changes
-again (P21-F, P21-G; decision 319).
+the reference program's handlers read (Tier 0 `lifecycle-events`): `BusyStatusChanged(True)` sees
+`is_busy()` true, `ProjectEditionEntered` sees `is_in_edition_state()` true. Busy events are
+delivered during the call (`event.emit_sync`). `ProjectEditionEntered` after a create or open is
+queued and delivered once the call returns, and any queued entry is flushed before the edition state
+changes again (P21-F, P21-G; decision 319).
 
 - **Busy.** Nested busy sections (a create, open or close, a mesh reload, an export) count; the
   first entry delivers `BusyStatusChanged(True)` and the last exit `BusyStatusChanged(False)`,
   followed by the `execute_when_not_busy` callbacks queued meanwhile, in order, before anything
   else the operation delivers (Tier 0 `phase1-execute-when-not-busy`, second recording).
 - **Edition.** True from `ProjectEditionEntered` to `ProjectEditionLeft`; false while no project is
-  open (Painter returns False there rather than raising).
-- **Engine computations.** The native state (`uzpainter.application`): while disabled, background
+  open (the reference program returns False there rather than raising).
+- **Engine computations.** The native state (`uzpainter_native.application`): while disabled,
+background
   jobs stay queued. Explicit synchronous exports finish without enabling computations (observed
   R10), and their busy section covers only that export. Each state change delivers
   `EngineComputationsStatusChanged`. `engine_computations_status()` reads False in Visualisation;
@@ -30,7 +31,7 @@ import threading
 from collections.abc import Callable, Iterator
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 from uzpainter_facade import event
 from uzpainter_facade.state import SESSION
@@ -50,13 +51,13 @@ HOST = Host()
 
 
 def is_busy() -> bool:
-    """Whether an operation that makes Painter busy is running."""
+    """Whether an operation that makes the reference program busy is running."""
     return HOST.busy > 0
 
 
 def is_in_edition_state() -> bool:
     """Whether the current project is ready to work with."""
-    return HOST.edition and bool(uzpainter.project.is_open())
+    return HOST.edition and bool(uzpainter_native.project.is_open())
 
 
 def enter_busy() -> None:
@@ -90,15 +91,15 @@ def busy_section() -> Iterator[None]:
 def set_edition(edition: bool) -> None:
     """Enters or leaves the edition state and delivers its event."""
     # A queued entry must observe its state before close or reload changes that state.
-    uzpainter.event.flush()
+    uzpainter_native.event.flush()
     HOST.edition = edition
     event.emit_sync(event.ProjectEditionEntered() if edition else event.ProjectEditionLeft())
 
 
 def enter_edition() -> None:
     """Enters the edition state at the end of `project.create` or `open` and queues
-    `ProjectEditionEntered`, delivered after the call returns: Painter's recordings deliver it
-    without the call's step marker (P21-F, P21-G; decision 319)."""
+    `ProjectEditionEntered`, delivered after the call returns: the reference program's recordings
+    deliver it without the call's step marker (P21-F, P21-G; decision 319)."""
     HOST.edition = True
     event.emit(event.ProjectEditionEntered())
 
@@ -115,20 +116,20 @@ def execute_when_not_busy(callback: Callable[[], Any]) -> None:
     event.call_sync(callback)
 
 
-# ── Engine computations (`substance_painter.application`) ──────────────────────────────────────
+# ── Engine computations (`uzpainter.application`) ──────────────────────────────────────
 
 
 def engine_computations_status() -> bool:
     """Whether computations are enabled outside the Visualisation UI mode."""
     visualisation = SESSION.ui_mode is not None and SESSION.ui_mode.name == "Visualisation"
-    return not visualisation and bool(uzpainter.application.engine_computations_status())
+    return not visualisation and bool(uzpainter_native.application.engine_computations_status())
 
 
 def enable_engine_computations(enable: bool) -> None:
     """Enables or disables engine computations."""
     enable = bool(enable)
-    changed = bool(uzpainter.application.engine_computations_status()) != enable
-    uzpainter.application.enable_engine_computations(enable)
+    changed = bool(uzpainter_native.application.engine_computations_status()) != enable
+    uzpainter_native.application.enable_engine_computations(enable)
     if changed:
         event.emit_sync(event.EngineComputationsStatusChanged(enable))
     from uzpainter_facade import texture_state

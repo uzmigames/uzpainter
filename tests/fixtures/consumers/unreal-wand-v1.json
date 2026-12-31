@@ -34,7 +34,7 @@
   "report": "parity/reports/phase3/unreal-consumer-wand-v1.md",
   "observations": {
     "run": "2026-11-10, tests/parity/tier1/test_unreal_consumer_pilots.py (3 passed, 2158.8 s) and tests/export/test_unreal_consumer.py (17 passed); UE 5.6.1 changelist 44394996",
-    "png16_pilots": "Wand v1, Sash v5 and Tunic v10 production PNG 16 exports (the item 3.1 rebuilds, equal to Painter under EXC-013 and EXC-014 in the same run) import through the pinning adapter; every binding holds and UE's exported source equals each published file in decoded values at 16 bits",
+    "png16_pilots": "Wand v1, Sash v5 and Tunic v10 production PNG 16 exports (the item 3.1 rebuilds, equal to the reference program under EXC-013 and EXC-014 in the same run) import through the pinning adapter; every binding holds and UE's exported source equals each published file in decoded values at 16 bits",
     "tga8_wand": "Wand v1 TGA 8 (same project, dithering off) imports with the same bindings; UE's source equals each file at 8 bits",
     "as_imported_defaults": "UE's default importer (Interchange) sets BaseColor, ORM and Emissive sRGB with TC_Default and detects the Normal as TC_Normalmap (linear, TEXTUREGROUP_WorldNormalMap, green not flipped); the consumer must clear sRGB on the ORM and set TC_Masks, which the fixture does",
     "material": "One material binds BaseColor RGB (sampler Color), ORM R/G/B to Ambient Occlusion/Roughness/Metallic (sampler Masks) and Normal RGB (sampler Normal); the Windows cook compiles it with 0 errors and 0 warnings",

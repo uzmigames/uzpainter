@@ -1,4 +1,4 @@
-"""`substance_painter.baking.BakingParameters` and `properties.Property` over the native bake
+"""`uzpainter.baking.BakingParameters` and `properties.Property` over the native bake
 parameter model (phase3.1_baker-request-model items 3.1 and 5.2; decision 323).
 
 The facade's keys, values and metadata equal the authored table `assets/defaults/baking.json`
@@ -38,8 +38,8 @@ def as_json(value: Any) -> Any:
 # ── Every lane: the facade against the authored table ──────────────────────────────────────────
 
 READBACK = """
-from substance_painter import baking, properties
-import substance_painter.project as sproject
+from uzpainter import baking, properties
+import uzpainter.project as sproject
 create()
 t = ts.all_texture_sets()[0]
 b = baking.BakingParameters.from_texture_set(t)
@@ -51,7 +51,7 @@ def describe(group):
     for key, p in group.items():
         try:
             value = p.value()
-        except uzpainter.NotYetSupported:
+        except uzpainter_native.NotYetSupported:
             value = None
         out.append({"short_name": p.short_name(), "key": key, "name": p.name(), "label": p.label(),
                     "widget_type": p.widget_type(), "enum_values": p.enum_values(), "value": value,
@@ -59,23 +59,23 @@ def describe(group):
                     "is_property": isinstance(p, properties.Property)})
     return out
 
-before = uzpainter.project.revision()
+before = uzpainter_native.project.revision()
 result = {
     "common": describe(b.common()),
     "bakers": {u: describe(b.baker(getattr(ts.MeshMapUsage, u))) for u in usages},
     "state": [b.get_curvature_method().name, sorted(u.name for u in b.get_enabled_bakers()),
               b.is_textureset_enabled()],
     "same": [b == baking.BakingParameters.from_texture_set_name(t.name()),
-             b == baking.BakingParameters(uzpainter.textureset.all_texture_sets()[0].uid()),
+             b == baking.BakingParameters(uzpainter_native.textureset.all_texture_sets()[0].uid()),
              b.texture_set() == t],
-    "revision": [before, uzpainter.project.revision()],
+    "revision": [before, uzpainter_native.project.revision()],
 }
 common, ao = b.common(), b.baker(ts.MeshMapUsage.AO)
 cage = common["CageMode"]
 baking.BakingParameters.set({common["DilationWidth"]: 4, cage: cage.enum_value("Custom file"),
                              common["MaxHeight"]: 0, ao["NbSecondary"]: 32})
 result["set"] = [common["DilationWidth"].value(), cage.value(), common["MaxHeight"].value(),
-                 ao["NbSecondary"].value(), uzpainter.project.revision() - before,
+                 ao["NbSecondary"].value(), uzpainter_native.project.revision() - before,
                  sproject.needs_saving()]
 path = WORK + "/baking.spp"
 sproject.save_as(path)
@@ -106,7 +106,9 @@ def test_baking_parameters_equal_the_table_and_set_values_survive_reopen(facade:
                 default = entry["initial_by_resolution"]["256"]
             assert strict(as_json(g["value"]), as_json(default)), where
             if entry["type"] in ("IntPair", "FloatPair") and default is not None:
-                assert g["pair"] == "tuple", where  # Painter documents value() -> Tuple
+                assert g["pair"] == "tuple", (
+                    where
+                )  # the reference program documents value() -> Tuple
     state = table["texture_set_state"]
     assert result["state"] == [
         state["curvature_method"]["default"],
@@ -121,14 +123,14 @@ def test_baking_parameters_equal_the_table_and_set_values_survive_reopen(facade:
 
 
 REFUSALS = """
-from substance_painter import baking
+from uzpainter import baking
 create()
 t = ts.all_texture_sets()[0]
 b = baking.BakingParameters.from_texture_set(t)
 common, ao = b.common(), b.baker(ts.MeshMapUsage.AO)
 curvature = b.baker(ts.MeshMapUsage.Curvature)
 dilation, cage = common["DilationWidth"], common["CageMode"]
-before = [uzpainter.project.revision(), sp.project.needs_saving()]
+before = [uzpainter_native.project.revision(), sp.project.needs_saving()]
 set_ = baking.BakingParameters.set
 result = {
     "wrong_type": raises(set_, {dilation: 1.5}),
@@ -150,7 +152,8 @@ result = {
               raises(b.set_enabled_uv_tiles, []),
               raises(b.is_uv_tile_enabled, None),
               raises(b.set_uv_tile_enabled, None, True)],
-    "after": [ao["NbSecondary"].value(), dilation.value(), uzpainter.project.revision() - before[0],
+    "after": [ao["NbSecondary"].value(), dilation.value(),
+        uzpainter_native.project.revision() - before[0],
               sp.project.needs_saving() == before[1]],
 }
 """
@@ -175,13 +178,15 @@ def test_baking_refusals_raise_before_any_change(facade: Run) -> None:
     assert result["properties"].startswith("NotYetSupported: the meta properties of CageMode")
     assert result["unknown_label"] == "ValueError: CageMode has no enum value 'No such label'"
     for refused in result["state"]:
-        assert refused.startswith("NotYetSupported: uzpainter.baking.BakingParameters."), refused
+        assert refused.startswith("NotYetSupported: uzpainter_native.baking.BakingParameters."), (
+            refused
+        )
         assert refused.endswith("is a release gap (phase3.5_embree-bakers; decision 323)")
     assert result["after"] == [64, 32, 0, True]
 
 
 BAKING_STATE = """
-from substance_painter import baking
+from uzpainter import baking
 create()
 t = ts.all_texture_sets()[0]
 b = baking.BakingParameters.from_texture_set(t)
@@ -190,14 +195,14 @@ def state():
     p = baking.BakingParameters.from_texture_set(ts.all_texture_sets()[0])
     return [[u.name for u in p.get_enabled_bakers()], p.is_textureset_enabled(),
             p.is_baker_enabled(U.ID), p.is_baker_enabled(U.AO)]
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 b.set_enabled_bakers([U.ID])
 only_id = state()
 b.set_baker_enabled(U.AO, True)
 b.set_baker_enabled(U.ID, False)
 b.set_textureset_enabled(False)
 changed = state()
-steps = uzpainter.project.revision() - revision
+steps = uzpainter_native.project.revision() - revision
 project.save_as(WORK + "/state.spp")
 project.close()
 project.open(WORK + "/state.spp")
@@ -219,7 +224,7 @@ def test_initial_size_is_persisted_and_unobserved_creation_sizes_have_no_fallbac
 ) -> None:
     result = ok(
         facade(r"""
-from substance_painter import baking
+from uzpainter import baking
 create(256)
 def output_size():
     return baking.BakingParameters.from_texture_set(ts.all_texture_sets()[0]).common()["OutputSize"]
@@ -250,7 +255,7 @@ result = {"initial": initial, "explicit": explicit, "unknown": unknown,
 
 BAKE_EVENTS = """
 import threading
-from substance_painter import baking, event
+from uzpainter import baking, event
 from uzpainter_facade import baking as fb
 create()
 t = ts.all_texture_sets()[0]
@@ -269,22 +274,23 @@ def on(e):
 for cls in (event.BakingProcessAboutToStart, event.BakingProcessProgress,
             event.BakingProcessEnded, event.BusyStatusChanged):
     event.DISPATCHER.connect_strong(cls, on)
-# Painter's default configuration enables bakers no binding holds yet: refused before any event.
+# The reference program's default configuration enables bakers no binding holds yet: refused before
+# any event.
 result = {"default": raises(baking.bake_async, t), "default_events": len(log),
           "type": raises(baking.bake_async, "not a texture set")}
 baking.BakingParameters.set({common["OutputSize"]: (8, 8), common["LowAsHigh"]: True,
                              common["RelativeScale"]: False, ao["Attenuation"]: 0,
                              ao["MaxDistanceRelativeScale"]: False})
-revision = uzpainter.project.revision()
+revision = uzpainter_native.project.revision()
 
 stop = fb.start(t, [ts.MeshMapUsage.AO])
 result["busy_after_call"] = sp.project.is_busy()
-uzpainter.event.drain()
+uzpainter_native.event.drain()
 result["run"] = log[:]
 result["same_stop"] = len(stops) == 1 and stops[0] == stop
 result["late_stop"] = stop.request_stop()
 result["busy_after"] = sp.project.is_busy()
-result["dispatcher"] = uzpainter.event.dispatcher_thread_id()
+result["dispatcher"] = uzpainter_native.event.dispatcher_thread_id()
 
 # A stop request cancels a running bake at once; another bake meanwhile is refused (busy).
 del log[:]
@@ -292,17 +298,17 @@ baking.BakingParameters.set({common["OutputSize"]: (12, 12)})
 big = fb.start(t, [ts.MeshMapUsage.AO])
 result["busy_refusal"] = raises(fb.start, t, [ts.MeshMapUsage.AO])
 result["stop"] = big.request_stop()
-uzpainter.event.drain()
+uzpainter_native.event.drain()
 result["cancelled"] = log[:]
 result["late_cancel"] = big.request_stop()
 
 # The native job: kind bake, stopped before its commit point by the parity refusal.
 baking.BakingParameters.set({common["OutputSize"]: (8, 8)})
-before = uzpainter.project.revision()
-job = uzpainter.baking.bake_async(t.name(), [ts.MeshMapUsage.AO])
+before = uzpainter_native.project.revision()
+job = uzpainter_native.baking.bake_async(t.name(), [ts.MeshMapUsage.AO])
 result["native"] = [job.kind, raises(job.wait), job.receipt()["stopped"],
                     job.receipt()["committed"]]
-result["revision"] = [revision, before, uzpainter.project.revision()]
+result["revision"] = [revision, before, uzpainter_native.project.revision()]
 """
 
 

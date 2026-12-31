@@ -12,13 +12,13 @@
   "sources": [
     {
       "kind": "public-documentation",
-      "page": "Adobe Substance 3D Painter user guide, Export > Output templates > Default Output templates",
+      "page": "The reference program's user guide, Export > Output templates > Default Output templates",
       "section": "List of default templates",
       "facts": "The default template name this preset answers to; the page gives one-line descriptions only (no maps, channels, naming or parameters)."
     },
     {
       "kind": "public-documentation",
-      "page": "Adobe Substance 3D Painter Python API documentation, export.html (substance_painter.export)",
+      "page": "The reference program's Python API documentation, export.html",
       "section": "Full json_config dict possibilities; Export path wildcards",
       "facts": "The preset form {name, maps[].{fileName, channels[].{destChannel, srcChannel, srcMapType, srcMapName}, parameters}}; the documentMap names basecolor, opacity, roughness, metallic, emissive and specularweight; the virtualMap names AO_Mixed and Normal_DirectX; the $mesh and $textureSet wildcards."
     },
@@ -36,7 +36,7 @@
     },
     {
       "kind": "uzmigames-observation",
-      "page": "Recording R-322 (decision 322): export-presets-unreal-packed-legacy and -ocio, Painter 12.2.0, on the UzmiGames-authored bevelled cube",
+      "page": "Recording R-322 (decision 322): export-presets-unreal-packed-legacy and -ocio, the reference program 12.2.0, on the UzmiGames-authored bevelled cube",
       "section": "ResourceExportPreset.list_output_maps of the versioned starter-assets URL; dry-run lists and exports of five configurations, r1 and r2",
       "facts": "Confirms, never sources: the URL resource://starter_assets/Unreal Engine (Packed)?version=8339356058946582545.spexp; four maps BaseColor (RGB baseColor, A opacity), OcclusionRoughnessMetallic (R AO_Mixed, G roughness, B metallic), Normal (Normal_DirectX) and Emissive (emissive), each named $mesh_$textureSet_<map>(_$colorSpace)(.$udim) at PNG 8, dithering on the Normal only; no padding (own parameters raise 'padding algorithm could not be resolved'); no SpecularWeight map; under OCIO the names end _sRGB (BaseColor, Emissive) and _Raw (OcclusionRoughnessMetallic, Normal); TGA 8 files equal the PNG 8 files in decoded values on every map, r1 = r2."
     }
@@ -78,13 +78,13 @@
     },
     {
       "fileName": "$mesh_$textureSet_SpecularWeight(_$colorSpace)(.$udim)",
-      "decision": "UzPainter extension: L from documentMap specularweight, written when the stack has the channel (an absent documentMap makes the map absent, decision 091); PNG 8, no dithering; the receipt reports it as a consumer gap. Painter's preset writes no such file (R-322, which has the channel); this is not a Painter parity claim.",
-      "source": "decision 023; 08-export.md §4 (a separate _SpecularWeight map, Specular = 0.5 x SpecularWeight belongs to the consumer); R-322 (Painter writes four maps)",
+      "decision": "UzPainter extension: L from documentMap specularweight, written when the stack has the channel (an absent documentMap makes the map absent, decision 091); PNG 8, no dithering; the receipt reports it as a consumer gap. The reference program's preset writes no such file (R-322, which has the channel); this is not a reference parity claim.",
+      "source": "decision 023; 08-export.md §4 (a separate _SpecularWeight map, Specular = 0.5 x SpecularWeight belongs to the consumer); R-322 (the reference program writes four maps)",
       "status": "defined"
     },
     {
       "fileName": "(all)",
-      "decision": "The reference is the starter-assets URL R-322 observed; the preset sets no padding (an export without an exportParameters padding is refused, as Painter raises); exportParameters override the maps' format, depth and dithering. TGA 8 holds the PNG 8 codes (R-322: equal in decoded values on all four maps, Legacy and OCIO). The DDS variant is the separate preset unreal-engine-packed-dds (decision 322).",
+      "decision": "The reference is the starter-assets URL R-322 observed; the preset sets no padding (an export without an exportParameters padding is refused, as the reference program raises); exportParameters override the maps' format, depth and dithering. TGA 8 holds the PNG 8 codes (R-322: equal in decoded values on all four maps, Legacy and OCIO). The DDS variant is the separate preset unreal-engine-packed-dds (decision 322).",
       "source": "decision 023; 08-export.md §4; decision 322; R-322",
       "status": "confirmed"
     }
@@ -96,7 +96,7 @@
       {
         "recording": "R-322",
         "owner": "phase3.2_unreal-ue56-packed-preset items 2.1, 2.3 and 3.1",
-        "what": "Layout, names, URL and the preset's own parameters confirmed by R-322 Legacy/OCIO r1/r2. Decoded parity on the three pilots is item 3.1 (their Unreal goldens under EXC-013 and EXC-014); Painter's own PNG 8 defaults dither the Normal (item 2.9); SpecularWeight is a deliberate UzPainter extension with no Painter counterpart."
+        "what": "Layout, names, URL and the preset's own parameters confirmed by R-322 Legacy/OCIO r1/r2. Decoded parity on the three pilots is item 3.1 (their Unreal goldens under EXC-013 and EXC-014); the reference program's own PNG 8 defaults dither the Normal (item 2.9); SpecularWeight is a deliberate UzPainter extension with no reference counterpart."
       }
     ],
     "tests": [

@@ -10,12 +10,12 @@
 //   L(f) = (((f(x-1, y) + f(x+1, y)) + f(x, y-1)) + f(x, y+1)) - 4 f, the content wrapping at
 //   the texture border. Every channel alike.
 // - Sharpen on 16-bit codes (`uzasset://filter/sharpen@2`, `calibrated`, served only under the
-//   owner's exception EXC-015, decision 430): Painter's starter-asset Sharpen as certified
-//   (decision 426 §2). The content is an L32F 16-bit bitmap fill: each texel must be the channel
-//   value I(I(F(k))) of a code k (I(v) = 1 - v, F the measured UNORM16 fetch, `UnormQuotient16`),
-//   else evaluation fails loudly. With x = F(k) and its four neighbours wrapping at the border,
-//   y = x + intensity (4 x - ((n + s) + (e + w))) in float32; the written code is
-//   rint(clamp(y, 0, 1) 65535), ties to even; the texel is I(I(F(code))). One channel. The
+//   owner's exception EXC-015, decision 430): the reference program's starter-asset Sharpen as
+//   certified (decision 426 §2). The content is an L32F 16-bit bitmap fill: each texel must be the
+//   channel value I(I(F(k))) of a code k (I(v) = 1 - v, F the measured UNORM16 fetch,
+//   `UnormQuotient16`), else evaluation fails loudly. With x = F(k) and its four neighbours
+//   wrapping at the border, y = x + intensity (4 x - ((n + s) + (e + w))) in float32; the written
+//   code is rint(clamp(y, 0, 1) 65535), ties to even; the texel is I(I(F(code))). One channel. The
 //   domain is the part of EXC-015's whose batch evidence passes its bounds: `intensity` in
 //   {0, 0.2, 0.25, 0.4, 1, 4} (0.63 and 2.71 have residuals off the exact midpoints, decision
 //   430 amendment) and the batch's geometry and resolutions. Sharpen in a mask stack is not in

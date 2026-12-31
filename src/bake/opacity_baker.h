@@ -6,11 +6,11 @@
 // (no alpha, texture or material), so a hit surface is opaque: 1. Misses, back-face hits, hidden and
 // uncovered texels hold 0 and are told apart by the class map, as in every map of the core.
 //
-// The map is float32 in [0, 1], unencoded: the channel format of Painter's map is established by
-// the Tier 2b goldens (item 2.2). `SubSampling` above 1 and `DilationWidth` above 0 are refused
-// before any work: a fractional coverage and the padding are not recorded. Opacity has no
-// parameters of its own (`assets/defaults/baking.json`). Parity with Painter is not claimed
-// (`pending-evidence`).
+// The map is float32 in [0, 1], unencoded: the channel format of the reference program's map is
+// established by the Tier 2b goldens (item 2.2). `SubSampling` above 1 and `DilationWidth` above 0
+// are refused before any work: a fractional coverage and the padding are not recorded. Opacity has
+// no parameters of its own (`assets/defaults/baking.json`). Parity with the reference program is
+// not claimed (`pending-evidence`).
 
 #include <cstddef>
 

@@ -1,7 +1,7 @@
 // `uzp-pyapi-tests.exe <script.py> [args...] [--gpu-backend dx12|vulkan]`: the script host of
 // UzPainter.exe's `run` command (src/python/run.h, phase1.22_pyapi-cli-capabilities) without the
 // rest of UzPainter.exe, for the native Python API and facade tests. It runs one script in the
-// embedded CPython 3.13 with `uzpainter` and `substance_painter` importable and prints the report
+// embedded CPython 3.13 with `uzpainter_native` and `uzpainter` importable and prints the report
 // of `uzp::python::RunScript` as one `UZP_JSON:` line; exit status 0 when the script ran to its end,
 // 1 when it failed, 2 for a usage error, 3 when the interpreter did not start. Installed beside the
 // vendored interpreter and `assets/` (tests/python/conftest.py).

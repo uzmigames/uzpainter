@@ -1,4 +1,4 @@
-"""Authored quantized TGA8 bytes; no Painter or Unreal parity claim."""
+"""Authored quantized TGA8 bytes; no reference or Unreal parity claim."""
 
 from __future__ import annotations
 

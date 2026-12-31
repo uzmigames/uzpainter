@@ -3,8 +3,8 @@
 // The virtual normal maps `Normal_OpenGL` and `Normal_DirectX` and the geometry-only normal
 // pass-through (docs/architecture/04-layer-stack-and-compositing.md §6, EXP-09; task
 // phase1.12_compositor-height-normal, parity/semantics/height-to-normal.json, decisions 064, 065,
-// 079 and 080). Fitted on the Tier 0 height-normal goldens of Painter 12.1.5, exact on every r1
-// map:
+// 079 and 080). Fitted on the Tier 0 height-normal goldens of the reference program 12.1.5, exact
+// on every r1 map:
 //
 // - Inputs: the Height channel's read-out before its write rule (the isolated root composited
 //   over the base in float32, not the stored half: opacity 0.75 and 0.1 show it); the Normal
@@ -36,8 +36,8 @@
 //
 // The geometry-only pass-through is the bound Normal mesh map itself: every code as the operand
 // float32(code / max), the green codes inverted (max - g) when the requested convention differs
-// from the map's (phase0.9 normal-convention fixture: Painter's DirectX bake is the inverted
-// OpenGL bake).
+// from the map's (phase0.9 normal-convention fixture: the reference program's DirectX bake is the
+// inverted OpenGL bake).
 //
 // Every result carries its EXP-09 tag: `combined` with the relief round it contains (the
 // snapshot's revision, the Height read-out's subtree hash and the method) or `geometry_only`.
@@ -150,7 +150,7 @@ struct VirtualNormalRequest {
     /// cache keys the result by the padded Height's content.
     std::function<void(std::vector<float>& heights)> heightPadding;
     /// The same two only: the combined map without the bound Normal mesh map (F
-    /// the flat normal), Painter's mesh-free normal (decision 276).
+    /// the flat normal), the reference program's mesh-free normal (decision 276).
     bool withoutMesh = false;
     /// Internal diagnostic operand pass; raw Hn or C, independent of output convention.
     VirtualNormalComponent component = VirtualNormalComponent::Combined;

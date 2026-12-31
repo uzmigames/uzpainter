@@ -8,12 +8,12 @@
 // UzPainter id, beside its provenance record `<id>.provenance.json`
 // (`uzpainter/export-preset-provenance/1`, `src/export/preset-provenance.schema.json`). A preset
 // reference (`defaultExportPreset`, `exportList[].exportPreset`) that names no inline preset
-// resolves here: a shipped id, a Painter preset name of the alias table, or Painter's
-// observed URL (normally `resource://starter_assets/<Painter name>`, glTF's predefined
-// `export-preset-generator://gltf`) with no query or a recorded `?version=`. Painter
+// resolves here: a shipped id, a reference preset name of the alias table, or the reference
+// program's observed URL (normally `resource://starter_assets/<reference name>`, glTF's predefined
+// `export-preset-generator://gltf`) with no query or a recorded `?version=`. The reference program
 // names are internal compatibility aliases only (CLR-06): the shipped files carry UzPainter ids.
 //
-// A preset whose layout no Painter recording confirms yet (provenance `parity.layout`
+// A preset whose layout no reference recording confirms yet (provenance `parity.layout`
 // "unconfirmed") is refused with `core::NotYetSupported` naming the recording that confirms it,
 // before anything is planned or written.
 
@@ -29,16 +29,16 @@
 
 namespace uzp::exporter {
 
-/// One alias: a Painter preset name that keeps working as a preset reference, the shipped preset
+/// One alias: a reference preset name that keeps working as a preset reference, the shipped preset
 /// that answers to it, and the `?version=` values of its `resource://starter_assets/` URL that are
 /// recorded (UzmiGames' own observations, the preset's provenance record), and the recording that
 /// settles any other query.
 struct PresetAlias {
-    std::string_view painterName;
+    std::string_view referenceName;
     std::string_view presetId;
     std::span<const std::string_view> versions;
     std::string_view recording;
-    /// Observed predefined URL; empty means resource://starter_assets/<painterName>.
+    /// Observed predefined URL; empty means resource://starter_assets/<referenceName>.
     std::string_view url = {};
 };
 
@@ -47,7 +47,7 @@ struct PresetAlias {
 /// The ids of the shipped presets (`assets/export-presets/<id>.json`).
 [[nodiscard]] std::span<const std::string_view> ShippedPresetIds();
 
-/// The shipped preset a preset reference names: its id, an alias's Painter name, or
+/// The shipped preset a preset reference names: its id, an alias's reference name, or
 /// its observed URL with no query or `?version=<recorded version>`;
 /// nullopt for any other text. Throws `core::NotYetSupported` naming the alias's recording (R-095,
 /// R-314 for the glTF preset, R-322 for the Unreal preset) for an alias's URL with an unrecorded query
@@ -58,11 +58,11 @@ struct PresetAlias {
 enum class PresetLayout : uint8_t {
     /// Defined by a UzmiGames pipeline script, which is its own source.
     pipeline,
-    /// Confirmed against Painter's recorded outputs for the preset it answers to.
+    /// Confirmed against the reference program's recorded outputs for the preset it answers to.
     confirmed,
     /// Written by hand from public sources; no recording confirms it yet.
     unconfirmed,
-    /// Defined by UzmiGames from a consumer's format definition, with no Painter preset that
+    /// Defined by UzmiGames from a consumer's format definition, with no reference preset that
     /// answers to it (the UzEngine preset, 08-export.md §4): its `uzengine` targets.
     consumer,
 };

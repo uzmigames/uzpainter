@@ -78,7 +78,7 @@ python::JobBody StartSessionBake(const std::vector<std::string>& texture_sets, c
             const std::string sha = core::Sha256Hex(ReceiptBytes(receipt));
             for (MeshMapUsage usage : set.request->usages) {
                 const std::string why = std::string("publishing ") + UsageName(usage) + " of texture set '" +
-                                        set.request->texture_set + "': its parity with Painter is " +
+                                        set.request->texture_set + "': its parity with the reference program is " +
                                         receipt.parity_status + " (decision 001); the bake ran (receipt " + sha +
                                         ") and nothing is bound (owner " + OwnerOf(caps, usage) + ")";
                 refused.push_back({set.request->texture_set, usage, BakerOutcome::Refused, "NotYetSupported", why});

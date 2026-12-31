@@ -22,8 +22,9 @@ constexpr std::string_view kRecording = "recording R-095, decision 095";
 /// (`SM/10-Chapeu/report.json → painter_recipe.export.preset_details.preset.url`).
 constexpr std::array<std::string_view, 1> kBlenderVersions{"13120355637414252359"};
 
-/// The `?version=` of the Unreal preset's starter-assets URL R-322 observes in Painter's preset
-/// list (decision 322, `tools/parity/tier0_semantics/unreal_preset_control.py` `PRESET`).
+/// The `?version=` of the Unreal preset's starter-assets URL R-322 observes in the reference
+/// program's preset list (decision 322, `tools/parity/tier0_semantics/unreal_preset_control.py`
+/// `PRESET`).
 constexpr std::array<std::string_view, 1> kUnrealVersions{"8339356058946582545.spexp"};
 
 constexpr std::array<std::string_view, 7> kShippedIds{"pbr-metallic-roughness",   "blender-principled-bsdf",
@@ -223,10 +224,10 @@ std::optional<std::string> ShippedPresetId(std::string_view reference) {
         return std::string(reference);
     }
     for (const PresetAlias& alias : kAliases) {
-        if (reference == alias.painterName) return std::string(alias.presetId);
+        if (reference == alias.referenceName) return std::string(alias.presetId);
     }
     for (const PresetAlias& alias : kAliases) {
-        const std::string url = alias.url.empty() ? std::string(kStarterAssets) + std::string(alias.painterName)
+        const std::string url = alias.url.empty() ? std::string(kStarterAssets) + std::string(alias.referenceName)
                                                 : std::string(alias.url);
         if (reference == url) return std::string(alias.presetId);
         if (!reference.starts_with(url + "?")) continue;
@@ -238,7 +239,7 @@ std::optional<std::string> ShippedPresetId(std::string_view reference) {
             return std::string(alias.presetId);
         }
         throw core::NotYetSupported("export: the preset \"" + std::string(reference) + "\": the query \"" +
-                                    std::string(text) + "\" of the Painter preset \"" + std::string(alias.painterName) +
+                                    std::string(text) + "\" of the reference preset \"" + std::string(alias.referenceName) +
                                     "\" is not recorded; the shipped preset \"" + std::string(alias.presetId) +
                                     "\" answers to its URL without a query or with a recorded version (" +
                                     std::string(alias.recording) + ")");

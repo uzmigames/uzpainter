@@ -49,6 +49,6 @@
   "corpus": {},
   "parity": {
     "status": "unavailable",
-    "reason": "not certified: the parameter discovery (2.1), the held-out reservation (2.7), the calibration against private Painter oracles (2.5) and Tier 2a (3.1) of phase3.2_proc-generator-families wait on Painter recordings"
+    "reason": "not certified: the parameter discovery (2.1), the held-out reservation (2.7), the calibration against private reference oracles (2.5) and Tier 2a (3.1) of phase3.2_proc-generator-families wait on reference recordings"
   }
 }

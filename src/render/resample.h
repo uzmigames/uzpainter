@@ -2,18 +2,18 @@
 
 // Resampling of one image into another of any size (docs/architecture/13-engine-integration.md
 // §4.1; 04-layer-stack-and-compositing.md §7; 08-export.md §3), the filter kernel a parameter:
-// the compositor and the exporter choose it (the Painter-fitted filters of
+// the compositor and the exporter choose it (the reference-fitted filters of
 // parity/semantics/resampling.json are among them). Kernel: src/render/shaders/resample.hlsl.
 //
 // Output texel (i, j) of a W' x H' image samples the W x H source at x = (i + 0.5) W / W' - 0.5,
 // y = (j + 0.5) H / H' - 0.5 (texel centres at integers, row 0 on top). Filters:
 //
 // - Nearest: the texel (floor((i + 0.5) W / W'), floor((j + 0.5) H / H')), copied unchanged
-//   (Painter's `Nearest`, resampling.json `resample-nearest`).
-// - Bilinear: Painter's fixed-point bilinear (resampling.json `resample-bilinearhq-*`):
-//   X = floor(256 x + 0.5), x0 = X >> 8, fx = X & 255 (same for y), integer weights
-//   w11 = (fx fy + 127) >> 8, w10 = fx - w11, w01 = fy - w11, w00 = 256 - fx - fy + w11 over the
-//   taps (x0, y0), (x0 + 1, y0), (x0, y0 + 1), (x0 + 1, y0 + 1); unorm channels write
+//   (the reference program's `Nearest`, resampling.json `resample-nearest`).
+// - Bilinear: the reference program's fixed-point bilinear (resampling.json
+//   `resample-bilinearhq-*`): X = floor(256 x + 0.5), x0 = X >> 8, fx = X & 255 (same for y),
+//   integer weights w11 = (fx fy + 127) >> 8, w10 = fx - w11, w01 = fy - w11, w00 = 256 - fx - fy +
+//   w11 over the taps (x0, y0), (x0 + 1, y0), (x0, y0 + 1), (x0 + 1, y0 + 1); unorm channels write
 //   S / (256 M) (S the weighted code sum) with the write rule of image_pass.h, which for 16-bit
 //   codes is the fitted formula. Taps outside the image are clamped or wrapped (`ResampleWrap`).
 // - Box: exact area weights. With g = gcd(W, W'), a source texel spans `W' / g` units and an

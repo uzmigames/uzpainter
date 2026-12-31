@@ -1,4 +1,4 @@
-// `uzpainter.logging`, `.application` (with the engine-computation state, phase1.21), `.event` (the
+// `uzpainter_native.logging`, `.application` (with the engine-computation state, phase1.21), `.event` (the
 // Python dispatcher thread, dispatcher.h), `.properties` and `.baking` (the bake parameters,
 // bind_baking.cpp; the bake itself and the link groups are release gaps: every such call raises
 // `NotYetSupported` naming its owner task before anything changes, decision 082); `.diagnostics`
@@ -119,10 +119,10 @@ void BindMisc(py::module_& m) {
         return child;
     };
 
-    py::module_ logging = submodule(m, "logging", "uzpainter.logging", "Messages to the script's log (standard error).");
+    py::module_ logging = submodule(m, "logging", "uzpainter_native.logging", "Messages to the script's log (standard error).");
     py::exec(kLogging, logging.attr("__dict__"));
 
-    py::module_ application = submodule(m, "application", "uzpainter.application", "Application-wide information.");
+    py::module_ application = submodule(m, "application", "uzpainter_native.application", "Application-wide information.");
     application.def("version", [] { return std::string(kAppVersion); }, "UzPainter's version string.");
     application.def("version_info", [] {
         const std::string text = kAppVersion;
@@ -138,7 +138,7 @@ void BindMisc(py::module_& m) {
                     "Whether the engine computations are enabled.");
     py::exec(kEngineContext, application.attr("__dict__"));
 
-    py::module_ event = submodule(m, "event", "uzpainter.event",
+    py::module_ event = submodule(m, "event", "uzpainter_native.event",
                                   "The Python dispatcher thread: events and callbacks after committed transitions.");
     event.def(
         "post", [](py::object task) { return Dispatcher::Get().Post(std::move(task)); }, py::arg("task"),
@@ -194,25 +194,25 @@ void BindMisc(py::module_& m) {
         return result;
     }, py::arg("token"), py::arg("timeout") = 0.0);
 
-    py::module_ properties = submodule(m, "properties", "uzpainter.properties", "Parameters (the bake parameters' keys).");
-    py::module_ baking = submodule(m, "baking", "uzpainter.baking", "Mesh-map baking: the bake parameters and the bake jobs.");
+    py::module_ properties = submodule(m, "properties", "uzpainter_native.properties", "Parameters (the bake parameters' keys).");
+    py::module_ baking = submodule(m, "baking", "uzpainter_native.baking", "Mesh-map baking: the bake parameters and the bake jobs.");
     BindBaking(baking, properties);
-    Gaps(baking, "uzpainter.baking",
+    Gaps(baking, "uzpainter_native.baking",
          {"set_linked_group",
           "set_linked_group_common_parameters", "unlink_all", "unlink_all_common_parameters", "get_link_group",
           "get_link_group_common_parameters", "get_linked_texture_sets", "get_linked_texture_sets_common_parameters"},
          "phase3.5_embree-bakers");
 
-    py::module_ render = submodule(m, "render", "uzpainter.render", "Renders and captures (phase2.3_realtime-preview).");
-    py::module_ shader = submodule(render, "shader", "uzpainter.render.shader",
+    py::module_ render = submodule(m, "render", "uzpainter_native.render", "Renders and captures (phase2.3_realtime-preview).");
+    py::module_ shader = submodule(render, "shader", "uzpainter_native.render.shader",
                                    "Shader parameters: the default open-pbr instance (decision 042).");
-    py::module_ render_display = submodule(render, "display", "uzpainter.render.display",
+    py::module_ render_display = submodule(render, "display", "uzpainter_native.render.display",
                                            "The fixed pipeline's display values and presets (decisions 038, 042).");
-    py::module_ display = submodule(m, "display", "uzpainter.display", "Viewport display state: environment, camera.");
+    py::module_ display = submodule(m, "display", "uzpainter_native.display", "Viewport display state: environment, camera.");
     BindDisplay(display, render_display, shader);
     BindCapture(render);
 
-    py::module_ diagnostics = submodule(m, "diagnostics", "uzpainter.diagnostics",
+    py::module_ diagnostics = submodule(m, "diagnostics", "uzpainter_native.diagnostics",
                                         "Diagnostic views of the stack and layer-tree snapshots (bind_diagnostics.cpp).");
     BindDiagnostics(diagnostics);
 

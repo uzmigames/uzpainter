@@ -25,7 +25,7 @@ Every file below is byte-equal to the archive member at the same path, except fo
 
 ## Local changes
 
-- `tinyexr.h`: The heap order of the PIZ Huffman table builder (`hufBuildEncTable`) breaks ties between equal frequencies by the symbol's address, as OpenEXR's own `FHeapCompare` does (OpenEXR added the tie-break so that `std::make_heap`/`pop_heap`/`push_heap` build the same table with every standard library). Upstream compares frequencies only, so its PIZ bytes depend on the C++ library's heap algorithm: with Zig's libc++ it re-encodes 20 of Painter 12.1.5's 216 recorded OpenEXR files byte for byte, with the tie-break all 216 (decision 089).
+- `tinyexr.h`: The heap order of the PIZ Huffman table builder (`hufBuildEncTable`) breaks ties between equal frequencies by the symbol's address, as OpenEXR's own `FHeapCompare` does (OpenEXR added the tie-break so that `std::make_heap`/`pop_heap`/`push_heap` build the same table with every standard library). Upstream compares frequencies only, so its PIZ bytes depend on the C++ library's heap algorithm: with Zig's libc++ it re-encodes 20 of the reference program 12.1.5's 216 recorded OpenEXR files byte for byte, with the tie-break all 216 (decision 089).
   - Upstream: `bool operator()(long long *a, long long *b) { return *a > *b; }`
   - Vendored: `bool operator()(long long *a, long long *b) { return *a > *b || (*a == *b && a > b); }  // UzPainter local change (thirdparty/tinyexr/ORIGIN.md)`
 

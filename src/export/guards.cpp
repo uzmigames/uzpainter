@@ -171,7 +171,7 @@ std::optional<std::string> ProcessingRefusal(const core::Project& project, const
                                  std::to_string(file.width) + "x" + std::to_string(file.height) + " (sizeLog2)";
         if (std::min(file.width, file.height) < 128) {
             return Refused(file,
-                           what + ": Painter writes no side below 128 (sizeLog2 6 on a 256 set is written at 128), "
+                           what + ": the reference program writes no side below 128 (sizeLog2 6 on a 256 set is written at 128), "
                                   "and the plan does not reproduce it",
                            kResizeNotFitted);
         }
@@ -238,7 +238,7 @@ std::optional<std::string> ProcessingRefusal(const core::Project& project, const
         }
         if (!l8 || !SrgbEncodedOnExport(*l8)) continue;
         const std::string what = "the PNG encoding of the L8 channel " + std::string(core::ToString(*l8));
-        if (evaluator::PainterOcio(project)) {
+        if (evaluator::ReferenceOcio(project)) {
             return Refused(file, what + " under OCIO is not recorded", kL8MaterialNotRecorded);
         }
         if (!RecordedL8Mapping(file)) {
@@ -281,7 +281,7 @@ std::optional<std::string> IslandNormalHeightRefusal(const core::Project& projec
     return "export: " + file.rootPath + " map \"" + file.fileName + "\" (" + file.relativePath + "): the virtualMap \"" +
            file.channels.front().source.name +
            "\" reads the combined virtual normal on a texture set whose UV islands do not cover the whole tile, and "
-           "its stack's Height has no layer: no recording shows what Painter's empty Height reads outside the islands "
+           "its stack's Height has no layer: no recording shows what the reference program's empty Height reads outside the islands "
            "(R-092), so EXC-014 does not cover it (" +
            std::string(kIslandsOwner) + ": the Height outside the UV islands; decision 245, decision 417)";
 }
@@ -315,7 +315,7 @@ std::optional<std::string> PaddingRefusal(const PlannedFile& file, const Coverag
             return Refused(file,
                            "the padding \"passthrough\" of a " + std::string(SourceTypeName(type)) +
                                " source outside the UV islands is not recorded (R-090 records it for a virtual "
-                               "normal from layers without a mesh map only, where Painter's values there differ "
+                               "normal from layers without a mesh map only, where the reference program's values there differ "
                                "between recordings)",
                            std::string(kIslandsOwner) + ", " + std::string(kProcessingRecording) + ", decision 245");
         }

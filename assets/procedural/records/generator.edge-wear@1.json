@@ -74,6 +74,6 @@
   "corpus": {},
   "parity": {
     "status": "unavailable",
-    "reason": "snapshot-only (decision 429): Painter's generator reads its seeded grunge, so it is served only from a project-private snapshot of the user's own Painter (`UzPainter.exe assets snapshot`, usage GENERATOR, reading the project's mesh maps), at its exact signature, and refused without one; this UzPainter kernel is not exact and never serves it (decisions 423, 427; phase3.3_procedural-families item 2.14)"
+    "reason": "snapshot-only (decision 429): this generator reads a seeded grunge, so it is served only from a snapshot the project already holds, at its exact signature, and refused without one; this UzPainter kernel is not exact and never serves it (decisions 423, 427; phase3.3_procedural-families item 2.14)"
   }
 }

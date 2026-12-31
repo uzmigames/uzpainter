@@ -1,10 +1,11 @@
-"""Painter's asynchronous host in the facade (task phase1.21_pyapi-dispatcher-lifecycle, items
-3.2-3.7 and the behaviour of 2.1-2.9; decisions 109 and 110).
+"""The reference program's asynchronous host in the facade (task
+phase1.21_pyapi-dispatcher-lifecycle, items 3.2-3.7 and the behaviour of 2.1-2.9; decisions 109 and
+110).
 
 Each test runs a script in `uzp-pyapi-tests.exe` (conftest.py, `facade` fixture). The runner drains
 the dispatcher after the script returned, so deliveries that outlive the script land before the
 process ends; their handlers write to the test's folder. CPU only: every lane runs these. The
-comparisons with Painter's private goldens are `test_pyapi_lifecycle_tier0.py`.
+comparisons with the reference program's private goldens are `test_pyapi_lifecycle_tier0.py`.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ def ok(report: dict[str, Any]) -> Any:
 # Prepended to the scripts below: a log of every delivery with the state its handler reads.
 LOG = """
 import threading, time
-from substance_painter import event as ev
+from uzpainter import event as ev
 MAIN = threading.get_ident()
 LOG = []
 HANDLERS = {}
@@ -42,7 +43,8 @@ def state():
 def listen(*names):
     for name in names:
         def handler(e, name=name):
-            entry = [name, state(), threading.get_ident() == uzpainter.event.dispatcher_thread_id()]
+            entry = [name, state(),
+                threading.get_ident() == uzpainter_native.event.dispatcher_thread_id()]
             for field in ("busy", "file_path", "engine_computations_enabled", "shelf_name"):
                 if hasattr(e, field):
                     entry.append(os.path.basename(getattr(e, field)) if field == "file_path"
@@ -130,7 +132,7 @@ def test_the_27_classes_connect_weakly_strongly_and_disconnect(facade: Run) -> N
     assert result["third"] == ["after the failing handler", "strong"]
     assert "RuntimeError: handler error" in report["stderr"]
     assert result["gui"].startswith("UnsupportedInUzPainter")
-    assert result["throttle"] == 2.0  # Painter's default (P21-C, decision 319)
+    assert result["throttle"] == 2.0  # the reference program's default (P21-C, decision 319)
     assert result["short"].startswith("ValueError")
     assert result["busy_field"] is True
     assert result["save_field"] == "x.spp"
@@ -173,7 +175,7 @@ CLOSE = [
 OPEN = [*CREATE[:2], ["ProjectOpened", [True, False, False], True], CREATE[3]]
 
 
-def test_lifecycle_events_in_painter_order_with_the_states_handlers_read(facade: Run) -> None:
+def test_lifecycle_events_in_reference_order_with_the_states_handlers_read(facade: Run) -> None:
     """Items 2.3, 2.4 and 3.2: `is_in_edition_state()` is false until `ProjectEditionEntered`,
     `is_busy()` is true while loading, and every event arrives on the dispatcher thread in the
     recorded order, before the call returns."""
@@ -199,10 +201,13 @@ result = {"names": names, "needs_saving": needs}
 
 
 def test_close_discards_what_was_not_saved(facade: Run) -> None:
-    """Painter's discard-on-close (handed over by phase1.20): reopening shows the last save and
-    nothing to save."""
+    """The reference program's discard-on-close (handed over by phase1.20): reopening shows the last
+    save and nothing to save."""
     result = ok(facade(DISCARD))
-    assert result["names"] == ["saved", "Layer 1"]  # over Painter's default layer (decision 348)
+    assert result["names"] == [
+        "saved",
+        "Layer 1",
+    ]  # over the reference program's default layer (decision 348)
     assert result["needs_saving"] is False
 
 
@@ -210,7 +215,7 @@ def test_close_discards_what_was_not_saved(facade: Run) -> None:
 
 OUTLIVES = """
 project.create(GRID2, settings=project.Settings(default_texture_resolution=256))
-uzpainter.event.flush()
+uzpainter_native.event.flush()
 
 def entered(e):
     with open(WORK + "/entered.json", "w") as out:
@@ -226,10 +231,10 @@ def loaded(status):
 
 ev.DISPATCHER.connect_strong(ev.ProjectEditionEntered, entered)
 gate = threading.Event()
-uzpainter.event.post(gate.wait)  # the dispatcher waits for the gate: the script returns first
+uzpainter_native.event.post(gate.wait)  # it waits: the script returns first
 threading.Timer(1.0, gate.set).start()
 project.reload_mesh(GRID4, project.MeshReloadingSettings(import_cameras=False), loaded)
-result = {"main": MAIN, "dispatcher": uzpainter.event.dispatcher_thread_id()}
+result = {"main": MAIN, "dispatcher": uzpainter_native.event.dispatcher_thread_id()}
 with open(WORK + "/returned", "w") as out:
     out.write("returned")
 """
@@ -275,7 +280,7 @@ result = {"log": LOG}
 
 LOCK = """
 stack = create()
-uzpainter.event.flush()
+uzpainter_native.event.flush()
 fill = ls.insert_fill(top(stack))
 fill.set_name("before")
 project.save_as(WORK + "/lock.spp")
@@ -286,13 +291,13 @@ def reads_and_edits(e):
     node = ls.get_root_layer_nodes(ts.get_active_stack())[0]
     SEEN["name"] = node.get_name()
     SEEN["sets"] = [t.name() for t in ts.all_texture_sets()]
-    with uzpainter.Transaction("handler"):  # waits for the document lock: free while we run
-        uzpainter.layerstack.get_node_by_uid(node.uid()).set_name("set by the handler")
-    SEEN["thread"] = threading.get_ident() == uzpainter.event.dispatcher_thread_id()
+    with uzpainter_native.Transaction("handler"):  # waits for the document lock: free while we run
+        uzpainter_native.layerstack.get_node_by_uid(node.uid()).set_name("set by the handler")
+    SEEN["thread"] = threading.get_ident() == uzpainter_native.event.dispatcher_thread_id()
 
 ev.DISPATCHER.connect(ev.ProjectEditionEntered, reads_and_edits)
 project.open(WORK + "/lock.spp")
-uzpainter.event.flush()
+uzpainter_native.event.flush()
 result = {"seen": SEEN,
           "after": [n.get_name() for n in ls.get_root_layer_nodes(ts.get_active_stack())]}
 """
@@ -311,14 +316,14 @@ def test_a_handler_calling_back_into_the_api_observes_the_committed_state(facade
 WHEN_NOT_BUSY = """
 listen("BusyStatusChanged", "ProjectEditionEntered", "ProjectEditionLeft")
 stack = create()
-uzpainter.event.flush()
+uzpainter_native.event.flush()
 LOG.clear()
 CURRENT = ["idle call"]
 
 def callback(tag):
     def run():
         LOG.append(["callback " + tag, state(), CURRENT[0],
-                    threading.get_ident() == uzpainter.event.dispatcher_thread_id()])
+                    threading.get_ident() == uzpainter_native.event.dispatcher_thread_id()])
     return run
 
 project.execute_when_not_busy(callback("idle"))
@@ -355,7 +360,7 @@ def test_execute_when_not_busy_runs_now_or_right_after_busy_clears(facade: Run) 
 RELOAD = """
 create_settings = project.Settings(default_texture_resolution=256)
 project.create(GRID2, settings=create_settings)
-uzpainter.event.flush()
+uzpainter_native.event.flush()
 listen("BusyStatusChanged", "ProjectEditionEntered", "ProjectEditionLeft")
 fill = ls.insert_fill(top(ts.get_active_stack()))
 fill.set_name("kept")
@@ -364,7 +369,7 @@ done = threading.Event()
 
 def loaded(status):
     statuses.append([status.name, status.value, state(),
-                     threading.get_ident() == uzpainter.event.dispatcher_thread_id()])
+                     threading.get_ident() == uzpainter_native.event.dispatcher_thread_id()])
     done.set()
 
 project.reload_mesh(GRID4, project.MeshReloadingSettings(import_cameras=False), loaded)
@@ -425,7 +430,7 @@ for enabled in (True, False, True):
         ui.switch_to_mode(mode)
         rows.append([enabled, ui.get_current_mode().name,
                      sp.application.engine_computations_status(),
-                     uzpainter.application.engine_computations_status()])
+                     uzpainter_native.application.engine_computations_status()])
 result = rows
 """)
     )
@@ -499,7 +504,7 @@ ENGINE_BACKLOG = (
     + """
 sp.application.enable_engine_computations(False)
 background_config = dict(CONFIG, exportPath=WORK + "/background")
-background = uzpainter.export.start(background_config)
+background = uzpainter_native.export.start(background_config)
 before = background.status
 exported = sp.export.export_project_textures(CONFIG)
 paused = {"background": background.status, "engine": sp.application.engine_computations_status(),
@@ -568,7 +573,7 @@ result = {"started": STARTED, "first": first, "used": used, "nothing": nothing, 
           "still_bound": fill.get_source(CT.BaseColor).resource_id.version,
           "versions": sorted(r.version for r in resource.list_project_resources()
                              if r.name == "checker"),
-          "imports": len([r for r in uzpainter.resource.list_project_resources()
+          "imports": len([r for r in uzpainter_native.resource.list_project_resources()
                           if r.name == "checker"]),
           "bad_filter": raises(resource.reload_modified_resources_async, object()),
           "structure_events": [entry[0] for entry in LOG]}
@@ -636,8 +641,8 @@ before = stop.stop_requested()
 requested = stop.request_stop()
 order = []
 for i in range(5):
-    uzpainter.event.post(lambda i=i: order.append(i))
-uzpainter.event.flush()
+    uzpainter_native.event.post(lambda i=i: order.append(i))
+uzpainter_native.event.flush()
 result = {"stop": [before, requested, stop.stop_requested()], "order": order,
           "mesh_maps": raises(project.create, PLANE,
                               mesh_map_file_paths=[IMAGES + "/ao-white.png"]),

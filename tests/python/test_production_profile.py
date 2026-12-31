@@ -3,7 +3,7 @@ paints what no recording certifies by UzPainter's own rules (colour selection ov
 Triplanar, smart masks and grunges, the ID bake by material colour, mesh maps written as bound), and
 every export receipt lists each such use as `uncertified`. Any other project keeps refusing them.
 
-CPU only. Expected values are UzmiGames' own; nothing here states a Painter output."""
+CPU only. Expected values are UzmiGames' own; nothing here states a reference output."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ PROFILE = "uzp-production-1"
 SETUP = f"""
 def production(resolution=256, mesh=PLANE):
     project.create(mesh, settings=project.Settings(default_texture_resolution=resolution))
-    uzpainter.project.set_evaluator_profile({PROFILE!r})
+    uzpainter_native.project.set_evaluator_profile({PROFILE!r})
     return ts.get_active_stack()
 
 def bind(usage, name):
@@ -47,7 +47,7 @@ def write(folder, kind="documentMap", name="roughness", letters="L", padding="in
                                             "sizeLog2": size,
                                             "paddingAlgorithm": padding, "dithering": False}}}}]}})
     assert files.status == export.ExportStatus.Success, files.message
-    return uzpainter.jobs.list()[-1].wait()["receipt"]
+    return uzpainter_native.jobs.list()[-1].wait()["receipt"]
 
 def white_over_black(stack):
     # Roughness 0 below; a fill of roughness 1 above it, whose mask the caller adds.
@@ -102,12 +102,12 @@ stack = create()
 fill, at = white_over_black(stack)
 grunge = ls.insert_fill(at)
 result = {
-    "profile": uzpainter.project.evaluator_profile(),
-    "registered": uzpainter.project.evaluator_profiles(),
+    "profile": uzpainter_native.project.evaluator_profile(),
+    "registered": uzpainter_native.project.evaluator_profiles(),
     "mask": raises(resource.search, "Dirt Cavities"),
     "grunge": raises(resource.search, "grunge_leaks"),
     "selection": raises(ls.insert_color_selection_effect, at),
-    "unknown": raises(uzpainter.project.set_evaluator_profile, "uzp-production-0"),
+    "unknown": raises(uzpainter_native.project.set_evaluator_profile, "uzp-production-0"),
 }
 """
         )
@@ -135,9 +135,9 @@ wanted = dataclasses.replace(node.get_parameters(), colors=[cm.Color(1.0, 0.0, 0
                              tolerance=0.05, hardness=1.0, output_value=1.0)
 node.set_parameters(wanted)
 read = node.get_parameters()
-exact = [p for p in uzpainter.project.evaluator_profiles() if p != "uzp-production-1"]
+exact = [p for p in uzpainter_native.project.evaluator_profiles() if p != "uzp-production-1"]
 result = {"receipt": write("out"), "tolerance": read.tolerance, "colours": len(read.colors),
-          "leave": raises(uzpainter.project.set_evaluator_profile, exact[0])}
+          "leave": raises(uzpainter_native.project.set_evaluator_profile, exact[0])}
 """
         )
     )
@@ -206,7 +206,7 @@ newest = ls.insert_smart_mask(at, found.identifier())[0]
 write("newest")
 ls.delete_node(newest)
 old = "uzasset://production-mask/{mask_id}@1"
-uzpainter.layerstack.insert_production_mask(at._native(), old)
+uzpainter_native.layerstack.insert_production_mask(at._native(), old)
 write("first")
 result = {{"url": found.asset_url()}}
 """
@@ -527,7 +527,7 @@ def test_the_id_bake_writes_each_high_material_s_diffuse_colour(
         facade(
             SETUP
             + """
-from substance_painter import baking
+from uzpainter import baking
 production()
 t = ts.all_texture_sets()[0]
 p = baking.BakingParameters.from_texture_set(t)
@@ -538,9 +538,9 @@ p.set({c["LowAsHigh"]: False, c["HipolyMesh"]: "file:///" + WORK + "/high.fbx",
        i["ColorSource"]: i["ColorSource"].enum_value("Material color")})
 p.set_enabled_bakers([ts.MeshMapUsage.ID])
 baking.bake_async(t)
-for job in uzpainter.jobs.list():
+for job in uzpainter_native.jobs.list():
     job.wait()
-uzpainter.event.drain()
+uzpainter_native.event.drain()
 bound = t.get_mesh_map_resource(ts.MeshMapUsage.ID)
 result = {"bound": bound is not None,
           "receipt": write("out", "meshMap", "id", "RGB", "passthrough")}
@@ -570,7 +570,7 @@ result = raises(write, "out", "meshMap", "id", "RGB")
 
 
 def test_saving_never_replaces_another_program_s_file(facade: Run, tmp_path: Path) -> None:
-    """A pipeline script that names its Painter project keeps it (a Painter project is HDF5)."""
+    """A pipeline script that names its reference project keeps it (a reference project is HDF5)."""
     painter = tmp_path / "creature.spp"
     painter.write_bytes(b"\x89HDF\r\n\x1a\n" + bytes(range(256)))
     before = hashlib.sha256(painter.read_bytes()).hexdigest()

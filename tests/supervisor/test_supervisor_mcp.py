@@ -334,7 +334,9 @@ def test_lost_reply_after_save_as_recovers_the_new_file(
     session, revision = opened_session(painter, tmp_path, sessions)
     a = Path(session.status()["project"])
     b = tmp_path / "saved-as" / "b.uzp"
-    code = f"from uzpainter import project\nproject.save_as({b.as_posix()!r})\n" + INSERT_FILL
+    code = (
+        f"from uzpainter_native import project\nproject.save_as({b.as_posix()!r})\n" + INSERT_FILL
+    )
     error = lost_reply_after(session, revision, code)
     assert error["details"]["committed_revision"] == revision + 1
     status = session.status()
@@ -357,7 +359,7 @@ def test_lost_reply_after_switching_projects_recovers_the_new_project(
     a = Path(session.status()["project"])
     b_revision = run_revision(session, b)
     code = (
-        f"from uzpainter import project\nproject.close()\nproject.open({b.as_posix()!r})\n"
+        f"from uzpainter_native import project\nproject.close()\nproject.open({b.as_posix()!r})\n"
         + INSERT_FILL
     )
     error = lost_reply_after(session, revision, code)
@@ -378,7 +380,7 @@ def test_lost_reply_of_an_untitled_project_recovers_it_untitled(
     sessions.append(session)
     assert "result" in session.call("test_fault", {"fault": "kill_before_reply"})
     code = (
-        "from uzpainter import project\n"
+        "from uzpainter_native import project\n"
         f"project.create({PLANE.as_posix()!r}, project.Settings(default_texture_resolution=256))\n"
         + INSERT_FILL
     )
@@ -396,7 +398,7 @@ def test_lost_reply_of_an_untitled_project_recovers_it_untitled(
     still_untitled = session.call(
         "run_python",
         {
-            "code": "from uzpainter import project\nresult = project.file_path()",
+            "code": "from uzpainter_native import project\nresult = project.file_path()",
             "idempotency_key": "k-2",
             "expected_revision": 2,
         },
@@ -415,7 +417,7 @@ def test_lost_reply_after_a_relative_save_as_keeps_the_path_it_resolved_to(
     first.mkdir()
     later.mkdir()
     code = (
-        "import os\nfrom uzpainter import project\n"
+        "import os\nfrom uzpainter_native import project\n"
         f"os.chdir({first.as_posix()!r})\n"
         "project.save_as('relative.uzp')\n"
         f"os.chdir({later.as_posix()!r})\n" + INSERT_FILL
@@ -463,7 +465,7 @@ def run_revision(session: Mcp, path: Path) -> int:
     disturbing what it holds (opened and closed inside one script that reopens the original)."""
     current = session.status()["project"]
     code = (
-        "from uzpainter import project\n"
+        "from uzpainter_native import project\n"
         "project.close()\n"
         f"project.open({path.as_posix()!r})\n"
         "result = project.revision()\n"
@@ -615,7 +617,7 @@ def test_long_jobs_of_a_python_session_are_not_busy_with_themselves(
 
     other = tmp_path / "saved" / "other.uzp"
     queue = f"""
-from uzpainter import application, export, project
+from uzpainter_native import application, export, project
 application.enable_engine_computations(False)
 job = export.start({config!r})
 refused = []
@@ -641,7 +643,7 @@ result = {{"job": job.id, "status": job.status, "refused": refused}}
     busy = session.call("project_save", {})
     assert busy["error"]["code"] == "busy" and busy["error"]["details"]["job_id"] == job, busy
     release = f"""
-from uzpainter import application, jobs
+from uzpainter_native import application, jobs
 cancelled = [j.cancel() for j in jobs.list() if j.id == {job!r}]
 application.enable_engine_computations(True)
 result = {{"cancelled": cancelled, "busy": jobs.busy()}}

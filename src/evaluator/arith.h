@@ -9,7 +9,7 @@
 //   significant bits; floats as stored;
 // - the blend kernels of parity/semantics/blend-kernels.json in float32 with the fused
 //   multiply-adds the goldens show (one rounding each), the recording GPU's reciprocal and
-//   square roots where Painter divides or takes roots (hwmath.h), and the opacity mix
+//   square roots where the reference program divides or takes roots (hwmath.h), and the opacity mix
 //   v = a (1 - alpha) + r alpha (Replace: a + (r - a) alpha; ColorBurn: fma(a, 1 - alpha, r alpha);
 //   a mask effect: fma(r - a, alpha, a));
 // - the write rules ("Write"): UNORM n bits truncated to n + 4 fractional bits then the nearest
@@ -103,9 +103,9 @@ inline constexpr float kHalfPi = 1.57079632679489661923f;
 /// 29 codes (parity/semantics/colour-transfer.json).
 [[nodiscard]] float Srgb8Operand(uint32_t code);
 /// The sRGB8 code of a linear value: the number of thresholds of `Srgb8Thresholds` at or below v
-/// (v clamped to [0, 1], NaN to 0). This is the GPU's float-to-sRGB8 conversion Painter stores
-/// through, not round(255 encode(v)): the IEC rounding differs on 2 936 of the 65 536 16-bit
-/// operands and on 12 of the Tier 0 uniform ramp values, the thresholds on none
+/// (v clamped to [0, 1], NaN to 0). This is the GPU's float-to-sRGB8 conversion the reference
+/// program stores through, not round(255 encode(v)): the IEC rounding differs on 2 936 of the 65
+/// 536 16-bit operands and on 12 of the Tier 0 uniform ramp values, the thresholds on none
 /// (parity/semantics/colour-transfer.json).
 [[nodiscard]] uint32_t Srgb8Store(float v);
 
@@ -134,8 +134,8 @@ inline constexpr float kHalfPi = 1.57079632679489661923f;
 /// Lookup tables the kernels embed or upload (their CPU twins compute the same values).
 /// Entry c: the linear value the GPU the Tier 0 goldens were recorded on (NVIDIA GeForce RTX 4090,
 /// D3D12) loads from an sRGB8 texel of code c, measured by `uzp-evaluator-tests srgb8-hardware`.
-/// Painter exports an sRGB8 channel at 16 bits as this value through the UNORM write rule, and
-/// blends sRGB8 channels on it.
+/// The reference program exports an sRGB8 channel at 16 bits as this value through the UNORM write
+/// rule, and blends sRGB8 channels on it.
 [[nodiscard]] const std::array<float, 256>& Srgb8OperandTable();
 /// Entry k >= 1: the smallest float32 the conversion stores as code k or above (in double);
 /// entry 0 is unused (0). The values are the float-to-sRGB8 conversion of the GPU the Tier 0
@@ -184,7 +184,7 @@ struct CompositeInput {
     int channels = 3;
 };
 
-/// One component of a Levels effect as Painter stores it (float32 parameters).
+/// One component of a Levels effect as the reference program stores it (float32 parameters).
 struct LevelsComponent {
     float inMin = 0.0f;
     float inMax = 1.0f;

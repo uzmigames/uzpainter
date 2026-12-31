@@ -97,7 +97,7 @@ MESH_ROLE = (
     "`UzPainter.exe` links the importers"
 )
 CPYTHON_VERSION_SOURCE = (
-    "UzPainter's selection: CPython 3.13 because Painter 12.1 ships 3.13.9 "
+    "UzPainter's selection: CPython 3.13 because the reference program 12.1 ships 3.13.9 "
     "(`docs/architecture/10-python-api.md` §1); 3.13.16 (tag `v3.13.16`, released 2026-09-30) is "
     "the newest 3.13 release with Windows binaries on the retrieval date"
 )
@@ -801,7 +801,8 @@ LIBRARIES: tuple[Library, ...] = (
                     "`std::make_heap`/`pop_heap`/`push_heap` build the same table with every "
                     "standard library). Upstream compares frequencies only, so its PIZ bytes "
                     "depend on the C++ library's heap algorithm: with Zig's libc++ it re-encodes "
-                    "20 of Painter 12.1.5's 216 recorded OpenEXR files byte for byte, with the "
+                    "20 of the reference program 12.1.5's 216 recorded OpenEXR files byte "
+                    "for byte, with the "
                     "tie-break all 216 (decision 089)"
                 ),
             ),
@@ -922,8 +923,8 @@ LIBRARIES: tuple[Library, ...] = (
         include_dirs=("include",),
         licence="BSD-3-Clause (`LICENSE`)",
         role=(
-            "shipped: header-only, compiled into `UzPainter.exe` (the `uzpainter` module and the "
-            "embedding)"
+            "shipped: header-only, compiled into `UzPainter.exe` (the `uzpainter_native` module "
+            "and the embedding)"
         ),
         features=(
             "The headers `include/pybind11/` (embedding through `pybind11/embed.h`); no CMake "

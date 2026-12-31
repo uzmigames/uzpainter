@@ -38,9 +38,9 @@ std::expected<std::string, std::string> MaterialChannelRule(core::ChannelType ch
             const float x = std::bit_cast<float>(bits);
             const double scaled = static_cast<double>(x) * 65535.0;
             const double code = std::nearbyint(scaled);
-            // The 16-bit code x16 the view stands for. Painter's views are within 0.003 of a code
-            // (felt exactly k / 65535, leather grain up to 252 float32 ulps from it, the
-            // 2026-11-11 captures); anything farther than 1 / 64 of a code is not recorded.
+            // The 16-bit code x16 the view stands for. The reference program's views are within
+            // 0.003 of a code (felt exactly k / 65535, leather grain up to 252 float32 ulps from
+            // it, the 2026-11-11 captures); anything farther than 1 / 64 of a code is not recorded.
             if (!(code >= 0.0 && code <= 65535.0) || std::fabs(scaled - code) > 1.0 / 64.0) {
                 return Result(std::unexpect, "a material L8 channel is recorded from 16-bit views only" + owner);
             }
@@ -206,8 +206,9 @@ render::Result<std::shared_ptr<const evaluator::ProceduralImage>> SnapshotSource
         if (half) image->image.encoding = render::TexelEncoding::Float16;
         image->materialRule = "height";
     } else if (mask) {
-        // Inside a mask Painter reads the source as its 16-bit code (decision 431): the UNORM16
-        // write rule of the stored float32 value, which gives back the code of every captured value.
+        // Inside a mask the reference program reads the source as its 16-bit code (decision 431):
+        // the UNORM16 write rule of the stored float32 value, which gives back the code of every
+        // captured value.
         for (uint32_t& bits : image->image.values) bits = evaluator::arith::WriteUnorm(std::bit_cast<float>(bits), 16);
         image->image.encoding = render::TexelEncoding::Unorm16;
     }

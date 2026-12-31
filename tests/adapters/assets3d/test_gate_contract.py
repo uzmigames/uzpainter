@@ -311,7 +311,7 @@ def test_runner_requires_host_latch_before_restore_or_script(
             "source_sha256": None,
         }
     )
-    monkeypatch.setitem(sys.modules, "uzpainter", native)
+    monkeypatch.setitem(sys.modules, "uzpainter_native", native)
     with pytest.raises(runner.AdapterSessionError, match="not REQUIRED"):
         runner.main(["runner.py", str(code), str(session), str(report), str(policy)])
     assert session.read_text(encoding="utf-8") == '{"untouched": true}'
@@ -587,7 +587,7 @@ def test_only_the_v2_piece_manifest_schema_is_read(
     assert result.problems == ("expected Assets3D v2 piece-manifest (schema=2)",)
 
 
-ASSETS3D_SCHEMA = Path("E:/UzmiGames/Assets3D/Pipeline/manifest/manifest-schema-v2.json")
+ASSETS3D_SCHEMA = Path("G:/UzmiGames/Assets3D/Pipeline/manifest/manifest-schema-v2.json")
 
 
 @pytest.mark.skipif(

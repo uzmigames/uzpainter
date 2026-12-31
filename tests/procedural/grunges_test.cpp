@@ -18,7 +18,7 @@
 //             same seed twice gives the same bytes, and two seeds differ (GPU; items 2.3, 3.3)
 //
 // The shipped library is the repository's `assets/procedural/`. No case compares against a
-// Painter output: the assets are not certified.
+// reference output: the assets are not certified.
 //
 // Output: `PASS <check>` / `FAIL <check>: <detail>` / `INFO` lines.
 // Exit code 0 when every check passed, 1 when one failed, 2 on a usage error, 77 when the case

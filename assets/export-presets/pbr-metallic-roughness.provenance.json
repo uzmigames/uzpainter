@@ -12,13 +12,13 @@
   "sources": [
     {
       "kind": "public-documentation",
-      "page": "Adobe Substance 3D Painter user guide, Export > Output templates > Default Output templates",
+      "page": "The reference program's user guide, Export > Output templates > Default Output templates",
       "section": "List of default templates",
       "facts": "The default template name this preset answers to; the page gives one-line descriptions only (no maps, channels, naming or parameters)."
     },
     {
       "kind": "public-documentation",
-      "page": "Adobe Substance 3D Painter Python API documentation, export.html (substance_painter.export)",
+      "page": "The reference program's Python API documentation, export.html",
       "section": "Full json_config dict possibilities; Export path wildcards",
       "facts": "The preset form {name, maps[].{fileName, channels[].{destChannel, srcChannel, srcMapType, srcMapName}, parameters}}; the documentMap and virtualMap names used here; the $mesh, $textureSet, $colorSpace and $udim wildcards and ( ... ) optional groups."
     },
@@ -32,7 +32,7 @@
       "kind": "uzmigames-observation",
       "page": "Assets3D Tools/SubstancePainterMCP/CHANGELOG.md",
       "section": "Tests and validation (guarded texture export)",
-      "facts": "A 256 px PNG export through this preset on a Painter sample scene produced Base Color, Roughness, Metallic, Normal and Height files.",
+      "facts": "A 256 px PNG export through this preset on a reference sample scene produced Base Color, Roughness, Metallic, Normal and Height files.",
       "sha256": "87122d57ba31454c081631cf49110bdbd9a17678c806f65baa48b6d6bb5e1132"
     }
   ],
@@ -85,7 +85,7 @@
     },
     {
       "fileName": "(all)",
-      "decision": "Six maps in this order, each name starting with the mesh's file name and ending in the optional (.$udim) (empty in the Default workflow). The preset sets fileFormat, bitDepth and dithering per map and no paddingAlgorithm or sizeLog2: through its own parameters Painter raises ValueError because the padding algorithm cannot be resolved, so padding must be supplied (exportParameters). Pipeline parameters override the map parameters. A map whose source channel the stack lacks is not written, and BaseColor loses its alpha without an opacity channel.",
+      "decision": "Six maps in this order, each name starting with the mesh's file name and ending in the optional (.$udim) (empty in the Default workflow). The preset sets fileFormat, bitDepth and dithering per map and no paddingAlgorithm or sizeLog2: through its own parameters the reference program raises ValueError because the padding algorithm cannot be resolved, so padding must be supplied (exportParameters). Pipeline parameters override the map parameters. A map whose source channel the stack lacks is not written, and BaseColor loses its alpha without an opacity channel.",
       "source": "R-095: export-presets-ocio s32 and export-presets-legacy s35 (ValueError, padding), export-presets-ocio s33 (five files) and export-presets-legacy s36 (six files) through a PNG 16 infinite rule",
       "status": "confirmed"
     }
@@ -97,11 +97,11 @@
       {
         "recording": "R-095",
         "owner": "phase3.3_unreal-gltf-presets item 3.5",
-        "what": "Every covered texel of every file equals Painter's through the pipeline's PNG 16 rule, Legacy and OCIO, except the Normal's island edge (EXC-014); the padding is free (EXC-013). Still open: the preset's own PNG 8 depth has no recording of this preset, and the ?version= of its URL was not observed."
+        "what": "Every covered texel of every file equals the reference program's through the pipeline's PNG 16 rule, Legacy and OCIO, except the Normal's island edge (EXC-014); the padding is free (EXC-013). Still open: the preset's own PNG 8 depth has no recording of this preset, and the ?version= of its URL was not observed."
       }
     ],
     "tests": [
-      "tests/export/test_export_presets.py::test_painter_names_resolve_to_shipped_presets",
+      "tests/export/test_export_presets.py::test_reference_names_resolve_to_shipped_presets",
       "tests/export/test_export_presets.py::test_provenance_records_are_complete"
     ]
   }

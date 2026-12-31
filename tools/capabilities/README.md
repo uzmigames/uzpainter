@@ -2,7 +2,7 @@
 
 Task `phase1.2_docmodel-capability-manifest` (P1-DOCMODEL). Implements the capability manifest of
 `docs/architecture/10-python-api.md` §3 (decision 004, amended by decision 019: brush strokes are
-out of scope). Every documented Painter symbol and every public `uzpainter` name carries one of
+out of scope). Every documented Painter symbol and every public `uzpainter_native` name carries one of
 four statuses, so nothing in UzPainter is silently a no-op. Task `phase1.22_pyapi-cli-capabilities`
 (decisions 111 and 112) populates the Phase 1 statuses and ships the manifest.
 
@@ -12,7 +12,7 @@ four statuses, so nothing in UzPainter is silently a no-op. Task `phase1.22_pyap
 |---|---|
 | `painter-api-inventory.json` | Documented Painter symbols (approved source A-PYDOC): every Python object of the Painter 12.1.0 python-doc inventory plus the enum members and constructor parameters recorded in `tools/capabilities/documented_symbols.json`. One entry per line. |
 | `compositor-capabilities.json` | The compositor's support of documented Painter symbols (`phase1.14_compositor-core` item 2.8, decision 081): every Phase 1 node kind, source, projection, sampling mode and blend mode in the operation context `compositor` or a narrower `compositor:<case>` (`compositor:minification`, `compositor:mask-stack`, `compositor:height`, ...). |
-| `uzpainter-additions.json` | Every public name of the native `uzpainter` module: the mirrors of Painter symbols (evidence `10-…` §1) and the UzPainter-only modules, operations and errors (`10-…` §3, §5, §6, §7; capture modes of `07-…` §5). |
+| `uzpainter-additions.json` | Every public name of the native `uzpainter_native` module: the mirrors of Painter symbols (evidence `10-…` §1) and the UzPainter-only modules, operations and errors (`10-…` §3, §5, §6, §7; capture modes of `07-…` §5). |
 | `mcp-tools.json` | The MCP tools the build registers (decision 182), one per line: `{name, served_by, opt_in, operations, values}`, the manifest operations each declares and those of each argument value it gates (`x-uzpainter-capability`, by JSON pointer). `tests/supervisor/test_operation_matrix.py` keeps it equal to a live worker's listing and the supervisor's own tools (`UZP_UPDATE_MCP_TOOLS=1` rewrites it). |
 | `operation-matrix.json` | The rows of the requirement-to-typed-operation matrix (`11-…` §2, task `phase2.7_mcp-operation-matrix`, decision 182): `{operation, requirements, tool, arguments?, operations?, fixture, notes?}`, one per required operation. |
 | `capabilities.schema.json` | JSON Schema (draft 2020-12) of `capabilities.json`. |
@@ -20,7 +20,7 @@ four statuses, so nothing in UzPainter is silently a no-op. Task `phase1.22_pyap
 
 `zig build capabilities` writes `zig-out/bin/capabilities.json`; `zig build painter` (and
 `zig build pyapi-tests`) ships it beside `UzPainter.exe`, which prints it (`UzPainter.exe
-capabilities`, one `UZP_JSON:` line) and exposes it as `uzpainter.capabilities` (`profile()`,
+capabilities`, one `UZP_JSON:` line) and exposes it as `uzpainter_native.capabilities` (`profile()`,
 `manifest()`, `entry(symbol, context)`). The build runs Python from PATH, or `-Dpython=<exe>`. By hand:
 `python -m tools.capabilities.generate_capabilities --output capabilities.json`.
 
@@ -57,8 +57,8 @@ indent, so the same inputs always give the same bytes.
 | `pending-evidence` | Implemented and working, but no compared Tier 0 replay exercises it yet (decision 112); not `supported`, open for release | `notes` naming the task that owns its evidence; no `tier_evidence` |
 
 Generation also fails on: a Painter entry without a documentation anchor of its symbol; a
-symbol outside its namespace (`substance_painter`/`substance_painter_plugins` in the inventory
-and the compositor file, `uzpainter` in the additions); any symbol or context naming a stroke; a
+symbol outside its namespace (`uzpainter`/`uzpainter_plugins` in the inventory
+and the compositor file, `uzpainter_native` in the additions); any symbol or context naming a stroke; a
 repeated (symbol, context) pair; unknown or malformed fields; a missing release gap of `10-…` §3
 (`RELEASE_GAPS` in the generator); a compositor entry outside the `compositor` contexts, without
 notes, or a compositor release gap naming no owner task. Each error names the entry.

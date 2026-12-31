@@ -462,7 +462,7 @@ const uv_flags = uzp_core_flags ++ [_][]const u8{ "-O2", "-fno-fast-math", "-ffp
 /// module that compiles `bake/baking_parameters.cpp` adds it through `EmbedInputs` (decision 147).
 const bake_catalog_sources = [_][]const u8{"bake/baking_catalog.cpp"};
 /// The bake parameter model behind the MCP Baking tools (`src/supervisor/typed_tools.cpp`, item 2.11,
-/// decision 323) and `uzpainter.baking` (`src/python/bind_baking.cpp`), relative to `src/`: compiled
+/// decision 323) and `uzpainter_native.baking` (`src/python/bind_baking.cpp`), relative to `src/`: compiled
 /// into `UzPainter.exe` and `uzp-pyapi-tests.exe` without Embree or the CPU baker.
 const bake_parameter_sources = [_][]const u8{ "bake/bake_request.cpp", "bake/baking_parameters.cpp", "bake/baking_project.cpp" };
 /// The CPU baker, its evidence, receipt and publication and the bake job (phase3.3_baker-evidence-
@@ -784,7 +784,7 @@ const linux_cpython_files = [_][2][]const u8{
 /// UzPainter's module search path of the embedded interpreter, beside `python313.dll`.
 const cpython_pth_file = "src/python/python313._pth";
 /// The pure-Python packages of the embedded interpreter (`python/`, `python/FACADE.md`): the
-/// `substance_painter` compatibility facade, `substance_painter_plugins` and their implementation
+/// `uzpainter` compatibility facade, `uzpainter_plugins` and their implementation
 /// `uzpainter_facade` (phase1.20_pyapi-facade), installed into `bin/python/`, a folder of the
 /// module search path (`python313._pth`). Only the `.py` sources are installed.
 const facade_dir = "python";
@@ -2230,7 +2230,7 @@ pub fn build(b: *std.Build) void {
 
     // ── The native Python API (phase1.19_pyapi-native-module) ─────────────────────────────────
     // `uzp-pyapi-tests.exe <script.py>` runs one script in the embedded interpreter with the
-    // `uzpainter` module and prints its report (`tests/python/pyapi_runner.cpp`, the host of
+    // `uzpainter_native` module and prints its report (`tests/python/pyapi_runner.cpp`, the host of
     // `UzPainter.exe run`). It is installed with the embeddable CPython package, `assets/templates/`,
     // `assets/export-presets/` and `capabilities.json` beside it, as `UzPainter.exe` is; it
     // evaluates on the CPU only.
@@ -2249,12 +2249,12 @@ pub fn build(b: *std.Build) void {
         .flags = &pyapi_flags,
     });
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &pyapi_sources, .flags = &pyapi_flags });
-    // `uzpainter.surface` (`python/bind_surface.cpp`).
+    // `uzpainter_native.surface` (`python/bind_surface.cpp`).
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(uv_sources ++ surface_sources ++ review_sources), .flags = &uv_flags });
-    // `uzpainter.baking` binds the bake parameter model (`python/bind_baking.cpp`).
+    // `uzpainter_native.baking` binds the bake parameter model (`python/bind_baking.cpp`).
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &bake_parameter_sources, .flags = &uzp_core_flags });
     embed_inputs.add(pyapi_tests_mod, "src", &bake_catalog_sources, &uzp_core_flags);
-    // `uzpainter.baking.start` runs the bake job on the CPU baker (decision 355).
+    // `uzpainter_native.baking.start` runs the bake job on the CPU baker (decision 355).
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &bake_job_sources, .flags = &bake_flags });
     pyapi_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{ "bake/job_session.cpp", "bake/bake_plan.cpp", "bake/nearest_texel.cpp" }, .flags = &(pyapi_flags ++ bake_pins) });
     embed_inputs.add(pyapi_tests_mod, "src", &.{"bake/gpu_rays.cpp"}, &pyapi_flags);
@@ -2303,7 +2303,7 @@ pub fn build(b: *std.Build) void {
     pyapi_tests_step.dependOn(&install_export_presets.step);
     pyapi_tests_step.dependOn(&install_procedural_assets.step);
     pyapi_tests_step.dependOn(&install_environments.step);
-    // `uzpainter.capabilities` reads the manifest beside the executable, as in `zig build painter`.
+    // `uzpainter_native.capabilities` reads the manifest beside the executable, as in `zig build painter`.
     pyapi_tests_step.dependOn(capabilities_step);
     b.getInstallStep().dependOn(pyapi_tests_step);
 

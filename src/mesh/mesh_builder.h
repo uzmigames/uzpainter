@@ -47,7 +47,7 @@ public:
     /// provisional material id from `Material`, and `uvs`, the face's UVs in the sets that carry
     /// it (a set it does not carry gives its corners (0, 0), counted in `corners_without_uv`).
     /// Three corners are kept as one triangle; n > 3 corners become the fan from the last corner,
-    /// (c[i], c[i+1], c[n-1]) for i = 0 .. n-3, Painter's split
+    /// (c[i], c[i+1], c[n-1]) for i = 0 .. n-3, the reference program's split
     /// (parity/semantics/polygon-triangulation.json), and count in `flags.ngons_triangulated`.
     /// Throws `std::invalid_argument` for fewer than three corners, without a current object, or
     /// for a set of `uvs` given twice or with another count than the corners.

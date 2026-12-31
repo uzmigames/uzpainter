@@ -35,13 +35,14 @@ std::string_view FormatName(MeshFormat format);
 
 /// The format of `file_name` by its extension (case-insensitive): `.obj`, `.fbx`, `.gltf`,
 /// `.glb`. Throws `ImportError`: `release_gap` for `.dae`, `.ply`, `.usd`, `.usda`, `.usdc` and
-/// `.usdz` (formats Painter imports that UzPainter v1 does not), `unsupported_format` otherwise.
+/// `.usdz` (formats the reference program imports that UzPainter v1 does not), `unsupported_format`
+/// otherwise.
 MeshFormat FormatOf(std::string_view file_name);
 
 /// The import arguments of `project.create` / `Settings` that concern the mesh.
 struct ImportSettings {
-    /// Painter's `mesh_unit_scale`: unset or 0 uses the file unit; otherwise the centimetres per
-    /// file unit to use. Must be finite and not negative.
+    /// The reference program's `mesh_unit_scale`: unset or 0 uses the file unit; otherwise the
+    /// centimetres per file unit to use. Must be finite and not negative.
     std::optional<double> mesh_unit_scale;
     /// Merge materials that share a name into the first of them (one texture set) instead of
     /// failing the import.

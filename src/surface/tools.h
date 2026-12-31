@@ -1,6 +1,6 @@
 #pragma once
 
-// The surface tools on files, as the command line (`cli.h`), Python (`uzpainter.surface`) and MCP
+// The surface tools on files, as the command line (`cli.h`), Python (`uzpainter_native.surface`) and MCP
 // call them: read the inputs, compute, write the images and a report beside them, return the report.
 // Nothing is written unless everything was computed. They throw `SurfaceError`, `uv::UvError` or
 // `mesh::ImportError`.

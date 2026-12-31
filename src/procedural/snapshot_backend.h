@@ -2,8 +2,9 @@
 
 // `SnapshotBackend` (docs/architecture/05-procedural-content.md §2, §4; decisions 006, 222, 327):
 // frozen per-project snapshots behind `IProceduralBackend`. A snapshot is a raster the user's
-// own Painter produced for the user's own project, stored in that project's `.uzp` as a raster
-// plane with its exact signature (`SignatureJson`) in the manifest (store/snapshots.h).
+// own copy of the reference program produced for the user's own project, stored in that project's
+// `.uzp` as a raster plane with its exact signature (`SignatureJson`) in the manifest
+// (store/snapshots.h).
 //
 // It serves a request only when the request's signature is exactly a stored one: every field of
 // 05 §4 (asset id and version, effective parameters, preset, seed, output id, resolution, channel

@@ -1,14 +1,14 @@
-"""`substance_painter.levels`: Painter's levels parameters as dataclasses (their documented form:
-`dataclasses.replace` edits them), converted to and from the native classes."""
+"""`uzpainter.levels`: the reference program's levels parameters as dataclasses (their documented
+form: `dataclasses.replace` edits them), converted to and from the native classes."""
 
 from __future__ import annotations
 
 import dataclasses
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
-MODULE = "substance_painter.levels"
+MODULE = "uzpainter.levels"
 Triple = tuple[float, float, float]
 
 
@@ -44,11 +44,11 @@ FIELDS = ("input_min", "input_max", "gamma", "output_min", "output_max")
 
 def to_native(params: Any) -> Any:
     if isinstance(params, LevelsParamsMono):
-        return uzpainter.levels.LevelsParamsMono(
+        return uzpainter_native.levels.LevelsParamsMono(
             *(float(getattr(params, name)) for name in FIELDS), bool(params.clamp)
         )
     if isinstance(params, LevelsParamsRGB):
-        return uzpainter.levels.LevelsParamsRGB(
+        return uzpainter_native.levels.LevelsParamsRGB(
             *(tuple(float(v) for v in getattr(params, name)) for name in FIELDS),
             bool(params.clamp),
         )
@@ -56,7 +56,7 @@ def to_native(params: Any) -> Any:
 
 
 def from_native(native: Any) -> Any:
-    if isinstance(native, uzpainter.levels.LevelsParamsRGB):
+    if isinstance(native, uzpainter_native.levels.LevelsParamsRGB):
 
         def triple(name: str) -> Triple:
             r, g, b = (float(v) for v in getattr(native, name))

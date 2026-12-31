@@ -204,8 +204,8 @@ def test_the_entry_refuses_before_running_a_changed_script(
 
 def gate_statuses(status: str) -> dict[tuple[str, str], str]:
     return {
-        ("substance_painter.layerstack.insert_smart_mask", "any"): status,
-        ("substance_painter.resource.search", "any"): "supported",
+        ("uzpainter.layerstack.insert_smart_mask", "any"): status,
+        ("uzpainter.resource.search", "any"): "supported",
     }
 
 
@@ -220,7 +220,7 @@ def test_smart_is_gated_until_its_capabilities_are_supported(
     assert error["type"] == "NotYetSupported" and error["capability"] == "smart presets"
     assert error["missing"] == [
         {
-            "symbol": "substance_painter.layerstack.insert_smart_mask",
+            "symbol": "uzpainter.layerstack.insert_smart_mask",
             "context": "any",
             "status": status,
         }
@@ -386,29 +386,29 @@ def fake_session_modules(
     stack = SimpleNamespace(
         material=lambda: SimpleNamespace(name=lambda: "Material"), name=lambda: ""
     )
-    project: Any = ModuleType("substance_painter.project")
+    project: Any = ModuleType("uzpainter.project")
     project.is_open = lambda: True
     project.file_path = lambda: file_path
     project.needs_saving = lambda: False
     project.open = open_project
-    textureset: Any = ModuleType("substance_painter.textureset")
+    textureset: Any = ModuleType("uzpainter.textureset")
     textureset.get_active_stack = lambda: stack
     textureset.set_active_stack = lambda value: None
     textureset.Stack = SimpleNamespace(from_name=lambda *args: stack)
-    painter: Any = ModuleType("substance_painter")
+    painter: Any = ModuleType("uzpainter")
     painter.project, painter.textureset = project, textureset
     state: Any = ModuleType("uzpainter_facade.state")
     state.SESSION = SimpleNamespace(projects=1, untitled=False)
-    native: Any = ModuleType("uzpainter")
+    native: Any = ModuleType("uzpainter_native")
     native.project = SimpleNamespace(
         needs_saving=lambda: False, absolute_file_path=lambda: absolute_file_path
     )
     for name, module in {
-        "substance_painter": painter,
-        "substance_painter.project": project,
-        "substance_painter.textureset": textureset,
+        "uzpainter": painter,
+        "uzpainter.project": project,
+        "uzpainter.textureset": textureset,
         "uzpainter_facade.state": state,
-        "uzpainter": native,
+        "uzpainter_native": native,
     }.items():
         monkeypatch.setitem(sys.modules, name, module)
 

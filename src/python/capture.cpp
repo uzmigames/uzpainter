@@ -44,7 +44,7 @@ namespace {
 
 namespace json = core::json;
 
-constexpr const char* kSymbol = "uzpainter.render.capture";
+constexpr const char* kSymbol = "uzpainter_native.render.capture";
 
 std::mutex g_gpuMutex;
 render::Backend g_backend = render::kDefaultBackend;

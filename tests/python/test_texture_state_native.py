@@ -6,7 +6,7 @@ from tests.python.conftest import Run
 def test_unmaterialized_channels_do_not_require_an_evaluator_base(run: Run) -> None:
     report = run(
         r"""
-from uzpainter import event
+from uzpainter_native import event
 stack = create()
 group = ls.insert_group(top(stack))
 stack.add_channel(CT.BaseDiffuseRoughness, ts.ChannelFormat.L32F)
@@ -44,7 +44,7 @@ result = {"unmaterialized": "passed"}
 def test_texture_snapshot_content_and_restart(run: Run) -> None:
     first = run(
         r"""
-from uzpainter import event
+from uzpainter_native import event
 stack = create()
 assert event._texture_state_snapshot()["textures"] == ()
 fill = ls.insert_fill(top(stack))
@@ -85,7 +85,7 @@ result = {"digest": resized["digest"], "key": resized["cache_key"]}
     assert first["status"] == "ok", first.get("error", first)
     second = run(
         r"""
-from uzpainter import event
+from uzpainter_native import event
 project.open(WORK + "/texture.uzp")
 state = event._texture_state_snapshot()
 assert not state["errors"]
@@ -101,7 +101,7 @@ project.close()
 def test_texture_notices_transactions_noops_and_visibility(run: Run) -> None:
     report = run(
         r"""
-from uzpainter import event
+from uzpainter_native import event
 stack = create()
 fill = ls.insert_fill(top(stack))
 fill.active_channels = {CT.BaseColor, CT.Height}
@@ -117,7 +117,7 @@ assert notice["textures"] == before["textures"]
 assert len(notice["invalidated"]) == 1 and notice["invalidated"][0][-1] == CT.BaseColor
 assert event._texture_state_drain(token) == ()
 try:
-    with uzpainter.Transaction("rollback"):
+    with uzpainter_native.Transaction("rollback"):
         fill.set_source(CT.BaseColor, cm.Color(0.8, 0.8, 0.8, "Working"))
         assert event._texture_state_snapshot()["textures"] == before["textures"]
         assert event._texture_state_drain(token) == ()
@@ -126,7 +126,7 @@ except ValueError:
     pass
 assert event._texture_state_drain(token) == ()
 assert event._texture_state_snapshot()["textures"] == before["textures"]
-with uzpainter.Transaction("commit"):
+with uzpainter_native.Transaction("commit"):
     fill.set_source(CT.BaseColor, cm.Color(0.7, 0.7, 0.7, "Working"))
     fill.set_source(CT.BaseColor, cm.Color(0.6, 0.6, 0.6, "Working"))
     assert event._texture_state_drain(token) == ()
@@ -168,7 +168,7 @@ result = {"notices": "passed"}
 def test_texture_structural_overflow_is_explicit(run: Run) -> None:
     report = run(
         r"""
-from uzpainter import event
+from uzpainter_native import event
 stack = create()
 fill = ls.insert_fill(top(stack))
 fill.active_channels = {CT.BaseColor}
@@ -196,7 +196,7 @@ result = {"overflow": "explicit"}
 def test_texture_drain_wake_and_unsubscribe_release_gil(run: Run) -> None:
     report = run(
         r"""
-from uzpainter import event
+from uzpainter_native import event
 import threading
 for unsubscribe in (False, True):
     token = event._texture_state_subscribe()

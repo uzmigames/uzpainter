@@ -4,8 +4,8 @@ decision 112).
 The Tier 0 tests (`test_pyapi_tier0.py`, `test_pyapi_facade_tier0.py`,
 `test_pyapi_lifecycle_tier0.py`) execute this file's source inside UzPainter's embedded
 interpreter before their replay (`SOURCE`), mark each compared output with `mark(output_id)` and
-return `stop()`: for each output id, the qualified public names of `substance_painter`,
-`substance_painter_plugins` and `uzpainter` that the calls made for it exercised. A symbol is
+return `stop()`: for each output id, the qualified public names of `uzpainter`,
+`uzpainter_plugins` and `uzpainter_native` that the calls made for it exercised. A symbol is
 exercised when
 
 - a public function, method, property or constructor of it returned or raised an error other than
@@ -21,8 +21,8 @@ A call is attributed to the output marked (`mark`) when it is made, except on a 
 under the trace (`threading.Thread.start`) that ended before `stop()`: an asynchronous operation's
 worker, whose calls belong to the output current when the thread was started, whenever they run.
 A thread it starts inherits that output, and so do the tasks it posts to the dispatcher thread
-(`uzpainter.event.post`): the deliveries a worker queues belong to the output that started it.
-A thread still running at `stop()` is a service thread (the texture-state notifier), which works
+(`uzpainter_native.event.post`): the deliveries a worker queues belong to the output that started
+it. A thread still running at `stop()` is a service thread (the texture-state notifier), which works
 for whichever call waits on it: its calls keep the output marked when they are made, as calls on
 the main and dispatcher threads do. The calls a thread makes while it runs harness code no compared
 output reads (`BOOKKEEPING_CODE`, or a function run through `bookkeeping()`) go to `BOOKKEEPING`,
@@ -57,7 +57,7 @@ from typing import Any
 _FILE: str | None = globals().get("__file__")
 SOURCE = Path(_FILE).read_text(encoding="utf-8") if _FILE else ""
 
-ROOTS = ("substance_painter", "substance_painter_plugins", "uzpainter")
+ROOTS = ("uzpainter", "uzpainter_plugins", "uzpainter_native")
 REFUSALS = ("NotYetSupported", "UnsupportedInUzPainter")
 TOOL = 4  # a free sys.monitoring tool id (0, 1, 2 and 5 are named by CPython)
 EVENTS = sys.monitoring.events
@@ -73,7 +73,7 @@ _ABSENT = object()
 # members the bindings create anew on every return.
 _members: dict[Any, set[str]] = {}
 _native_enums: set[type] = set()
-# Code of the script and the recorder's Painter-side code: the values the API hands to it
+# Code of the script and the recorder's reference-side code: the values the API hands to it
 # (callback and handler arguments) are scanned too.
 USER_FILES = {"painter_side.py", "painter_probes.py"}
 # Harness functions of that code whose calls no compared output reads: while one runs, the calls of
@@ -269,7 +269,7 @@ def _start_thread(original: Any, thread: threading.Thread) -> None:
 
 
 def _post(original: Any, task: Any) -> Any:
-    """`uzpainter.event.post`: a task a worker posts runs for that worker."""
+    """`uzpainter_native.event.post`: a task a worker posts runs for that worker."""
     token = _token()
     return original(task if token is None else functools.partial(_working_for, token, task))
 
@@ -479,7 +479,7 @@ def start() -> None:
         _patch(cls, "__getattribute__", _field_access)
         _patch(cls, "__setattr__", _field_access)
     _patch(threading.Thread, "start", _start_thread)
-    event = getattr(sys.modules.get("uzpainter"), "event", None)
+    event = getattr(sys.modules.get("uzpainter_native"), "event", None)
     if callable(getattr(event, "post", None)):
         _patch(event, "post", _post)
     monitoring = sys.monitoring

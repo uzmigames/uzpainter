@@ -288,8 +288,8 @@ DistanceRecord ValidateRequest(const Capabilities& caps, const BakeRequest& requ
     const DetailSettings& detail = request.detail;
     if (detail.cage_mode == CageMode::Automatic) {
         throw CapabilityError(
-            "release gap: CageMode Automatic is not established against Painter "
-            "(docs/architecture/06-baking.md section 3; capability manifest substance_painter.baking.bake_async "
+            "release gap: CageMode Automatic is not established against the reference program "
+            "(docs/architecture/06-baking.md section 3; capability manifest uzpainter.baking.bake_async "
             "cage-mode:automatic; owner phase3.5_embree-bakers, decision 323)");
     }
     if (!NonNegative(detail.max_height) || !NonNegative(detail.max_depth)) {
@@ -404,8 +404,8 @@ struct JobInputs {
 
 /// `SmoothNormals` (phase3.2_baker-normal): per vertex of `low`, the normalised sum, in double and
 /// in first-appearance order, of the distinct authored normals of the part's vertices at the same
-/// position (bitwise). On the bevelled cube's hard-edged faces Painter's Normal bake hits the
-/// chamfers exactly where these directions reach them (Tier 2b golden
+/// position (bitwise). On the bevelled cube's hard-edged faces the reference program's Normal bake
+/// hits the chamfers exactly where these directions reach them (Tier 2b golden
 /// `tier2b/bakes/normal-bevelled-cube`).
 std::vector<Float3> AveragedNormals(const BakeMesh& low) {
     using Bits = std::array<std::uint32_t, 3>;
@@ -516,9 +516,9 @@ struct UvWeights {
 /// triangles: each UV coordinate t goes through float32 device coordinates,
 /// p = ((2 t - 1) + 1) N / 2 (every operation a float32 operation), is rounded to the nearest
 /// 1/256 texel (ties to even: the bake's round-to-nearest state, `FixedFpState`), and the rows are
-/// flipped, y = H - p_v (`evaluator::SnappedVertex`). Painter's Normal bakes interpolate their
-/// tangent frames with the barycentric weights of this triangle (phase3.2_baker-normal, the
-/// hemisphere goldens).
+/// flipped, y = H - p_v (`evaluator::SnappedVertex`). The reference program's Normal bakes
+/// interpolate their tangent frames with the barycentric weights of this triangle
+/// (phase3.2_baker-normal, the hemisphere goldens).
 using SnappedTriangle = std::array<double, 6>;  // x0, y0, x1, y1, x2, y2
 
 double SnappedCoordinate(float t, std::uint32_t size) {

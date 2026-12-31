@@ -433,7 +433,7 @@ uint16_t FullChain(uint32_t w, uint32_t h) {
 int RunReference() {
     bool painter = true;
     for (uint64_t s = 0; s <= 256ull * 65535ull && painter; ++s) {
-        painter = ref::WriteRatio(s, 256, 16) == ref::PainterBilinearStore16(s);
+        painter = ref::WriteRatio(s, 256, 16) == ref::ReferenceBilinearStore16(s);
     }
     Check(painter,
           "the write rule equals the resampling.json BilinearHQ storage formula for every 16-bit "

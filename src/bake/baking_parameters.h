@@ -1,26 +1,26 @@
 #pragma once
 
 // The bake parameter model (phase3.1_baker-request-model item 2.8; `docs/architecture/06-baking.md`
-// §2; decisions 306 and 323), shaped like Painter's documented `BakingParameters` and `Property`
-// (`substance_painter.baking`, `substance_painter.properties`): `common()` (common and detail
+// §2; decisions 306 and 323), shaped like the reference program's documented `BakingParameters` and
+// `Property` (`uzpainter.baking`, `uzpainter.properties`): `common()` (common and detail
 // keys), `baker(usage)`, `set({Property: value})` and the `Property` accessors.
 //
 // Every key, name, label, widget type, value type, enum value, range and default comes from
-// `assets/defaults/baking.json` (`baking_catalog.h`). UzmiGames authored that table from Painter's
-// documented API, and each entry names the private observation it must equal, the Tier 0
-// baking-defaults record. `python -m tools.bake.bake_defaults check` compares the two on the
-// owner's machine (item 2.9, decision 028).
+// `assets/defaults/baking.json` (`baking_catalog.h`). UzmiGames authored that table from the
+// reference program's documented API, and each entry names the private observation it must equal,
+// the Tier 0 baking-defaults record. `python -m tools.bake.bake_defaults check` compares the two on
+// the owner's machine (item 2.9, decision 028).
 //
 // What still raises `uzp::core::NotYetSupported`, never a guess (decision 323):
-// - `Property::properties()`: Painter's meta properties carry its descriptive text, which is not
-//   reproduced;
+// - `Property::properties()`: the reference program's meta properties carry its descriptive text,
+//   which is not reproduced;
 // - an unset OutputSize outside the observed project-creation resolutions;
-// - a value outside a key's range: how Painter treats it is not recorded;
+// - a value outside a key's range: how the reference program treats it is not recorded;
 // - storing a value for a baker other than AO, Position, ID (decision 337), Thickness and Height
 //   (decision 341), which its owner baker task brings.
 //
 // Decision 311 adds the mapping to a `BakeRequest`, linked groups (`BakingSession`, the documented
-// `substance_painter.baking` link functions) and the project manifest's `bake_settings`.
+// `uzpainter.baking` link functions) and the project manifest's `bake_settings`.
 
 #include <cstdint>
 #include <map>
@@ -39,8 +39,8 @@ namespace uzp::bake {
 /// `Common.*` and `Detail.*` keys form `common()`; a baker's keys form `baker(usage)`.
 enum class PropertyGroup { Common, Detail, Baker };
 
-/// The value type of a key, from the type of Painter's `value()` (an `Enum` is an int with
-/// `enum_values`).
+/// The value type of a key, from the type of the reference program's `value()` (an `Enum` is an int
+/// with `enum_values`).
 enum class PropertyType { Bool, Int, Float, IntPair, FloatPair, Enum, String };
 
 const char* PropertyTypeName(PropertyType type);
@@ -56,7 +56,8 @@ using PropertyValue = std::variant<bool, std::int64_t, std::pair<std::int64_t, s
 
 struct PropertySpec {
     std::string short_name;
-    /// Painter's full name (`Common.DilationWidth`, `Detail.SecondaryCommon.NbSecondary`).
+    /// The reference program's full name (`Common.DilationWidth`,
+    /// `Detail.SecondaryCommon.NbSecondary`).
     std::string name;
     std::string label;
     std::string widget_type;
@@ -66,14 +67,15 @@ struct PropertySpec {
     PropertyType type = PropertyType::Bool;
     /// `Enum`: every label with its integer, in integer order.
     std::vector<std::pair<std::string, int>> enum_values;
-    /// The inclusive range Painter states, of the key's type (`Int`, `Float`, `IntPair` per
-    /// component); absent when unbounded on that side.
+    /// The inclusive range the reference program states, of the key's type (`Int`, `Float`,
+    /// `IntPair` per component); absent when unbounded on that side.
     std::optional<PropertyValue> minimum;
     std::optional<PropertyValue> maximum;
-    /// The established default (an `Enum` as its label); absent when Painter declares none.
+    /// The established default (an `Enum` as its label); absent when the reference program declares
+    /// none.
     std::optional<PropertyValue> default_value;
     std::string default_note;
-    /// A separately observed initialization value when Painter declares no default.
+    /// A separately observed initialization value when the reference program declares no default.
     std::optional<PropertyValue> initial_value;
     /// Observed square project-creation sizes; no extrapolation to unrecorded sizes.
     std::map<int, PropertyValue> initial_by_resolution;
@@ -87,7 +89,8 @@ struct PropertySpec {
 /// link groups; another baker's value is always the texture set's own.
 bool StoresBakerValues(MeshMapUsage usage, bool production = false);
 
-/// Every key: `common()`'s in Painter's order, then each baker's, in `MeshMapUsage` order.
+/// Every key: `common()`'s in the reference program's order, then each baker's, in `MeshMapUsage`
+/// order.
 const std::vector<PropertySpec>& PropertySpecs();
 
 /// A fresh texture set's baking state (`get_curvature_method`, `get_enabled_bakers`,
@@ -122,7 +125,8 @@ public:
     std::map<std::string, int> enum_values() const;
     /// `ValueError` for a label the key does not have.
     int enum_value(const std::string& enum_label) const;
-    /// `NotYetSupported`: the meta properties carry Painter's descriptive text (decision 323).
+    /// `NotYetSupported`: the meta properties carry the reference program's descriptive text
+    /// (decision 323).
     std::string properties() const;
 
 private:
@@ -138,7 +142,7 @@ class BakingParameters {
 public:
     explicit BakingParameters(std::string texture_set);
     /// Pins an explicit catalog for this handle and its properties (e.g. another observed
-    /// Painter version); the ordinary constructor uses the embedded catalog unchanged.
+    /// reference version); the ordinary constructor uses the embedded catalog unchanged.
     BakingParameters(std::string texture_set, std::vector<PropertySpec> catalog);
     const std::string& texture_set() const;
     /// The common and detail parameters.
@@ -162,7 +166,7 @@ private:
 };
 
 /// The bake parameters of a project's texture sets and their link groups (`06-baking.md` section 3,
-/// Painter's documented `set_linked_group*`, `unlink_all*`, `get_link_group*`,
+/// the reference program's documented `set_linked_group*`, `unlink_all*`, `get_link_group*`,
 /// `get_linked_texture_sets*`; decision 311). A linked group shares one copy of its parameters:
 /// the common group the common and detail keys, a usage's group that usage's keys. Lists are in
 /// texture set order. Only AO's group exists (every other usage names its owner baker task).
@@ -173,8 +177,9 @@ public:
     /// The project's texture sets, in order. With two or more, all start in the common group
     /// (the documented example: common parameters are shared "at project creation"). The sets of a
     /// `production` project (decision 434) also store Curvature's values, and take a distance
-    /// (MaxHeight, MaxDepth, MinDistance, MaxDistance, SamplingRadius) above Painter's range: with its
-    /// relative switch off it is in centimetres, and a creature's distances do not fit that range.
+    /// (MaxHeight, MaxDepth, MinDistance, MaxDistance, SamplingRadius) above the reference
+    /// program's range: with its relative switch off it is in centimetres, and a creature's
+    /// distances do not fit that range.
     explicit BakingSession(std::vector<std::string> texture_sets, bool production = false);
 
     bool production() const { return production_; }
@@ -189,7 +194,7 @@ public:
     /// The group shares `reference`'s current parameters of `usage`. `ValueError` for an unknown
     /// or repeated texture set; `NotYetSupported` for a usage other than AO, a reference outside
     /// the group, fewer than two sets, or a different group already linked for the usage (how
-    /// Painter regroups is not established: `unlink_all` first).
+    /// the reference program regroups is not established: `unlink_all` first).
     void set_linked_group(const std::vector<std::string>& group, const std::string& reference, MeshMapUsage usage);
     void set_linked_group_common_parameters(const std::vector<std::string>& group, const std::string& reference);
     /// Every set of the group keeps its own copy of the group's current values.
@@ -222,9 +227,9 @@ private:
 };
 
 /// The values set on `parameters` (never a default) as the manifest's `bake_settings`: common
-/// keys in `common`, detail keys in `detail`, a stored baker's keys in `per_baker[<usage>]`, by Painter short
-/// name; a `Bool` as a JSON bool, an `Int` as an integer, a `Float` as a number, an `IntPair` as
-/// `[a, b]`, an `Enum` as its label and a `String` as a string.
+/// keys in `common`, detail keys in `detail`, a stored baker's keys in `per_baker[<usage>]`, by the
+/// reference program short name; a `Bool` as a JSON bool, an `Int` as an integer, a `Float` as a
+/// number, an `IntPair` as `[a, b]`, an `Enum` as its label and a `String` as a string.
 core::BakeSettings ToBakeSettings(const BakingParameters& parameters);
 
 /// Replaces `parameters`' values with `settings` (its `extra` is not read), as one transaction
@@ -250,7 +255,8 @@ void LoadBakeSettings(const BakingParameters& parameters, const core::BakeSettin
 /// `keys_not_read`. The mesh inputs (`HipolyMesh`, `CageMesh`) are the mesh-input step's: `base`
 /// carries the meshes. A production `base` (decision 434) also maps Curvature's keys to
 /// `BakeRequest::curvature` and Thickness's `Spread`, and refuses (`ValueError`) a distance above
-/// Painter's range whose relative switch is on: such a number is centimetres, not a fraction.
+/// the reference program's range whose relative switch is on: such a number is centimetres, not a
+/// fraction.
 struct MappedRequest {
     BakeRequest request;
     std::vector<std::string> keys_not_read;

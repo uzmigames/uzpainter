@@ -1,4 +1,4 @@
-"""Probe validity and exact diagnostics without Painter data or a GPU."""
+"""Probe validity and exact diagnostics without reference data or a GPU."""
 
 from __future__ import annotations
 

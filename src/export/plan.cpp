@@ -33,7 +33,7 @@ namespace {
 
 using core::ChannelType;
 
-/// The Painter recording a refusal of an unrecorded behaviour asks for (decisions 085 and 091).
+/// The reference recording a refusal of an unrecorded behaviour asks for (decisions 085 and 091).
 constexpr std::string_view kRecording = "export-semantics recording R-091 (decision 091)";
 
 [[noreturn]] void Invalid(const std::string& what, const std::string& problem) {
@@ -92,8 +92,8 @@ bool NodeInStack(const core::Project& project, const Root& root, core::Id uid) {
     return found;
 }
 
-/// How a source stands in one stack: `ExportError` is a source Painter lists but whose export
-/// raises ValueError (decision 091).
+/// How a source stands in one stack: `ExportError` is a source the reference program lists but
+/// whose export raises ValueError (decision 091).
 enum class Presence : uint8_t { Present, Absent, Constant, ExportError };
 
 struct Resolved {
@@ -138,7 +138,7 @@ Resolved ResolveDocument(const ChannelSpec& spec, const Root& root) {
         const std::optional<ChannelType> target = RecordedAliasTarget(member);
         r.absentReason = "the stack has no " + std::string(core::ToString(member)) + " channel" +
                          (target ? " and no " + std::string(core::ToString(*target)) + " channel it pairs with" : "") +
-                         "; Painter's export of the legacy name \"" + spec.name + "\" raises ValueError (probe P13)";
+                         "; the reference program's export of the legacy name \"" + spec.name + "\" raises ValueError (probe P13)";
         return r;
     }
     if (!read) {
@@ -159,7 +159,7 @@ Resolved ResolveMesh(const core::Project& project, const ChannelSpec& spec, cons
     if (!root.set->mesh_maps.contains(usage)) {
         r.presence = Presence::ExportError;
         r.absentReason = "the meshMap \"" + spec.name + "\" is not bound to the texture set " + root.set->name +
-                         "; Painter's export raises ValueError (probe P12)";
+                         "; the reference program's export raises ValueError (probe P12)";
         return r;
     }
     r.source.meshMap = usage;
@@ -356,8 +356,8 @@ ResolvedParameters Require(const Parameters& p, const std::string& what) {
                       : tga ? *p.bitDepth == BitDepth::u8
                             : (*p.bitDepth == BitDepth::f16 || *p.bitDepth == BitDepth::f32);
     if (!fits) {
-        // A TGA is written at 8 bits only (R-322, decision 422; Painter's other TGA depths are not
-        // recorded).
+        // A TGA is written at 8 bits only (R-322, decision 422; the reference program's other TGA
+        // depths are not recorded).
         Invalid(what, "the bit depth " + std::string(BitDepthName(*p.bitDepth)) + " is not supported by the format " +
                           std::string(FileFormatName(*p.fileFormat)) + "; valid: " +
                           (png ? "8, 16" : tga ? "8" : "16f, 32f"));
@@ -433,8 +433,8 @@ bool OcioNormalOpenGlPng16(const PlannedFile& file) {
     return true;
 }
 
-/// `$colorSpace` of `file` under OCIO with Painter's substance config (decision 190), as Painter
-/// names it:
+/// `$colorSpace` of `file` under OCIO with the reference program's shipped config (decision 190),
+/// as the reference program names it:
 /// - the probes of `export-ocio-encode` (steps 50 and 51, PNG 16 and 8): "sRGB" for a PNG of an
 ///   sRGB8 BaseColor, "Raw" for a PNG whose every channel reads a document channel that is not
 ///   sRGB8;
@@ -537,7 +537,7 @@ std::string WildcardValue(std::string_view token, const core::Project& project, 
     }
     if (token == "mesh") return Stem(MeshFileName(project, what), token, what);
     if (token == "project") return context.projectPath.empty() ? "Untitled" : Stem(context.projectPath, token, what);
-    if (token == "colorSpace" && evaluator::PainterOcio(project)) return OcioColourSpace(file, root, what);
+    if (token == "colorSpace" && evaluator::ReferenceOcio(project)) return OcioColourSpace(file, root, what);
     return {};  // colorSpace (legacy colour management), udim and uvTileName (Default workflow)
 }
 
@@ -731,7 +731,7 @@ void CompileMap(const core::Project& project, const PlanContext& context, const 
     if (present == 0 && absent == 0) {
         const auto black = std::count_if(specs.begin(), specs.end(), [](const ChannelSpec& c) { return c.name == "black"; });
         if (black == static_cast<std::ptrdiff_t>(specs.size())) {
-            return skip("every channel reads defaultMap black; Painter lists the map and writes nothing (probe P8)",
+            return skip("every channel reads defaultMap black; the reference program lists the map and writes nothing (probe P8)",
                         SkipKind::not_written);
         }
         if (black > 0) Gap(what, "a map of black and white default maps is not recorded", kRecording);
@@ -1108,7 +1108,7 @@ namespace {
 
 /// Native derivatives and materials cannot share an output path or use another output as a
 /// parent directory. Components use Windows Unicode comparison (`SameDeliveryPath`). Two
-/// Painter-form files keep Painter's rule (`CompilePlan`, R-091).
+/// reference-form files keep the reference program's rule (`CompilePlan`, R-091).
 void CheckEngineOutputs(const ExportPlan& plan) {
     const auto ancestor = [](const std::string& parent, const std::string& child) {
         for (size_t slash = child.find('/'); slash != std::string::npos; slash = child.find('/', slash + 1)) {
@@ -1133,7 +1133,7 @@ void CheckEngineOutputs(const ExportPlan& plan) {
     }
     for (size_t a = 0; a < outputs.size(); ++a) {
         for (size_t b = a + 1; b < outputs.size(); ++b) {
-            // Two Painter-form files follow Painter's rule (CompilePlan, R-091).
+            // Two reference-form files follow the reference program's rule (CompilePlan, R-091).
             if (!outputs[a].engine && !outputs[b].engine) continue;
             const std::string& first = *outputs[a].relativePath;
             const std::string& second = *outputs[b].relativePath;
@@ -1270,10 +1270,10 @@ void RequestDds(ExportPlan& plan, const core::Project& project, std::string_view
 
 ExportPlan CompilePlan(const core::Project& project, const ExportConfig& config, const PlanContext& context) {
     const std::string& mode = project.settings.color_management.mode;
-    if (!mode.empty() && mode != "legacy" && !evaluator::PainterOcio(project)) {
+    if (!mode.empty() && mode != "legacy" && !evaluator::ReferenceOcio(project)) {
         throw core::NotYetSupported("export: the colour-management mode \"" + mode +
                                     "\" with this configuration (its $colorSpace and encodings) is not recorded: "
-                                    "legacy and OCIO with Painter's substance config are (decision 190)");
+                                    "legacy and OCIO with the reference program's shipped config are (decision 190)");
     }
     if (project.settings.workflow != core::ProjectWorkflow::Default) {
         throw core::NotYetSupported("export: the " + std::string(core::ToString(project.settings.workflow)) +
@@ -1327,7 +1327,7 @@ ExportPlan CompilePlan(const core::Project& project, const ExportConfig& config,
             throw core::NotYetSupported(
                 "export: " + f.rootPath + " map \"" + f.fileName + "\" and " + it->second->rootPath + " map \"" +
                 it->second->fileName + "\" both resolve to \"" + f.relativePath +
-                "\"; what Painter does on such a collision is not recorded (" + std::string(kRecording) + ")");
+                "\"; what the reference program does on such a collision is not recorded (" + std::string(kRecording) + ")");
         }
     }
     CheckEngineOutputs(plan);
@@ -1353,8 +1353,8 @@ void CheckExportable(const ExportPlan& plan) {
         if (s.kind != SkipKind::export_error) continue;
         const std::string what = "export: " + s.rootPath + ": preset \"" + s.preset + "\" map " +
                                  std::to_string(s.mapIndex) + " (\"" + s.fileName + "\"): " + s.reason;
-        // Recorded only where no other file is written (probes P12, P13): whether Painter writes
-        // the other files before it raises is not known.
+        // Recorded only where no other file is written (probes P12, P13): whether the reference
+        // program writes the other files before it raises is not known.
         if (!plan.files.empty()) {
             throw core::NotYetSupported(what + "; an export that also writes other files is not recorded (" +
                                         std::string(kRecording) + ")");
@@ -1470,9 +1470,9 @@ bool SrgbEncodedRead(ChannelType type, core::ChannelFormat format, ChannelLetter
 bool SrgbEncodedSrgb8OnExport(const core::Project& project, ChannelType type) {
     if (SrgbEncodedOnExport(type)) return true;
     const std::string& mode = project.settings.color_management.mode;
-    // Under OCIO with Painter's substance config: R-322's EmissionColor (field-b), equal to the
-    // BaseColor rule at PNG 8, TGA 8 and PNG 16 (decision 422).
-    return type == ChannelType::EmissionColor && (mode.empty() || mode == "legacy" || evaluator::PainterOcio(project));
+    // Under OCIO with the reference program's shipped config: R-322's EmissionColor (field-b),
+    // equal to the BaseColor rule at PNG 8, TGA 8 and PNG 16 (decision 422).
+    return type == ChannelType::EmissionColor && (mode.empty() || mode == "legacy" || evaluator::ReferenceOcio(project));
 }
 
 bool SrgbEncodedRead(const core::Project& project, ChannelType type, core::ChannelFormat format, ChannelLetter src) {
@@ -1594,8 +1594,8 @@ render::Result<FileRaster> EvaluateFileOn(const core::Project& project, std::int
                                        "the sources of " + file.relativePath + " disagree in size or components");
         }
         if (channel.luma) {
-            // Rec. 601 luma of the linear components, Painter 12.1.5's order of operations (probe
-            // P5): the green product, then fused into red, then into blue.
+            // Rec. 601 luma of the linear components, the reference program 12.1.5's order of
+            // operations (probe P5): the green product, then fused into red, then into blue.
             evaluator::ForEachRange(texels, [&](size_t first, size_t last) {
                 for (size_t t = first; t < last; ++t) {
                     const float* rgb = &map.values[t * map.components];
@@ -1627,7 +1627,7 @@ render::Result<FileRaster> EvaluateFileOn(const core::Project& project, std::int
             }
         }
     }
-    raster.ocio = evaluator::PainterOcio(project);
+    raster.ocio = evaluator::ReferenceOcio(project);
     if (raster.ocio && file.parameters &&
         (file.parameters->fileFormat == FileFormat::png || file.parameters->fileFormat == FileFormat::tga)) {
         // Session O records the PNG encode of an sRGB-encoded channel for the stored sRGB8 codes and

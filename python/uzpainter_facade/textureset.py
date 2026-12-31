@@ -1,4 +1,4 @@
-"""`substance_painter.textureset`: texture sets, stacks and channels over the native handles
+"""`uzpainter.textureset`: texture sets, stacks and channels over the native handles
 (`python/FACADE.md` §2). Each object holds its native handle and resolves it again on every call;
 the active stack is the native session state, the default address of calls that take a stack and
 otherwise inert (10 §3)."""
@@ -7,13 +7,13 @@ from __future__ import annotations
 
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 from uzpainter_facade import resource
 from uzpainter_facade.state import RESOURCE_METADATA, SESSION, edits, one_transaction
 
-MODULE = "substance_painter.textureset"
-_ts = uzpainter.textureset
+MODULE = "uzpainter.textureset"
+_ts = uzpainter_native.textureset
 
 _CHANNEL_ALIASES = {
     "AbsorptionColor": "TransmissionColor",
@@ -45,7 +45,7 @@ class _ChannelTypeMeta(type(_ts.ChannelType)):  # type: ignore[misc]
 ChannelType = _ChannelTypeMeta(
     "ChannelType",
     (_ts.ChannelType,),
-    {"__module__": MODULE, "__doc__": "Painter channel names and their canonical aliases."},
+    {"__module__": MODULE, "__doc__": "reference channel names and their canonical aliases."},
 )
 
 
@@ -75,7 +75,7 @@ MESH_MAP_NAMES = "mesh_map_names"
 
 
 def mesh_map_names() -> dict[str, list[str]]:
-    value = uzpainter.project.Metadata(RESOURCE_METADATA).get(MESH_MAP_NAMES)
+    value = uzpainter_native.project.Metadata(RESOURCE_METADATA).get(MESH_MAP_NAMES)
     return dict(value) if isinstance(value, dict) else {}
 
 
@@ -297,7 +297,7 @@ class TextureSet:
             SESSION.bound_context[key] = new_mesh_map.context
             names[name] = [str(native.name), str(native.version)]
         if names != mesh_map_names():
-            uzpainter.project.Metadata(RESOURCE_METADATA).set(MESH_MAP_NAMES, names)
+            uzpainter_native.project.Metadata(RESOURCE_METADATA).set(MESH_MAP_NAMES, names)
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, TextureSet) and self._native == other._native

@@ -1,6 +1,6 @@
 #pragma once
 
-// The native edits the `uzpainter` API (bind_*.cpp) and the worker's typed MCP tools
+// The native edits the `uzpainter_native` API (bind_*.cpp) and the worker's typed MCP tools
 // (src/supervisor/typed_tools.cpp; task phase2.6_mcp-typed-tool-families, decision 164) share.
 // Each function changes the working copy of one transaction (`core::Edit`) or reads what a call
 // needs before its transaction; the caller decides how the transaction is submitted: an API call
@@ -8,9 +8,9 @@
 // precondition (`Session::Submit`). So a typed tool and the API call it mirrors make the same
 // change.
 //
-// Channel arguments follow Painter's contexts: a node of a content stack needs a channel (none
-// raises `EditionContextException`), a node of a mask stack takes none (a channel raises
-// `ValueError`).
+// Channel arguments follow the reference program's contexts: a node of a content stack needs a
+// channel (none raises `EditionContextException`), a node of a mask stack takes none (a channel
+// raises `ValueError`).
 
 #include <filesystem>
 #include <functional>
@@ -48,7 +48,7 @@ core::Blending& EditBlending(core::Edit& edit, core::Id uid, const ChannelArg& c
 /// Whether a node of `type` has blending (anchor point and levels effects have none).
 bool HasBlending(core::NodeType type);
 
-/// The name Painter gives a node of `type` inserted without one.
+/// The name the reference program gives a node of `type` inserted without one.
 std::string DefaultName(core::NodeType type);
 
 /// The name scope of the list an insert position puts a node into.
@@ -68,21 +68,23 @@ Inserted InsertNode(core::Edit& edit, const core::InsertPosition& position, core
                     const std::optional<std::string>& name, core::Id instance_source = core::kNoId,
                     const std::function<void(core::Edit&, core::Id)>& configure = nullptr);
 
-/// Painter's effective defaults of a node `InsertNode` just created in a content stack (the
-/// inserted nodes of the Tier 0 api-probes; decision 115): a fill, fill effect or group gets
-/// Painter's per-channel blending, a fill its recorded default sources (active channels stay
-/// empty), and a levels effect, where the stack has BaseColor, affects BaseColor and is named
-/// "Levels - Base color" unless the call named it. A node in a mask stack keeps the plain defaults.
+/// The reference program's effective defaults of a node `InsertNode` just created in a content
+/// stack (the inserted nodes of the Tier 0 api-probes; decision 115): a fill, fill effect or group
+/// gets the reference program's per-channel blending, a fill its recorded default sources (active
+/// channels stay empty), and a levels effect, where the stack has BaseColor, affects BaseColor and
+/// is named "Levels - Base color" unless the call named it. A node in a mask stack keeps the plain
+/// defaults.
 void InsertDefaults(core::Edit& edit, core::Id uid, bool named);
 
 /// Whether a levels effect works on an RGB channel (three components) rather than a mono one.
 bool RgbChannel(const core::Project& project, const NodeInfo& info, const core::LevelsParams* params);
 
-/// A levels component stored as Painter stores it (float32 values).
+/// A levels component stored as the reference program stores it (float32 values).
 core::LevelsComponent Component(double in_min, double in_max, double gamma, double out_min, double out_max, bool clamp);
 
-/// The mono component Painter keeps for RGB parameters set on a mono channel or a mask: each field
-/// the mean of the three float32 values, in double (`phase1-levels-params` s21, s27).
+/// The mono component the reference program keeps for RGB parameters set on a mono channel or a
+/// mask: each field the mean of the three float32 values, in double (`phase1-levels-params` s21,
+/// s27).
 core::LevelsComponent MonoOf(const std::vector<core::LevelsComponent>& rgb);
 
 /// `LevelsEffectNode.affected_channel = channel`: another channel resets the parameters to the
@@ -99,29 +101,30 @@ core::BitmapSource& EditBitmap(core::Edit& edit, core::Id uid, const ChannelArg&
 //
 // Every path that stores a uniform colour (`FillLayerNode.set_source`, `SourceUniformColor.set_color`,
 // the MCP `source_set`, `sync_stack`'s `base`, and the facade through
-// `uzpainter.colormanagement._working_value`) stores the float32 working-space value Painter stores,
-// in the Working space, computed here once, with the same refusals before any change.
+// `uzpainter_native.colormanagement._working_value`) stores the float32 working-space value the
+// reference program stores, in the Working space, computed here once, with the same refusals before
+// any change.
 
 /// Whether `channel` of a stack holding `channels` decodes an sRGB uniform colour to the working
-/// space (Painter's colour-managed channel): an sRGB8 channel other than a user channel. A mask's
-/// mono source (no channel), a user channel and any other format take a uniform colour as given,
-/// whatever its space (decision 115).
+/// space (the reference program's colour-managed channel): an sRGB8 channel other than a user
+/// channel. A mask's mono source (no channel), a user channel and any other format take a uniform
+/// colour as given, whatever its space (decision 115).
 bool DecodesColour(const std::map<core::ChannelType, core::Channel>& channels, const ChannelArg& channel);
 
-/// Whether `project`'s colour management is OCIO with Painter's substance config (false: Painter's
-/// Legacy mode, an unset mode included); `NotYetSupported` for any other configuration, which is
-/// not a pinned colour profile (decisions 107, 190 and 202).
+/// Whether `project`'s colour management is OCIO with the reference program's shipped config
+/// (false: the reference program's Legacy mode, an unset mode included); `NotYetSupported` for any
+/// other configuration, which is not a pinned colour profile (decisions 107, 190 and 202).
 bool OcioColourProfile(const core::Project& project);
 
-/// The float32 working-space value Painter stores for the uniform colour `rgb` given in `space`
-/// (none: no colour space) on a channel that `decodes` it or not, under OCIO with Painter's
-/// substance config (`ocio`) or Legacy:
+/// The float32 working-space value the reference program stores for the uniform colour `rgb` given
+/// in `space` (none: no colour space) on a channel that `decodes` it or not, under OCIO with the
+/// reference program's shipped config (`ocio`) or Legacy:
 /// - no space is sRGB on a decoding channel and Raw elsewhere;
 /// - a channel that does not decode takes `rgb` as given, whatever its space, once the space is
 ///   checked against the profile;
-/// - sRGB decodes with `evaluator::PainterLegacySrgbDecode` (Legacy) or reads Painter's measured
-///   value `evaluator::PainterOcioSrgbDecode` (OCIO); Working, Linear (Legacy only) and Raw are
-///   taken as given.
+/// - sRGB decodes with `evaluator::ReferenceLegacySrgbDecode` (Legacy) or reads the reference
+///   program's measured value `evaluator::ReferenceOcioSrgbDecode` (OCIO); Working, Linear (Legacy
+///   only) and Raw are taken as given.
 /// Refusals, each before any change: under OCIO a component the measured table does not record,
 /// an sRGB colour on a channel that does not decode it and any other space are `NotYetSupported`
 /// (phase1.15 item 2.6, decision 202); in Legacy any other space is `ValueError`.

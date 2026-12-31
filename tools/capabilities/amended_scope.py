@@ -62,7 +62,7 @@ def derive(raw: bytes, source: str) -> dict[str, Any]:
     return {
         "schema": SCHEMA,
         "rule": "in scope: the symbol's `any` entry is `supported`; every other status, and a "
-        "symbol the manifest does not list, stays with Adobe Substance 3D Painter",
+        "symbol the manifest does not list, stays with the reference program",
         "manifest": {
             "path": source,
             "sha256": hashlib.sha256(raw).hexdigest(),

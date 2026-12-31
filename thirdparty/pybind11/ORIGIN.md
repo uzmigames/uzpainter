@@ -13,7 +13,7 @@
 | Version source | UzPainter's selection: the newest pybind11 release on the retrieval date (tag `v3.1.0`, published 2026-08-06; `docs/architecture/10-python-api.md` §1) |
 | Licence | BSD-3-Clause (`LICENSE`) |
 | Licence files | `LICENSE` (verbatim) |
-| Distribution role | shipped: header-only, compiled into `UzPainter.exe` (the `uzpainter` module and the embedding) |
+| Distribution role | shipped: header-only, compiled into `UzPainter.exe` (the `uzpainter_native` module and the embedding) |
 | Selected features | The headers `include/pybind11/` (embedding through `pybind11/embed.h`); no CMake files, tests, docs or the `pybind11` Python package |
 | Include directories | `thirdparty/pybind11/include` |
 

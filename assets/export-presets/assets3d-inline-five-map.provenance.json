@@ -24,7 +24,7 @@
     },
     {
       "kind": "public-documentation",
-      "page": "Adobe Substance 3D Painter Python API documentation, export.html (substance_painter.export)",
+      "page": "The reference program's Python API documentation, export.html",
       "section": "Full json_config dict possibilities; Export path wildcards",
       "facts": "The preset form {name, maps[].{fileName, channels[].{destChannel, srcChannel, srcMapType, srcMapName}, parameters}}; the documentMap and virtualMap names used here; the $textureSet and $colorSpace wildcards and ( ... ) optional groups."
     }
@@ -84,7 +84,7 @@
       {
         "recording": "R-095",
         "owner": "phase3.2_unreal-ue56-packed-preset item 2.9",
-        "what": "Every covered texel of the five files equals Painter's on the recorded cube, Legacy and OCIO, except the Normal's island edge (EXC-014); the padding is free (EXC-013). Still open: the same configuration at half the set's size (export-presets-ocio s37, export-presets-legacy s40), which needs the resize."
+        "what": "Every covered texel of the five files equals the reference program's on the recorded cube, Legacy and OCIO, except the Normal's island edge (EXC-014); the padding is free (EXC-013). Still open: the same configuration at half the set's size (export-presets-ocio s37, export-presets-legacy s40), which needs the resize."
       }
     ],
     "tests": [

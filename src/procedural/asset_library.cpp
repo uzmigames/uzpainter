@@ -451,14 +451,14 @@ std::vector<AssetAlias> AliasesOf(const fs::path& file) {
         AssetAlias alias;
         alias.shelf = StringOf(Required(entry, "shelf", file, "an alias"), file, "alias shelf");
         alias.usage = StringOf(Required(entry, "usage", file, "an alias"), file, "alias usage");
-        alias.painterName = StringOf(Required(entry, "painter_name", file, "an alias"), file, "alias painter_name");
+        alias.referenceName = StringOf(Required(entry, "painter_name", file, "an alias"), file, "alias painter_name");
         try {
             alias.asset = core::ParseAssetUrl(StringOf(Required(entry, "asset", file, "an alias"), file, "alias asset"));
         } catch (const core::ValueError& error) {
             Fail(file, error.what());
         }
         if (ObservationRefusal(alias.asset)) Fail(file, std::string(kObservationNotExecutable));
-        if (alias.shelf == kLibraryShelf) Fail(file, "an alias names a Painter shelf, not " + std::string(kLibraryShelf));
+        if (alias.shelf == kLibraryShelf) Fail(file, "an alias names a reference shelf, not " + std::string(kLibraryShelf));
         aliases.push_back(std::move(alias));
     }
     return aliases;
@@ -505,7 +505,7 @@ std::expected<std::vector<Term>, SearchRefusal> Terms(std::string_view query) {
         Term term;
         term.text = raw;
         if (raw.size() < 2 || raw[1] != ':' || (raw[0] != 's' && raw[0] != 'u' && raw[0] != 'n')) {
-            return Gap("the query term \"" + raw + "\" is not s:, u: or n:; Painter's query grammar beyond "
+            return Gap("the query term \"" + raw + "\" is not s:, u: or n:; the reference program's query grammar beyond "
                        "these terms is unrecorded");
         }
         term.key = raw[0];
@@ -592,24 +592,24 @@ std::expected<AssetLibrary, std::string> AssetLibrary::Load(const fs::path& root
         for (const AssetAlias& alias : library.m_aliases) {
             const AssetRecord* record = library.Find(alias.asset);
             const std::string url = core::FormatAssetUrl(alias.asset);
-            if (record == nullptr) Fail(aliasFile, "alias " + alias.painterName + " names " + url + ", which the library does not hold");
+            if (record == nullptr) Fail(aliasFile, "alias " + alias.referenceName + " names " + url + ", which the library does not hold");
             if (record->usage != alias.usage) {
-                Fail(aliasFile, "alias " + alias.painterName + " is a " + alias.usage + ", " + url + " a " + record->usage);
+                Fail(aliasFile, "alias " + alias.referenceName + " is a " + alias.usage + ", " + url + " a " + record->usage);
             }
             if (record->status.kind != ParityStatus::Kind::Exact) {
-                Fail(aliasFile, "alias " + alias.painterName + " names " + url + ", whose parity status is " +
+                Fail(aliasFile, "alias " + alias.referenceName + " names " + url + ", whose parity status is " +
                                     std::string(KindName(record->status.kind)) +
-                                    ": only a certified (exact) asset may answer a Painter name");
+                                    ": only a certified (exact) asset may answer a reference name");
             }
-            if (!keys.insert({alias.shelf, alias.usage, alias.painterName}).second) {
-                Fail(aliasFile, "alias " + alias.shelf + "/" + alias.usage + "/" + alias.painterName + " is listed twice");
+            if (!keys.insert({alias.shelf, alias.usage, alias.referenceName}).second) {
+                Fail(aliasFile, "alias " + alias.shelf + "/" + alias.usage + "/" + alias.referenceName + " is listed twice");
             }
         }
-        // Shipped assets carry UzPainter names, never a Painter name of the alias table.
+        // Shipped assets carry UzPainter names, never a reference name of the alias table.
         for (const AssetRecord& record : library.m_records) {
             for (const AssetAlias& alias : library.m_aliases) {
-                if (Lower(record.name) == Lower(alias.painterName)) {
-                    Fail(record.file, "name " + record.name + " is a Painter asset name (an alias); a record carries a UzPainter name");
+                if (Lower(record.name) == Lower(alias.referenceName)) {
+                    Fail(record.file, "name " + record.name + " is a reference asset name (an alias); a record carries a UzPainter name");
                 }
             }
         }
@@ -654,7 +654,7 @@ std::expected<std::vector<const AssetRecord*>, SearchRefusal> AssetLibrary::Sear
         std::optional<std::string>& slot = term.key == 's' ? shelf : term.key == 'u' ? usage : name;
         if (slot) return SearchError(Gap("the query repeats the " + std::string(1, term.key) + ": term"));
         if (term.key == 'n' && !term.exact) {
-            return SearchError(Gap("the name term \"" + term.text + "\" is not exact (n:<name>=); Painter's "
+            return SearchError(Gap("the name term \"" + term.text + "\" is not exact (n:<name>=); the reference program's "
                                        "partial name matching is unrecorded"));
         }
         if (term.key != 'n' && term.exact) {
@@ -678,14 +678,15 @@ std::expected<std::vector<const AssetRecord*>, SearchRefusal> AssetLibrary::Sear
         }
         return found;
     }
-    // Painter's library: only an exact Painter name is answered, through the alias table.
+    // The reference program's library: only an exact reference name is answered, through the alias
+    // table.
     if (!name) {
         return SearchError(Gap("listing " + (shelf ? "the shelf " + *shelf : std::string("every shelf")) +
-                                   " without an exact name: UzPainter holds no Adobe content (decision 006), so "
-                                   "Painter's listing cannot be reproduced"));
+                                   " without an exact name: UzPainter holds no content of the reference program (decision 006), so "
+                                   "the reference program's listing cannot be reproduced"));
     }
     for (const AssetAlias& alias : m_aliases) {
-        if (alias.painterName == *name && (!shelf || alias.shelf == *shelf) && (!usage || alias.usage == *usage)) {
+        if (alias.referenceName == *name && (!shelf || alias.shelf == *shelf) && (!usage || alias.usage == *usage)) {
             found.push_back(Find(alias.asset));
         }
     }
@@ -695,7 +696,7 @@ std::expected<std::vector<const AssetRecord*>, SearchRefusal> AssetLibrary::Sear
         refusal.procedural = Refuse((shelf ? *shelf + "/" : std::string()) + (usage ? QueryUsage(*usage) + "/" : std::string()) + *name,
                                     kNoCertifiedFamily);
         refusal.message = "resource.search: " + refusal.procedural.Describe() +
-                          ": the asset library holds no certified family for this Painter name, and no "
+                          ": the asset library holds no certified family for this reference name, and no "
                           "other asset is substituted (phase3.3_procedural-families)";
         return SearchError(std::move(refusal));
     }

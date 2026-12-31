@@ -321,8 +321,8 @@ int Cook(const Arguments& a, std::FILE* out) {
     }
     // The preset's rule on its canonical file's layout (write.cpp `WriteMaterial`): the albedo holds
     // an alpha when its file has an alpha channel. The native export drops an alpha that is exactly
-    // 1 everywhere before writing the file, as Painter does (encode.cpp), so a written alpha channel
-    // is an opacity even where all its codes are 65535.
+    // 1 everywhere before writing the file, as the reference program does (encode.cpp), so a
+    // written alpha channel is an opacity even where all its codes are 65535.
     const bool albedoAlpha = albedo.channels == "RGBA" || albedo.channels == "LA";
 
     // 3. Every texture cooked through the preset's derivative cook, then the material.

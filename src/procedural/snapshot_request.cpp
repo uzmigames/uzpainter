@@ -114,10 +114,10 @@ std::expected<ProceduralRequest, std::string> RequestOf(const core::Project& pro
 }
 
 /// The snapshot asset ids (`uzasset://snapshot/<SHA-256 of the resource URL>`) a mask fill effect
-/// may read: Painter 12.2.0's fixed grunge textures `grunge_rock` and `grunge_dirt_large`
-/// (decision 427 §1), which follow no seed and whose every recording in a mask equals its capture
-/// (decision 431). A seeded grunge differs from its capture on a few texels in other Painter
-/// instances of it, the capturing session included, so it stays refused.
+/// may read: the reference program 12.2.0's fixed grunge textures `grunge_rock` and
+/// `grunge_dirt_large` (decision 427 §1), which follow no seed and whose every recording in a mask
+/// equals its capture (decision 431). A seeded grunge differs from its capture on a few texels in
+/// other reference instances of it, the capturing session included, so it stays refused.
 constexpr std::array<std::string_view, 2> kMaskSnapshotAssets{
     // resource://starter_assets/grunge_rock/grunge_rock?version=5d95a51fa6ba5ebce1af058642b8bac869b72a70.sbsar
     "801dc06d7db24281d9e5b86df33f252752a81a759fe5d4f2894af489cd468ac0",
@@ -127,7 +127,7 @@ constexpr std::array<std::string_view, 2> kMaskSnapshotAssets{
 
 constexpr std::string_view kMaskAssetRefusal =
     "a mask reads only the fixed grunges grunge/rock and grunge/dirt-large as snapshots; a seeded snapshot "
-    "differs from its capture in other Painter instances (phase3.3_procedural-families item 2.15, decision 431)";
+    "differs from its capture in other reference instances (phase3.3_procedural-families item 2.15, decision 431)";
 
 /// The request a mask fill effect's procedural source asks for (decision 431): a fill effect of a
 /// mask stack in the capture domain and identity projection, a snapshot of `kMaskSnapshotAssets`,
@@ -204,7 +204,7 @@ std::expected<ProceduralRequest, std::string> SnapshotMaterialRequest(const core
     if (!ref.image_inputs.empty()) return fail("a material fill takes no raster image inputs");
     // P413-C: a mask output equal to Height's output leaves Height unchanged in every recording;
     // another one is exact in the same session only (its save/reopen value differs). The other
-    // channels are recorded with Painter's default mask output only (item 2.16).
+    // channels are recorded with the reference program's default mask output only (item 2.16).
     if (channel == core::ChannelType::Height) {
         if (ref.mask_output && *ref.mask_output != mapped->second) return fail(kMaterialMaskRefusal);
     } else if (ref.mask_output) {

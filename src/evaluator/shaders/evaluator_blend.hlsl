@@ -614,7 +614,7 @@ float Mix(float a, float r, float alphaS) {
     const float d = r - a;
     return a + d * alphaS;
 #elif defined(UZP_MODE_ColorBurn)
-    // Painter's ColorBurn mixes with one rounding of a (1 - alpha) + r alpha.
+    // the reference program's ColorBurn mixes with one rounding of a (1 - alpha) + r alpha.
     return Fma(a, 1.0f - alphaS, r * alphaS);
 #else
     const float oneMinusAlpha = 1.0f - alphaS;

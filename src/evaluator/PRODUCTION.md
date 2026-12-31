@@ -1,7 +1,7 @@
 # The production profile (`uzp-production-1`)
 
 Decisions 433 and 435. A project of this profile is painted, baked and exported from start to finish without
-Substance Painter. Where a recording certifies an operation, the project uses that arithmetic
+the reference program. Where a recording certifies an operation, the project uses that arithmetic
 unchanged. Where none does, the exact profiles refuse; this one paints by a rule of UzPainter's own
 and says so in the export receipt.
 
@@ -11,8 +11,8 @@ It is never the default, and it certifies nothing: an exact profile keeps refusi
 
 | Route | How |
 |---|---|
-| Native Python | `uzpainter.project.create(..., Settings(evaluator_profile="uzp-production-1"))`, `project.set_evaluator_profile(id)`; `project.evaluator_profiles()` lists the registered ids |
-| A script written for Painter | `UzPainter.exe run SCRIPT --evaluator-profile uzp-production-1`: every project the script creates gets the profile |
+| Native Python | `uzpainter_native.project.create(..., Settings(evaluator_profile="uzp-production-1"))`, `project.set_evaluator_profile(id)`; `project.evaluator_profiles()` lists the registered ids |
+| A script written for the reference program | `UzPainter.exe run SCRIPT --evaluator-profile uzp-production-1`: every project the script creates gets the profile |
 | A creature's own paint script (Assets3D) | `python -m adapters.assets3d paint paint.py ...` (`adapters/assets3d/MIGRATIONS.md` M15) |
 
 Build with `zig build painter -Doptimize=ReleaseFast`: a Debug build paints the same bytes, but a
@@ -41,7 +41,7 @@ this table is the summary.
 | Filter `Blur` in a mask, `intensity` 0 to 16 | A Gaussian of the mask below it, sigma `intensity` / 512 of the sheet (4 texels at 2048, 8 at 4096 for 1), wrapping at the borders. It runs over the sheet, not the surface: a wide one (4 on a 2048 test ball) shows the borders of the UV islands | assumption: the unit is ours |
 | `Mesh` geometry masks, a Levels effect in a mask, a fill effect in a layer's content, the `RepeatHorizontally` and `RepeatVertically` wraps | The compositor's arithmetic for the recorded neighbours, applied to these | assumption |
 | Bakes of `Position`, `WorldSpaceNormal`, `Curvature` and `Thickness`; `SubSampling` and `DilationWidth` on every map; the texels whose rays met nothing | The high point over the box, 0.5 n + 0.5 in scene axes, 0.5 flat with convex above, mean ray distance with thick bright, all in 16 bits; neutral values on the misses, counted and drawn in a picture (`src/bake/production_maps.h`, `docs/architecture/06-baking.md` §3.4, decision 434) | UzmiGames' own Toolbox operation `bake.maps`, compared in section 4 |
-| A bake distance in centimetres above Painter's range; a low mesh whose objects are turned or moved | Divided by the centimetres of one mesh unit; the tangent frame is carried into the scene with its object | the unit is the file's own; the frame is geometry |
+| A bake distance in centimetres above the reference program's range; a low mesh whose objects are turned or moved | Divided by the centimetres of one mesh unit; the tangent frame is carried into the scene with its object | the unit is the file's own; the frame is geometry |
 | ID bake, `ColorSource` Material color | A texel holds `round(255 c)` of the high-poly material's diffuse colour; sub-samples average the rays that hit; `dilation` is as many passes of an 8-neighbour mean | measured, section 4 |
 | A relative ray distance of a bake | A fraction of the box's longest side | measured, section 4 |
 | Export of a mesh map, `id`, `world_space_normals` and `thickness` included | The bound image, as it is, islands and gutters included: `infinite` padding does not touch it | measured, section 4 |
@@ -67,9 +67,9 @@ Assets3D adapter refuses it.
 
 ## 4. Measured closeness
 
-The asset is a 4096 px creature with eleven root layers, accepted by the owner as Painter exported
-it. Its files, and every pixel derived from them, stay out of this repository; only the numbers are
-here.
+The asset is a 4096 px creature with eleven root layers, accepted by the owner as the reference
+program exported it. Its files, and every pixel derived from them, stay out of this repository; only
+the numbers are here.
 
 The asset's own paint script ran unchanged in its calls (`adapters/assets3d/MIGRATIONS.md` M15):
 import, ID bake, eleven root layers with their masks, grunges and glows, save. Then the `export` verb

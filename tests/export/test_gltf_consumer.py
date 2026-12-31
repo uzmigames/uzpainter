@@ -1,4 +1,5 @@
-"""Authored CPU export consumed by fastgltf; not Painter/Wand parity evidence."""
+"""Authored CPU export consumed by fastgltf; no parity evidence for the reference program or the
+wand."""
 
 from __future__ import annotations
 

@@ -41,7 +41,7 @@
     {
       "kind": "approved-source",
       "id": "A-PYDOC",
-      "citation": "Substance 3D Painter Python API documentation: SourceSubstance image outputs and output_mapping, and the UV transformation's ScaleMode members MaterialPhysicalSize and CustomPhysicalSize (scale in centimetres); names and documented semantics only"
+      "citation": "The reference program's Python API documentation: SourceSubstance image outputs and output_mapping, and the UV transformation's ScaleMode members MaterialPhysicalSize and CustomPhysicalSize (scale in centimetres); names and documented semantics only"
     }
   ],
   "defaults": {
@@ -96,6 +96,6 @@
   "corpus": {},
   "parity": {
     "status": "unavailable",
-    "reason": "snapshot-only (decision 432): the Weave 2 procedural behind the pattern layer of Painter's Fabric Burlap smart material is an Adobe Substance graph (.sbsar) with a seed, served only from a project-private snapshot of the user's own Painter at its exact signature and refused without one; this UzPainter kernel is not exact and never serves it (phase3.3_procedural-families item 2.16)"
+    "reason": "snapshot-only (decision 432): the Weave 2 procedural behind the pattern layer of the reference program's Fabric Burlap smart material is a procedural graph (.sbsar) with a seed, served only from a project-private snapshot of the user's own copy of the reference program at its exact signature and refused without one; this UzPainter kernel is not exact and never serves it (phase3.3_procedural-families item 2.16)"
   }
 }

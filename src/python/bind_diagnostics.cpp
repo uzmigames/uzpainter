@@ -1,4 +1,4 @@
-// `uzpainter.diagnostics`: the diagnostic views of the stack (task phase2.1_recipe-diagnostic-views,
+// `uzpainter_native.diagnostics`: the diagnostic views of the stack (task phase2.1_recipe-diagnostic-views,
 // decision 136; docs/architecture/04-layer-stack-and-compositing.md §8, 10-python-api.md §7).
 //
 // `isolate`, `contribution`, `material_views` and `region_stats` evaluate the committed revision

@@ -151,7 +151,7 @@ json::Object LayerFields() {
                              {"inclusion_list", BoolProperty("True: only `items` are included; false: `items` are excluded.")},
                              {"items", ArrayProperty(json::Object{{"type", "string"}}, "Mesh or UV-tile names.")}},
                             {"type", "items"}, "The layer's geometry mask."),
-             {{"*", "substance_painter.layerstack.LayerNode.set_geometry_mask"}})},
+             {{"*", "uzpainter.layerstack.LayerNode.set_geometry_mask"}})},
     };
     return fields;
 }
@@ -160,23 +160,23 @@ json::Object LayerFields() {
 json::Object FillFields() {
     std::vector<std::pair<std::string, const char*>> modes;
     static const std::map<std::string, const char*> kModeSymbols{
-        {"Fill", "substance_painter.layerstack.ProjectionMode.Fill"},
-        {"UV", "substance_painter.layerstack.ProjectionMode.UV"},
-        {"Triplanar", "substance_painter.layerstack.ProjectionMode.Triplanar"},
-        {"Planar", "substance_painter.layerstack.ProjectionMode.Planar"},
-        {"Spherical", "substance_painter.layerstack.ProjectionMode.Spherical"},
-        {"Cylindrical", "substance_painter.layerstack.ProjectionMode.Cylindrical"},
-        {"Warp", "substance_painter.layerstack.ProjectionMode.Warp"},
-        {"UVSetToUVSet", "substance_painter.layerstack.ProjectionMode.UVSetToUVSet"}};
+        {"Fill", "uzpainter.layerstack.ProjectionMode.Fill"},
+        {"UV", "uzpainter.layerstack.ProjectionMode.UV"},
+        {"Triplanar", "uzpainter.layerstack.ProjectionMode.Triplanar"},
+        {"Planar", "uzpainter.layerstack.ProjectionMode.Planar"},
+        {"Spherical", "uzpainter.layerstack.ProjectionMode.Spherical"},
+        {"Cylindrical", "uzpainter.layerstack.ProjectionMode.Cylindrical"},
+        {"Warp", "uzpainter.layerstack.ProjectionMode.Warp"},
+        {"UVSetToUVSet", "uzpainter.layerstack.ProjectionMode.UVSetToUVSet"}};
     for (const auto& [mode, symbol] : kModeSymbols) modes.emplace_back(mode, symbol);
     json::Object pair = ArrayProperty(json::Object{{"type", "number"}}, "[u, v].");
     pair["minItems"] = 2;
     pair["maxItems"] = 2;
     json::Object source_mode = CapabilityByValue(EnumProperty<core::SourceMode>("Split (one source per channel) or Material."),
-                                                 {{"Split", "uzpainter.source.SourceMode.Split"}});
+                                                 {{"Split", "uzpainter_native.source.SourceMode.Split"}});
     // The Python call takes a material source and the tools do not: their own context, which has no entry, is a gap.
     std::get<json::Object>(source_mode["x-uzpainter-capability"].data)["Material"] =
-        json::Array{json::Object{{"symbol", "substance_painter.layerstack.FillLayerNode.set_material_source"}, {"context", "mcp:fill_set"}}};
+        json::Array{json::Object{{"symbol", "uzpainter.layerstack.FillLayerNode.set_material_source"}, {"context", "mcp:fill_set"}}};
     return {
         {"active_channels", ChannelsProperty("The channels the fill writes; assigning them changes no source (LAY-01).")},
         {"projection_mode", CapabilityByValue(EnumProperty<core::ProjectionMode>("The projection mode."), modes)},
@@ -631,13 +631,13 @@ void ProjectFamily(const ToolContext& context, std::vector<ToolDefinition>& tool
          {"tangent_space_mode", EnumProperty<core::TangentSpace>("PerVertex or PerFragment.")},
          {"project_workflow",
           CapabilityByValue(EnumProperty<core::ProjectWorkflow>("The project workflow."),
-                            {{"Default", "substance_painter.project.ProjectWorkflow.Default"},
-                             {"TextureSetPerUVTile", "substance_painter.project.ProjectWorkflow.TextureSetPerUVTile"},
-                             {"UVTile", "substance_painter.project.ProjectWorkflow.UVTile"}})},
+                            {{"Default", "uzpainter.project.ProjectWorkflow.Default"},
+                             {"TextureSetPerUVTile", "uzpainter.project.ProjectWorkflow.TextureSetPerUVTile"},
+                             {"UVTile", "uzpainter.project.ProjectWorkflow.UVTile"}})},
          {"default_texture_resolution", std::move(resolution)},
          {"mesh_unit_scale", json::Object{{"type", "number"}, {"exclusiveMinimum", 0}, {"description", "The mesh unit scale."}}},
          {"import_cameras", BoolProperty("Whether the mesh's cameras are imported.")}},
-        {}, "Painter's project.Settings members UzPainter reads.");
+        {}, "The reference program's project.Settings members UzPainter reads.");
     json::Object mesh_map = Schema({{"texture_set", StringProperty("The texture set's name (a material of the mesh).")},
                                     {"usage", EnumProperty<core::MeshMapUsage>("The mesh map usage.")},
                                     {"path", PathProperty("A PNG file, imported as a project resource.", "resource")}},
@@ -654,12 +654,12 @@ void ProjectFamily(const ToolContext& context, std::vector<ToolDefinition>& tool
                   json::Object{{"type", "string"},
                                {"pattern", "^[0-9a-f]{64}$"},
                                {"description",
-                                "The SHA-256 of the OCIO configuration the project is created under, where Painter "
-                                "reads OCIO from its environment at create (the worker reads none). Only Painter's "
-                                "substance config is supported; any other hash is refused before anything is "
+                                "The SHA-256 of the OCIO configuration the project is created under, where the reference program "
+                                "reads OCIO from its environment at create (the worker reads none). Only the reference program's "
+                                "shipped config is supported; any other hash is refused before anything is "
                                 "created. Omitted: a Legacy project (decisions 207 and 212)."}}}},
                 {"mesh"}),
-         true, false, true, Operation("substance_painter.project.create")},
+         true, false, true, Operation("uzpainter.project.create")},
         "revision", [context](const json::Object& arguments) -> python::JobBody {
             const std::string mesh = Text(*Given(arguments, "mesh"), "mesh");
             python::CreateSettings settings;
@@ -719,7 +719,7 @@ void ProjectFamily(const ToolContext& context, std::vector<ToolDefinition>& tool
          Schema({{"path", PathProperty("The .uzp file to write.", "project")},
                  {"mode", Strings({"incremental", "full"}, "incremental (default) or full.")}},
                 {"path"}),
-         false, false, true, Operation("substance_painter.project.save_as")},
+         false, false, true, Operation("uzpainter.project.save_as")},
         std::nullopt, [](const json::Object& arguments) -> python::JobBody {
             const std::string path = Text(*Given(arguments, "path"), "path");
             const std::string mode = StringField(arguments, "mode").value_or("incremental");
@@ -740,7 +740,7 @@ void ProjectFamily(const ToolContext& context, std::vector<ToolDefinition>& tool
     tools.push_back(Define({"project_recipe",
                             "The recipe dump of the committed revision (decision 122): every output-determining field, "
                             "its digest and what only a rebuild needs.",
-                            Schema({}, {}), false, false, true, Operation("uzpainter.project.dump_recipe")},
+                            Schema({}, {}), false, false, true, Operation("uzpainter_native.project.dump_recipe")},
                            [](const json::Object&) { return python::DumpCurrentRecipe(); }));
 
     tools.push_back(Define(
@@ -749,7 +749,7 @@ void ProjectFamily(const ToolContext& context, std::vector<ToolDefinition>& tool
          Schema({{"revision", IntegerProperty("The revision to return to.", 0)},
                  {"checkpoint", Strings({"current", "named", "previous"}, "A checkpoint name.")}},
                 {}),
-         true, false, true, Operation("uzpainter.project.revert")},
+         true, false, true, Operation("uzpainter_native.project.revert")},
         [context](const json::Object& arguments) {
             const json::Value* revision = Given(arguments, "revision");
             const std::optional<std::string> checkpoint = StringField(arguments, "checkpoint");
@@ -775,7 +775,7 @@ void TextureSetFamily(const ToolContext& context, std::vector<ToolDefinition>& t
         {"set_list",
          "The texture sets of the committed revision: name, original (material) name, resolution, UV tiles, stacks with "
          "their channels, and mesh-map bindings.",
-         Schema({}, {}), false, false, true, Operation("substance_painter.textureset.all_texture_sets")},
+         Schema({}, {}), false, false, true, Operation("uzpainter.textureset.all_texture_sets")},
         [](const json::Object&) {
             const std::shared_ptr<python::OpenProject> open = Open();
             const core::Snapshot snapshot = open->document->snapshot();
@@ -815,7 +815,7 @@ void TextureSetFamily(const ToolContext& context, std::vector<ToolDefinition>& t
     tools.push_back(Define(
         {"set_resolution", "Sets the resolution of one texture set, or of every texture set when none is named.",
          Schema({{"texture_set", TextureSetProperty()}, {"width", size}, {"height", size}}, {"width", "height"}), true,
-         false, true, Operation("substance_painter.textureset.set_resolutions")},
+         false, true, Operation("uzpainter.textureset.set_resolutions")},
         [context](const json::Object& arguments) {
             const int width = static_cast<int>(Integer(*Given(arguments, "width"), "width"));
             const int height = static_cast<int>(Integer(*Given(arguments, "height"), "height"));
@@ -866,8 +866,8 @@ void TextureSetFamily(const ToolContext& context, std::vector<ToolDefinition>& t
                  {"edit", ArrayProperty(channel_spec, "Channels whose format (and label) change.")}},
                 {}),
          true, false, true,
-         Operations({"substance_painter.textureset.Stack.add_channel", "substance_painter.textureset.Stack.remove_channel",
-                     "substance_painter.textureset.Stack.edit_channel"})},
+         Operations({"uzpainter.textureset.Stack.add_channel", "uzpainter.textureset.Stack.remove_channel",
+                     "uzpainter.textureset.Stack.edit_channel"})},
         [context](const json::Object& arguments) {
             const std::shared_ptr<python::OpenProject> open = Open();
             const core::Snapshot snapshot = open->document->snapshot();
@@ -926,7 +926,7 @@ void TextureSetFamily(const ToolContext& context, std::vector<ToolDefinition>& t
                                        {"additionalProperties", binding},
                                        {"description", "{<usage>: {resource} | {path} | null}"}}}},
                 {"texture_set", "maps"}),
-         true, false, true, Operation("substance_painter.textureset.TextureSet.set_mesh_map_resource")},
+         true, false, true, Operation("uzpainter.textureset.TextureSet.set_mesh_map_resource")},
         [context](const json::Object& arguments) {
             const std::string set_name = Text(*Given(arguments, "texture_set"), "texture_set");
             struct Binding {
@@ -1003,15 +1003,15 @@ void ResourceFamily(const ToolContext& context, std::vector<ToolDefinition>& too
          Schema({{"path", PathProperty("The file to import.", "resource")},
                  {"usage", CapabilityByValue(Strings({"TEXTURE", "ENVIRONMENT", "COLOR_LUT", "GENERATOR", "SMART_MATERIAL"},
                                                      "The resource usage."),
-                                             {{"TEXTURE", "substance_painter.resource.Usage.TEXTURE"},
-                                              {"ENVIRONMENT", "uzpainter.resource.Usage.ENVIRONMENT"},
-                                              {"COLOR_LUT", "uzpainter.resource.Usage.COLOR_LUT"},
-                                              {"GENERATOR", "uzpainter.resource.Usage.GENERATOR"},
-                                              {"SMART_MATERIAL", "uzpainter.resource.Usage.SMART_MATERIAL"}})},
+                                             {{"TEXTURE", "uzpainter.resource.Usage.TEXTURE"},
+                                              {"ENVIRONMENT", "uzpainter_native.resource.Usage.ENVIRONMENT"},
+                                              {"COLOR_LUT", "uzpainter_native.resource.Usage.COLOR_LUT"},
+                                              {"GENERATOR", "uzpainter_native.resource.Usage.GENERATOR"},
+                                              {"SMART_MATERIAL", "uzpainter_native.resource.Usage.SMART_MATERIAL"}})},
                  {"name", StringProperty("The entry's name; the file's stem when omitted.")},
                  {"group", StringProperty("The resource group kept with the entry.")}},
                 {"path", "usage"}),
-         true, false, true, Operation("substance_painter.resource.import_project_resource")},
+         true, false, true, Operation("uzpainter.resource.import_project_resource")},
         [context](const json::Object& arguments) {
             static const std::map<std::string, python::ResourceUsage> kUsages{
                 {"TEXTURE", python::ResourceUsage::TEXTURE},           {"ENVIRONMENT", python::ResourceUsage::ENVIRONMENT},
@@ -1061,7 +1061,7 @@ void ResourceFamily(const ToolContext& context, std::vector<ToolDefinition>& too
                  {"uid", UidProperty("Only this node's source.")},
                  {"channel", EnumProperty<core::ChannelType>("The channel of a content-stack fill's source (with uid).")}},
                 {"new"}),
-         true, false, true, Operation("substance_painter.resource.update_layer_stack_resource")},
+         true, false, true, Operation("uzpainter.resource.update_layer_stack_resource")},
         [context](const json::Object& arguments) {
             const python::ResourceIdHandle replacement = ResourceRef(*Given(arguments, "new"), "new");
             const json::Value* uid = Given(arguments, "uid");
@@ -1092,11 +1092,11 @@ void ResourceFamily(const ToolContext& context, std::vector<ToolDefinition>& too
 
     tools.push_back(GapTool({"resource_search", "Searches the resource libraries (shelves) by query.",
                              Schema({{"query", StringProperty("The search text.")}}, {"query"}), false, false, true,
-                             Operation("substance_painter.resource.search")},
+                             Operation("uzpainter.resource.search")},
                             "searching resource libraries arrives with the asset library (phase3.3_procedural-families)"));
     tools.push_back(GapTool({"assets_search", "Searches the UzPainter asset library, with each asset's parity status.",
                              Schema({{"query", StringProperty("The search text.")}}, {"query"}), false, false, true,
-                             Operation("uzpainter.assets.search")},
+                             Operation("uzpainter_native.assets.search")},
                             "the asset library with parity status arrives with the procedural families "
                             "(phase3.3_procedural-families)"));
 }
@@ -1124,7 +1124,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
          "visibility, parent, slot, index and parameters), optionally only those named `name`.",
          Schema({{"texture_set", TextureSetProperty()}, {"stack", StackProperty()}, {"name", StringProperty("Only nodes of this name.")}},
                 {}),
-         false, false, true, Operation("substance_painter.layerstack.get_root_layer_nodes")},
+         false, false, true, Operation("uzpainter.layerstack.get_root_layer_nodes")},
         [](const json::Object& arguments) {
             const std::shared_ptr<python::OpenProject> open = Open();
             const core::Snapshot snapshot = open->document->snapshot();
@@ -1136,16 +1136,16 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
     json::Object insert_properties{
         // The native inserts the tool performs (decision 182), as `effect_insert`.
         {"kind", CapabilityByValue(Strings({"fill", "group", "paint"}, "The layer kind."),
-                                   {{"fill", "uzpainter.layerstack.insert_fill"},
-                                    {"group", "uzpainter.layerstack.insert_group"},
-                                    {"paint", "uzpainter.layerstack.insert_paint"}})},
+                                   {{"fill", "uzpainter_native.layerstack.insert_fill"},
+                                    {"group", "uzpainter_native.layerstack.insert_group"},
+                                    {"paint", "uzpainter_native.layerstack.insert_paint"}})},
         {"name", StringProperty("With a name, a layer of that name and kind already in the target list is used "
                                 "instead of inserting another (LAY-06); several such layers fail ambiguous_name.")},
         {"params", ObjectProperty(layer_params, {}, "The layer_set (and, for a fill, fill_set) fields to set in the same transaction.")}};
     AddLayerPosition(insert_properties);
     tools.push_back(Define(
         {"layer_insert",
-         "Inserts a layer with Painter's insert defaults at the top of a stack, above or below a layer, or inside a "
+         "Inserts a layer with the reference program's insert defaults at the top of a stack, above or below a layer, or inside a "
          "group, and sets its params, in one transaction; `returned` names the node and whether it was created.",
          Schema(insert_properties, {"kind"}), true, false},
         [context](const json::Object& arguments) {
@@ -1159,7 +1159,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
     tools.push_back(Define(
         {"layer_set", "Sets a layer's name, visibility, per-channel blending, collapsed state or geometry mask in one transaction.",
          Schema(Merge({{"uid", UidProperty("The layer.")}}, LayerFields()), {"uid"}), true, false, true,
-         Operation("substance_painter.layerstack.Node.set_blending_mode")},
+         Operation("uzpainter.layerstack.Node.set_blending_mode")},
         [context](const json::Object& arguments) {
             const core::Id uid = RequiredUid(arguments, "uid");
             return context.submit([&](core::Edit& edit) { ApplyLayerFields(edit, uid, arguments); });
@@ -1168,7 +1168,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
     tools.push_back(Define(
         {"layer_delete", "Deletes a layer or an effect, with everything it holds.",
          Schema({{"uid", UidProperty("The node.")}}, {"uid"}), true, false, true,
-         Operation("substance_painter.layerstack.delete_node")},
+         Operation("uzpainter.layerstack.delete_node")},
         [context](const json::Object& arguments) {
             const core::Id uid = RequiredUid(arguments, "uid");
             return context.submit([&](core::Edit& edit) { python::RemoveNode(edit.project(), uid); });
@@ -1179,7 +1179,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
     AddLayerPosition(instantiate_properties);
     tools.push_back(Define(
         {"layer_instantiate", "Inserts an instance of a layer (layerstack.instantiate).",
-         Schema(instantiate_properties, {"source"}), true, false, true, Operation("substance_painter.layerstack.instantiate")},
+         Schema(instantiate_properties, {"source"}), true, false, true, Operation("uzpainter.layerstack.instantiate")},
         [context](const json::Object& arguments) {
             const core::Id source = RequiredUid(arguments, "source");
             return InsertCall(context, LayerPosition(arguments), core::NodeType::InstanceLayer, arguments, false,
@@ -1189,22 +1189,22 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
     json::Object effect_params = Merge(EffectFields(), FillFields());
     tools.push_back(Define(
         {"effect_insert",
-         "Inserts an effect with Painter's insert defaults into a layer's content or mask stack (at its top, or above or "
+         "Inserts an effect with the reference program's insert defaults into a layer's content or mask stack (at its top, or above or "
          "below one of its effects) and sets its params, in one transaction.",
          Schema({{"uid", UidProperty("The layer whose stack receives the effect.")},
                  {"stack", Strings({"content", "mask"}, "The layer's content or mask stack.")},
-                 // The operations the tool performs: the native inserts of `uzpainter.layerstack`
+                 // The operations the tool performs: the native inserts of `uzpainter_native.layerstack`
                  // (decision 182), not the facade's, whose statuses can differ.
                  {"kind", CapabilityByValue(EnumProperty<core::EffectKind>("The effect kind."),
-                                            {{"fill", "uzpainter.layerstack.insert_fill"},
+                                            {{"fill", "uzpainter_native.layerstack.insert_fill"},
                                              // A paint effect is a release gap (decision 348).
-                                             {"paint", "uzpainter.layerstack.PaintEffectNode"},
-                                             {"generator", "uzpainter.layerstack.insert_generator_effect"},
-                                             {"filter", "uzpainter.layerstack.insert_filter_effect"},
-                                             {"levels", "uzpainter.layerstack.insert_levels_effect"},
-                                             {"compare_mask", "uzpainter.layerstack.insert_compare_mask_effect"},
-                                             {"color_selection", "uzpainter.layerstack.insert_color_selection_effect"},
-                                             {"anchor", "uzpainter.layerstack.insert_anchor_point_effect"}})},
+                                             {"paint", "uzpainter_native.layerstack.PaintEffectNode"},
+                                             {"generator", "uzpainter_native.layerstack.insert_generator_effect"},
+                                             {"filter", "uzpainter_native.layerstack.insert_filter_effect"},
+                                             {"levels", "uzpainter_native.layerstack.insert_levels_effect"},
+                                             {"compare_mask", "uzpainter_native.layerstack.insert_compare_mask_effect"},
+                                             {"color_selection", "uzpainter_native.layerstack.insert_color_selection_effect"},
+                                             {"anchor", "uzpainter_native.layerstack.insert_anchor_point_effect"}})},
                  {"above", UidProperty("Insert directly above this effect of the stack.")},
                  {"below", UidProperty("Insert directly below this effect of the stack.")},
                  {"name", StringProperty("With a name, an effect of that name and kind already in the stack is used instead "
@@ -1236,7 +1236,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
     tools.push_back(Define(
         {"effect_set", "Sets an effect's name, visibility, blending (per channel, or mono in a mask stack) and levels parameters.",
          Schema(Merge({{"uid", UidProperty("The effect.")}}, EffectFields()), {"uid"}), true, false, true,
-         Operation("substance_painter.layerstack.Node.set_blending_mode")},
+         Operation("uzpainter.layerstack.Node.set_blending_mode")},
         [context](const json::Object& arguments) {
             const core::Id uid = RequiredUid(arguments, "uid");
             return context.submit([&](core::Edit& edit) { ApplyEffectFields(edit, uid, arguments); });
@@ -1251,7 +1251,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
                  {"background", EnumProperty<core::MaskBackground>("The mask's background.")},
                  {"enabled", BoolProperty("Whether the mask is enabled.")}},
                 {"uid"}),
-         true, false, true, Operation("substance_painter.layerstack.LayerNode.add_mask")},
+         true, false, true, Operation("uzpainter.layerstack.LayerNode.add_mask")},
         [context](const json::Object& arguments) {
             const core::Id uid = RequiredUid(arguments, "uid");
             const json::Value* present = Given(arguments, "present");
@@ -1272,22 +1272,22 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
         }));
 
     json::Object color = ArrayProperty(json::Object{{"type", "number"}},
-                                       "r, g, b in `color_space`, stored as Painter stores them: their float32 working "
+                                       "r, g, b in `color_space`, stored as the reference program stores them: their float32 working "
                                        "value (decision 240).");
     color["minItems"] = 3;
     color["maxItems"] = 3;
     json::Object source = Schema(
         {{"kind", CapabilityByValue(Strings({"uniform_color", "bitmap", "reference"}, "The source kind."),
-                                    {{"uniform_color", "substance_painter.layerstack.FillLayerNode.set_source"},
-                                     {"bitmap", "substance_painter.layerstack.FillLayerNode.set_source"},
-                                     {"reference", "substance_painter.layerstack.AnchorPointEffectNode"}})},
+                                    {{"uniform_color", "uzpainter.layerstack.FillLayerNode.set_source"},
+                                     {"bitmap", "uzpainter.layerstack.FillLayerNode.set_source"},
+                                     {"reference", "uzpainter.layerstack.AnchorPointEffectNode"}})},
          {"color", color},
          {"color_space",
           StringProperty("The colour space of a uniform colour or of a bitmap. A uniform colour in sRGB is decoded to "
-                         "the working space on a channel Painter colour-manages (sRGB8, not a user channel) and taken "
+                         "the working space on a channel the reference program colour-manages (sRGB8, not a user channel) and taken "
                          "as given elsewhere; Working, Raw (and Linear in Legacy) are taken as given; omitted, it is "
-                         "sRGB on such a channel and Raw elsewhere, as Painter's set_source. Under OCIO only the "
-                         "components Painter's measured decode records are accepted. A bitmap: sRGB, Raw, Data, ...; "
+                         "sRGB on such a channel and Raw elsewhere, as the reference program's set_source. Under OCIO only the "
+                         "components the reference program's measured decode records are accepted. A bitmap: sRGB, Raw, Data, ...; "
                          "empty or omitted: none.")},
          {"resource", ResourceProperty("A bitmap's project resource: its URL or its name.")},
          {"anchor", UidProperty("A reference source's anchor point effect.")}},
@@ -1354,7 +1354,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
         {"fill_set",
          "Sets a fill's active channels, projection mode and UV parameters, symmetry and source mode in one transaction.",
          Schema(Merge({{"uid", UidProperty("The fill layer or fill effect.")}}, FillFields()), {"uid"}), true, false, true,
-         Operation("substance_painter.layerstack.FillLayerNode.set_projection_mode")},
+         Operation("uzpainter.layerstack.FillLayerNode.set_projection_mode")},
         [context](const json::Object& arguments) {
             const core::Id uid = RequiredUid(arguments, "uid");
             return context.submit([&](core::Edit& edit) { ApplyFillFields(edit, uid, arguments); });
@@ -1371,12 +1371,12 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
                  {"output_mapping", json::Object{{"type", "object"}}},
                  {"resolution", json::Object{{"type", "object"}}}},
                 {"uid"}),
-         true, false, true, Operation("uzpainter.layerstack.set_procedural")},
+         true, false, true, Operation("uzpainter_native.layerstack.set_procedural")},
         "procedural content is a release gap (phase3.3_procedural-families)"));
     tools.push_back(GapTool(
         {"anchor_list", "The anchor point effects of a stack, with the nodes that reference them.",
          Schema({{"texture_set", TextureSetProperty()}, {"stack", StackProperty()}}, {}), false, false, true,
-         Operation("substance_painter.layerstack.AnchorPointEffectNode")},
+         Operation("uzpainter.layerstack.AnchorPointEffectNode")},
         "anchor points are a release gap (phase4.1_nodes-instances-anchors)"));
     json::Object smart_properties{
         {"path", PathProperty("The folder of the smart material (smart_export).", "resource")},
@@ -1391,7 +1391,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
                             "Inserts a smart material, from the folder smart_export wrote in any project, at a layer position: one "
                             "group of ordinary layers, its images imported, in one transaction. `returned.node` is the group.",
                             Schema(smart_properties, {"path"}), true, false, true,
-                            Operation("uzpainter.layerstack.insert_smart_preset")},
+                            Operation("uzpainter_native.layerstack.insert_smart_preset")},
                            [context](const json::Object& arguments) {
                                return InsertSmart(context, arguments, LayerPosition(arguments));
                            }));
@@ -1403,7 +1403,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
                  {"path", PathProperty("The folder of the smart mask (smart_export).", "resource")},
                  {"keep_size", BoolProperty("Keep the size of its Triplanar details on this project's mesh.")}},
                 {"uid", "path"}),
-         true, false, true, Operation("uzpainter.layerstack.insert_smart_preset")},
+         true, false, true, Operation("uzpainter_native.layerstack.insert_smart_preset")},
         [context](const json::Object& arguments) {
             return InsertSmart(context, arguments, core::InsertPosition::Inside(RequiredUid(arguments, "uid"), core::NodeStack::Mask));
         }));
@@ -1421,7 +1421,7 @@ void StackFamily(const ToolContext& context, std::vector<ToolDefinition>& tools)
                                               "unit (OBJ). keep_size needs the right one.",
                                               0.0)}},
                 {"uid", "kind", "path"}),
-         false, false, true, Operation("uzpainter.layerstack.export_smart_preset")},
+         false, false, true, Operation("uzpainter_native.layerstack.export_smart_preset")},
         [context](const json::Object& arguments) {
             const std::shared_ptr<python::OpenProject> open = Open();
             const core::Snapshot snapshot = open->document->snapshot();
@@ -1456,7 +1456,7 @@ void RecipeFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                  {"texture_set", TextureSetProperty()},
                  {"stack", StackProperty()}},
                 {"stack_json", "masks_dir"}),
-         true, false, true, Operation("uzpainter.layerstack.sync_stack")},
+         true, false, true, Operation("uzpainter_native.layerstack.sync_stack")},
         [context](const json::Object& arguments) {
             auto [document, source_name] = JsonArgument(arguments, "stack_json");
             if (const std::optional<std::string> key = StringField(arguments, "stack_key")) {
@@ -1497,7 +1497,7 @@ void RecipeFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                                               {"x-uzpainter-root", "resource"}}},
                  {"texture_set", TextureSetProperty()}},
                 {"config_json"}),
-         true, false, true, Operation("uzpainter.layerstack.apply_smart")},
+         true, false, true, Operation("uzpainter_native.layerstack.apply_smart")},
         [context](const json::Object& arguments) {
             const json::Value document = JsonArgument(arguments, "config_json").first;
             const json::Object& config = ObjectOf(document, "config_json");
@@ -1524,7 +1524,7 @@ void RecipeFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                                           {"description", "The palette, as an object or as the path of its file."},
                                           {"x-uzpainter-root", "resource"}}}},
                 {"palette"}),
-         true, false, true, Operation("uzpainter.layerstack.apply_palette")},
+         true, false, true, Operation("uzpainter_native.layerstack.apply_palette")},
         [context](const json::Object& arguments) {
             const auto [document, source_name] = JsonArgument(arguments, "palette");
             const bool file = Given(arguments, "palette")->IsString();
@@ -1663,7 +1663,8 @@ std::vector<std::pair<bake::Property, bake::PropertyValue>> BakeValues(const bak
     return values;
 }
 
-/// `file:///` URL of an existing mesh file (Painter's `HipolyMesh`/`CageMesh` form, 06-baking.md §2).
+/// `file:///` URL of an existing mesh file (the reference program's `HipolyMesh`/`CageMesh` form,
+/// 06-baking.md §2).
 std::string MeshUrl(const json::Value& value, const std::string& what) {
     const std::filesystem::path path = std::filesystem::absolute(python::PathFromUtf8(Text(value, what)));
     std::error_code error;
@@ -1709,7 +1710,7 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
     tools.push_back(Define(
         {"bake_inspect",
          "A texture set's baking parameters, read from the committed revision: the value it bakes with for each key "
-         "of common() and of every baker (null when Painter states no default and none is set), the explicitly set "
+         "of common() and of every baker (null when the reference program states no default and none is set), the explicitly set "
          "values (`explicit`, the project's bake_settings), its link groups and the fresh texture set's baking "
          "state. `properties: true` adds each key's name, label, widget type, value type, enum values, range and "
          "default. Parity: pending-evidence.",
@@ -1769,8 +1770,8 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
 
     // Nothing stores these two of the texture set's baking state yet: each argument is its release gap.
     const std::vector<std::pair<const char*, const char*>> state_arguments = {
-        {"uv_tiles", "substance_painter.baking.BakingParameters.set_enabled_uv_tiles"},
-        {"curvature_method", "substance_painter.baking.BakingParameters.set_curvature_method"}};
+        {"uv_tiles", "uzpainter.baking.BakingParameters.set_enabled_uv_tiles"},
+        {"curvature_method", "uzpainter.baking.BakingParameters.set_curvature_method"}};
     tools.push_back(Define(
         {"bake_configure",
          "Sets a texture set's baking parameters in one transaction: `common` takes keys of common() (common and "
@@ -1878,7 +1879,7 @@ void BakingFamily(const ToolContext& context, std::vector<ToolDefinition>& tools
                  {"usages", ArrayProperty(EnumProperty<core::MeshMapUsage>("A mesh map usage."),
                                           "The usages to bake; each set's enabled bakers when omitted.")}},
                 {}),
-         true, false, true, Operation("substance_painter.baking.bake_async")},
+         true, false, true, Operation("uzpainter.baking.bake_async")},
         "revision", [context](const json::Object& arguments) -> python::JobBody {
             std::vector<std::string> sets;
             if (const json::Value* given = Given(arguments, "sets")) {
@@ -1965,9 +1966,9 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                                                json::Object{{"type", "object"},
                                                             {"additionalProperties", json::Object{{"type", "string"}}},
                                                             {"description", "Accepted renames: current material name -> new name."}}}},
-                                             {}, "Painter's MeshReloadingSettings members UzPainter reads.")}},
+                                             {}, "The reference program's MeshReloadingSettings members UzPainter reads.")}},
                 {"path"}),
-         true, false, true, Operation("substance_painter.project.reload_mesh")},
+         true, false, true, Operation("uzpainter.project.reload_mesh")},
         "revision", [context](const json::Object& arguments) -> python::JobBody {
             const std::string path = Text(*Given(arguments, "path"), "path");
             std::optional<bool> import_cameras;
@@ -2031,7 +2032,7 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                  {"stack", StackProperty()},
                  {"layers", BoolProperty("false: the regions and the maps alone, in seconds; true when omitted.")}},
                 {"path"}),
-         false, false, true, Operation("uzpainter.diagnostics.review_paint")},
+         false, false, true, Operation("uzpainter_native.diagnostics.review_paint")},
         std::nullopt, [context](const json::Object& arguments) -> python::JobBody {
             const std::shared_ptr<python::OpenProject> open = Open();
             const core::Snapshot snapshot = open->document->snapshot();
@@ -2071,7 +2072,7 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                  {"unit_cm", unit("Centimetres in a unit of the file, instead of what it says.")},
                  {"high_unit_cm", unit("The same for `high`.")}},
                 {"mesh", "recipe", "path"}),
-         false, false, true, Operation("uzpainter.surface.part_masks")},
+         false, false, true, Operation("uzpainter_native.surface.part_masks")},
         std::nullopt, [context](const json::Object& arguments) -> python::JobBody {
             surface::MaskFiles files;
             files.mesh = *FileField(arguments, "mesh");
@@ -2106,7 +2107,7 @@ void MeshFamily(const ToolContext& context, std::vector<ToolDefinition>& tools) 
                  {"unit_cm", unit("Centimetres in a unit of `mesh`, instead of what it says.")},
                  {"painted_unit_cm", unit("Centimetres in a unit of `painted`, instead of what it says.")}},
                 {"mesh", "painted", "maps", "path"}),
-         false, false, true, Operation("uzpainter.surface.transfer_maps")},
+         false, false, true, Operation("uzpainter_native.surface.transfer_maps")},
         std::nullopt, [context](const json::Object& arguments) -> python::JobBody {
             surface::TransferFiles files;
             files.to = *FileField(arguments, "mesh");

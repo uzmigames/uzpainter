@@ -10,7 +10,7 @@ UzPainter.exe export "Tick - Abyss.uzp" --config export.json --app-version 1 --b
 ```
 
 `recolor` only reads the project it is given and refuses an `--out` that exists. On an open project,
-`uzpainter.layerstack.apply_palette(palette)` takes the file or a dictionary, and MCP has `apply_palette {palette}`.
+`uzpainter_native.layerstack.apply_palette(palette)` takes the file or a dictionary, and MCP has `apply_palette {palette}`.
 Both are one transaction.
 
 ## 1. The file

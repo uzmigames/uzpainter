@@ -1,7 +1,7 @@
 """Tests of phase3.2_proc-grunge-families (`src/procedural/grunges.h`, decision 331): the grunge
 assets' certified editable domains, declared in the shipped asset library before any calibration
 (item 2.6), their evaluation with seed and parameters (item 2.3), seamless tiling (test 3.2),
-seed behaviour (test 3.3, the half that needs no Painter golden) and the domain refusals before
+seed behaviour (test 3.3, the half that needs no reference golden) and the domain refusals before
 mutation (test 3.4).
 
 The native cases run `uzp-proc-grunge-tests.exe` (`tests/procedural/grunges_test.cpp`).
@@ -11,7 +11,7 @@ The native cases run `uzp-proc-grunge-tests.exe` (`tests/procedural/grunges_test
 machine at a time.
 
 None of these assets is certified: each record's parity status is `unavailable`, no alias of the
-library names it (decision 324), and no case here compares against a Painter output.
+library names it (decision 324), and no case here compares against a reference output.
 """
 
 from __future__ import annotations

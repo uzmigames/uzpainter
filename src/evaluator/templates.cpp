@@ -80,10 +80,10 @@ TemplateChannel ParseChannel(const Value& value, std::string_view path, bool def
     if (const auto it = object.find("colour_management"); it != object.end()) {
         const std::string scopePath = std::string(path) + ".colour_management";
         if (!defaults) Fail(scopePath, "only channel defaults may restrict colour management");
-        // "ocio" names Painter's pinned substance configuration only (ColourDomainOf).
+        // "ocio" names the reference program's pinned shipped configuration only (ColourDomainOf).
         const std::string mode = it->second.IsString() ? std::get<std::string>(it->second.data) : "";
         if (mode != "legacy" && mode != "ocio") Fail(scopePath, "expected \"legacy\" or \"ocio\"");
-        channel.colourManagement = mode == "legacy" ? ColourDomain::Legacy : ColourDomain::PainterOcio;
+        channel.colourManagement = mode == "legacy" ? ColourDomain::Legacy : ColourDomain::ReferenceOcio;
     }
     const Value& base = Need(object, "base", path);
     const std::string basePath = std::string(path) + ".base";
@@ -109,7 +109,7 @@ TemplateChannel ParseChannel(const Value& value, std::string_view path, bool def
 
 ColourDomain ColourDomainOf(const core::ColorManagement& colour) {
     if (colour.mode.empty() || colour.mode == "legacy") return ColourDomain::Legacy;
-    if (colour.mode == "ocio" && colour.config_hash == kPainterOcioConfigSha256) return ColourDomain::PainterOcio;
+    if (colour.mode == "ocio" && colour.config_hash == kReferenceOcioConfigSha256) return ColourDomain::ReferenceOcio;
     return ColourDomain::Unknown;
 }
 
@@ -146,7 +146,7 @@ ProjectTemplate ParseTemplate(const Value& document, std::string_view path) {
     }
     if (const auto it = object.find("painter_template"); it != object.end() && !it->second.IsNull()) {
         if (!it->second.IsString()) Fail(std::string(path) + ".painter_template", "expected a string");
-        result.painterTemplate = std::get<std::string>(it->second.data);
+        result.referenceTemplate = std::get<std::string>(it->second.data);
     }
     if (const auto it = object.find("default_resolution"); it != object.end()) {
         const std::string resolutionPath = std::string(path) + ".default_resolution";

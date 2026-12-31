@@ -44,7 +44,7 @@ Decision context: `docs/analysis/architecture-discussion/05-resolution.md` (D1�
 | Renderers | C++/HLSL | `painter_iray`: clean-room path tracer on DXR and Vulkan ray query — the render-parity target; `painter_viewport`: realtime forward pass — human preview and fast check only; diagnostic channel captures | 07 |
 | Exporter | C++ | Reference JSON export plan compiler, encoders, presets, `.uztexture`/`.uzmat` writers (UzPainter's own code), receipts | 08 |
 | Project store | C++ (SQLite + zstd) | Self-contained `.uzp` file, revisions, operation records, autosave, checkpoints, `inspect`, `export-bundle` | 09 |
-| `uzpainter` module | C++ (pybind11, linked into the exe) + Python | Native API; `uzpainter` facade (documented symbols only); the supervisor's MCP package `uzpainter_supervisor` (`python/`); the CLI verbs are C++ (`src/main.cpp`); the UzmiGames pipeline adapter is separate UzmiGames code | 10, 11 |
+| `uzpainter_native` module | C++ (pybind11, linked into the exe) + Python | Native API; `uzpainter` facade (documented symbols only); the supervisor's MCP package `uzpainter_supervisor` (`python/`); the CLI verbs are C++ (`src/main.cpp`); the UzmiGames pipeline adapter is separate UzmiGames code | 10, 11 |
 | Preview window | C++ | Optional read-only window on its own thread; shows `painter_viewport` frames and the latest `painter_iray` capture; never pauses work | 07 |
 
 ## 4. Process roles and entry points
@@ -121,7 +121,7 @@ flowchart LR
 1. **Every mutation is a transaction** under the document lock and produces a new revision with its operation record; composite operations attach a detached subtree only on success (`03-project-model.md` §6).
 2. **Jobs evaluate immutable revisions**; every result, export and capture names `revision`, `evaluator_profile`, resource hashes, backend and job id in its receipt.
 3. **Nothing is silently a no-op.** Unsupported symbols raise `UnsupportedInUzPainter`; unimplemented but output-affecting features are listed as release gaps in the capability manifest (`10-python-api.md` §3).
-4. **The reference program's observable behaviour wins in the facade**, including quirks that change output (`10-python-api.md` §4); the native `uzpainter` API may be safer.
+4. **The reference program's observable behaviour wins in the facade**, including quirks that change output (`10-python-api.md` §4); the native `uzpainter_native` API may be safer.
 5. **Parity before convenience.** A kernel, baker or preset is not accepted until its tier passes against reference goldens recorded through the reference program's documented API and qualified capture procedure; exact equality is the rule, and a difference passes only through the exception register (`14-parity-testing.md`).
 6. **Paths are canonical absolute Windows paths** checked against allowlisted roots; project-internal references are hashes, never paths.
 7. **Owner decisions.** Every owner answer is a recorded decision (`docs/open-questions.md`); code that would change one waits until the owner decides (`rulebook_task ask`).

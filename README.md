@@ -129,7 +129,7 @@ Formats: [UV](src/uv/UV.md), [bake](src/bake/BAKE.md), [masks and transfer](src/
 - **Baking on the graphics card.** Ambient occlusion, curvature, thickness, position, normals and ID, with several ray lengths in one pass.
 - **Colour variants without repainting.** One palette file turns a finished creature into another and keeps its masks, relief and roughness.
 - **Export for real engines.** PNG, TGA, OpenEXR and DDS, with presets for Unreal Engine, glTF, Blender and UzEngine.
-- **Your reference scripts.** A documented subset of the `substance_painter` Python API runs on the embedded CPython 3.13.
+- **Your reference scripts.** A documented subset of the `uzpainter` Python API runs on the embedded CPython 3.13.
 - **Clean room.** Built from public sources and black-box observation. No vendor code, no vendor assets.
 
 ## Install
@@ -140,7 +140,7 @@ Formats: [UV](src/uv/UV.md), [bake](src/bake/BAKE.md), [masks and transfer](src/
 
 ```powershell
 git clone https://github.com/uzmigames/uzpainter
-cd uzpainter
+cd uzpainter_native
 zig build release -Doptimize=ReleaseFast
 .\zig-out\release\bin\UzPainter.exe selftest
 ```
@@ -161,7 +161,7 @@ UzPainter is its own MCP server, with 71 typed tools for projects, layers, masks
 ```json
 {
   "mcpServers": {
-    "uzpainter": {
+    "uzpainter_native": {
       "command": "C:\\Program Files\\UzmiGames\\UzPainter\\bin\\UzPainter.exe",
       "args": [
         "--mcp", "--headless",
@@ -263,14 +263,14 @@ See [project file format](docs/architecture/09-project-file-format.md) and
 <summary><b>Python scripting</b></summary>
 
 `UzPainter.exe run <script.py>` hosts a script in the embedded CPython 3.13. Scripts written for
-The reference program's documented Python API run against the `substance_painter` facade subset.
+the reference program's documented Python API run against the `uzpainter` facade subset.
 
 | Package | Role |
 |---------|------|
-| `substance_painter` | The reference program's documented modules; each re-exports documented names only |
-| `substance_painter_plugins` | Plugin loading for non-UI `startup/`, `plugins/` and `modules/` folders |
-| `uzpainter_facade` | Pure-Python implementation over the native `uzpainter` module |
-| `uzpainter` | Native module (pybind11) over the document, evaluator and exporter |
+| `uzpainter` | The reference program's documented modules; each re-exports documented names only |
+| `uzpainter_plugins` | Plugin loading for non-UI `startup/`, `plugins/` and `modules/` folders |
+| `uzpainter_facade` | Pure-Python implementation over the native `uzpainter_native` module |
+| `uzpainter_native` | Native module (pybind11) over the document, evaluator and exporter |
 
 A documented symbol that is not implemented raises `AttributeError` or `NotYetSupported`; the
 capability manifest lists it as a gap. Details: [Python API](docs/architecture/10-python-api.md),
@@ -324,7 +324,7 @@ More: [system overview](docs/architecture/01-overview.md), [`docs/architecture/`
 | Package | Description | Build |
 |---------|-------------|-------|
 | [`src/`](src/) | UzPainter C++ sources: evaluator, store, export, render, bake, mesh, preview, supervisor, Python host | Zig (`build.zig`) |
-| [`python/`](python/) | `substance_painter` facade, `uzpainter_facade` implementation, supervisor (MCP SDK host) | Installed into `bin/python/` |
+| [`python/`](python/) | `uzpainter` facade, `uzpainter_facade` implementation, supervisor (MCP SDK host) | Installed into `bin/python/` |
 | [`adapters/`](adapters/) | UzmiGames pipeline adapter (`assets3d`) | Python |
 | [`assets/`](assets/) | Project templates, export presets, procedural library, environments, baking defaults | JSON / EXR |
 | [`parity/`](parity/) | Parity contract, public golden manifests and envelopes, fixtures, semantics fits, reports | JSON / Markdown |
@@ -349,7 +349,7 @@ src/
 ├── procedural/    Procedural sources and the asset library
 ├── preview/       Read-only viewport and offscreen captures
 ├── supervisor/    MCP supervisor, worker IPC, jobs, lease, ledger
-├── python/        Embedded CPython host and the native uzpainter module
+├── python/        Embedded CPython host and the native uzpainter_native module
 └── selftest/      Hardware, shader, readback and embedded-Python checks
 ```
 

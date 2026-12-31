@@ -829,9 +829,9 @@ void SaveAsReplace() {
     unchanged();
     CHECK(ReadBytes(alias) == source_bytes && !fs::exists(LockPath(alias)) && NoTemporaries(alias));
 
-    // A file of another program (a Painter project is HDF5) is never replaced.
+    // A file of another program (a reference project is HDF5) is never replaced.
     const fs::path foreign = dir / "painter.spp";
-    const std::string foreign_bytes("\x89HDF\r\n\x1a\n a Painter project", 26);
+    const std::string foreign_bytes("\x89HDF\r\n\x1a\n a reference project", 26);
     WriteBytes(foreign, foreign_bytes);
     CHECK(Contains(EXPECT_THROW(StoreError, replace(foreign)).what(), "is not a UzPainter project"));
     unchanged();

@@ -29,7 +29,7 @@
 // `vulkan-ray-query-trace` since phase3.2's acceptance (decision 421), a device without inline ray
 // queries included. All of them need a GPU and skip
 // under `--no-gpu` / `UZP_NO_GPU=1`. Passing it qualifies the Vulkan compute path on this
-// machine; it is no parity evidence for any Painter-visible output.
+// machine; it is no parity evidence for any reference-visible output.
 
 #include "harness.h"
 

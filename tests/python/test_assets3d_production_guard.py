@@ -77,9 +77,9 @@ def admitted_report(painter: Path, tmp_path: Path, mesh: Path) -> dict[str, Any]
     path = script(
         tmp_path,
         f"""
-        import uzpainter
-        from uzpainter import project
-        status = uzpainter._assets3d_production_status()
+        import uzpainter_native
+        from uzpainter_native import project
+        status = uzpainter_native._assets3d_production_status()
         project.create({mesh.as_posix()!r})
         report = project.dump_recipe()["recipe"]["mesh"]["import_report"]
         project.close()
@@ -127,7 +127,9 @@ def policy(tmp_path: Path, mesh: Path, report: dict[str, Any]) -> tuple[str, Pat
 
 
 def production(painter: Path, tmp_path: Path, body: str, *args: str) -> dict[str, Any]:
-    path = script(tmp_path, "import uzpainter\nfrom uzpainter import project\n" + body)
+    path = script(
+        tmp_path, "import uzpainter_native\nfrom uzpainter_native import project\n" + body
+    )
     status, [document], stderr = cli(
         painter, "run", path, "--assets3d-production-required", "--", *args
     )
@@ -170,21 +172,22 @@ plane, other, bundle, work = sys.argv[1:5]
 def refused(call, *args):
     try:
         call(*args)
-    except uzpainter.Assets3DProductionError as error:
+    except uzpainter_native.Assets3DProductionError as error:
         return str(error)
     return None
-out = {{"required": uzpainter._assets3d_production_status()}}
+out = {{"required": uzpainter_native._assets3d_production_status()}}
 out["create_uninstalled"] = refused(project.create, plane)
 out["open_after_refusal"] = project.is_open()
-out["bad_policy"] = refused(uzpainter._assets3d_install_production_policy, '{{"schema": "other"}}')
-uzpainter._assets3d_install_production_policy({text!r})
-out["armed"] = uzpainter._assets3d_production_status()
-out["reinstall"] = refused(uzpainter._assets3d_install_production_policy, {text!r})
+out["bad_policy"] = refused(uzpainter_native._assets3d_install_production_policy,
+    '{{"schema": "other"}}')
+uzpainter_native._assets3d_install_production_policy({text!r})
+out["armed"] = uzpainter_native._assets3d_production_status()
+out["reinstall"] = refused(uzpainter_native._assets3d_install_production_policy, {text!r})
 out["create_other"] = refused(project.create, other)
 out["open_after_other"] = project.is_open()
 project.create(plane)
 before = project.revision()
-from uzpainter import layerstack as ls, textureset as ts
+from uzpainter_native import layerstack as ls, textureset as ts
 ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
 out["mutated"] = project.revision() == before + 1
 project.save_as(work + "/admitted.uzp")
@@ -194,7 +197,7 @@ project.open(work + "/admitted.uzp")
 out["reopened"] = project.is_open()
 project.close()
 out["bundle_open"] = refused(project.open, bundle)
-out["after"] = uzpainter._assets3d_production_status()
+out["after"] = uzpainter_native._assets3d_production_status()
 result = out
 """,
         str(PLANE),
@@ -230,11 +233,11 @@ def test_certificate_fail_refuses_before_any_store(painter: Path, tmp_path: Path
         tmp_path,
         f"""
 import sys
-uzpainter._assets3d_install_production_policy({text!r})
+uzpainter_native._assets3d_install_production_policy({text!r})
 try:
     project.create(sys.argv[1])
     outcome = None
-except uzpainter.Assets3DProductionError as error:
+except uzpainter_native.Assets3DProductionError as error:
     outcome = str(error)
 result = {{"refusal": outcome, "open": project.is_open()}}
 """,
@@ -252,15 +255,15 @@ def test_changed_pin_refuses_the_next_boundary(painter: Path, tmp_path: Path) ->
         f"""
 import sys
 from pathlib import Path
-uzpainter._assets3d_install_production_policy({text!r})
+uzpainter_native._assets3d_install_production_policy({text!r})
 project.create(sys.argv[1])
 revision = project.revision()
 Path(sys.argv[2]).write_text("changed after the preflight", encoding="utf-8")
-from uzpainter import layerstack as ls, textureset as ts
+from uzpainter_native import layerstack as ls, textureset as ts
 try:
     ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
     outcome = None
-except uzpainter.Assets3DProductionError as error:
+except uzpainter_native.Assets3DProductionError as error:
     outcome = str(error)
 result = {{"refusal": outcome, "unchanged": project.revision() == revision}}
 project.close()
@@ -276,20 +279,20 @@ def test_runs_without_the_flag_are_unchanged(painter: Path, tmp_path: Path) -> N
     path = script(
         tmp_path,
         f"""
-        import uzpainter
-        from uzpainter import project
+        import uzpainter_native
+        from uzpainter_native import project
         try:
-            uzpainter._assets3d_install_production_policy("{{}}")
+            uzpainter_native._assets3d_install_production_policy("{{}}")
             install = None
-        except uzpainter.Assets3DProductionError as error:
+        except uzpainter_native.Assets3DProductionError as error:
             install = str(error)
         project.create({PLANE.as_posix()!r})
         before = project.revision()
-        from uzpainter import layerstack as ls, textureset as ts
+        from uzpainter_native import layerstack as ls, textureset as ts
         ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
         project.revert(before)
         result = {{"install": install, "reverted": project.revision() == before + 2,
-                   "status": uzpainter._assets3d_production_status()["mode"]}}
+                   "status": uzpainter_native._assets3d_production_status()["mode"]}}
         project.close()
         """,
     )
@@ -314,7 +317,7 @@ def test_reload_rebuild_and_report_routes(painter: Path, tmp_path: Path) -> None
     path = script(
         tmp_path,
         f"""
-        from uzpainter import project
+        from uzpainter_native import project
         project.create({other.as_posix()!r})
         dump = project.dump_recipe()
         project.close()
@@ -335,15 +338,15 @@ plane, other, dump, resources = sys.argv[1:5]
 def refused(call, *args):
     try:
         call(*args)
-    except uzpainter.Assets3DProductionError as error:
+    except uzpainter_native.Assets3DProductionError as error:
         return str(error)
     return None
-uzpainter._assets3d_install_production_policy({text!r})
+uzpainter_native._assets3d_install_production_policy({text!r})
 project.create(plane)
 revision = project.revision()
 out = {{"reload": refused(project.reload_mesh, other), "unchanged": project.revision() == revision}}
-from uzpainter import layerstack as ls, textureset as ts
-with uzpainter.Transaction("admitted transaction"):
+from uzpainter_native import layerstack as ls, textureset as ts
+with uzpainter_native.Transaction("admitted transaction"):
     ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
 out["transaction"] = project.revision() == revision + 1
 project.close()
@@ -366,11 +369,11 @@ result = out
         tmp_path,
         f"""
 import sys
-uzpainter._assets3d_install_production_policy({altered_text!r})
+uzpainter_native._assets3d_install_production_policy({altered_text!r})
 try:
     project.create(sys.argv[1])
     outcome = None
-except uzpainter.Assets3DProductionError as error:
+except uzpainter_native.Assets3DProductionError as error:
     outcome = str(error)
 result = {{"refusal": outcome, "open": project.is_open()}}
 """,
@@ -390,7 +393,7 @@ def test_refused_open_leaves_the_file_untouched(painter: Path, tmp_path: Path) -
     path = script(
         tmp_path,
         f"""
-        from uzpainter import project
+        from uzpainter_native import project
         project.create({other.as_posix()!r})
         project.save_as({(stored / "other.uzp").as_posix()!r})
         project.close()
@@ -410,11 +413,11 @@ def test_refused_open_leaves_the_file_untouched(painter: Path, tmp_path: Path) -
         tmp_path,
         f"""
 import sys
-uzpainter._assets3d_install_production_policy({text!r})
+uzpainter_native._assets3d_install_production_policy({text!r})
 try:
     project.open(sys.argv[1])
     outcome = None
-except uzpainter.Assets3DProductionError as error:
+except uzpainter_native.Assets3DProductionError as error:
     outcome = str(error)
 result = {{"refusal": outcome, "open": project.is_open()}}
 """,
@@ -443,7 +446,7 @@ def test_same_mesh_reload_and_changed_pin_save_as(painter: Path, tmp_path: Path)
 import sys
 from pathlib import Path
 plane, request, destination = sys.argv[1:4]
-uzpainter._assets3d_install_production_policy({text!r})
+uzpainter_native._assets3d_install_production_policy({text!r})
 project.create(plane)
 revision = project.revision()
 project.reload_mesh(plane)
@@ -453,7 +456,7 @@ Path(request).write_text("changed after the preflight", encoding="utf-8")
 try:
     project.save_as(destination + "/admitted.uzp")
     out["save_as"] = None
-except uzpainter.Assets3DProductionError as error:
+except uzpainter_native.Assets3DProductionError as error:
     out["save_as"] = str(error)
 out["unchanged"] = project.revision() == revision
 project.close()

@@ -3,7 +3,7 @@
 // The Python dispatcher thread (docs/architecture/02-runtime-topology.md §4,
 // 10-python-api.md §4; task phase1.21_pyapi-dispatcher-lifecycle).
 //
-// One thread delivers `substance_painter.event` events and the facade's callbacks. A task is a
+// One thread delivers `uzpainter.event` events and the facade's callbacks. A task is a
 // Python callable queued by `Post` once the transition it reports is committed; the thread takes
 // the GIL, calls it and drops it, in queue order. It never takes the document lock itself: a
 // task that calls back into the API takes the lock inside that call like any other thread, so a
@@ -13,8 +13,8 @@
 //
 // - `WaitThrough(seq)`: another thread blocks (the GIL released by the caller) until every task
 //   queued up to `seq` has run. A synchronous operation posts its event and waits, so the handlers
-//   run on this thread yet before the operation returns, as Painter delivers them (Tier 0
-//   `during_step`).
+//   run on this thread yet before the operation returns, as the reference program delivers them
+//   (Tier 0 `during_step`).
 // - `RunInline(seq)`: on the dispatcher thread itself (a handler starting such an operation), the
 //   queued tasks up to `seq` run right there, re-entrantly, instead of waiting for themselves.
 // - `Hold` / `Release`: an asynchronous operation in flight that will post later (a mesh reload

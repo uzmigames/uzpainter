@@ -26,7 +26,7 @@ BitmapColourSpace BitmapColourSpaceOf(std::string_view tag) {
 
 BitmapColourSpace BitmapColourSpaceIn(const core::Project& project, std::string_view tag) {
     if (tag == "OcioColorSpace.sRGB") {
-        return PainterOcio(project) ? BitmapColourSpaceOf("sRGB") : BitmapColourSpace::Unrecorded;
+        return ReferenceOcio(project) ? BitmapColourSpaceOf("sRGB") : BitmapColourSpace::Unrecorded;
     }
     return BitmapColourSpaceOf(tag);
 }
@@ -50,9 +50,9 @@ bool SrgbL8MaterialChannel(core::ChannelType channel, core::ChannelFormat format
             channel == core::ChannelType::Emissive);
 }
 
-bool PainterOcio(const core::Project& project) {
+bool ReferenceOcio(const core::Project& project) {
     const core::ColorManagement& cm = project.settings.color_management;
-    return cm.mode == "ocio" && cm.config_hash == kPainterOcioConfigSha256;
+    return cm.mode == "ocio" && cm.config_hash == kReferenceOcioConfigSha256;
 }
 
 namespace {
@@ -64,7 +64,7 @@ constexpr std::array<uint32_t, 2> kOcioSrgbDecode[] = {
 
 }  // namespace
 
-std::optional<float> PainterOcioSrgbDecode(float component) {
+std::optional<float> ReferenceOcioSrgbDecode(float component) {
     const uint32_t bits = std::bit_cast<uint32_t>(component);
     const auto* end = std::end(kOcioSrgbDecode);
     const auto* it = std::lower_bound(std::begin(kOcioSrgbDecode), end, bits,
@@ -73,8 +73,9 @@ std::optional<float> PainterOcioSrgbDecode(float component) {
     return std::bit_cast<float>((*it)[1]);
 }
 
-float PainterLegacySrgbDecode(float component) {
-    constexpr float kInv1292 = 1.0f / 12.92f;  // the float32 quotients Painter multiplies by
+float ReferenceLegacySrgbDecode(float component) {
+    constexpr float kInv1292 = 1.0f / 12.92f;  // the float32 quotients the reference program
+                                               // multiplies by
     constexpr float kInv1055 = 1.0f / 1.055f;
     const float x = component;
     if (x <= 0.04045f) return x * kInv1292;
@@ -84,11 +85,11 @@ float PainterLegacySrgbDecode(float component) {
 
 render::Result<void> CheckColourManagement(const core::Project& project, core::Id node) {
     const std::string& mode = project.settings.color_management.mode;
-    if (mode.empty() || mode == "legacy" || PainterOcio(project)) return {};
+    if (mode.empty() || mode == "legacy" || ReferenceOcio(project)) return {};
     return EvalFail(EvalErrorKind::UnsupportedSource,
                     "colour management mode '" + mode +
                         "' with this configuration is outside this profile (sources are fitted under "
-                        "legacy colour management and OCIO with Painter's substance config, decision 190)",
+                        "legacy colour management and OCIO with the reference program's shipped config, decision 190)",
                     node);
 }
 

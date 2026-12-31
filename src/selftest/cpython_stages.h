@@ -6,7 +6,7 @@
 //   cpython-start       the embedded interpreter starts from python313.dll beside the executable,
 //                       is release 3.13.16 and isolated: sys.path holds only python313.zip, the
 //                       install folder (the package's *.pyd) and Lib\site-packages\
-//   cpython-uzpainter   the statically linked `uzpainter` module imports as a built-in module
+//   cpython-uzpainter   the statically linked `uzpainter_native` module imports as a built-in module
 //   cpython-buffer16    every 16-bit value 0..65535 goes from C++ to Python and back through the
 //                       buffer protocol and is compared byte for byte
 //   cpython-exceptions  a Python exception is caught in C++ with its type and message; C++

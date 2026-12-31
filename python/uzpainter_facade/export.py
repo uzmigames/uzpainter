@@ -1,13 +1,14 @@
-"""`substance_painter.export`: Painter's texture export over the native export job
+"""`uzpainter.export`: the reference program's texture export over the native export job
 (`python/FACADE.md` §2; decision 105 §5).
 
-`export_project_textures(json_config)` writes Painter's flat layout: the native export publishes a
-generation with its receipt under `exportPath` and copies its files into `exportPath` under their
-fixed names (`fixed_names=[exportPath]`). It returns Painter's `TextureExportResult`: status
-Success, the message Painter writes ("Export successfully finished", `export-ocio-encode-legacy`
-probes s50-s51) and the files per (texture set, stack). Before anything is evaluated it checks the
-colour profile (`colour.require_supported_configuration`) and that no fill reads an unrecorded
-default source (`nodes.check_exportable`); a failure raises, as Painter documents.
+`export_project_textures(json_config)` writes the reference program's flat layout: the native export
+publishes a generation with its receipt under `exportPath` and copies its files into `exportPath`
+under their fixed names (`fixed_names=[exportPath]`). It returns the reference program's
+`TextureExportResult`: status Success, the message the reference program writes ("Export
+successfully finished", `export-ocio-encode-legacy` probes s50-s51) and the files per (texture set,
+stack). Before anything is evaluated it checks the colour profile
+(`colour.require_supported_configuration`) and that no fill reads an unrecorded default source
+(`nodes.check_exportable`); a failure raises, as the reference program documents.
 
 The observed R10 export emits `ExportTexturesAboutToStart(textures)` before becoming busy,
 then `ExportTexturesEnded(status, message, textures)` before clearing busy. Explicit synchronous
@@ -20,11 +21,11 @@ import enum
 from pathlib import Path
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 from uzpainter_facade import colour, event, host, nodes
 
-MODULE = "substance_painter.export"
+MODULE = "uzpainter.export"
 
 
 class ExportStatus(enum.Enum):
@@ -57,14 +58,15 @@ for _cls in (ExportStatus, TextureExportResult):
 
 
 def get_default_export_path() -> str:
-    """Return Painter's observed default under this host's Documents folder (decision 320)."""
-    documents = Path(uzpainter.export._default_export_path()).parents[1]
-    return (documents / "Adobe" / "Adobe Substance 3D Painter" / "export").as_posix()
+    """Return `UzPainter/export` under this host's Documents folder."""
+    return Path(uzpainter_native.export._default_export_path()).as_posix()
 
 
 def list_project_textures(json_config: dict[str, Any]) -> dict[tuple[str, str], list[str]]:
     """The textures an export of `json_config` would write."""
-    listed: dict[tuple[str, str], list[str]] = uzpainter.export.list_project_textures(json_config)
+    listed: dict[tuple[str, str], list[str]] = uzpainter_native.export.list_project_textures(
+        json_config
+    )
     return listed
 
 
@@ -78,12 +80,16 @@ def export_project_textures(json_config: dict[str, Any]) -> TextureExportResult:
     event.emit_sync(event.ExportTexturesAboutToStart(textures))
     with host.busy_section():
         try:
-            uzpainter.export.export_project_textures(json_config, [str(json_config["exportPath"])])
+            uzpainter_native.export.export_project_textures(
+                json_config, [str(json_config["exportPath"])]
+            )
         except Exception as error:
             message = "Error during the export (see logs)."
             event.emit_sync(event.ExportTexturesEnded(ExportStatus.Error, message, {}))
             # Capability refusals keep their type and reason for callers and the manifest.
-            if isinstance(error, (uzpainter.NotYetSupported, uzpainter.UnsupportedInUzPainter)):
+            if isinstance(
+                error, (uzpainter_native.NotYetSupported, uzpainter_native.UnsupportedInUzPainter)
+            ):
                 raise
             raise ValueError(message) from error
         result = TextureExportResult(ExportStatus.Success, "Export successfully finished", textures)

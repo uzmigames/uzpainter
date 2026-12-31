@@ -1,11 +1,11 @@
 """The amended scope of a production round (task phase3.1_assets3d-cutover item 2.6, `MIGRATIONS.md`
 M13): what UzPainter paints for Assets3D is what the shipped capability manifest marks `supported`
-(`docs/architecture/10-python-api.md` §3); everything else stays with Substance 3D Painter until
+(`docs/architecture/10-python-api.md` §3); everything else stays with the reference program until
 G5 (decision 026). A production round that names anything else is refused before it runs, with a
-structured error that names Painter as the tool for it.
+structured error that names the reference program as the tool for it.
 
 The check reads the code a production call would run, never runs it: every name the code binds to
-a module of `substance_painter`, `uzpainter` or the adapter's shim (`_substance_painter`) by an
+a module of `uzpainter`, `uzpainter_plugins` or `uzpainter_native` by an
 `import`, and every attribute chain read from such a name, is resolved to its manifest symbol. A
 symbol is in scope when its `any` entry is `supported`; `pending-evidence`, `release-gap`,
 `desktop-only-omitted` and a symbol the manifest does not list are outside it. What this static
@@ -24,13 +24,9 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA = "uzpainter/assets3d-scope-refusal/1"
-PAINTER = "Adobe Substance 3D Painter"
+REFERENCE_PROGRAM = "the reference program"
 IN_SCOPE = "supported"
-ROOTS = frozenset({"substance_painter", "uzpainter", "_substance_painter"})
-# The adapter's shim (`MIGRATIONS.md` M3) is a UzmiGames name for a native call: it is in scope
-# exactly when the call it makes is.
-SHIM = {"_substance_painter.display.save_viewport": "uzpainter.render.capture"}
-SHIM_MODULES = frozenset({"_substance_painter", "_substance_painter.display"})
+ROOTS = frozenset({"uzpainter", "uzpainter_plugins", "uzpainter_native"})
 MANIFEST_FILE = "capabilities.json"
 
 
@@ -109,7 +105,6 @@ def resolve(name: str, statuses: dict[str, str]) -> tuple[str, str]:
     """The manifest symbol `name` reads and its status: the name itself, else its longest listed
     prefix when only dunder attributes follow it (`ChannelType.__members__`); anything else is
     `absent`."""
-    name = SHIM.get(name, name)
     if name in statuses:
         return name, statuses[name]
     parts = name.split(".")
@@ -127,8 +122,6 @@ def outside(code: str, statuses: dict[str, str]) -> list[dict[str, str]]:
     """The symbols the code names that are outside the amended scope, with their status."""
     result: dict[str, str] = {}
     for name in referenced(code):
-        if name in SHIM_MODULES:
-            continue
         symbol, status = resolve(name, statuses)
         if status != IN_SCOPE:
             result[symbol] = status
@@ -144,10 +137,10 @@ def refusal(operation: str, missing: list[dict[str, str]], manifest_sha256: str)
         "message": (
             f"{operation} is outside the amended scope of UzPainter in the Assets3D pipeline "
             f"(capabilities `supported` in the capability manifest): {symbols}. Do this work in "
-            f"{PAINTER}; refused before anything ran"
+            f"{REFERENCE_PROGRAM}; refused before anything ran"
         ),
         "operation": operation,
-        "tool": PAINTER,
+        "tool": REFERENCE_PROGRAM,
         "outside": missing,
         "capabilities_sha256": manifest_sha256,
     }
@@ -165,7 +158,7 @@ def scope_of(painter: Path, operation: str) -> tuple[dict[str, str], str]:
                 "schema": SCHEMA,
                 "message": f"the amended scope cannot be read ({error}); nothing ran",
                 "operation": operation,
-                "tool": PAINTER,
+                "tool": REFERENCE_PROGRAM,
                 "outside": [],
                 "capabilities_sha256": None,
             }

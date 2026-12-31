@@ -20,7 +20,7 @@ from typing import Any
 from adapters.assets3d import client
 
 ROOT_MARK = Path("Pipeline/creature/uz_paint.py")
-# Painter's names of the baked maps, and the ends of the files `bake_stage.py` writes.
+# The reference program's names of the baked maps, and the ends of the files `bake_stage.py` writes.
 BAKED = {
     "Normal": "Normal",
     "AO": "AO",

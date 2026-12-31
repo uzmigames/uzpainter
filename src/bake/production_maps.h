@@ -1,9 +1,9 @@
 #pragma once
 
 // The mesh maps of a production project (`BakeRequest::production`: `uzp-production-1`, decisions 433
-// and 434), baked by UzPainter's own rules where no recording says what Painter's bakers do. The
-// exact profiles never reach this file: they keep the refusals of `position_baker.h`,
-// `world_normal_baker.h`, `thickness_baker.h` and `embree_baker.cpp`.
+// and 434), baked by UzPainter's own rules where no recording says what the reference program's
+// bakers do. The exact profiles never reach this file: they keep the refusals of
+// `position_baker.h`, `world_normal_baker.h`, `thickness_baker.h` and `embree_baker.cpp`.
 //
 // The conventions are those UzPainter's masks and generators read (`src/procedural/generators.h`),
 // and the rules follow UzmiGames' own Toolbox operation `bake.maps`. Codes are
@@ -86,8 +86,9 @@ void WriteProductionTexel(BakeResult& result, std::size_t texel, const Productio
 /// values of the misses and the dilation of every map by `plan`.
 void FinishProduction(const BakeRequest& request, const DilationPlan& plan, BakeResult& result);
 
-/// What a binding of `usage` records as its `effective_normalization`: the settings by Painter's
-/// labels and the box, radius, distances and bounds applied. Empty for Normal, AO and ID.
+/// What a binding of `usage` records as its `effective_normalization`: the settings by the
+/// reference program's labels and the box, radius, distances and bounds applied. Empty for Normal,
+/// AO and ID.
 core::json::Object ProductionNormalizationJson(const BakeResult& result, MeshMapUsage usage);
 
 /// What of `usage` is UzPainter's own rule, for the receipt's `uncertified` list.

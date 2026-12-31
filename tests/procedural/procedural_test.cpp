@@ -30,7 +30,7 @@
 //                   `.uzp` planes through save/reopen, `inspect --verify` and `export-bundle`,
 //                   and no copy into another project (CPU; items 2.1-2.4, 3.2-3.4)
 //
-// The families here are test probes with authored formulas: none is a Painter asset, and the
+// The families here are test probes with authored formulas: none is a reference asset, and the
 // one whose status is `exact` is a synthetic test double of the seam's certified path.
 //
 // Output: `PASS <check>` / `FAIL <check>: <detail>` / `INFO` lines.
@@ -142,7 +142,7 @@ std::string FirstDifference(const Raster& a, const Raster& b) {
     return count == 0 ? std::string() : std::to_string(count) + " values differ, first at " + first;
 }
 
-// ── Probe families (authored test formulas, never Painter assets) ────────────
+// ── Probe families (authored test formulas, never reference assets) ────────────
 
 uzp::core::AssetUrl Url(std::string family, std::string id, std::string version) {
     return uzp::core::AssetUrl{std::move(family), std::move(id), std::move(version)};
@@ -1261,32 +1261,32 @@ int RunLibrary(const fs::path& fixture, const fs::path& shipped) {
     Check(none && none->empty(), "an exact name the library does not hold finds nothing on its own shelf",
           Describe(none));
 
-    // Painter names: only through the alias table, only to a certified asset.
+    // The reference program names: only through the alias table, only to a certified asset.
     const auto alias = library.Search(R"(s:starterassets u:generator n:Synthetic\ Edge\ Probe=)");
     Check(alias && Urls(*alias) == "uzasset://test-generator/ridge@2" && (*alias)[0]->name != "Synthetic Edge Probe",
-          "a Painter name resolves through the alias table to the UzPainter asset, with its UzPainter name",
+          "a reference name resolves through the alias table to the UzPainter asset, with its UzPainter name",
           Describe(alias));
     const auto anyShelf = library.Search(R"(n:Synthetic\ Edge\ Probe=)");
     Check(anyShelf && Urls(*anyShelf) == "uzasset://test-generator/ridge@2",
-          "a Painter name without a shelf resolves through the alias table", Describe(anyShelf));
+          "a reference name without a shelf resolves through the alias table", Describe(anyShelf));
     const auto wrongUsage = library.Search(R"(s:starterassets u:filter n:Synthetic\ Edge\ Probe=)");
     Check(!wrongUsage && wrongUsage.error().kind == SearchRefusal::Kind::UnsupportedProcedural &&
               wrongUsage.error().procedural.reason == kNoCertifiedFamily &&
               wrongUsage.error().procedural.asset == "starterassets/filter/Synthetic Edge Probe",
-          "the same Painter name under another usage is refused, not answered with the generator",
+          "the same reference name under another usage is refused, not answered with the generator",
           Describe(wrongUsage));
     const auto unknown = library.Search("s:starterassets u:filter n:Blur=");
     Check(!unknown && unknown.error().kind == SearchRefusal::Kind::UnsupportedProcedural &&
               unknown.error().procedural.reason == kNoCertifiedFamily,
-          "a Painter name with no alias raises UnsupportedProcedural (no certified family), no similar asset",
+          "a reference name with no alias raises UnsupportedProcedural (no certified family), no similar asset",
           Describe(unknown));
     const auto uzName = library.Search(R"(s:starterassets n:Ridge\ (synthetic\ test\ probe)=)");
     Check(!uzName && uzName.error().kind == SearchRefusal::Kind::UnsupportedProcedural,
-          "a UzPainter name is not a Painter name: Painter's shelf does not answer it", Describe(uzName));
+          "a UzPainter name is not a reference name: the reference program's shelf does not answer it", Describe(uzName));
 
     // The terms outside the implemented grammar are release gaps.
     Check(Gap(library.Search("s:starterassets u:generator"), "without an exact name"),
-          "listing a Painter shelf without an exact name is a release gap");
+          "listing a reference shelf without an exact name is a release gap");
     Check(Gap(library.Search("u:generator"), "every shelf"), "listing every shelf is a release gap");
     Check(Gap(library.Search("n:Blur"), "not exact"), "a partial name is a release gap");
     Check(Gap(library.Search("Blur"), "is not s:, u: or n:"), "free text is a release gap");
@@ -1382,7 +1382,7 @@ int RunAssetsCli(const fs::path& work, const fs::path& fixture, const fs::path& 
               Field((*listed)[0], "parity") == nullptr && Field((*listed)[0], "domain") == nullptr,
           "assets list prints every asset with its URL, UzPainter name and usage, sorted by URL", plain.out);
     Check(plain.out.find("Synthetic Edge Probe") == std::string::npos,
-          "assets list shows no Painter name of the internal alias table");
+          "assets list shows no reference name of the internal alias table");
 
     const CliRun parity = Cli({"assets", "list", "--parity", "--library", fixtureDir});
     const json::Array* rows = Assets(parity);
@@ -1586,7 +1586,7 @@ int RunAdmission(const fs::path& work, const fs::path& fixture) {
          RidgeRef("uzasset://test-generator/ridge@1", {}), context, kNoBackend, ""},
         {"a pinned version the library does not hold", RidgeRef("uzasset://test-generator/ridge@3", {}), context,
          kNotInLibrary, "version"},
-        {"a Painter asset with no snapshot and no family", RidgeRef("uzasset://painter-generator/metal-edge-wear@1", {}),
+        {"a reference asset with no snapshot and no family", RidgeRef("uzasset://painter-generator/metal-edge-wear@1", {}),
          context, kNotInLibrary, "version"},
         {"a parameter one ulp above its range (3.6)", RidgeRef("uzasset://test-generator/ridge@2", {{"amount", justAbove}}),
          context, kOutsideDomain, "params.amount"},
@@ -1709,7 +1709,7 @@ std::string HalfPattern() {
     return bytes;
 }
 
-/// The snapshot case's request: a Painter-named asset that no library holds, at 64 texels.
+/// The snapshot case's request: a reference-named asset that no library holds, at 64 texels.
 ProceduralRequest DirtRequest(const uzp::core::ProjectSettings& settings) {
     ProceduralRequest r;
     r.asset = Url("painter-generator", "dirt", "1");

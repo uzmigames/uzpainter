@@ -16,7 +16,7 @@ from tools.capabilities.documented_symbols import documented_symbols
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ENUMS_H = REPO_ROOT / "src" / "uzp_core" / "types" / "enums.h"
 SCHEMA_PATH = REPO_ROOT / "src" / "uzp_core" / "schema" / "manifest.schema.json"
-PREFIX = "substance_painter.textureset.ChannelType."
+PREFIX = "uzpainter.textureset.ChannelType."
 
 
 def documented_members() -> list[str]:
@@ -43,7 +43,7 @@ def test_every_documented_channel_type_is_recorded() -> None:
     assert {f"User{i}" for i in range(32)} <= set(members)
     for symbol in (PREFIX + m for m in members):
         assert documented_symbols()[symbol] == {
-            "documented_as": "substance_painter.textureset.ChannelType",
+            "documented_as": "uzpainter.textureset.ChannelType",
             "page": "substance_painter/textureset/index.html",
         }
 

@@ -26,9 +26,9 @@ namespace {
 using evaluator::EvalErrorKind;
 using evaluator::EvalFail;
 
-/// The combined virtual normal on UV islands as Painter computes it (virtual_maps.h, decision
-/// 308): the diagnostic measure export, and production under EXC-014 (decision 417). `normal` is
-/// the whole-tile request.
+/// The combined virtual normal on UV islands as the reference program computes it (virtual_maps.h,
+/// decision 308): the diagnostic measure export, and production under EXC-014 (decision 417).
+/// `normal` is the whole-tile request.
 render::Result<VirtualMapResult> IslandNormalOn(const core::Project& project, std::int64_t revision,
                                                 const evaluator::VirtualNormalRequest& normal,
                                                 const Coverage& coverage,
@@ -193,7 +193,7 @@ constexpr std::string_view kConvertedOwner =
     "phase1.18_export-engine: fitted, but it needs each channel's per-texel coverage from the evaluator "
     "and the uncovered constants of Tier 0 recording R-092 (decision 092)";
 constexpr std::string_view kView2dOwner =
-    "a reproduction of Painter's 2D view render, which no task owns yet (decision 092)";
+    "a reproduction of the reference program's 2D view render, which no task owns yet (decision 092)";
 
 constexpr core::ChannelType kAo = core::ChannelType::AO;
 /// The Alpha-blend template's id (`assets/templates/pbr-metallic-roughness-alpha-blend.json`).
@@ -246,9 +246,9 @@ std::variant<const core::Layer*, std::string> AoMixedFill(const core::Project& p
                                                           const core::Stack& stack) {
     using Fill = std::variant<const core::Layer*, std::string>;
     const std::string& mode = project.settings.color_management.mode;
-    const bool ocio = evaluator::PainterOcio(project);
+    const bool ocio = evaluator::ReferenceOcio(project);
     if (!mode.empty() && mode != "legacy" && !ocio) {
-        return Fill(std::string("under legacy colour management or OCIO with Painter's substance config only"));
+        return Fill(std::string("under legacy colour management or OCIO with the reference program's shipped config only"));
     }
     const auto mesh = set.mesh_maps.find(core::MeshMapUsage::AO);
     const auto channel = stack.channels.find(kAo);
@@ -410,7 +410,7 @@ render::Result<VirtualMapResult> AoMixedOn(const core::Project& project, const V
                 return EvalFail(EvalErrorKind::UnsupportedSource,
                                 scope + "with an 8- or 16-bit grey bitmap at the set's resolution only (decision 411)");
             }
-            if (evaluator::PainterOcio(project) && image->encoding != render::TexelEncoding::Unorm16) {
+            if (evaluator::ReferenceOcio(project) && image->encoding != render::TexelEncoding::Unorm16) {
                 return EvalFail(EvalErrorKind::UnsupportedSource,
                                 scope + "under OCIO with a 16-bit grey bitmap only (decision 418)");
             }

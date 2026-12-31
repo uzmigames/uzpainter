@@ -40,11 +40,11 @@ def test_snapshot_fill_exports_after_reopen_and_bundle(
         run("""
 project.open(WORK + "/snapshot.uzp")
 material = ts.get_active_stack().material()
-with uzpainter.Transaction("temporary resize"):
+with uzpainter_native.Transaction("temporary resize"):
     material.set_resolution(ts.Resolution(256, 256))
     material.set_resolution(ts.Resolution(128, 128))
 def invalid_final():
-    with uzpainter.Transaction("invalid final size"):
+    with uzpainter_native.Transaction("invalid final size"):
         material.set_resolution(ts.Resolution(256, 256))
 revision = project.revision()
 error = raises(invalid_final)

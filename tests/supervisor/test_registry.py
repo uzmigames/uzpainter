@@ -62,7 +62,7 @@ TOOLS: list[dict[str, Any]] = [
         "mutating": True,
         "long": False,
         "commit_point": None,
-        "capability": [{"symbol": "substance_painter.textureset.TextureSet.set_resolution"}],
+        "capability": [{"symbol": "uzpainter.textureset.TextureSet.set_resolution"}],
     },
     {
         "name": "layer_set",
@@ -87,7 +87,7 @@ TOOLS: list[dict[str, Any]] = [
         "mutating": False,
         "long": False,
         "commit_point": None,
-        "capability": [{"symbol": "substance_painter.project.save", "context": "any"}],
+        "capability": [{"symbol": "uzpainter.project.save", "context": "any"}],
     },
     {
         "name": "bake_start",
@@ -96,7 +96,7 @@ TOOLS: list[dict[str, Any]] = [
         "mutating": True,
         "long": False,
         "commit_point": None,
-        "capability": [{"symbol": "uzpainter.baking.bake_async", "context": "any"}],
+        "capability": [{"symbol": "uzpainter_native.baking.bake_async", "context": "any"}],
     },
     {
         "name": "export",
@@ -166,8 +166,8 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["fill", "paint", "group"],
                     "x-uzpainter-capability": {
-                        "fill": [{"symbol": "substance_painter.layerstack.insert_fill"}],
-                        "paint": [{"symbol": "substance_painter.layerstack.insert_paint"}],
+                        "fill": [{"symbol": "uzpainter.layerstack.insert_fill"}],
+                        "paint": [{"symbol": "uzpainter.layerstack.insert_paint"}],
                     },
                 },
                 "params": schema(
@@ -175,7 +175,7 @@ TOOLS: list[dict[str, Any]] = [
                         "geometry_mask": {
                             "type": "object",
                             "x-uzpainter-capability": {
-                                "*": [{"symbol": "substance_painter.layerstack.set_geometry_mask"}]
+                                "*": [{"symbol": "uzpainter.layerstack.set_geometry_mask"}]
                             },
                         }
                     },
@@ -203,33 +203,33 @@ TOOLS: list[dict[str, Any]] = [
 MANIFEST: dict[str, Any] = {
     "entries": [
         {
-            "symbol": "substance_painter.textureset.TextureSet.set_resolution",
+            "symbol": "uzpainter.textureset.TextureSet.set_resolution",
             "context": "any",
             "status": "supported",
         },
-        {"symbol": "substance_painter.project.save", "context": "any", "status": "supported"},
+        {"symbol": "uzpainter.project.save", "context": "any", "status": "supported"},
         {
-            "symbol": "uzpainter.baking.bake_async",
+            "symbol": "uzpainter_native.baking.bake_async",
             "context": "any",
             "status": "release-gap",
             "notes": "owner phase3.4_baker-ao",
         },
         {
-            "symbol": "substance_painter.layerstack.insert_fill",
+            "symbol": "uzpainter.layerstack.insert_fill",
             "context": "any",
             "status": "supported",
         },
         {
-            "symbol": "substance_painter.layerstack.insert_paint",
+            "symbol": "uzpainter.layerstack.insert_paint",
             "context": "any",
             "status": "release-gap",
         },
         {
-            "symbol": "substance_painter.layerstack.set_geometry_mask",
+            "symbol": "uzpainter.layerstack.set_geometry_mask",
             "context": "any",
             "status": "release-gap",
         },
-        {"symbol": "uzpainter.assets.search", "context": "any", "status": "release-gap"},
+        {"symbol": "uzpainter_native.assets.search", "context": "any", "status": "release-gap"},
     ],
     "compat_profile": "painter-12.1.0",
 }
@@ -502,7 +502,7 @@ def test_release_gap_operations_fail_with_capability_gap(tmp_path: Path) -> None
     reply = run(registry.call("bake_start", {}, STDIO, None)).body
     assert reply["error"]["code"] == "capability_gap"
     [operation] = reply["error"]["details"]["operations"]
-    assert operation["symbol"] == "uzpainter.baking.bake_async"
+    assert operation["symbol"] == "uzpainter_native.baking.bake_async"
     assert operation["notes"] == "owner phase3.4_baker-ao"
     assert tool_calls(worker) == [] and jobs(ledger) == 0
 
@@ -647,7 +647,7 @@ def test_argument_values_gate_capabilities_and_fail_closed(tmp_path: Path) -> No
     assert paint["error"]["code"] == "capability_gap"
     [operation] = paint["error"]["details"]["operations"]
     assert operation["argument"] == "/kind" and operation["value"] == "paint"
-    assert operation["symbol"] == "substance_painter.layerstack.insert_paint"
+    assert operation["symbol"] == "uzpainter.layerstack.insert_paint"
     group = run(registry.call("layer_insert", {"kind": "group"}, STDIO, None)).body
     assert group["error"]["code"] == "capability_gap"  # unlisted: fails closed
     mask = {"kind": "fill", "params": {"geometry_mask": {}}}
@@ -669,13 +669,13 @@ def test_capability_gaps_name_the_tool_type_reason_and_operations(tmp_path: Path
     tool = run(registry.call("bake_start", {}, STDIO, None)).body["error"]["details"]
     assert set(tool) == fields and (tool["tool"], tool["type"]) == ("bake_start", "NotYetSupported")
     assert tool["reason"] == (
-        "uzpainter.baking.bake_async [any] is a release gap (owner phase3.4_baker-ao)"
+        "uzpainter_native.baking.bake_async [any] is a release gap (owner phase3.4_baker-ao)"
     )
     value = run(registry.call("layer_insert", {"kind": "paint"}, STDIO, None)).body["error"]
     assert value["code"] == "capability_gap" and set(value["details"]) == fields
     assert value["details"]["type"] == "NotYetSupported"
     assert value["details"]["reason"] == (
-        "/kind: substance_painter.layerstack.insert_paint [any] is a release gap"
+        "/kind: uzpainter.layerstack.insert_paint [any] is a release gap"
     )
     assert value["details"]["operations"][0]["value"] == "paint"
 

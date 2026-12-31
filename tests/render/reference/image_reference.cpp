@@ -247,7 +247,7 @@ uint32_t WriteValue(float value, uint32_t bits) {
     return static_cast<uint32_t>((truncated * m + (1u << (bits + 3)) - 1) >> (bits + 4));
 }
 
-uint32_t PainterBilinearStore16(uint64_t weightedSum) {
+uint32_t ReferenceBilinearStore16(uint64_t weightedSum) {
     const uint64_t v = (weightedSum << 20) / (256ull * 65535ull);
     return static_cast<uint32_t>((v * 65535ull + (1ull << 19) - 1) >> 20);
 }

@@ -7,16 +7,17 @@
 //
 // Order (04 §2): the accumulator starts at the channel's base value (profile.h: under the
 // settled profile the root layers composite from a transparent start like a group and the result
-// is composited over the base at read-out); root layers are walked bottom-up (storage keeps Painter's top-first order); an invisible layer or a layer in `Disable`
-// for the channel is skipped; a fill layer contributes its source for the channel when the
-// channel is active on it; a group composites its visible children from a transparent start
-// into an isolated intermediate and that intermediate is blended with the group's mode and
-// opacity (Painter's default group mode behaves so, Tier 0 `group-masks`: the default-mode group
-// equals the `Normal` group texel for texel); a `PassThrough` group composites its children onto
-// a copy of the accumulator below it, each child stored in the channel format, and moves the
-// accumulator toward that result by the group's opacity and mask, fma(g - a, t, a) (phase1.11,
-// Tier 0 `semantics-ui/group-passthrough-masks`: set through Painter's UI, the runtime member is
-// `Passthrough`); an instance layer evaluates its source layer in its own position.
+// is composited over the base at read-out); root layers are walked bottom-up (storage keeps the
+// reference program's top-first order); an invisible layer or a layer in `Disable` for the channel
+// is skipped; a fill layer contributes its source for the channel when the channel is active on it;
+// a group composites its visible children from a transparent start into an isolated intermediate
+// and that intermediate is blended with the group's mode and opacity (the reference program's
+// default group mode behaves so, Tier 0 `group-masks`: the default-mode group equals the `Normal`
+// group texel for texel); a `PassThrough` group composites its children onto a copy of the
+// accumulator below it, each child stored in the channel format, and moves the accumulator toward
+// that result by the group's opacity and mask, fma(g - a, t, a) (phase1.11, Tier 0
+// `semantics-ui/group-passthrough-masks`: set through the reference program's UI, the runtime
+// member is `Passthrough`); an instance layer evaluates its source layer in its own position.
 //
 // Fill sources (phase1.8_compositor-sources-projection, sources.h): uniform colours and bitmaps
 // under the `Fill` and `UV` projections (projection_uv.h), in `Split` source mode; a channel
@@ -111,10 +112,10 @@ struct DagSource {
     /// `GreyTexture`), checked at evaluation. Elsewhere a colour image on a one-channel tile is
     /// refused there.
     bool greyTexture = false;
-    /// Under OCIO with Painter's substance config (sources.h): the one recorded use this bitmap
-    /// must be, checked against the image at evaluation (decision 190). `Srgb8Fill`: an 8-bit
-    /// colour image in sRGB on an sRGB8 channel at 1:1, decoded as under legacy; `Raw8Fill`: an
-    /// 8-bit colour image in Raw on an sRGB8 channel at 1:1 (`OcioRawDecoded`); `Grey16Mask`: a
+    /// Under OCIO with the reference program's shipped config (sources.h): the one recorded use
+    /// this bitmap must be, checked against the image at evaluation (decision 190). `Srgb8Fill`: an
+    /// 8-bit colour image in sRGB on an sRGB8 channel at 1:1, decoded as under legacy; `Raw8Fill`:
+    /// an 8-bit colour image in Raw on an sRGB8 channel at 1:1 (`OcioRawDecoded`); `Grey16Mask`: a
     /// 16-bit grey image in a linear space as a mask source at 1:1, read as under legacy;
     /// `DataFill`: a 16-bit image in Data, DataSigned or NormalXYZLeft on a channel that is not
     /// sRGB8 at 1:1, read as under legacy (R-322, decision 422). `Srgb8Fill` also admits a 16-bit

@@ -5,8 +5,8 @@
 // certified editable domain and the seam that tries `SnapshotBackend` then `HlslBackend` per
 // asset. A request that no backend can serve is refused with `UnsupportedProcedural{asset,
 // reason}` before anything is evaluated: nothing is clamped, nothing is replaced by the nearest
-// certified point and no similar asset is substituted. There is no Adobe runtime adapter behind
-// this seam, and none is reserved (decision 002).
+// certified point and no similar asset is substituted. There is no adapter to the reference
+// program's runtime behind this seam, and none is reserved (decision 002).
 //
 // The domain check mirrors `tools/parity/proc_cert/batch.py` `Domain.refusal` (decision 303):
 // the same field names (`params.<name>`, `seed`, `inputs.<usage>.<property>`,
@@ -29,8 +29,8 @@
 
 namespace uzp::procedural {
 
-/// A parameter value. Booleans travel as integers, as Painter's documentation passes them
-/// (`SourceSubstance.set_parameters`, 05 §7); numbers compare by value, so 1 equals 1.0.
+/// A parameter value. Booleans travel as integers, as the reference program's documentation passes
+/// them (`SourceSubstance.set_parameters`, 05 §7); numbers compare by value, so 1 equals 1.0.
 using ParamNumber = std::variant<int64_t, double>;
 struct ParamVector {
     std::vector<ParamNumber> components;
@@ -79,8 +79,8 @@ struct ImageInput {
 };
 
 /// An image input a recorded source plugs (decision 412 §3, `SourceSubstance.set_source`): a
-/// bitmap by the SHA-256 of its file bytes and the colour space Painter reads back, or a uniform
-/// colour by its working-space value. An unplugged input is absent from the request.
+/// bitmap by the SHA-256 of its file bytes and the colour space the reference program reads back,
+/// or a uniform colour by its working-space value. An unplugged input is absent from the request.
 struct InputSource {
     std::string bitmapSha256;                          ///< A bitmap: nonempty.
     std::string colourSpace;                           ///< A bitmap: its colour space.

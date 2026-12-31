@@ -1,6 +1,6 @@
 #pragma once
 
-// Shared pieces of the `uzpainter` bindings (uzpainter_module.cpp and bind_*.cpp): handles,
+// Shared pieces of the `uzpainter_native` bindings (uzpainter_module.cpp and bind_*.cpp): handles,
 // node resolution, the call wrapper and the per-module `Bind*` functions.
 //
 // Handles are thin: a node handle holds only its persistent 64-bit id and is resolved again on
@@ -31,7 +31,7 @@ namespace uzp::python {
 
 namespace py = pybind11;
 
-// ── Node handles (`uzpainter.layerstack`) ─────────────────────────────────────────────────────
+// ── Node handles (`uzpainter_native.layerstack`) ─────────────────────────────────────────────────────
 
 struct Node {
     core::Id uid = core::kNoId;
@@ -76,7 +76,7 @@ py::object MakeNode(const core::Project& project, core::Id uid);
 core::Layer& EditLayer(core::Edit& edit, core::Id uid);
 core::Effect& EditEffect(core::Edit& edit, core::Id uid);
 
-// ── Texture sets and stacks (`uzpainter.textureset`) ──────────────────────────────────────────
+// ── Texture sets and stacks (`uzpainter_native.textureset`) ──────────────────────────────────────────
 
 struct TextureSetHandle {
     core::Id id = core::kNoId;
@@ -92,7 +92,7 @@ const core::Stack& ResolveStack(const core::Project& project, const StackHandle&
 /// The stack argument of a call: the given handle, else the active stack (the default address).
 StackHandle StackOrActive(const std::optional<StackHandle>& stack);
 
-// ── Resources (`uzpainter.resource`) ──────────────────────────────────────────────────────────
+// ── Resources (`uzpainter_native.resource`) ──────────────────────────────────────────────────────────
 
 /// `resource://project/<name>?version=<sha256>` (03-project-model.md §3).
 struct ResourceIdHandle {
@@ -100,10 +100,10 @@ struct ResourceIdHandle {
     std::string name;
     std::string version;
 };
-/// `uzpainter.resource._ObservedResourceID` (decision 361): the ResourceID a Painter recording
-/// observed for a snapshot source, its parts and URL exactly as recorded. Provenance only: it is
-/// not a `ResourceIdHandle`, so no call that resolves, imports, binds, searches or replaces a
-/// resource accepts it, and its URL is never parsed or resolved.
+/// `uzpainter_native.resource._ObservedResourceID` (decision 361): the ResourceID a reference
+/// recording observed for a snapshot source, its parts and URL exactly as recorded. Provenance
+/// only: it is not a `ResourceIdHandle`, so no call that resolves, imports, binds, searches or
+/// replaces a resource accepts it, and its URL is never parsed or resolved.
 struct ObservedResourceIdHandle {
     std::string context;
     std::string name;
@@ -116,7 +116,7 @@ std::string ResolveResource(const core::Project& project, const ResourceIdHandle
 /// The id of the first entry of `sha256`.
 ResourceIdHandle ResourceIdOf(const core::Project& project, const std::string& sha256);
 
-// ── Colour (`uzpainter.colormanagement`) ──────────────────────────────────────────────────────
+// ── Colour (`uzpainter_native.colormanagement`) ──────────────────────────────────────────────────────
 
 struct Color {
     std::array<double, 3> value_raw{0.0, 0.0, 0.0};
@@ -125,10 +125,10 @@ struct Color {
 
 // ── Stored values ───────────────────────────────────────────────────────────────────────────────
 
-/// Painter stores the floats a setter takes as float32 (the Tier 0 readbacks of opacity 0.85 and
-/// of a Raw 0.35 are 0.8500000238418579 and 0.3499999940395355); the native API stores them the
-/// same way, so a readback equals Painter's. The evaluator casts every value to float32 anyway, so
-/// the rounding changes no texture.
+/// The reference program stores the floats a setter takes as float32 (the Tier 0 readbacks of
+/// opacity 0.85 and of a Raw 0.35 are 0.8500000238418579 and 0.3499999940395355); the native API
+/// stores them the same way, so a readback equals the reference program's. The evaluator casts
+/// every value to float32 anyway, so the rounding changes no texture.
 inline double F32(double value) { return static_cast<double>(static_cast<float>(value)); }
 inline std::array<double, 3> F32(const std::array<double, 3>& v) { return {F32(v[0]), F32(v[1]), F32(v[2])}; }
 inline std::array<double, 2> F32(const std::array<double, 2>& v) { return {F32(v[0]), F32(v[1])}; }
@@ -170,13 +170,13 @@ void BindProject(py::module_& m);       // project
 void BindExport(py::module_& m, py::module_& jobs);  // export, jobs
 void BindSurface(py::module_& m);       // surface
 void BindMisc(py::module_& m);          // logging, application, properties, later-phase modules
-/// `uzpainter.baking.BakingParameters`, `.CurvatureMethod` and `uzpainter.properties.Property`
+/// `uzpainter_native.baking.BakingParameters`, `.CurvatureMethod` and `uzpainter_native.properties.Property`
 /// (called by BindMisc).
 void BindBaking(py::module_& baking, py::module_& properties);
 void BindDiagnostics(py::module_& m);   // diagnostics (called by BindMisc)
-/// `uzpainter.display`, `uzpainter.render.display`, `uzpainter.render.shader` (display.h).
+/// `uzpainter_native.display`, `uzpainter_native.render.display`, `uzpainter_native.render.shader` (display.h).
 void BindDisplay(py::module_& display, py::module_& render_display, py::module_& shader);
-/// `uzpainter.render.capture` (capture.h).
+/// `uzpainter_native.render.capture` (capture.h).
 void BindCapture(py::module_& render);
 
 }  // namespace uzp::python

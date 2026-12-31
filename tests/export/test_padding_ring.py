@@ -12,7 +12,7 @@ padding.cpp's double arithmetic, decision 278's seam gate with tau's normal (dec
 decision 279's ring point, neighbours and reach, decision 280's tap count, decision 282's hinge
 gate and far tie order, decisions 285 and 288's distances, reach and welding, the windows that
 decisions 288 and 290 close, decision 291's window side), and the gutter's clamped jump flood
-(decision 285). The coverage snaps vertices to 1/256 texel (decision 281). No Painter data is
+(decision 285). The coverage snaps vertices to 1/256 texel (decision 281). No reference data is
 read.
 """
 
@@ -403,9 +403,10 @@ def test_seam_gate_follows_the_fold_and_the_far_plane(export_tests: Path, tmp_pa
     - concave by 10.5 degrees, the texels beyond the seam line (behind the far face) take no far
       candidates, and the own-side corners (in front of it) keep theirs; convex by 10.5, the
       reverse;
-    - at 9.935 degrees (normal dot 0.985004, inside Painter's bracket (0.98498905, 0.98501915]),
-      the taps are the 0.985 rule's (kept), and the texels whose far taps the bracket decides
-      (beyond the seam line when concave, own-side corners when convex) are flagged "fold-bracket";
+    - at 9.935 degrees (normal dot 0.985004, inside the reference program's bracket (0.98498905,
+      0.98501915]), the taps are the 0.985 rule's (kept), and the texels whose far taps the bracket
+      decides (beyond the seam line when concave, own-side corners when convex) are flagged
+      "fold-bracket";
     - a ring point on the far plane (A half a texel wider, its seam line through the centre of
       ring texel (8, 11)) keeps its far taps and is flagged "on-far-plane";
     - with B concave by 10.5 degrees and a flat island C beyond A's other edge z = 1, a ring texel
@@ -509,10 +510,10 @@ def test_ring_point_neighbours_and_reach_follow_decision_279(
       "reach-bracket", since a cap at the bracket's low end, 1.772004 texels, would drop it;
     - the same mesh without A's lower right quad, so the 1.7768 edge is a lone endpoint edge (no
       seam of its run owns a sample of (8, 15)'s 3x3): it is not discovered, (8, 15) takes no far
-      candidate and no texel is flagged "reach-bracket", as Painter drops that edge class on the
-      recorded window-side texel (28, 82) and 77 more window texels. The rule before decision 339
-      (decisions 279 and 285, no strip) discovers it: `padding_reference` at d9d04233's parent
-      gives (8, 15) B's far candidates (17, 15) and (16, 15) and flags it "reach-bracket"."""
+      candidate and no texel is flagged "reach-bracket", as the reference program drops that edge
+      class on the recorded window-side texel (28, 82) and 77 more window texels. The rule before
+      decision 339 (decisions 279 and 285, no strip) discovers it: `padding_reference` at d9d04233's
+      parent gives (8, 15) B's far candidates (17, 15) and (16, 15) and flags it "reach-bracket"."""
     from tests.export.padding_reference import Ring
 
     vgap = Mesh(
@@ -1639,8 +1640,8 @@ def test_far_tap_takes_the_least_distance_over_its_open_windows(
     kernel-bevelled-cube fixture (256 x 256), ring texel (71, 4) has two open windows over the same
     far taps, through bevel facets 54 and 55. Tap (157, 122) of facet 55 is nearer through facet
     54's J than through the nearest seam's (facet 55), and the taps' order equals the one decoded
-    from Painter's recording. UzPainter's taps, their distances and the ring value equal
-    `padding_reference`'s."""
+    from the reference program's recording. UzPainter's taps, their distances and the ring value
+    equal `padding_reference`'s."""
     mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/bevelled-cube.obj"
     size = 256
     values = np.random.default_rng(366).random((size, size, 3)).astype(F32)
@@ -1713,8 +1714,9 @@ def test_seam_strip_ends_lie_on_the_vertex_grid(export_tests: Path, tmp_path: Pa
     border edge e1 discovers seam e2 only through the sample G = (59, 21), 0.0005 texel before
     e2's straight strip starts: the rounded strip covers G, so T takes B2's tap (64, 22). At
     T = (448, 262), G = (448, 263) lies 0.0015 texel inside e2's straight strip, and the rounded
-    end leaves it out, so T takes no far tap. Painter's recording of the probe agrees on all 470
-    copies. UzPainter's taps, their distances and the ring values equal `padding_reference`'s."""
+    end leaves it out, so T takes no far tap. The reference program's recording of the probe agrees
+    on all 470 copies. UzPainter's taps, their distances and the ring values equal
+    `padding_reference`'s."""
     from tests.export.padding_reference import strip_covers
 
     mesh = Path(__file__).resolve().parents[2] / "tests/fixtures/meshes/padding-joint-bend.obj"

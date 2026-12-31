@@ -63,31 +63,32 @@ constexpr double kCoplanar = 1e-6;
 // Decision 364: unit normals whose cross product is shorter than this are parallel.
 constexpr double kParallel = 1e-10;
 // The seam gate (decision 278): a seam edge whose faces' float32 unit normals meet at a dot product
-// of at most kFoldGate is folded enough. Painter's constant lies in (kFoldLow, kFoldHigh], and
-// whether its comparison is <= or < is not identified (decision 278 open item (a)).
+// of at most kFoldGate is folded enough. The reference program's constant lies in (kFoldLow,
+// kFoldHigh], and whether its comparison is <= or < is not identified (decision 278 open item (a)).
 constexpr float kFoldGate = 0.985f;
 constexpr float kFoldLow = 0.98498905f;
 constexpr float kFoldHigh = 0.98501915f;
 // The seam reach (decisions 279 and 285): a seam edge feeds the far window when its UV segment lies
-// within kReachCap texels of the ring texel's centre; Painter's cap lies in [kReachLow, kReachHigh)
-// (decision 285 finding 3: bevelled-cube-256 (4, 234) needs its edge at 1.77200433 included, the
-// Wand's (740, 1459) needs its edge at 1.78724202 excluded; the bounds round those inward).
+// within kReachCap texels of the ring texel's centre; the reference program's cap lies in
+// [kReachLow, kReachHigh) (decision 285 finding 3: bevelled-cube-256 (4, 234) needs its edge at
+// 1.77200433 included, the Wand's (740, 1459) needs its edge at 1.78724202 excluded; the bounds
+// round those inward).
 constexpr double kReachCap = 1.78;
 constexpr double kReachLow = 1.7720044;
 constexpr double kReachHigh = 1.787242;
-// Decision 366: the reach of the open windows whose J may shorten a far tap's distance; Painter's
-// lies in [1.15943297, 1.18234014) texels (bevelled-cube-256).
+// Decision 366: the reach of the open windows whose J may shorten a far tap's distance; the
+// reference program's lies in [1.15943297, 1.18234014) texels (bevelled-cube-256).
 constexpr double kWindowReach = 1.17;
 // Legacy corner sensitivity diagnostic (decision 294): a seam edge outside tau's planar face whose nearest
 // point to the ring texel's centre is an end V, and which is not collinear (UV |sin| at most
 // kCollinear) with another seam edge of the island ending at V, reaches kCornerGated texels when
-// another seam edge of the ring texel ending at V is gated, else kCornerOpen. Painter's caps lie in
-// [kCornerGatedLow, kCornerGatedHigh) and [kCornerOpenLow, kCornerOpenHigh), its collinear
-// threshold below kCollinearHigh (flagged from kCollinearLow: an exact continuation is exempt).
-// The bounds round the Wand's edges inward: kept at 0.97461490 (274, 1989) and 1.07592644
-// (634, 1418), dropped at 1.02000402 (175, 1101) and 1.20807410 (566, 1439); decision 294 writes
-// the open low end 1.075926, which would drop (634, 1418)'s edge. Nominal eligibility now uses
-// last-drawn seam-strip ownership; both nominal corner caps retain the global reach cap.
+// another seam edge of the ring texel ending at V is gated, else kCornerOpen. The reference
+// program's caps lie in [kCornerGatedLow, kCornerGatedHigh) and [kCornerOpenLow, kCornerOpenHigh),
+// its collinear threshold below kCollinearHigh (flagged from kCollinearLow: an exact continuation
+// is exempt). The bounds round the Wand's edges inward: kept at 0.97461490 (274, 1989) and
+// 1.07592644 (634, 1418), dropped at 1.02000402 (175, 1101) and 1.20807410 (566, 1439); decision
+// 294 writes the open low end 1.075926, which would drop (634, 1418)'s edge. Nominal eligibility
+// now uses last-drawn seam-strip ownership; both nominal corner caps retain the global reach cap.
 constexpr double kCornerGated = kReachCap;
 constexpr double kCornerGatedLow = 0.974615;
 constexpr double kCornerGatedHigh = 1.020004;
@@ -106,8 +107,9 @@ constexpr size_t kMaxHinges = 4;
 // Decision 365: the most edges a far point is carried across after its fold into J.
 constexpr size_t kMaxHops = 4;
 // The window side (decision 291): a far point f with f - 1/2 within kWindowSide texel of an integer
-// on some axis lies on a window boundary, where Painter's side is not identified. At most
-// kWindowSides such axes of a ring texel are tried on both sides; with more, it is flagged untried.
+// on some axis lies on a window boundary, where the reference program's side is not identified. At
+// most kWindowSides such axes of a ring texel are tried on both sides; with more, it is flagged
+// untried.
 constexpr double kWindowSide = 1e-4;
 constexpr size_t kWindowSides = 10;
 // Decision 280's fixed orders of exactly tied taps, as v-up offsets (du, dv): an own tap's from
@@ -1784,7 +1786,7 @@ bool IslandNormalLifted(const PlannedFile& file, const Coverage& coverage) {
 std::string IslandNormalRefusal(const PlannedSource& source) {
     return "the " + std::string(SourceTypeName(source.type)) + " \"" + source.name +
            "\" reads the combined virtual normal on a texture set whose UV islands do not cover the whole tile: its "
-           "island-edge texels read the Height outside the islands, where Painter's Height (the same under every "
+           "island-edge texels read the Height outside the islands, where the reference program's Height (the same under every "
            "padding of recording R-090) is not reproduced, and no recording shows it for a Height without layers (" +
            std::string(kIslandsOwner) + ": the Height outside the UV islands; decision 245)";
 }

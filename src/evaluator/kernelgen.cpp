@@ -320,8 +320,9 @@ std::array<uint32_t, kBlendParamsStride> EncodeProjectParams(const ProjectOp& op
     params[30] = bindings.tablesSrv;
     params[31] = op.image && op.image->srgb8 ? 1u : 0u;
     if (bindings.chainSrv != 0) {
-        // Minification reads Painter's float32 matrix in place of the double transform.
-        const std::array<float, 6> m = PainterMatrix(op.projection);
+        // Minification reads the reference program's float32 matrix in place of the double
+        // transform.
+        const std::array<float, 6> m = ReferenceMatrix(op.projection);
         for (uint32_t k = 0; k < 6; ++k) params[16 + k] = std::bit_cast<uint32_t>(m[k]);
     }
     return params;

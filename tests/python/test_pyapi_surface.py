@@ -1,5 +1,6 @@
-"""`uzpainter.surface` (`src/surface/SURFACE.md`): the native functions over the tools `masks` and
-`transfer`, whose results `tests/surface` compares with their formulas. CPU only, no project."""
+"""`uzpainter_native.surface` (`src/surface/SURFACE.md`): the native functions over the tools
+`masks` and `transfer`, whose results `tests/surface` compares with their formulas. CPU only, no
+project."""
 
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ SIZE = 64
 def test_part_masks_of_a_recipe_or_its_file(run: Run, tmp_path: Path) -> None:
     got = ok(
         run("""
-        from uzpainter import surface
+        from uzpainter_native import surface
         recipe = {"schema": "uzpainter/part-masks/1",
                   "masks": [{"name": "M_rim", "on": ["uzp_plane"], "rim": [0, 10], "linear": True}]}
         with open(WORK + "/masks.json", "w") as file:
@@ -48,7 +49,7 @@ def test_transfer_maps_to_the_same_mesh(run: Run, tmp_path: Path) -> None:
     assert cv2.imwrite(str(tmp_path / "maps" / "T_Plane_BaseColor.png"), image)
     got = ok(
         run("""
-        from uzpainter import surface
+        from uzpainter_native import surface
         report = surface.transfer_maps(PLANE, PLANE, WORK + "/maps", WORK + "/out")
         result = {"report": report,
                   "refused": raises(surface.transfer_maps, PLANE, PLANE, WORK + "/maps",

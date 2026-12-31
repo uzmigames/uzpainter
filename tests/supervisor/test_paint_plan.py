@@ -211,7 +211,7 @@ def test_a_repaint_says_where_the_maps_changed(painter: Path, tmp_path: Path, pl
 # A project as Assets3D's `uz_paint.py` makes it: its emission channel is EmissionColor.
 OWN_PROJECT = """
 import sys
-from uzpainter import project, textureset as ts
+from uzpainter_native import project, textureset as ts
 folder = sys.argv[1]
 project.create(folder + "/plane.obj", project.Settings(
     normal_map_format=project.NormalMapFormat.OpenGL, default_texture_resolution=256))

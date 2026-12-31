@@ -1,7 +1,7 @@
 #pragma once
 
 // Captures of the open project (docs/architecture/07-preview-and-render-parity.md §5; task
-// phase2.2_preview-capture, decision 148), shared by `uzpainter.render.capture` (bind_display.cpp)
+// phase2.2_preview-capture, decision 148), shared by `uzpainter_native.render.capture` (bind_display.cpp)
 // and the worker's `capture` tool (src/supervisor/worker.cpp). Nothing here commits a revision.
 //
 // Every mode reads the committed revision of the open project once (inside an open native
@@ -53,8 +53,9 @@ struct CaptureArguments {
     std::string mode;
     /// The PNG to write (its name ends in `.png`); the OpenEXR and the receipt go beside it.
     std::filesystem::path path;
-    /// `painter_viewport`: a camera record in Painter's convention (display.h `CameraFromJson`);
-    /// default the display state's default camera, else the preview's fit camera.
+    /// `painter_viewport`: a camera record in the reference program's convention (display.h
+    /// `CameraFromJson`); default the display state's default camera, else the preview's fit
+    /// camera.
     std::optional<core::json::Value> camera;
     /// Width and height. Required by `painter_viewport`; a diagnostic mode takes only its set's
     /// resolution (default).

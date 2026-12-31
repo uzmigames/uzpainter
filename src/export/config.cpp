@@ -110,15 +110,15 @@ int AsInt(const json::Value& value, const std::string& path) {
     Invalid(path, "expected an integer, got " + std::string(TypeName(value)));
 }
 
-/// Refuses every key of `object` outside the documented `allowed` ones where what Painter does with
-/// an undocumented key is not recorded (decision 085). Painter ignores undocumented keys at the
-/// configuration's root and in a preset map (probe P10, decision 091); those two objects are not
-/// checked.
+/// Refuses every key of `object` outside the documented `allowed` ones where what the reference
+/// program does with an undocumented key is not recorded (decision 085). The reference program
+/// ignores undocumented keys at the configuration's root and in a preset map (probe P10, decision
+/// 091); those two objects are not checked.
 void CheckKeys(const json::Object& object, const std::string& path, std::vector<std::string> allowed) {
     for (const auto& [key, _] : object) {
         if (std::find(allowed.begin(), allowed.end(), key) == allowed.end()) {
             throw core::NotYetSupported("export: " + path + ": the key \"" + key +
-                                        "\" is not documented and its effect in Painter is not recorded; "
+                                        "\" is not documented and its effect in the reference program is not recorded; "
                                         "documented keys: " + JoinNames(Nearest(key, std::move(allowed))) +
                                         " (export-semantics recording R-091, decision 091)");
         }
@@ -146,7 +146,7 @@ std::string FormatOwner(FileFormat format) {
         case FileFormat::bmp:
         case FileFormat::jpeg: return "phase3.2_unreal-ue56-packed-preset (BMP and JPEG writers)";
         case FileFormat::dds:
-            return "phase3.2_unreal-ue56-packed-preset (Painter's DDS files are not recorded; UzPainter's DDS "
+            return "phase3.2_unreal-ue56-packed-preset (the reference program's DDS files are not recorded; UzPainter's DDS "
                    "companions of PNG 16 maps: the shipped preset unreal-engine-packed-dds, decision 322)";
         case FileFormat::tiff:
         case FileFormat::psd:
@@ -178,7 +178,8 @@ FileFormat ParseFormat(const json::Value& value, const std::string& path) {
 }
 
 BitDepth ParseDepth(const json::Value& value, const std::string& path) {
-    // Painter raises "Expected a string value" for an integer (probe P11, decision 091).
+    // The reference program raises "Expected a string value" for an integer (probe P11, decision
+    // 091).
     if (value.IsInt()) Invalid(path, "Expected a string value; valid: \"8\", \"16\", \"16f\", \"32f\"");
     const std::string& name = AsString(value, path);
     const std::optional<size_t> index = IndexOf(kDepths, name);
@@ -300,8 +301,8 @@ ChannelSpec ParseChannel(const json::Value& value, const std::string& path) {
     channel.name = AsString(Required(object, "srcMapName", path), path + ".srcMapName");
     CheckSourceName(channel.type, channel.name, path + ".srcMapName");
     if (const json::Value* srcPath = Member(object, "srcPath")) {
-        // Painter's own list_output_maps() output carries `srcPath: ''`; its meaning is not
-        // documented, so only the empty value is accepted.
+        // the reference program's own list_output_maps() output carries `srcPath: ''`; its meaning
+        // is not documented, so only the empty value is accepted.
         if (!AsString(*srcPath, path + ".srcPath").empty()) {
             Invalid(path + ".srcPath", "only the empty srcPath is supported (its meaning is not documented)");
         }
@@ -632,7 +633,7 @@ ExportConfig ParseConfig(const json::Value& value, const std::filesystem::path& 
             }
             std::vector<std::string> valid = inlineNames;
             for (std::string_view shipped : ShippedPresetIds()) valid.emplace_back(shipped);
-            for (const PresetAlias& alias : PresetAliases()) valid.emplace_back(alias.painterName);
+            for (const PresetAlias& alias : PresetAliases()) valid.emplace_back(alias.referenceName);
             Unknown(path, "export preset", name, std::move(valid));
         }
         if (isInline(*id)) {
@@ -644,7 +645,7 @@ ExportConfig ParseConfig(const json::Value& value, const std::filesystem::path& 
             if (shipped.layout == PresetLayout::unconfirmed) {
                 throw core::NotYetSupported("export: " + path + ": the preset \"" + name + "\" (shipped preset \"" +
                                             *id +
-                                            "\") is written from public sources and no recording of Painter's "
+                                            "\") is written from public sources and no recording of the reference program's "
                                             "output confirms its layout yet (" +
                                             JoinNames(shipped.pendingRecordings) + "; decision 095)");
             }

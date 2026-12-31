@@ -17,8 +17,8 @@
 //
 // The map is float32 and unclamped. Non-hit texels hold zero and are told apart by the class map.
 // The applied normalisation is recorded in the result (`PositionNormalizationRecord`) and, as JSON,
-// for the binding's `baked.effective_normalization`. Parity with Painter is not claimed
-// (`pending-evidence`).
+// for the binding's `baked.effective_normalization`. Parity with the reference program is not
+// claimed (`pending-evidence`).
 
 #include <cstddef>
 
@@ -38,8 +38,8 @@ void PreparePosition(const BakeRequest& request, BakeResult& result);
 /// Writes the high surface point `point` (mesh units) of the hit at `texel`.
 void WritePosition(BakeResult& result, std::size_t texel, const Vec3d& point);
 
-/// `record` as the binding's `effective_normalization`: Painter's labels for the four settings,
-/// the channel count, the unit, the unit scale and the bounds (null: none applied).
+/// `record` as the binding's `effective_normalization`: the reference program's labels for the four
+/// settings, the channel count, the unit, the unit scale and the bounds (null: none applied).
 core::json::Object PositionNormalizationJson(const PositionNormalizationRecord& record);
 
 }  // namespace uzp::bake

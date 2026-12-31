@@ -20,10 +20,10 @@
 // repeat, unit scale, no rotation or offset), the others uniform values as given; `op` is the
 // BaseColor opacity (1 when absent). A `mask` adds a black mask holding one fill effect whose
 // source is the image `<mask name>` (Data colour space) in UV projection. Every node starts with
-// Painter's insert defaults (`ApplyDefaultBlending`, `ApplyDefaultSources`), as the script's
-// inserted nodes do, so Height adds unless `replace_height` blends the group's Height as Normal;
-// the result is the document the script builds (decision 115). Unknown keys are ignored, as the
-// pipeline script ignores them; the JSON is read, never changed.
+// the reference program's insert defaults (`ApplyDefaultBlending`, `ApplyDefaultSources`), as the
+// script's inserted nodes do, so Height adds unless `replace_height` blends the group's Height as
+// Normal; the result is the document the script builds (decision 115). Unknown keys are ignored, as
+// the pipeline script ignores them; the JSON is read, never changed.
 //
 // In one transaction: every image the stack names is imported (bytes already stored are noted as
 // skipped), the root group is built detached and attached at the top of the stack in one step
@@ -50,11 +50,12 @@ namespace uzp::python {
 /// no such node.
 void RemoveNode(core::Project& project, core::Id uid);
 
-/// Painter's per-channel blending of a new fill, fill effect or group in a content stack (the
-/// effective defaults of every inserted node in the Tier 0 api-probes; decision 115): Height blends
-/// LinearDodge and Normal NormalMapDetail where the stack has the channel; every other channel
-/// keeps the default `core::Blending`, Normal at opacity 1. Inline so that test harnesses outside
-/// the Python API (`uzp-export-tests tga-processing-candidate`) apply the same rule.
+/// The reference program's per-channel blending of a new fill, fill effect or group in a content
+/// stack (the effective defaults of every inserted node in the Tier 0 api-probes; decision 115):
+/// Height blends LinearDodge and Normal NormalMapDetail where the stack has the channel; every
+/// other channel keeps the default `core::Blending`, Normal at opacity 1. Inline so that test
+/// harnesses outside the Python API (`uzp-export-tests tga-processing-candidate`) apply the same
+/// rule.
 inline void ApplyDefaultBlending(core::ChannelBlending& blending,
                                  const std::map<core::ChannelType, core::Channel>& channels) {
     if (channels.contains(core::ChannelType::Height)) {
@@ -65,9 +66,10 @@ inline void ApplyDefaultBlending(core::ChannelBlending& blending,
     }
 }
 
-/// The sources Painter's new fill in a content stack holds, its active channels empty (decision
-/// 115): BaseColor uniform 0.8 and Height 0, working-space values, where the stack has the
-/// channel. Painter's default of every other channel is unrecorded (recording P20-A): no source.
+/// The sources the reference program's new fill in a content stack holds, its active channels empty
+/// (decision 115): BaseColor uniform 0.8 and Height 0, working-space values, where the stack has
+/// the channel. The reference program's default of every other channel is unrecorded (recording
+/// P20-A): no source.
 void ApplyDefaultSources(core::FillContent& fill, const std::map<core::ChannelType, core::Channel>& channels);
 
 /// The bytes of the image `<name>` (a PNG), or nullopt when it cannot be read.
@@ -80,7 +82,7 @@ std::string ImportResource(core::Edit& edit, store::ProjectStore& store, std::st
                            const std::string& mime, const std::string& usage, const std::string& origin);
 
 /// A black mask holding one fill effect whose source is the image `sha256` in UV projection, in
-/// the Data colour space Painter gives a bitmap bound in a mask.
+/// the Data colour space the reference program gives a bitmap bound in a mask.
 core::Mask ImageMask(core::Edit& edit, const std::string& name, const std::string& sha256);
 
 struct SyncOptions {

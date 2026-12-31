@@ -28,7 +28,7 @@
 // times across the texture. A texel's coordinate (x + 1/2) P / R is exact in float32 for every
 // period P and resolution R of the domain, so the periodicity holds for the float computation.
 //
-// Parameters (UzPainter's own names; Painter's are not discovered yet, item 2.2):
+// Parameters (UzPainter's own names; the reference program's are not discovered yet, item 2.2):
 // - every asset: `balance` (adds balance - 1/2), `contrast` (scales about 1/2 by
 //   1 / (1 - 0.9 contrast)), the result clamped to [0, 1], `invert` (1 - value) and `tiling`;
 // - spots: `disorder` (the spot centre's jitter inside its cell, 1/2 + disorder / 2);

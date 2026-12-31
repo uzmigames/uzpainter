@@ -1,7 +1,7 @@
 # Tools over a mesh's surface (`UzPainter.exe masks`, `UzPainter.exe transfer`)
 
-These commands work on a mesh texel by texel. They need no GPU, no window, no project and no Substance
-Painter. Distances are centimetres on every mesh, whatever its unit.
+These commands work on a mesh texel by texel. They need no GPU, no window, no project and no
+reference program. Distances are centimetres on every mesh, whatever its unit.
 
 ```
 UzPainter.exe masks low.fbx --recipe masks.json --out folder [--parts parts.json] [--id id.png]
@@ -12,8 +12,8 @@ UzPainter.exe transfer lod2.fbx --from low.fbx --maps folder --out other-folder 
                     [--unit-cm 1] [--from-unit-cm 1]
 ```
 
-Both print their report on stdout. Python has them as `uzpainter.surface.part_masks` and
-`uzpainter.surface.transfer_maps`, MCP as `mesh_part_masks` and `mesh_transfer_maps`.
+Both print their report on stdout. Python has them as `uzpainter_native.surface.part_masks` and
+`uzpainter_native.surface.transfer_maps`, MCP as `mesh_part_masks` and `mesh_transfer_maps`.
 
 Exit status: 0 done, 1 failed with the reason on stderr and nothing written, 2 usage error.
 

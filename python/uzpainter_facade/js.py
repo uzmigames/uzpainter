@@ -1,27 +1,30 @@
-"""`substance_painter.js.evaluate`: the documented `alg.*` whitelist (10 §3; decision 107;
+"""`uzpainter.js.evaluate`: the documented `alg.*` whitelist (10 §3; decision 107;
 `python/FACADE.md` §6).
 
 UzPainter has no JavaScript engine. `evaluate(js_code)` accepts exactly one whitelisted `alg.*`
 expression: a property read or a call whose arguments are JSON literals, with an optional
 trailing semicolon. It is parsed into a typed native call and returns the call's value, as
-Painter returns the evaluation's JSON. Anything else (another `alg` member, several statements,
-operators, identifiers or JavaScript-only literals as arguments) raises `UnsupportedInUzPainter`
-before any native call, so nothing changes. A whitelisted call given the wrong arguments raises
-`RuntimeError`, Painter's documented error for a failed evaluation.
+the reference program returns the evaluation's JSON. Anything else (another `alg` member, several
+statements, operators, identifiers or JavaScript-only literals as arguments) raises
+`UnsupportedInUzPainter` before any native call, so nothing changes. A whitelisted call given the
+wrong arguments raises `RuntimeError`, the reference program's documented error for a failed
+evaluation.
 
-- `alg.version.painter`: `uzpainter.application.version()`.
-- `alg.project.isOpen()`, `alg.project.name()`: `uzpainter.project.is_open()`, `.name()`.
+- `alg.version.painter`: `uzpainter_native.application.version()`.
+- `alg.project.isOpen()`, `alg.project.name()`: `uzpainter_native.project.is_open()`, `.name()`.
 - `alg.project.saveAndClose([mode])`: the facade's `project.save(mode)`, then `close()`.
 - `alg.shaders.instances()`, `parameters(id[, group])`, `setParameters(id, params[, options])`,
-  `updateShaderInstance(id, url)`: NotYetSupported. Painter's shader instance ids and parameter
-  keys are unrecorded (recording R-132-D); the shader is the default `open-pbr` instance under
-  UzPainter's identifiers, `uzpainter.render.shader` (decisions 042, 132).
-- `alg.mapexport.convertedMapIdentifiers()`, `meshMapIdentifiers()`: the identifier lists Painter
-  returns (`p22b-host-application` s24-s25, both recordings; decision 297).
-  `channelIdentifiers` takes a stack path: called without one it raises Painter's binding error
-  (s23); the identifiers of one stack, like `meshMapIdentifiers(path)`, are NotYetSupported.
-- A whitelisted call given fewer arguments than it requires raises `RuntimeError` with Painter's
-  JavaScript binding message (s23).
+  `updateShaderInstance(id,
+  url)`: NotYetSupported. The reference program's shader instance ids and parameter keys are
+  unrecorded (recording R-132-D); the shader is the default `open-pbr` instance under UzPainter's
+  identifiers, `uzpainter_native.render.shader` (decisions 042, 132).
+- `alg.mapexport.convertedMapIdentifiers()`, `meshMapIdentifiers()`: the identifier lists the
+  reference program returns (`p22b-host-application` s24-s25, both recordings; decision 297).
+  `channelIdentifiers` takes a stack path: called without one it raises the reference program's
+  binding error (s23); the identifiers of one stack, like `meshMapIdentifiers(path)`, are
+  NotYetSupported.
+- A whitelisted call given fewer arguments than it requires raises `RuntimeError` with the reference
+  program's JavaScript binding message (s23).
 - `alg.mapexport.save`, `saveChannelMap`, `saveMeshMap`, `saveConvertedMap`: NotYetSupported, as
   no golden records a JavaScript export (decision 107).
 """
@@ -33,7 +36,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 EXPRESSION = re.compile(
     r"\s*(?P<path>alg(?:\.[A-Za-z_][A-Za-z0-9_]*)+)\s*(?:\((?P<args>.*)\))?\s*;?\s*", re.DOTALL
@@ -56,8 +59,8 @@ INCOMPATIBLE_ARGUMENTS = (
 
 
 def _save_and_close(mode: str = "Incremental") -> None:
-    modes = {"Incremental": uzpainter.project.ProjectSaveMode.Incremental,
-             "Full": uzpainter.project.ProjectSaveMode.Full}  # fmt: skip
+    modes = {"Incremental": uzpainter_native.project.ProjectSaveMode.Incremental,
+             "Full": uzpainter_native.project.ProjectSaveMode.Full}  # fmt: skip
     if mode not in modes:
         raise RuntimeError(f"alg.project.saveAndClose: unknown save mode {mode!r}")
     from uzpainter_facade import project
@@ -68,9 +71,9 @@ def _save_and_close(mode: str = "Incremental") -> None:
 
 def _export_gap(name: str) -> Callable[..., Any]:
     def call(*args: Any) -> Any:
-        raise uzpainter.NotYetSupported(
+        raise uzpainter_native.NotYetSupported(
             f"alg.mapexport.{name}: no Tier 0 golden records a JavaScript map export, so its "
-            "MapInfo semantics are unproven; use substance_painter.export.export_project_textures "
+            "MapInfo semantics are unproven; use uzpainter.export.export_project_textures "
             "(decision 107)"
         )
 
@@ -79,17 +82,18 @@ def _export_gap(name: str) -> Callable[..., Any]:
 
 def _shader_gap(name: str) -> Callable[..., Any]:
     def call(*args: Any) -> Any:
-        raise uzpainter.NotYetSupported(
-            f"alg.shaders.{name}: Painter's shader instance ids and parameter keys are unrecorded "
+        raise uzpainter_native.NotYetSupported(
+            f"alg.shaders.{name}: the reference program's shader instance ids and parameter "
+            f"keys are unrecorded "
             "(recording R-132-D); the shader is the default open-pbr instance, read and checked "
-            "through uzpainter.render.shader (decisions 042, 132)"
+            "through uzpainter_native.render.shader (decisions 042, 132)"
         )
 
     return call
 
 
 def _stack_identifiers(*context: Any) -> Any:
-    raise uzpainter.NotYetSupported(
+    raise uzpainter_native.NotYetSupported(
         "the identifiers of one texture set or stack are not recorded (decision 107)"
     )
 
@@ -97,7 +101,7 @@ def _stack_identifiers(*context: Any) -> Any:
 def _identifiers(values: list[str]) -> Callable[..., Any]:
     def call(*context: Any) -> Any:
         if context:
-            raise uzpainter.NotYetSupported(
+            raise uzpainter_native.NotYetSupported(
                 "the identifiers of one texture set or stack are not recorded; call it without "
                 "arguments (decision 107)"
             )
@@ -109,9 +113,9 @@ def _identifiers(values: list[str]) -> Callable[..., Any]:
 # (minimum, maximum) argument counts and the typed call of each whitelisted expression; None for
 # a property read.
 WHITELIST: dict[str, tuple[tuple[int, int] | None, Callable[..., Any]]] = {
-    "alg.version.painter": (None, lambda: uzpainter.application.version()),
-    "alg.project.isOpen": ((0, 0), lambda: uzpainter.project.is_open()),
-    "alg.project.name": ((0, 0), lambda: uzpainter.project.name()),
+    "alg.version.painter": (None, lambda: uzpainter_native.application.version()),
+    "alg.project.isOpen": ((0, 0), lambda: uzpainter_native.project.is_open()),
+    "alg.project.name": ((0, 0), lambda: uzpainter_native.project.name()),
     "alg.project.saveAndClose": ((0, 1), _save_and_close),
     "alg.shaders.instances": ((0, 0), _shader_gap("instances")),
     "alg.shaders.parameters": ((1, 2), _shader_gap("parameters")),
@@ -128,11 +132,11 @@ WHITELIST: dict[str, tuple[tuple[int, int] | None, Callable[..., Any]]] = {
 
 
 def _unsupported(js_code: str, reason: str) -> Exception:
-    error: Exception = uzpainter.UnsupportedInUzPainter(
-        "substance_painter.js.evaluate",
+    error: Exception = uzpainter_native.UnsupportedInUzPainter(
+        "uzpainter.js.evaluate",
         f"{reason}: {js_code!r}; UzPainter evaluates only the documented alg.* whitelist with "
         "JSON-literal arguments",
-        "the substance_painter Python API, or uzpainter.export and uzpainter.render",
+        "the uzpainter Python API, or uzpainter_native.export and uzpainter_native.render",
     )
     return error
 

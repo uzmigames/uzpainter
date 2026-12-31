@@ -12,7 +12,7 @@
 // and a result that says so (QG-03).
 //
 // Composite operations build their subtree detached (ids from `Edit::AllocateId`) and attach it
-// in one step with `Edit::Attach`. The native `Transaction` (`uzpainter.Transaction`) is the same
+// in one step with `Edit::Attach`. The native `Transaction` (`uzpainter_native.Transaction`) is the same
 // object driven call by call: `Apply` per call, then `Commit`; `Rollback`, or destruction while
 // open, discards every call.
 

@@ -1,4 +1,4 @@
-"""`substance_painter.baking`: the bake parameters over the native `uzpainter.baking`
+"""`uzpainter.baking`: the bake parameters over the native `uzpainter_native.baking`
 (`python/FACADE.md` §2; phase3.1_baker-request-model, decision 323).
 
 `BakingParameters` holds its native handle and resolves it again on every call. `common()` and
@@ -8,9 +8,9 @@ baked) is stored with the project (decision 433). The link groups, the curvature
 the UV-tile members raise `NotYetSupported` naming phase3.5_embree-bakers.
 
 `bake_async(texture_set)` and `bake_selected_textures_async()` (decision 355) start the native bake
-job (`uzpainter.baking`) and return its `StopSource`. Every refusal raises before any event (an
-enabled baker UzPainter cannot publish, such as an exact project's Curvature, a parameter without an
-established value). Then, during the call, `BakingProcessAboutToStart(stop_source)` is
+job (`uzpainter_native.baking`) and return its `StopSource`. Every refusal raises before any event
+(an enabled baker UzPainter cannot publish, such as an exact project's Curvature, a parameter
+without an established value). Then, during the call, `BakingProcessAboutToStart(stop_source)` is
 delivered and the busy section entered (`BusyStatusChanged(True)`); a follower thread delivers
 `BakingProcessProgress(progress)` at each change of the job's progress,
 `BakingProcessEnded(status)` and the end of the busy section, all on the dispatcher thread.
@@ -18,10 +18,10 @@ delivered and the busy section entered (`BusyStatusChanged(True)`); a follower t
 usages are `pending-evidence` bakes and ends with `BakingStatus.Fail`, nothing bound (decision
 001), unless the project's evaluator profile is `uzp-production-1`, which binds it (decision 433);
 the cause goes to the log. Such a project bakes the seven maps of a creature, Curvature included,
-and takes distances in centimetres; `uzpainter.baking.misses` and `save_miss_image` give what its
-rays missed (decision 434). Painter documents the events, the payloads and that the
-application is busy while baking; the order of the busy section around `BakingProcessAboutToStart`
-follows the recorded export's and awaits the bake probe (decision 355).
+and takes distances in centimetres; `uzpainter_native.baking.misses` and `save_miss_image` give what
+its rays missed (decision 434). The reference program documents the events, the payloads and that
+the application is busy while baking; the order of the busy section around
+`BakingProcessAboutToStart` follows the recorded export's and awaits the bake probe (decision 355).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ import threading
 import time
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 from uzpainter_facade import event, host
 from uzpainter_facade import logging as sp_logging
@@ -39,7 +39,7 @@ from uzpainter_facade.async_utils import StopSource
 from uzpainter_facade.state import edits
 from uzpainter_facade.textureset import TextureSet, native_of
 
-_baking = uzpainter.baking
+_baking = uzpainter_native.baking
 
 CurvatureMethod = _baking.CurvatureMethod
 
@@ -166,13 +166,13 @@ def start(texture_set: TextureSet | None = None, usages: list[Any] | None = None
     else:
         job = _baking.bake_async(texture_set.name(), native_usages)
     stop = StopSource()
-    uzpainter.event.hold()
+    uzpainter_native.event.hold()
     try:
         event.emit_sync(event.BakingProcessAboutToStart(stop))
         host.enter_busy()
     except BaseException:
         job.cancel()
-        uzpainter.event.release()
+        uzpainter_native.event.release()
         raise
     threading.Thread(target=_follow, args=(job, stop), name="uzpainter-bake", daemon=True).start()
     return stop
@@ -206,4 +206,4 @@ def _follow(job: Any, stop: StopSource) -> None:
         event.emit_sync(event.BakingProcessEnded(status))
         host.leave_busy()
     finally:
-        uzpainter.event.release()
+        uzpainter_native.event.release()

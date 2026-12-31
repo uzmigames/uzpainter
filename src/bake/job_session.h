@@ -1,7 +1,7 @@
 #pragma once
 
 // A bake job of the open project (phase3.3_baker-evidence-publication items 2.6 and 2.7; decision
-// 355), shared by `uzpainter.baking.start` (`src/python/bind_baking.cpp`, behind the facade's
+// 355), shared by `uzpainter_native.baking.start` (`src/python/bind_baking.cpp`, behind the facade's
 // `bake_async` and `bake_selected_textures_async`) and the MCP tool `bake_start`
 // (`src/supervisor/typed_tools.cpp`).
 //

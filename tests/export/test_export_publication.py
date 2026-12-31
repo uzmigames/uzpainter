@@ -581,9 +581,9 @@ def test_a_fixed_name_another_program_holds_is_tried_again(
 def test_fixed_names_into_the_export_path_refuse_reserved_names(
     export_tests: Path, tmp_path: Path
 ) -> None:
-    """2.3: a fixed-name copy into exportPath itself gives Painter's flat layout beside the
-    publication; a fixed name equal to one of the publication's own names is refused before
-    anything is copied."""
+    """2.3: a fixed-name copy into exportPath itself gives the reference program's flat layout
+    beside the publication; a fixed name equal to one of the publication's own names is refused
+    before anything is copied."""
     fx = Fixture(export_tests, tmp_path)
     assert fx.publish("a")[0] == 0
     copied = one(export_tests, "fixed-copy", str(fx.out), str(fx.out))

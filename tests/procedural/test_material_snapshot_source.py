@@ -3,10 +3,10 @@
 `uzp-export-tests snapshot-material` (tests/export/snapshot_source_test.cpp) records authored
 synthetic snapshots of one resource in five states into a plane project and checks the document
 rules (Height only, `tz16(float32(2 x - 1))`, the mask rule, the signature states, the codec).
-This driver then runs the native `uzpainter` API over that project: `set_material_source` by the
-observed URL, the material handle's getters and its multiple output members, presets and image
+This driver then runs the native `uzpainter_native` API over that project: `set_material_source` by
+the observed URL, the material handle's getters and its multiple output members, presets and image
 inputs, refusals before any change, save/reopen, and a Height export. Authored values only; no
-Painter parity is established here.
+reference parity is established here.
 """
 
 from __future__ import annotations

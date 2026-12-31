@@ -13,8 +13,9 @@ namespace uzp::mesh {
 
 enum class ImportErrorKind {
     parse_error,               ///< the file is not valid in its format
-    unsupported_format,        ///< not a mesh format Painter imports
-    release_gap,               ///< a format Painter imports that UzPainter v1 does not (dae, ply, usd)
+    unsupported_format,        ///< not a mesh format the reference program imports
+    release_gap,               ///< a format the reference program imports that UzPainter v1 does
+                               ///< not (dae, ply, usd)
     not_yet_supported,         ///< `AutoUnwrapSettings` (12 §8)
     duplicate_material_names,  ///< two materials share a name (PRJ-02)
     uv_outside_0_1,            ///< UVs outside tile 1001 in the Default workflow (12 §6)

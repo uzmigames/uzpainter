@@ -1,5 +1,5 @@
-"""Tests of phase2.2_preview-capture: `uzpainter.render.capture` and the worker's `capture` tool
-(src/python/capture.h; docs/architecture/07-preview-and-render-parity.md §5; decision 148).
+"""Tests of phase2.2_preview-capture: `uzpainter_native.render.capture` and the worker's `capture`
+tool (src/python/capture.h; docs/architecture/07-preview-and-render-parity.md §5; decision 148).
 
 Everything runs in the `UzPainter.exe` of a fresh Debug `zig build painter` (`painter`, through
 `UzPainter.exe run` or a worker pipe). The diagnostic modes and `painter_iray` are CPU-only and run
@@ -62,14 +62,14 @@ GPU = pytest.mark.skipif(NO_GPU, reason="UZP_NO_GPU=1: painter_viewport needs a 
 
 PRELUDE = f"""
 import json, os, sys
-import uzpainter
-from uzpainter import (colormanagement as cm, display, exception, export, layerstack as ls,
+import uzpainter_native
+from uzpainter_native import (colormanagement as cm, display, exception, export, layerstack as ls,
                        project, resource, textureset as ts)
 PLANE = {PLANE.as_posix()!r}
 IMAGES = {IMAGES.as_posix()!r}
 CT = ts.ChannelType
 WORK = sys.argv[1]
-capture = uzpainter.render.capture
+capture = uzpainter_native.render.capture
 
 def raises(call, *args, **kwargs):
     try:
@@ -167,7 +167,7 @@ def test_painter_iray_fails_before_any_work(painter: Path, tmp_path: Path) -> No
     status = {
         e["context"]: e["status"]
         for e in manifest["entries"]
-        if e["symbol"] == "uzpainter.render.capture"
+        if e["symbol"] == "uzpainter_native.render.capture"
     }
     assert status == {
         "any": "pending-evidence",
@@ -175,7 +175,8 @@ def test_painter_iray_fails_before_any_work(painter: Path, tmp_path: Path) -> No
         "mode:painter_iray:backend:vulkan": "release-gap",
     }
     assert any(
-        e["symbol"] == "uzpainter.exception.PathTracerUnavailable" for e in manifest["entries"]
+        e["symbol"] == "uzpainter_native.exception.PathTracerUnavailable"
+        for e in manifest["entries"]
     )
 
 
@@ -219,7 +220,7 @@ refused = {
     "unknown_map": raises(capture, WORK + "/r.png", "channel:bogus"),
     "not_png": raises(capture, WORK + "/r.exr", "base_color"),
 }
-with uzpainter.Transaction("t"):
+with uzpainter_native.Transaction("t"):
     refused["transaction"] = raises(capture, WORK + "/r.png", "base_color")
 result = {"uid": uid, "caps": caps, "files": files, "refused": refused,
           "same": project.revision() == rev, "rev": rev,
@@ -392,7 +393,7 @@ def test_worker_capture_tool(painter: Path, tmp_path: Path, pipes: list[Pipe]) -
     script.write_text(
         textwrap.dedent(
             f"""
-            from uzpainter import project
+            from uzpainter_native import project
             project.create({PLANE.as_posix()!r}, project.Settings(default_texture_resolution=256))
             project.save_as({legacy.as_posix()!r})
             result = True
@@ -614,7 +615,7 @@ refused = {
                     stack=ts.get_active_stack()),
     "preset": raises(capture, WORK + "/x.png", "painter_viewport", size=(8, 8), preset="bogus"),
 }
-from uzpainter.render import display as rd
+from uzpainter_native.render import display as rd
 state = rd.preset()
 turned = rd.presets()[1]
 turned["environment"]["sha256"] = state["environment"]["sha256"]
@@ -683,7 +684,7 @@ def test_headless_viewport_capture(painter: Path, tmp_path: Path, pipes: list[Pi
         """,
     )
     refusal = ok(legacy)
-    assert refusal.startswith("UnsupportedInUzPainter: uzpainter.render.capture")
+    assert refusal.startswith("UnsupportedInUzPainter: uzpainter_native.render.capture")
     assert "unsupported_configuration: Legacy" in refusal and "decision 038" in refusal
 
 

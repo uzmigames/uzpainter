@@ -1,12 +1,12 @@
-// `uzpainter.layerstack`, `uzpainter.source` and `uzpainter.levels`: node handles, insertion and
+// `uzpainter_native.layerstack`, `uzpainter_native.source` and `uzpainter_native.levels`: node handles, insertion and
 // deletion, name addressing (LAY-06), the native `sync_stack` composite (LAY-07), fill sources and
 // projections, levels parameters (bindings.h).
 //
 // Every setter has a getter that reads the value back through a freshly resolved handle. The
 // native API never resets values when the active channels change (LAY-01): `active_channels`
-// replaces the set and leaves every source as it was. Channel arguments follow Painter's contexts:
-// a node of a content stack needs a channel (None raises `EditionContextException`), a node of a
-// mask stack takes None (a channel raises `ValueError`).
+// replaces the set and leaves every source as it was. Channel arguments follow the reference
+// program's contexts: a node of a content stack needs a channel (None raises
+// `EditionContextException`), a node of a mask stack takes None (a channel raises `ValueError`).
 
 #include <algorithm>
 #include <bit>
@@ -39,7 +39,7 @@ namespace {
 using core::ChannelType;
 using core::Id;
 
-// ── Source handles (`uzpainter.source`) ─────────────────────────────────────────────────────────
+// ── Source handles (`uzpainter_native.source`) ─────────────────────────────────────────────────────────
 
 struct SourceUniformColor {
     Id node = core::kNoId;
@@ -319,8 +319,8 @@ std::optional<core::json::Object> LeasedDescriptorParameters(const SourceSubstan
 
 /// The per-parameter types of a reserved Filter's `set_parameters`, from its bound descriptor's raw
 /// typed parameters (never inferred from the core reference: a raw 2.0 may be stored as 2): an
-/// unknown name, a bool for an int parameter (Painter's established TypeError) and any other type
-/// mismatch raise; without a usable descriptor only the universal checks apply.
+/// unknown name, a bool for an int parameter (the reference program's established TypeError) and
+/// any other type mismatch raise; without a usable descriptor only the universal checks apply.
 void CheckLeasedParameterTypes(const SourceSubstance& s, const core::Project& project, const core::Effect* effect,
                                const py::dict& values) {
     const std::optional<core::json::Object> parameters = LeasedDescriptorParameters(s, project, effect);
@@ -424,15 +424,16 @@ bool FilterSource(const SourceSubstance& s) {
     return s.effect && ProceduralEffectOf(Resolve(*Read(), s.node), s.node).kind == core::EffectKind::filter;
 }
 
-/// Painter raises this ValueError from both the getter and the setter of a filter source's
-/// resolution (python-doc; `tier0/api-probes/source-substance-booleans-filter`, r1 and r2).
+/// The reference program raises this ValueError from both the getter and the setter of a filter
+/// source's resolution (python-doc; `tier0/api-probes/source-substance-booleans-filter`, r1 and
+/// r2).
 void CheckResolutionAvailable(const SourceSubstance& s) {
     if (FilterSource(s)) throw core::ValueError("Resolution property is not available on a FilterEffectNode.");
 }
 
 /// The texture set of a source handle and the channel its snapshot provider is asked for, with
-/// that channel's format: the source's own channel, or Height for a material source (Painter's
-/// material fill activates Height only, decision 413).
+/// that channel's format: the source's own channel, or Height for a material source (the reference
+/// program's material fill activates Height only, decision 413).
 struct SourceTarget {
     const core::TextureSet* set = nullptr;
     core::ChannelType channel = core::ChannelType::Height;
@@ -492,8 +493,8 @@ std::optional<store::SourceMetadata> RecordedObservations(const SourceSubstance&
     return std::move(*observed);
 }
 
-/// Painter's refusal of the multiple output members on a single channel source (decision 412,
-/// P413-B/E): every split source, whatever its channels, raises it.
+/// The reference program's refusal of the multiple output members on a single channel source
+/// (decision 412, P413-B/E): every split source, whatever its channels, raises it.
 constexpr const char* kMultiContext = "Only valid in multi channel context";
 
 /// Where an unrecorded multi-output edit is owned.
@@ -851,7 +852,7 @@ void BindFillMethods(Class& cls) {
                 return SourceObject(SourceOf(Resolve(*project, n.uid), n.uid, channel), n.uid, channel);
             },
             py::arg("channeltype"), py::arg("source"), py::arg("color_space") = py::none(),
-            "Sets the channel's source. A uniform colour is stored as Painter stores it, its working value in the "
+            "Sets the channel's source. A uniform colour is stored as the reference program stores it, its working value in the "
             "Working space (decision 240). A `uzasset://production-grunge/...` URL binds one of UzPainter's own "
             "grunges, which only a production project evaluates (decision 433). A bitmap is bound in `color_space` (its tag, \"\" when None) in the same "
             "call, so the support check sees the bitmap as bound (decision 207).")
@@ -1213,9 +1214,10 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
                 if (existing == ref.params.end()) throw core::ValueError("unknown procedural parameter: " + name);
                 const auto value = item.second;
                 if (store::IsColourParam(existing->second)) {
-                    // Painter's `set_parameters` takes only a Color for a colour parameter; the facade
-                    // passes one as its tagged value. No recording observed a colour edit's readback on
-                    // a snapshot source, so it selects no snapshot (item 2.16).
+                    // The reference program's `set_parameters` takes only a Color for a colour
+                    // parameter; the facade passes one as its tagged value. No recording observed a
+                    // colour edit's readback on a snapshot source, so it selects no snapshot (item
+                    // 2.16).
                     if (!py::isinstance<py::dict>(value)) {
                         throw py::type_error("Bad value for property '" + name + "': expected value of type <Color>");
                     }
@@ -1223,8 +1225,9 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
                                          " of a snapshot source is unrecorded (phase3.3_procedural-families item 2.16)");
                 }
                 if (py::isinstance<py::bool_>(value)) {
-                    // Painter's refusal of a bool for an integer parameter, value unchanged
-                    // (`tier0/api-probes/source-substance-booleans-filter`); other types are unrecorded.
+                    // The reference program's refusal of a bool for an integer parameter, value
+                    // unchanged (`tier0/api-probes/source-substance-booleans-filter`); other types
+                    // are unrecorded.
                     if (existing->second.IsInt()) {
                         throw py::type_error("Bad value for property '" + name +
                                              "': expected value of type <int32> but got <bool>.");
@@ -1396,8 +1399,8 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
                 ref.resolution_override = stored;
             });
         })
-        // Decision 412/413: the multiple output context. The facade builds Painter's OutputMapping
-        // and mask_output over these private members.
+        // Decision 412/413: the multiple output context. The facade builds the reference program's
+        // OutputMapping and mask_output over these private members.
         .def("_output_mapping", [](const SourceSubstance& s) {
             const auto ref = ReadProcedural(s);
             if (!s.material) ThrowEditionContext(kMultiContext);
@@ -1507,7 +1510,8 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
             RequireInput(s, name, "remove_source");
             auto args = SourceArgs(s);
             args["input"] = name;
-            // Painter's remove_source leaves a uniform black working colour (decision 412, s63).
+            // The reference program's remove_source leaves a uniform black working colour (decision
+            // 412, s63).
             Mutate("source.SourceSubstance.remove_source", args, [&](core::Edit& edit) {
                 core::ProceduralInputSource plugged;
                 plugged.working_colour = std::array<double, 3>{0.0, 0.0, 0.0};
@@ -1520,7 +1524,8 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
             if (!metadata.presets || !metadata.preset_parameters) {
                 throw ApiError("UnsupportedProcedural", "apply_preset: the snapshot's recording did not observe its presets");
             }
-            // Painter's own refusal (decision 412, s34), although the documentation says nothing is done.
+            // The reference program's own refusal (decision 412, s34), although the documentation
+            // says nothing is done.
             if (!Listed(*metadata.presets, name)) {
                 throw core::ValueError("Preset name '" + name + "' not found in preset list (case sensitive search).");
             }
@@ -1620,8 +1625,8 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
                  const NodeInfo info = Resolve(*project, n.uid);
                  return info.root ? py::none() : MakeNode(*project, info.owner);
              })
-        // Painter's next sibling is the node below, its previous sibling the node above
-        // (`phase1-layer-navigation` s30-s43, both recordings); the lists are top first.
+        // The reference program's next sibling is the node below, its previous sibling the node
+        // above (`phase1-layer-navigation` s30-s43, both recordings); the lists are top first.
         .def("get_next_sibling",
              [](const Node& n) -> py::object {
                  const auto project = Read();
@@ -1927,7 +1932,8 @@ void BindLayerStack(py::module_& m, py::module_& source, py::module_& levels) {
             [name, layer_type, effect_type](const core::InsertPosition& position, std::optional<std::string> node_name) {
                 core::NodeType type = layer_type;
                 if (effect_type) {
-                    // Painter's insert_fill / insert_paint insert an effect inside or beside an effect.
+                    // The reference program's insert_fill / insert_paint insert an effect inside or
+                    // beside an effect.
                     const auto project = Read();
                     const bool effect_position =
                         (position.kind == core::InsertPosition::Kind::InsideNode && position.node_stack != core::NodeStack::Substack) ||

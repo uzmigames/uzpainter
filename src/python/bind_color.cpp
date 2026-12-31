@@ -1,12 +1,13 @@
-// `uzpainter.colormanagement`: the colour of a uniform source and the project's colour-management
+// `uzpainter_native.colormanagement`: the colour of a uniform source and the project's colour-management
 // state (bindings.h).
 //
 // The native `Color` keeps exactly what the caller gave: `value_raw` and the colour space
 // (`GenericColorSpace` member name or any string; None when not given). A uniform source stores
-// Painter's working value of it, in the Working space (`python::StoredUniformColour`, decision
-// 240), so `get_color` reads back what Painter reads back. The facade's conversions between spaces
-// (`Color.convert`, `.sRGB`, `.working`) are its own (phase1.20_pyapi-facade); its decode into the
-// working space is the native one, through the private `_working_value`.
+// the reference program's working value of it, in the Working space (`python::StoredUniformColour`,
+// decision 240), so `get_color` reads back what the reference program reads back. The facade's
+// conversions between spaces (`Color.convert`, `.sRGB`, `.working`) are its own
+// (phase1.20_pyapi-facade); its decode into the working space is the native one, through the
+// private `_working_value`.
 
 #include "python/bindings.h"
 #include "python/edits.h"
@@ -80,8 +81,8 @@ void BindColor(py::module_& m) {
             return py::make_tuple(working[0], working[1], working[2]);
         },
         py::arg("r"), py::arg("g"), py::arg("b"), py::arg("color_space"), py::arg("decodes"), py::arg("ocio"),
-        "The float32 working value Painter stores for (r, g, b) in `color_space` (None: unset) on a channel that "
-        "`decodes` an sRGB colour or not, under OCIO with Painter's substance config (`ocio`) or Legacy (decision 240).");
+        "The float32 working value the reference program stores for (r, g, b) in `color_space` (None: unset) on a channel that "
+        "`decodes` an sRGB colour or not, under OCIO with the reference program's shipped config (`ocio`) or Legacy (decision 240).");
 }
 
 }  // namespace uzp::python

@@ -11,15 +11,15 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 
 class ResolutionMode(enum.Enum):
-    Auto = uzpainter.source._ResolutionMode.Auto
-    Asset = uzpainter.source._ResolutionMode.Document
-    Custom = uzpainter.source._ResolutionMode.Manual
-    TextureSet = uzpainter.source._ResolutionMode.TextureSet
-    UVTile = uzpainter.source._ResolutionMode.UVTile
+    Auto = uzpainter_native.source._ResolutionMode.Auto
+    Asset = uzpainter_native.source._ResolutionMode.Document
+    Custom = uzpainter_native.source._ResolutionMode.Manual
+    TextureSet = uzpainter_native.source._ResolutionMode.TextureSet
+    UVTile = uzpainter_native.source._ResolutionMode.UVTile
     Document = Asset
     Manual = Custom
 
@@ -56,5 +56,5 @@ class ResolutionOverride:
         object.__setattr__(self, name, value)
 
 
-ResolutionMode.__module__ = "substance_painter.source"
-ResolutionOverride.__module__ = "substance_painter.source"
+ResolutionMode.__module__ = "uzpainter.source"
+ResolutionOverride.__module__ = "uzpainter.source"

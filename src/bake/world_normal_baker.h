@@ -7,11 +7,12 @@
 // applied, normals through the inverse transpose). `LowAsHigh` bakes the low parts onto themselves,
 // so the hit is on the low mesh and the normal is its own.
 //
-// The map is float32 xyz, signed and unencoded: the channel format and value mapping of Painter's
-// map are established by the Tier 2b goldens (item 2.2), so no encoding is applied here. Misses,
-// back-face hits, hidden and uncovered texels hold zero and are told apart by the class map.
-// `SubSampling` above 1 and `DilationWidth` above 0 are refused before any work: their resolve and
-// padding rules are not recorded. Parity with Painter is not claimed (`pending-evidence`).
+// The map is float32 xyz, signed and unencoded: the channel format and value mapping of the
+// reference program's map are established by the Tier 2b goldens (item 2.2), so no encoding is
+// applied here. Misses, back-face hits, hidden and uncovered texels hold zero and are told apart by
+// the class map. `SubSampling` above 1 and `DilationWidth` above 0 are refused before any work:
+// their resolve and padding rules are not recorded. Parity with the reference program is not
+// claimed (`pending-evidence`).
 
 #include <cstddef>
 

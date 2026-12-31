@@ -86,7 +86,7 @@ Domain CheckDomain(const core::Project& project, const Value& manifest) {
     }
     Require(result.host != nullptr, "V1 requires one host Fill");
     const auto& host = *result.host;
-    // Same neutral-mask predicate as the evaluator DAG; no Painter default is assumed.
+    // Same neutral-mask predicate as the evaluator DAG; no reference default is assumed.
     Require(!host.geometry_mask.inclusion_list && host.geometry_mask.items.empty(),
             "active geometry masks are outside V1");
     Require(host.kind == core::LayerKind::fill && host.fill && !host.paint && !host.mask &&

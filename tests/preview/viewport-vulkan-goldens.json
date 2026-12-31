@@ -1,6 +1,6 @@
 {
   "schema": "uzpainter/preview/vulkan-regression/1",
-  "purpose": "UzPainter per-backend viewport regression only; not Painter parity or cross-backend equality.",
+  "purpose": "UzPainter per-backend viewport regression only; not reference parity or cross-backend equality.",
   "entries": [
     {
       "acceptance": false,

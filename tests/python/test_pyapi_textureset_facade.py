@@ -23,8 +23,8 @@ def test_channel_aliases_share_identity_without_changing_native_api(facade: Run)
             member = getattr(CT, alias)
             assert member is getattr(CT, canonical)
             assert CT.__members__[alias] is member
-            assert CT(getattr(uzpainter.textureset.ChannelType, alias)) is member
-            assert getattr(uzpainter.textureset.ChannelType, alias).name == alias
+            assert CT(getattr(uzpainter_native.textureset.ChannelType, alias)) is member
+            assert getattr(uzpainter_native.textureset.ChannelType, alias).name == alias
             if not stack.has_channel(member):
                 stack.add_channel(member, ts.ChannelFormat.L16)
             assert stack.get_channel(member).type() is member

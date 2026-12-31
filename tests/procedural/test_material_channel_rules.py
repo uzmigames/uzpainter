@@ -1,5 +1,5 @@
 """A material fill's BaseColor, BaseMetalness, SpecularRoughness, Normal and Height
-(`phase3.3_procedural-families` item 2.16), over authored snapshots; no Painter value is used.
+(`phase3.3_procedural-families` item 2.16), over authored snapshots; no reference value is used.
 
 `uzp-export-tests snapshot-material-channels` records an authored decision-413 capture of one
 material at the project's 128 px texture set (both views of five outputs, and a colour parameter

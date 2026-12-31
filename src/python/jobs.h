@@ -1,6 +1,6 @@
 #pragma once
 
-// Worker jobs of the `uzpainter` module (`uzpainter.jobs`, docs/architecture/10-python-api.md §7;
+// Worker jobs of the `uzpainter_native` module (`uzpainter_native.jobs`, docs/architecture/10-python-api.md §7;
 // task phase1.19_pyapi-native-module item 2.8).
 //
 // A job is work that runs off the Python command thread: one worker thread runs the queued jobs in
@@ -160,10 +160,10 @@ private:
     bool paused_ = false;
 };
 
-/// The export of the current revision as a job body (bind_export.cpp): `config` is Painter's
-/// `json_config` as JSON text, `fixed_names` the folders that receive the generation's files under
-/// their fixed names. It checks at every tile and every file, and its commit point is the
-/// publication of the generation. Raises `RuntimeError` while a native `Transaction` is open.
+/// The export of the current revision as a job body (bind_export.cpp): `config` is the reference
+/// program's `json_config` as JSON text, `fixed_names` the folders that receive the generation's
+/// files under their fixed names. It checks at every tile and every file, and its commit point is
+/// the publication of the generation. Raises `RuntimeError` while a native `Transaction` is open.
 JobBody ExportJob(std::string config, std::vector<std::string> fixed_names);
 
 /// A host's operational engine for exports, or null for the CPU path. Set before submitting

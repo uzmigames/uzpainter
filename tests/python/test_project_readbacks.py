@@ -35,7 +35,7 @@ def bounds():
     assert isinstance(box.center, list) and isinstance(box.dimensions, list)
     return [list(box.center), list(box.dimensions), box.radius]
 
-# The recorded Painter getter ignores mesh_unit_scale, including after reopen.
+# The recorded reference getter ignores mesh_unit_scale, including after reopen.
 expected = [[5.0, 4.0, 2.0], [6.0, 0.0, 10.0], 5.0]
 assert bounds() == expected
 source.write_text("not a mesh any more")
@@ -56,7 +56,7 @@ result = {"bounds": expected, "closed_error": error}
 def test_metadata_set_returns_none_and_preserves_native_receipt(facade: Run) -> None:
     report = facade(
         r"""
-import uzpainter
+import uzpainter_native
 
 project.create(PLANE, settings=project.Settings(default_texture_resolution=256))
 metadata = project.Metadata("readback-test")
@@ -65,7 +65,7 @@ assert metadata.set("value", value) is None
 assert metadata.get("value") == value
 assert metadata.list() == ["value"]
 assert metadata.get("absent") is None
-native = uzpainter.project.Metadata("native-test").set("value", 7)
+native = uzpainter_native.project.Metadata("native-test").set("value", 7)
 assert native.status == "committed"
 project.save_as(WORK + "/metadata.spp")
 project.close()

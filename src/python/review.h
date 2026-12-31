@@ -1,6 +1,6 @@
 #pragma once
 
-// The review of a paint (`src/review/REVIEW.md`), shared by `uzpainter.diagnostics.review_paint` and
+// The review of a paint (`src/review/REVIEW.md`), shared by `uzpainter_native.diagnostics.review_paint` and
 // the worker's `paint_review`: what the exported maps hold in each region of the ID map, how much of
 // each layer of the stack still shows under the ones above it, and a contact sheet of both. It reads
 // the committed revision and changes nothing.

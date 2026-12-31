@@ -36,7 +36,7 @@ std::expected<ProceduralRequest, std::string> SnapshotSetRequest(const core::Pro
 /// The image inputs a generator snapshot's signature holds: every mesh map bound to `set`, by
 /// usage name, with the binding's SHA-256 and its spec (the set's resolution and the binding's
 /// sample type, channels and colour space, as `MeshMapSpec` of generators.h gives them). Refused
-/// for an invalid binding. A generator capture plugs exactly these maps into Painter.
+/// for an invalid binding. A generator capture plugs exactly these maps into the reference program.
 std::expected<std::map<std::string, ImageInput>, std::string> SnapshotMeshMapInputs(const core::TextureSet& set);
 
 /// The request a generator `ref` asks for on `set` (decision 428): `SnapshotSetRequest` with the

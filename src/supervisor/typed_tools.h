@@ -4,7 +4,7 @@
 // (task phase2.6_mcp-typed-tool-families, decision 164): Project, Texture sets, Resources, Stack,
 // Recipes (`sync_stack`, `apply_smart`), Baking and Mesh, and the Stack family's later kinds. Each
 // mutating tool is one transaction submitted with its client's key and original precondition
-// (`Session::Submit`), running the native edits the `uzpainter` API runs (src/python/edits.h).
+// (`Session::Submit`), running the native edits the `uzpainter_native` API runs (src/python/edits.h).
 // A family whose native implementation is not in this build is registered with its schema and
 // declares the release-gap operations it needs, so the supervisor refuses it with `capability_gap`
 // before admission; its handler refuses the same way for a direct pipe client. See

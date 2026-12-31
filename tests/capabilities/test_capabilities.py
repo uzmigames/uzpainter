@@ -1,8 +1,8 @@
 """Capability manifest generator (phase1.2_docmodel-capability-manifest, items 3.1-3.5).
 
-`tools/capabilities/generate_capabilities.py` turns the documented Painter symbol inventory and
+`tools/capabilities/generate_capabilities.py` turns the documented reference symbol inventory and
 the UzPainter additions into `capabilities.json` (docs/architecture/10-python-api.md §3). These
-tests run on the CPU lane; the python-doc comparison runs where Painter's public
+tests run on the CPU lane; the python-doc comparison runs where the reference program's public
 documentation is available, the build-step comparison where `zig` is on PATH.
 """
 
@@ -38,44 +38,44 @@ TIER0_GOLDEN = "tier0/api-probes/fill-layer-readback"
 
 # The release gaps named in docs/architecture/10-python-api.md §3 (item 3.4).
 RELEASE_GAPS = {
-    ("substance_painter.layerstack.PaintLayerNode", "bitmap-or-projection-content"),
-    ("substance_painter.layerstack.PaintEffectNode", "bitmap-or-projection-content"),
-    ("substance_painter.layerstack.ProjectionMode.Warp", "any"),
-    ("substance_painter.layerstack.WarpProjectionParams", "any"),
-    ("substance_painter.layerstack.ProjectionMode.UVSetToUVSet", "any"),
-    ("substance_painter.layerstack.UVSetToUVSetProjectionParams", "any"),
-    ("substance_painter.project.ProjectWorkflow.UVTile", "any"),
-    ("substance_painter.project.ProjectWorkflow.TextureSetPerUVTile", "any"),
-    ("substance_painter.project.AutoUnwrapSettings", "any"),
-    ("substance_painter.source.SourceVectorial", "any"),
-    ("substance_painter.source.SourceFont", "any"),
-    ("substance_painter.textureset.TextureSet", "material-layering"),
-    ("substance_painter.export.export_mesh", "file-format:usd"),
-    ("substance_painter.export.export_project_textures", "file-format:tiff"),
-    ("substance_painter.export.export_project_textures", "file-format:psd"),
-    ("substance_painter.export.export_project_textures", "file-format:webp"),
-    ("substance_painter.export.export_project_textures", "file-format:j2k"),
-    ("substance_painter.source.SourceSubstance", "arbitrary-sbsar"),
-    ("substance_painter.baking.bake_async", "cage-mode:automatic"),
+    ("uzpainter.layerstack.PaintLayerNode", "bitmap-or-projection-content"),
+    ("uzpainter.layerstack.PaintEffectNode", "bitmap-or-projection-content"),
+    ("uzpainter.layerstack.ProjectionMode.Warp", "any"),
+    ("uzpainter.layerstack.WarpProjectionParams", "any"),
+    ("uzpainter.layerstack.ProjectionMode.UVSetToUVSet", "any"),
+    ("uzpainter.layerstack.UVSetToUVSetProjectionParams", "any"),
+    ("uzpainter.project.ProjectWorkflow.UVTile", "any"),
+    ("uzpainter.project.ProjectWorkflow.TextureSetPerUVTile", "any"),
+    ("uzpainter.project.AutoUnwrapSettings", "any"),
+    ("uzpainter.source.SourceVectorial", "any"),
+    ("uzpainter.source.SourceFont", "any"),
+    ("uzpainter.textureset.TextureSet", "material-layering"),
+    ("uzpainter.export.export_mesh", "file-format:usd"),
+    ("uzpainter.export.export_project_textures", "file-format:tiff"),
+    ("uzpainter.export.export_project_textures", "file-format:psd"),
+    ("uzpainter.export.export_project_textures", "file-format:webp"),
+    ("uzpainter.export.export_project_textures", "file-format:j2k"),
+    ("uzpainter.source.SourceSubstance", "arbitrary-sbsar"),
+    ("uzpainter.baking.bake_async", "cage-mode:automatic"),
 }
 
 # The desktop-only members named in docs/architecture/10-python-api.md §3.
 DESKTOP_ONLY = {
-    "substance_painter.ui.show_main_window",
-    "substance_painter.ui.get_main_window",
-    "substance_painter.ui.get_layout",
-    "substance_painter.ui.get_layout_mode",
-    "substance_painter.ui.set_layout",
-    "substance_painter.ui.reset_layout",
-    "substance_painter.ui.add_dock_widget",
-    "substance_painter.ui.add_menu",
-    "substance_painter.ui.add_toolbar",
-    "substance_painter.ui.add_plugins_toolbar_widget",
-    "substance_painter.ui.add_action",
-    "substance_painter.ui.delete_ui_element",
-    "substance_painter.resource.Resource.show_in_ui",
-    "substance_painter.resource.show_resources_in_ui",
-    "substance_painter.event.GraphicalUserInterfaceStarted",
+    "uzpainter.ui.show_main_window",
+    "uzpainter.ui.get_main_window",
+    "uzpainter.ui.get_layout",
+    "uzpainter.ui.get_layout_mode",
+    "uzpainter.ui.set_layout",
+    "uzpainter.ui.reset_layout",
+    "uzpainter.ui.add_dock_widget",
+    "uzpainter.ui.add_menu",
+    "uzpainter.ui.add_toolbar",
+    "uzpainter.ui.add_plugins_toolbar_widget",
+    "uzpainter.ui.add_action",
+    "uzpainter.ui.delete_ui_element",
+    "uzpainter.resource.Resource.show_in_ui",
+    "uzpainter.resource.show_resources_in_ui",
+    "uzpainter.event.GraphicalUserInterfaceStarted",
 }
 
 
@@ -181,19 +181,19 @@ def test_compat_profile_is_the_document_model_profile(manifest: dict[str, Any]) 
 
 def test_supported_entry_without_tier_evidence_fails_naming_it(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
-    entry = inventory_entry(inventory, "substance_painter.layerstack.Node.set_opacity")
+    entry = inventory_entry(inventory, "uzpainter.layerstack.Node.set_opacity")
     entry.update(status="supported", since="0.1.0", tier_evidence=[])
     message = generation_error(tmp_path, inventory)
-    assert "substance_painter.layerstack.Node.set_opacity" in message
+    assert "uzpainter.layerstack.Node.set_opacity" in message
     assert "tier_evidence" in message
 
 
 def test_supported_entry_with_tier0_evidence_is_generated(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
-    entry = inventory_entry(inventory, "substance_painter.layerstack.Node.set_opacity")
+    entry = inventory_entry(inventory, "uzpainter.layerstack.Node.set_opacity")
     entry.update(status="supported", since="0.1.0", tier_evidence=[TIER0_GOLDEN])
     result = generate(inventory_path=write(tmp_path / "inventory.json", inventory))
-    symbol = "substance_painter.layerstack.Node.set_opacity"
+    symbol = "uzpainter.layerstack.Node.set_opacity"
     (generated,) = [e for e in result["entries"] if e["symbol"] == symbol]
     assert generated["status"] == "supported"
     assert generated["tier_evidence"] == [TIER0_GOLDEN]
@@ -202,7 +202,7 @@ def test_supported_entry_with_tier0_evidence_is_generated(tmp_path: Path) -> Non
 
 def test_supported_entry_without_evidence_fails(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
-    entry = inventory_entry(inventory, "substance_painter.layerstack.Node.set_opacity")
+    entry = inventory_entry(inventory, "uzpainter.layerstack.Node.set_opacity")
     entry.update(status="supported", since="0.1.0", tier_evidence=[])
     assert "requires Tier 0 evidence" in generation_error(tmp_path, inventory)
 
@@ -219,9 +219,9 @@ def test_pending_evidence_entry_without_owner_fails_naming_it(tmp_path: Path) ->
 
 def test_desktop_only_entry_without_justification_fails_naming_it(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
-    del inventory_entry(inventory, "substance_painter.ui.add_menu")["justification"]
+    del inventory_entry(inventory, "uzpainter.ui.add_menu")["justification"]
     message = generation_error(tmp_path, inventory)
-    assert "substance_painter.ui.add_menu" in message
+    assert "uzpainter.ui.add_menu" in message
     assert "justification" in message
 
 
@@ -247,7 +247,7 @@ def test_listed_release_gaps_are_present(manifest: dict[str, Any]) -> None:
 
 def test_dropping_a_release_gap_fails_generation(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
-    usd = ("substance_painter.export.export_mesh", "file-format:usd")
+    usd = ("uzpainter.export.export_mesh", "file-format:usd")
     inventory["entries"] = [e for e in inventory["entries"] if (e["symbol"], e["context"]) != usd]
     assert "file-format:usd" in generation_error(tmp_path, inventory)
 
@@ -255,31 +255,32 @@ def test_dropping_a_release_gap_fails_generation(tmp_path: Path) -> None:
 # ── 3.5 Documented symbols only, no brush strokes ──────────────────────────────────────────
 
 
-def test_every_painter_entry_cites_its_documentation_anchor(manifest: dict[str, Any]) -> None:
+def test_every_reference_entry_cites_its_documentation_anchor(manifest: dict[str, Any]) -> None:
     anchor = re.compile(r"^python-doc/[A-Za-z0-9_/]+\.html(#([A-Za-z0-9_.-]+))?$")
     for entry in manifest["entries"]:
-        if not entry["symbol"].startswith("substance_painter"):
+        if entry["symbol"].split(".")[0] not in ("uzpainter", "uzpainter_plugins"):
             continue
         fragments = [m.group(2) for m in map(anchor.match, entry["evidence"]) if m]
         assert fragments, entry["symbol"]
         target = (fragments[0] or entry["symbol"]).removeprefix("module-")
+        target = target.replace("substance_painter", "uzpainter")
         assert entry["symbol"] == target or entry["symbol"].startswith(target + ".")
 
 
 def test_entry_without_documentation_anchor_fails(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
-    inventory_entry(inventory, "substance_painter.project.open")["evidence"] = ["T0-probes"]
+    inventory_entry(inventory, "uzpainter.project.open")["evidence"] = ["T0-probes"]
     message = generation_error(tmp_path, inventory)
-    assert "substance_painter.project.open" in message
+    assert "uzpainter.project.open" in message
     assert "documentation anchor" in message
 
 
 def test_anchor_of_another_symbol_fails(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
-    inventory_entry(inventory, "substance_painter.project.open")["evidence"] = [
+    inventory_entry(inventory, "uzpainter.project.open")["evidence"] = [
         "python-doc/substance_painter/project.html#substance_painter.project.close"
     ]
-    assert "substance_painter.project.open" in generation_error(tmp_path, inventory)
+    assert "uzpainter.project.open" in generation_error(tmp_path, inventory)
 
 
 def test_no_brush_stroke_symbol_exists(manifest: dict[str, Any]) -> None:
@@ -290,7 +291,7 @@ def test_brush_stroke_symbol_fails_generation(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
     inventory["entries"].append(
         {
-            "symbol": "substance_painter.layerstack.PaintLayerNode.add_stroke",
+            "symbol": "uzpainter.layerstack.PaintLayerNode.add_stroke",
             "context": "any",
             "status": "release-gap",
             "evidence": [
@@ -302,17 +303,17 @@ def test_brush_stroke_symbol_fails_generation(tmp_path: Path) -> None:
     assert "out of scope" in generation_error(tmp_path, inventory)
 
 
-def test_inventory_lists_painter_symbols_only(tmp_path: Path) -> None:
+def test_inventory_lists_reference_symbols_only(tmp_path: Path) -> None:
     inventory = load(INVENTORY_PATH)
     inventory["entries"].append(
         {
-            "symbol": "uzpainter.jobs.list",
+            "symbol": "uzpainter_native.jobs.list",
             "context": "mask-stack",
             "status": "release-gap",
             "evidence": ["python-doc/substance_painter/index.html"],
         }
     )
-    assert "documented Painter symbols only" in generation_error(tmp_path, inventory)
+    assert "documented reference symbols only" in generation_error(tmp_path, inventory)
 
 
 def test_additions_cite_existing_architecture_sections(tmp_path: Path) -> None:
@@ -341,33 +342,33 @@ RULEBOOK = REPO_ROOT / ".rulebook"
 # Every Phase 1 node kind, source, projection, sampling mode and blend mode the compositor
 # registers (the documented members of these enums and classes).
 COMPOSITOR_FAMILIES = {
-    "BlendingMode": ("substance_painter.layerstack.BlendingMode.", 32),
-    "ProjectionMode": ("substance_painter.layerstack.ProjectionMode.", 8),
-    "FilteringMode": ("substance_painter.layerstack.FilteringMode.", 3),
-    "UVWrapMode": ("substance_painter.layerstack.UVWrapMode.", 4),
-    "ScaleMode": ("substance_painter.layerstack.ScaleMode.", 3),
+    "BlendingMode": ("uzpainter.layerstack.BlendingMode.", 32),
+    "ProjectionMode": ("uzpainter.layerstack.ProjectionMode.", 8),
+    "FilteringMode": ("uzpainter.layerstack.FilteringMode.", 3),
+    "UVWrapMode": ("uzpainter.layerstack.UVWrapMode.", 4),
+    "ScaleMode": ("uzpainter.layerstack.ScaleMode.", 3),
 }
 COMPOSITOR_NODES = {
-    "substance_painter.layerstack.FillLayerNode",
-    "substance_painter.layerstack.GroupLayerNode",
-    "substance_painter.layerstack.InstanceLayerNode",
-    "substance_painter.layerstack.PaintLayerNode",
-    "substance_painter.layerstack.FillEffectNode",
-    "substance_painter.layerstack.LevelsEffectNode",
-    "substance_painter.layerstack.FilterEffectNode",
-    "substance_painter.layerstack.GeneratorEffectNode",
-    "substance_painter.layerstack.PaintEffectNode",
-    "substance_painter.layerstack.CompareMaskEffectNode",
-    "substance_painter.layerstack.ColorSelectionEffectNode",
-    "substance_painter.layerstack.AnchorPointEffectNode",
-    "substance_painter.layerstack.GeometryMaskMeshParams",
-    "substance_painter.layerstack.GeometryMaskUVTilesParams",
-    "substance_painter.source.SourceUniformColor",
-    "substance_painter.source.SourceBitmap",
-    "substance_painter.source.SourceSubstance",
-    "substance_painter.source.SourceVectorial",
-    "substance_painter.source.SourceFont",
-    "substance_painter.source.SourceReference",
+    "uzpainter.layerstack.FillLayerNode",
+    "uzpainter.layerstack.GroupLayerNode",
+    "uzpainter.layerstack.InstanceLayerNode",
+    "uzpainter.layerstack.PaintLayerNode",
+    "uzpainter.layerstack.FillEffectNode",
+    "uzpainter.layerstack.LevelsEffectNode",
+    "uzpainter.layerstack.FilterEffectNode",
+    "uzpainter.layerstack.GeneratorEffectNode",
+    "uzpainter.layerstack.PaintEffectNode",
+    "uzpainter.layerstack.CompareMaskEffectNode",
+    "uzpainter.layerstack.ColorSelectionEffectNode",
+    "uzpainter.layerstack.AnchorPointEffectNode",
+    "uzpainter.layerstack.GeometryMaskMeshParams",
+    "uzpainter.layerstack.GeometryMaskUVTilesParams",
+    "uzpainter.source.SourceUniformColor",
+    "uzpainter.source.SourceBitmap",
+    "uzpainter.source.SourceSubstance",
+    "uzpainter.source.SourceVectorial",
+    "uzpainter.source.SourceFont",
+    "uzpainter.source.SourceReference",
 }
 
 

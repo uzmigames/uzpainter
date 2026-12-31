@@ -10,7 +10,7 @@
 | Archive root | `(none)` (stripped; paths below are relative to it) |
 | Retrieved | 2026-10-10 |
 | Importer | Rulebook task `phase0.7_toolchain-cpython`, run with `python -m tools.vendoring.import_thirdparty` for UzmiGames |
-| Version source | UzPainter's selection: CPython 3.13 because Painter 12.1 ships 3.13.9 (`docs/architecture/10-python-api.md` §1); 3.13.16 (tag `v3.13.16`, released 2026-09-30) is the newest 3.13 release with Windows binaries on the retrieval date |
+| Version source | UzPainter's selection: CPython 3.13 because the reference program 12.1 ships 3.13.9 (`docs/architecture/10-python-api.md` §1); 3.13.16 (tag `v3.13.16`, released 2026-09-30) is the newest 3.13 release with Windows binaries on the retrieval date |
 | Licence | PSF License Version 2 with the historical BeOpen, CNRI and CWI licences, the Zero-Clause BSD licence for documentation code and the licences of the incorporated software (bzip2, libffi, OpenSSL, SQLite, expat, mpdecimal, zlib and others), all in `LICENSE.txt`; its section "Additional Conditions for this Windows binary build" covers the Microsoft Distributable Code linked into every `.exe`, `.dll` and `.pyd` |
 | Licence files | `LICENSE.txt` (verbatim) |
 | Distribution role | shipped: every selected file beside `UzPainter.exe` (`13-engine-integration.md` §5); `python313.dll` is imported by `UzPainter.exe`, which embeds the interpreter |

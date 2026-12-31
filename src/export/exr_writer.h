@@ -3,16 +3,17 @@
 // The export's OpenEXR writer (docs/architecture/08-export.md §3; task
 // phase1.16_export-processing-encoders, decision 089), over the vendored tinyexr
 // (`thirdparty/tinyexr/`, with its recorded local change: OpenEXR's Huffman heap tie-break). It
-// writes the files Painter 12.1.5 writes byte for byte: every distinct OpenEXR file of the Tier 0
-// corpus is reproduced from its decoded values (decisions 089 and 103).
+// writes the files the reference program 12.1.5 writes byte for byte: every distinct OpenEXR file
+// of the Tier 0 corpus is reproduced from its decoded values (decisions 089 and 103).
 //
-// The encoding (measured on Painter's files, parity/reports/phase1/export-processing-encoders.md):
-// a single-part scanline image, version field 2; the attributes channels, compression (PIZ),
-// dataWindow and displayWindow (0, 0, width - 1, height - 1), lineOrder (increasing y),
-// pixelAspectRatio 1, screenWindowCenter (0, 0) and screenWindowWidth 1, in that order; FLOAT
-// (32f) or HALF (16f) samples; a grey image has the one channel `Y`, a grey and alpha image `A`,
-// `Y`, an RGB image the channels `B`, `G`, `R`, an RGBA image `A`, `B`, `G`, `R` (alphabetical, as
-// OpenEXR lists them). The output depends on nothing but the image.
+// The encoding (measured on the reference program's files,
+// parity/reports/phase1/export-processing-encoders.md): a single-part scanline image, version field
+// 2; the attributes channels, compression (PIZ), dataWindow and displayWindow (0, 0, width - 1,
+// height - 1), lineOrder (increasing y), pixelAspectRatio 1, screenWindowCenter (0, 0) and
+// screenWindowWidth 1, in that order; FLOAT (32f) or HALF (16f) samples; a grey image has the one
+// channel `Y`, a grey and alpha image `A`, `Y`, an RGB image the channels `B`, `G`, `R`, an RGBA
+// image `A`, `B`, `G`, `R` (alphabetical, as OpenEXR lists them). The output depends on nothing but
+// the image.
 
 #include <cstdint>
 #include <string>

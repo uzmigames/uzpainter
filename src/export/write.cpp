@@ -374,7 +374,8 @@ render::Result<std::vector<EncodedFile>> EncodeExport(const core::Project& proje
             return ExportFail("stopped before " + file.relativePath);
         }
         // The diagnostic measure export, and production under EXC-014 (decision 417), compute a
-        // combined virtual normal on the file's islands as Painter does (virtual_maps.h, decision 308).
+        // combined virtual normal on the file's islands as the reference program does
+        // (virtual_maps.h, decision 308).
         SourceInputs measured;
         measured.procedurals = inputs.procedurals;
         if ((diagnostic != nullptr && file.layout != FileLayout::Statistics) || islandNormals[i] != 0) {

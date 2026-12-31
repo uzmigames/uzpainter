@@ -252,13 +252,13 @@ def _emit(action: str, texture: Texture) -> None:
 
 
 def _worker(notifications: Notifications, token: int) -> None:
-    import uzpainter
+    import uzpainter_native
 
     try:
         while not _barrier.stopped:
             request, urgent = _barrier.begin()
             delay = notifications.delay()
-            snapshots: Iterable[Mapping[str, Any]] = uzpainter.event._texture_state_drain(
+            snapshots: Iterable[Mapping[str, Any]] = uzpainter_native.event._texture_state_drain(
                 token, 0.0 if urgent else 60.0 if delay is None else delay
             )
             if _barrier.stopped:
@@ -272,17 +272,17 @@ def _worker(notifications: Notifications, token: int) -> None:
 
 
 def _install() -> Notifications:
-    import uzpainter
+    import uzpainter_native
 
     from uzpainter_facade import event
 
     global _notifications, _token, _thread
     with _install_lock:
         if _notifications is None:
-            _token = uzpainter.event._texture_state_subscribe()
-            _notifications = Notifications(uzpainter.event.post, _emit)
+            _token = uzpainter_native.event._texture_state_subscribe()
+            _notifications = Notifications(uzpainter_native.event.post, _emit)
             _notifications.configure(
-                enabled=bool(uzpainter.application.engine_computations_status()),
+                enabled=bool(uzpainter_native.application.engine_computations_status()),
                 period=event.TextureStateEvent.cache_key_invalidation_throttling_period().total_seconds(),
             )
             _thread = threading.Thread(
@@ -298,12 +298,12 @@ def _install() -> Notifications:
 
 def opened() -> None:
     """Hook after native create/open succeeds, inside facade busy_section."""
-    import uzpainter
+    import uzpainter_native
 
     from uzpainter_facade import event
 
     notifications = _install()
-    snapshot = uzpainter.event._texture_state_snapshot()
+    snapshot = uzpainter_native.event._texture_state_snapshot()
     _require_complete(snapshot)
     event.call_sync(notifications.opened, snapshot)
 
@@ -319,11 +319,11 @@ def closing() -> None:
 
 def configure(*, enabled: bool | None = None, period: float | None = None) -> None:
     """Hooks for engine enable and throttling-period changes; never starts a project."""
-    import uzpainter
+    import uzpainter_native
 
     if _notifications is not None:
         _notifications.configure(enabled=enabled, period=period)
-        uzpainter.event._texture_state_wake(_token)
+        uzpainter_native.event._texture_state_wake(_token)
 
 
 def synchronize(timeout: float = 30.0) -> None:
@@ -331,25 +331,25 @@ def synchronize(timeout: float = 30.0) -> None:
 
     Callers flush the dispatcher afterwards. Disabled-engine updates remain pending.
     """
-    import uzpainter
+    import uzpainter_native
 
     if _notifications is None:
         return
     if _thread is None or not _thread.is_alive():
         _barrier.check()
         raise RuntimeError("texture notification worker is not running")
-    _barrier.synchronize(lambda: uzpainter.event._texture_state_wake(_token), timeout)
+    _barrier.synchronize(lambda: uzpainter_native.event._texture_state_wake(_token), timeout)
 
 
 def shutdown() -> None:
     """Wake and stop the native subscription before interpreter teardown."""
-    import uzpainter
+    import uzpainter_native
 
     global _token
     if _token is None:
         return
     token, _token = _token, None
     _barrier.stop()
-    uzpainter.event._texture_state_unsubscribe(token)
+    uzpainter_native.event._texture_state_unsubscribe(token)
     if _thread is not None and _thread is not threading.current_thread():
         _thread.join(timeout=5.0)

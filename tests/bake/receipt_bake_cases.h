@@ -2,7 +2,7 @@
 // 2.1-2.4, 3.1 and 3.2; decision 347). Included inside the native driver's namespace after the
 // Thickness cases. Every expected count is authored from the fixture's geometry: which texel
 // centres and which open texel squares a UV rectangle reaches, and which primary rays meet an
-// authored high surface front-on. Parity with Painter is not claimed.
+// authored high surface front-on. Parity with the reference program is not claimed.
 
 namespace receipt_cases {
 

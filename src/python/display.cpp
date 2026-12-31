@@ -21,7 +21,7 @@ constexpr const char* kDecision = "decision 038";
 
 // ── The standard (`Render-Comparison-Standard.json`, U-A3D-RENDERSTD-2) ────────────────────────
 
-/// The Painter environment of the v2 block, "Studio White Soft" (an Adobe starter asset, never
+/// The reference environment of the v2 block, "Studio White Soft" (a starter asset, never
 /// shipped: used on the owner's machine by hash; the standard's `blender.environment.sha256`).
 constexpr const char* kCommonEnvironment = "c2bb3294099b130bfa0f4bdae677efac544ba97ad3afd579a2563333e748c2c3";
 /// `presets.ref_match.blender.environment.sha256`: `HDRI/TOS-RefMatch-Skeletal-Mage.exr`.
@@ -53,7 +53,7 @@ const std::vector<PresetSpec>& Specs() {
     // decision 132).
     static const std::vector<PresetSpec> specs{
         {"common", "painter (v2 common block)", 2, kCommonEnvironment,
-         "Painter's starter environment \"Studio White Soft\", an Adobe asset installed with Painter", false,
+         "the reference program's starter environment \"Studio White Soft\", an asset installed with the reference program", false,
          {89, 89, 89}, {0.0}},
         {"ref_match", "presets.ref_match", 3, kRefMatchEnvironment,
          "the render standard's HDRI/TOS-RefMatch-Skeletal-Mage.exr, beside Render-Comparison-Standard.json in "
@@ -268,8 +268,8 @@ bool DefaultShader(const core::Project& project) {
 // ── Camera ──────────────────────────────────────────────────────────────────────────────────────
 
 constexpr const char* kNoCamera =
-    "the project has no camera yet: Painter's default camera of a new project (its framing of the scene) is "
-    "unrecorded (decision 132); set a whole camera with uzpainter.display.set_camera";
+    "the project has no camera yet: the reference program's default camera of a new project (its framing of the scene) is "
+    "unrecorded (decision 132); set a whole camera with uzpainter_native.display.set_camera";
 
 constexpr double kDegrees = 57.29577951308232;  // 180 / pi, as Python's math.degrees
 
@@ -317,7 +317,7 @@ Matrix Rz(double d) {
     return {{{c, -s, 0}, {s, c, 0}, {0, 0, 1}}};
 }
 
-/// `(x, y, z) -> (x, -z, y)`: Painter's Y-up scene space to Blender's Z-up world.
+/// `(x, y, z) -> (x, -z, y)`: the reference program's Y-up scene space to Blender's Z-up world.
 const Matrix kToBlender{{{1, 0, 0}, {0, 0, -1}, {0, 1, 0}}};
 const Matrix kFromBlender{{{1, 0, 0}, {0, 0, 1}, {0, -1, 0}}};
 
@@ -338,8 +338,8 @@ std::array<double, 3> EulerXYZ(const Matrix& m) {
     return {Angle(std::atan2(m[2][1], m[2][2])), y, Angle(std::atan2(m[1][0], m[0][0]))};
 }
 
-/// Painter's Euler angles of `m` = Rx(x) @ Ry(y) @ Rz(z), y in [-90, 90].
-std::array<double, 3> EulerPainter(const Matrix& m) {
+/// The reference program's Euler angles of `m` = Rx(x) @ Ry(y) @ Rz(z), y in [-90, 90].
+std::array<double, 3> EulerReference(const Matrix& m) {
     const double y = Angle(std::asin(Clamp1(m[0][2])));
     if (m[0][2] == 1.0 || m[0][2] == -1.0) return {0.0, y, Angle(std::atan2(m[1][0], m[1][1]))};
     return {Angle(std::atan2(-m[1][2], m[2][2])), y, Angle(std::atan2(-m[0][1], m[0][0]))};
@@ -357,7 +357,7 @@ json::Array StandardPresets() {
 
 json::Object StandardPreset(const std::string& name) {
     const PresetSpec* spec = FindSpec(name);
-    if (spec == nullptr) Unsupported("uzpainter.render.display.preset", "preset", "'" + name + "'", "'common', 'ref_match'");
+    if (spec == nullptr) Unsupported("uzpainter_native.render.display.preset", "preset", "'" + name + "'", "'common', 'ref_match'");
     return PresetFromSpec(*spec);
 }
 
@@ -434,7 +434,7 @@ json::Object State(const core::Project& project) {
 void ApplyPreset(core::Edit& edit, const json::Value& value) { ApplyPreset(edit.project(), value); }
 
 void ApplyPreset(core::Project& project, const json::Value& value) {
-    const std::string symbol = "uzpainter.render.display.apply_preset";
+    const std::string symbol = "uzpainter_native.render.display.apply_preset";
     const json::Object& preset = AsObject(value, "the preset");
     OnlyKeys(preset,
              {"schema", "name", "standard", "environment", "background", "ground", "display", "cameras", "samples", "seed"},
@@ -575,9 +575,9 @@ void RefuseToneMapping(const core::Project& project, const std::string& symbol) 
 // ── Shader ──────────────────────────────────────────────────────────────────────────────────────
 
 json::Object ShaderDefaults() {
-    // Painter 12.1.5's default `open-pbr` instance ("Main shader"), decision 042 and the OCIO
-    // read-back of `parity/reports/phase0/iray-references.md` §5. Identifier -> panel setting:
-    // diffuse_roughness_enabled (diffuse roughness), anisotropy_enabled (anisotropy),
+    // The reference program 12.1.5's default `open-pbr` instance ("Main shader"), decision 042 and
+    // the OCIO read-back of `parity/reports/phase0/iray-references.md` §5. Identifier -> panel
+    // setting: diffuse_roughness_enabled (diffuse roughness), anisotropy_enabled (anisotropy),
     // specular_ior (IOR), specular_color_enabled (specular colour), transmission_enabled,
     // subsurface_enabled, coat_enabled, fuzz_enabled, thin_film_enabled (each section's enable),
     // emission_luminance (Emission / Luminance), displacement_enabled (Displacement &
@@ -691,11 +691,11 @@ void SetCamera(core::Edit& edit, const json::Value& camera, const std::string& s
 }
 
 void SetCameraProperty(core::Edit& edit, const std::string& property, const json::Value& value) {
-    const std::string symbol = "uzpainter.display.Camera." + property;
+    const std::string symbol = "uzpainter_native.display.Camera." + property;
     if (property == "field_of_view" || property == "focal_length") {
         ThrowNotYetSupported(symbol +
-                             ": Painter changes the focal length with the field of view (and back) through a sensor "
-                             "size that is unrecorded (decision 132); set a whole camera with uzpainter.display.set_camera");
+                             ": the reference program changes the focal length with the field of view (and back) through a sensor "
+                             "size that is unrecorded (decision 132); set a whole camera with uzpainter_native.display.set_camera");
     }
     json::Array& cameras = edit.project().display.cameras;
     if (cameras.empty()) ThrowNotYetSupported(symbol + ": " + kNoCamera);
@@ -705,7 +705,7 @@ void SetCameraProperty(core::Edit& edit, const std::string& property, const json
 }
 
 json::Value CameraProperty(const core::Project& project, const std::string& property) {
-    if (project.display.cameras.empty()) ThrowNotYetSupported("uzpainter.display.Camera." + property + ": " + kNoCamera);
+    if (project.display.cameras.empty()) ThrowNotYetSupported("uzpainter_native.display.Camera." + property + ": " + kNoCamera);
     const json::Object& record = std::get<json::Object>(project.display.cameras.front().data);
     const auto it = record.find(property);
     if (it == record.end()) Invalid("the camera has no property '" + property + "'");
@@ -713,7 +713,7 @@ json::Value CameraProperty(const core::Project& project, const std::string& prop
 }
 
 json::Object CameraToBlender(const json::Value& value) {
-    const json::Object camera = CameraFromJson(value, "uzpainter.display.camera_to_blender");
+    const json::Object camera = CameraFromJson(value, "uzpainter_native.display.camera_to_blender");
     const std::array<double, 3> p = Vector3(camera.at("position"), "position");
     const std::array<double, 3> r = Vector3(camera.at("rotation"), "rotation");
     const Matrix m = Multiply(kToBlender, Multiply(Rx(r[0]), Multiply(Ry(r[1]), Rz(r[2]))));
@@ -746,14 +746,14 @@ json::Object CameraFromBlender(const json::Value& value) {
     if (type != "PERSP" && type != "ORTHO") Invalid("type must be 'PERSP' or 'ORTHO', not '" + type + "'");
     const Matrix m = Multiply(kFromBlender, Multiply(Rz(e[2]), Multiply(Ry(e[1]), Rx(e[0]))));
     const json::Object camera{{"position", json::Array{l[0], l[2], -l[1] + 0.0}},
-                              {"rotation", Json3(EulerPainter(m))},
+                              {"rotation", Json3(EulerReference(m))},
                               {"projection_type", type == "PERSP" ? "Perspective" : "Orthographic"},
                               {"field_of_view", blender.at("angle_degrees")},
                               {"focal_length", blender.at("lens_mm")},
                               {"focus_distance", blender.at("focus_distance")},
                               {"aperture", blender.at("aperture_radius")},
                               {"orthographic_height", blender.at("ortho_scale")}};
-    return CameraFromJson(camera, "uzpainter.display.camera_from_blender");
+    return CameraFromJson(camera, "uzpainter_native.display.camera_from_blender");
 }
 
 // ── Environment files ───────────────────────────────────────────────────────────────────────────

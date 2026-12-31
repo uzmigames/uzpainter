@@ -81,8 +81,8 @@ void Dispatcher::Run(py::object& task) {
     try {
         task();
     } catch (py::error_already_set& error) {
-        // A handler's error is reported on the standard error, as Painter logs it; the delivery of
-        // the other handlers and of later events goes on.
+        // A handler's error is reported on the standard error, as the reference program logs it;
+        // the delivery of the other handlers and of later events goes on.
         error.restore();
         PyErr_Print();
     } catch (const std::exception& error) {

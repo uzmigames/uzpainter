@@ -62,20 +62,20 @@ struct ChannelResult {
     EvaluationStats stats;
 };
 
-/// Bitmaps as the textures Painter samples, made once per evaluation.
+/// Bitmaps as the textures the reference program samples, made once per evaluation.
 struct BitmapTextures {
     /// Normal-channel bitmaps as the 16-bit textures the channel samples (its import rule,
     /// evaluate.cpp `NormalTexture`), by resource hash, made once per evaluation.
     std::unordered_map<std::string, std::shared_ptr<const DecodedImage>> normalTextures{};
-    /// sRGB bitmaps as the float32 linear images Painter samples (sources.h), by resource hash
-    /// (suffixed `/l8` for the decode of an L8 BaseColor, Specular or Emissive), made once per
-    /// evaluation.
+    /// sRGB bitmaps as the float32 linear images the reference program samples (sources.h), by
+    /// resource hash (suffixed `/l8` for the decode of an L8 BaseColor, Specular or Emissive), made
+    /// once per evaluation.
     std::unordered_map<std::string, std::shared_ptr<const DecodedImage>> srgbDecoded{};
-    /// 8-bit Raw bitmaps under OCIO as the float32 images Painter samples (sources.h), by resource
-    /// hash, made once per evaluation.
+    /// 8-bit Raw bitmaps under OCIO as the float32 images the reference program samples
+    /// (sources.h), by resource hash, made once per evaluation.
     std::unordered_map<std::string, std::shared_ptr<const DecodedImage>> ocioRawDecoded{};
-    /// Colour bitmaps read by a one-channel tile as the R16F grey textures Painter samples
-    /// (decision 218), by image key, made once per evaluation.
+    /// Colour bitmaps read by a one-channel tile as the R16F grey textures the reference program
+    /// samples (decision 218), by image key, made once per evaluation.
     std::unordered_map<std::string, std::shared_ptr<const DecodedImage>> greyTextures{};
 };
 

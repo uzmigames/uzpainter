@@ -71,9 +71,9 @@
       "required": ["symbol", "context", "status", "since", "tier_evidence", "notes", "evidence"],
       "properties": {
         "symbol": {
-          "description": "Qualified Python name: a documented Painter symbol (substance_painter, substance_painter_plugins) or a UzPainter addition (uzpainter).",
+          "description": "Qualified Python name: a documented reference symbol (uzpainter, uzpainter_plugins) or a UzPainter addition (uzpainter_native).",
           "type": "string",
-          "pattern": "^(substance_painter|substance_painter_plugins|uzpainter)(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+          "pattern": "^(uzpainter|uzpainter_plugins|uzpainter_native)(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
           "not": { "pattern": "[Ss][Tt][Rr][Oo][Kk][Ee]" }
         },
         "context": {
@@ -95,7 +95,7 @@
         },
         "notes": { "type": ["string", "null"], "minLength": 1 },
         "evidence": {
-          "description": "Documentation anchors (python-doc/<page>#<anchor> for Painter symbols, docs/<file>.md#<heading> for additions) and other evidence references.",
+          "description": "Documentation anchors (python-doc/<page>#<anchor> for the reference program symbols, docs/<file>.md#<heading> for additions) and other evidence references.",
           "type": "array",
           "minItems": 1,
           "items": { "type": "string", "minLength": 1 }
@@ -116,7 +116,7 @@
           "then": { "properties": { "notes": { "type": "string" }, "tier_evidence": { "maxItems": 0 } } }
         },
         {
-          "if": { "properties": { "symbol": { "pattern": "^substance_painter" } } },
+          "if": { "properties": { "symbol": { "pattern": "^uzpainter(_plugins)?(\\.|$)" } } },
           "then": {
             "properties": {
               "evidence": { "contains": { "pattern": "^python-doc/[A-Za-z0-9_/]+\\.html(#[A-Za-z0-9_.-]+)?$" } }

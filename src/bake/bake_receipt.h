@@ -4,8 +4,8 @@
 // ARC-11; decision 347): every field of §4 plus the result-record header `{revision,
 // evaluator_profile, compat_profile, app_version, resource_hashes}` of `03-project-model.md` §5.
 // Its accounting is `bake_accounting.h`'s, and its map hashes are those of the files
-// `EvidenceFiles` writes and publication binds. Parity with Painter is not claimed: the receipt
-// carries the baker's `parity_status` (`pending-evidence`).
+// `EvidenceFiles` writes and publication binds. Parity with the reference program is not claimed:
+// the receipt carries the baker's `parity_status` (`pending-evidence`).
 
 #include <cstdint>
 #include <optional>

@@ -1,6 +1,6 @@
-"""Painter's documented `substance_painter.export` module: the facade over the native `uzpainter`
-module (texture export). Documented symbols only; the implementation is `uzpainter_facade`
-(`python/FACADE.md`)."""
+"""The reference program's documented `uzpainter.export` module: the facade over the native
+`uzpainter_native` module (texture export). Documented symbols only; the implementation is
+`uzpainter_facade` (`python/FACADE.md`)."""
 
 from uzpainter_facade.export import (
     ExportStatus,

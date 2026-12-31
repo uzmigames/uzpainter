@@ -903,7 +903,7 @@ int RunTemplates(const fs::path& assets) {
     for (const std::string& id : ids) {
         const ProjectTemplate* project = library->Find(id);
         if (project == nullptr) continue;
-        if (id != kDefaultTemplateId && !project->painterTemplate) provenance = false;
+        if (id != kDefaultTemplateId && !project->referenceTemplate) provenance = false;
         for (const TemplateChannel& channel : project->channels) {
             ++total;
             if (channel.baseProvenance == "unobserved") ++unobserved;
@@ -924,23 +924,23 @@ int RunTemplates(const fs::path& assets) {
           "a channel without an observed base value is refused explicitly", Describe(missing));
 
     // The EmissionColor channel defaults are restricted to template "default" and sRGB8, one under
-    // legacy colour management (decision 295 alias of the recorded Emissive), one under Painter's
-    // OCIO configuration (ocio-added-channel-bases, decision 422): no context refuses, an unknown
-    // colour management or another format or template finds no default, a template's own entry
-    // stays first.
+    // legacy colour management (decision 295 alias of the recorded Emissive), one under the
+    // reference program's OCIO configuration (ocio-added-channel-bases, decision 422): no context
+    // refuses, an unknown colour management or another format or template finds no default, a
+    // template's own entry stays first.
     const auto colour = [](std::string mode, std::string hash = "") {
         core::ColorManagement c;
         c.mode = std::move(mode);
         c.config_hash = std::move(hash);
         return c;
     };
-    const std::string painterOcio(kPainterOcioConfigSha256);
+    const std::string referenceOcio(kReferenceOcioConfigSha256);
     Check(ColourDomainOf(colour("")) == ColourDomain::Legacy && ColourDomainOf(colour("legacy")) == ColourDomain::Legacy,
           "an empty or legacy mode is legacy colour management");
-    Check(ColourDomainOf(colour("ocio", painterOcio)) == ColourDomain::PainterOcio &&
+    Check(ColourDomainOf(colour("ocio", referenceOcio)) == ColourDomain::ReferenceOcio &&
               ColourDomainOf(colour("ocio", "other")) == ColourDomain::Unknown &&
               ColourDomainOf(colour("aces")) == ColourDomain::Unknown,
-          "only Painter's pinned OCIO config is PainterOcio; any other mode is unknown, never legacy");
+          "only the reference program's pinned OCIO config is ReferenceOcio; any other mode is unknown, never legacy");
     const auto emission = [&](std::string_view id, ChannelFormat format, std::optional<ColourDomain> domain) {
         return library->BaseValue(id, ChannelType::EmissionColor, format, domain);
     };
@@ -953,31 +953,32 @@ int RunTemplates(const fs::path& assets) {
               noContext.error().reason.find("no colour management was given") != std::string::npos,
           "the restricted default refuses without a colour management", Describe(noContext));
     const render::Result<std::array<float, 3>> ocioEmission =
-        emission("default", ChannelFormat::sRGB8, ColourDomain::PainterOcio);
+        emission("default", ChannelFormat::sRGB8, ColourDomain::ReferenceOcio);
     Check(ocioEmission && *ocioEmission == std::array<float, 3>{1.0f, 1.0f, 1.0f},
-          "an added sRGB8 EmissionColor starts from 1.0 under Painter's OCIO configuration", Describe(ocioEmission));
+          "an added sRGB8 EmissionColor starts from 1.0 under the reference program's OCIO configuration", Describe(ocioEmission));
     const render::Result<std::array<float, 3>> unknownEmission =
         emission("default", ChannelFormat::sRGB8, ColourDomain::Unknown);
     Check(!unknownEmission && KindName(unknownEmission.error()) == "missing_base_value",
           "the restricted defaults do not apply under an unknown colour management", Describe(unknownEmission));
-    // The Opacity channel default: L8, template "default", Painter's OCIO configuration only.
+    // The Opacity channel default: L8, template "default", the reference program's OCIO
+    // configuration only.
     const auto opacity = [&](std::string_view id, ChannelFormat format, std::optional<ColourDomain> domain) {
         return library->BaseValue(id, ChannelType::Opacity, format, domain);
     };
     const render::Result<std::array<float, 3>> ocioOpacity =
-        opacity("default", ChannelFormat::L8, ColourDomain::PainterOcio);
+        opacity("default", ChannelFormat::L8, ColourDomain::ReferenceOcio);
     Check(ocioOpacity && *ocioOpacity == std::array<float, 3>{1.0f, 1.0f, 1.0f},
-          "an added L8 Opacity starts from 1.0 under Painter's OCIO configuration", Describe(ocioOpacity));
+          "an added L8 Opacity starts from 1.0 under the reference program's OCIO configuration", Describe(ocioOpacity));
     const std::array<std::tuple<std::string_view, ChannelFormat, ColourDomain>, 4> opacityOutside{{
         {"default", ChannelFormat::L8, ColourDomain::Legacy},
         {"default", ChannelFormat::L8, ColourDomain::Unknown},
-        {"default", ChannelFormat::L16, ColourDomain::PainterOcio},
-        {"unreal-engine", ChannelFormat::L8, ColourDomain::PainterOcio},
+        {"default", ChannelFormat::L16, ColourDomain::ReferenceOcio},
+        {"unreal-engine", ChannelFormat::L8, ColourDomain::ReferenceOcio},
     }};
     for (const auto& [id, format, domain] : opacityOutside) {
         const render::Result<std::array<float, 3>> refused = opacity(id, format, domain);
         Check(!refused && KindName(refused.error()) == "missing_base_value",
-              "the Opacity default applies to L8 on template \"default\" under Painter's OCIO only",
+              "the Opacity default applies to L8 on template \"default\" under the reference program's OCIO only",
               Describe(refused));
     }
     const render::Result<std::array<float, 3>> l8 = emission("default", ChannelFormat::L8, ColourDomain::Legacy);
@@ -988,7 +989,7 @@ int RunTemplates(const fs::path& assets) {
           "the default applies to template \"default\" only", Describe(otherTemplate));
     const TemplateChannel* own = library->Find("pbr-metallic-roughness-alpha-blend")->Find(ChannelType::EmissionColor);
     for (const std::optional<ColourDomain> domain :
-         {std::optional<ColourDomain>{}, std::optional(ColourDomain::PainterOcio)}) {
+         {std::optional<ColourDomain>{}, std::optional(ColourDomain::ReferenceOcio)}) {
         const render::Result<std::array<float, 3>> owned =
             emission("pbr-metallic-roughness-alpha-blend", ChannelFormat::sRGB8, domain);
         Check(own != nullptr && owned && *owned == own->base,
@@ -996,7 +997,7 @@ int RunTemplates(const fs::path& assets) {
     }
     // The evaluator's own DAG takes the project's colour management (dag.cpp), independently of
     // the export guards: an empty added sRGB8 EmissionColor builds over 1.0 under legacy and under
-    // Painter's OCIO, and has no base under an unknown colour management.
+    // the reference program's OCIO, and has no base under an unknown colour management.
     Builder emissionProject(8, 8, {{ChannelType::EmissionColor, ChannelFormat::sRGB8}});
     const auto emissionDag = [&] {
         return BuildDag(emissionProject.project, emissionProject.SetId(), emissionProject.StackId(),
@@ -1006,7 +1007,7 @@ int RunTemplates(const fs::path& assets) {
     Check(legacyDag && legacyDag->base == std::array<float, 3>{1.0f, 1.0f, 1.0f},
           "a legacy project's empty EmissionColor builds over the restricted default", Describe(legacyDag));
     emissionProject.project.settings.color_management.mode = "ocio";
-    emissionProject.project.settings.color_management.config_hash = std::string(kPainterOcioConfigSha256);
+    emissionProject.project.settings.color_management.config_hash = std::string(kReferenceOcioConfigSha256);
     const render::Result<ChannelDag> ocioDag = emissionDag();
     Check(ocioDag && ocioDag->base == std::array<float, 3>{1.0f, 1.0f, 1.0f},
           "an OCIO project's empty EmissionColor builds over its OCIO default", Describe(ocioDag));
@@ -1039,8 +1040,8 @@ int RunTemplates(const fs::path& assets) {
         return false;
     };
     Check(ParseTemplate(scoped("ocio", "channel-defaults"), "t").channels.at(0).colourManagement ==
-              ColourDomain::PainterOcio,
-          "colour_management \"ocio\" is read as Painter's OCIO configuration on a channel default");
+              ColourDomain::ReferenceOcio,
+          "colour_management \"ocio\" is read as the reference program's OCIO configuration on a channel default");
     Check(loadFails(scoped("aces", "channel-defaults")),
           "a colour_management other than \"legacy\" or \"ocio\" fails the load");
     // One format may repeat under distinct colour managements, never under the same one or beside
@@ -2220,7 +2221,7 @@ core::Effect ParseEffect(Spec& spec, const core::json::Value& value, bool mask) 
         effect.kind = core::EffectKind::levels;
         effect.levels = ParseLevels(o);
         // The document model keeps a mono blending on every mask effect; a levels effect's is
-        // not evaluated (Painter's API refuses blending on it).
+        // not evaluated (the reference program's API refuses blending on it).
         if (mask) effect.mono_blending = core::Blending{};
     } else if (kind == "filter" && !mask) {
         effect.kind = core::EffectKind::filter;
@@ -2271,7 +2272,8 @@ core::Layer ParseLayer(Spec& spec, const core::json::Value& value) {
             }
         }
     } else if (kind == "group") {
-        std::vector<core::Layer> children;  // spec lists children top first, like Painter
+        std::vector<core::Layer> children;  // spec lists children top first, like the reference
+                                            // program
         for (const core::json::Value& child : Arr(Key(o, "children"), "children")) {
             children.push_back(ParseLayer(spec, child));
         }
@@ -2289,7 +2291,7 @@ core::Layer ParseLayer(Spec& spec, const core::json::Value& value) {
         layer.mask = core::Mask{};
         layer.mask->background = EnumOf<core::MaskBackground>(Str(Key(m, "background"), "background"), "background");
         if (m.contains("enabled")) layer.mask->enabled = std::get<bool>(m.at("enabled").data);
-        if (m.contains("effects")) {  // top first, like Painter
+        if (m.contains("effects")) {  // top first, like the reference program
             for (const core::json::Value& e : Arr(m.at("effects"), "mask.effects")) {
                 layer.mask->effects.push_back(ParseEffect(spec, e, true));
             }
@@ -3659,9 +3661,9 @@ int RunSources(const fs::path& assets) {
               detail);
 
         // An L8 BaseColor, Specular or Emissive (decision 208; export-l8-material s0 and s1): a grey sRGB bitmap at 1:1
-        // stores the L8 code of its decode, an 8-bit code's float32 decode rounded toward zero to a binary16. Painter
-        // stores one code below the IEC decode rounded to nearest at these codes c of the 8-bit ramp and of grey A
-        // (16-bit, 257 c).
+        // stores the L8 code of its decode, an 8-bit code's float32 decode rounded toward zero to a
+        // binary16. The reference program stores one code below the IEC decode rounded to nearest
+        // at these codes c of the 8-bit ramp and of grey A (16-bit, 257 c).
         constexpr uint32_t kRamp = 256;
         const std::vector<uint32_t> below8{7, 18, 72, 82, 123, 148, 167, 170, 178, 194, 209, 220, 243};
         const std::vector<uint32_t> below16{7, 18, 72, 82, 123, 148, 167, 170, 178, 220};
@@ -3717,7 +3719,7 @@ int RunSources(const fs::path& assets) {
                 }
             }
         }
-        Check(l8Exact, "a grey 8- or 16-bit sRGB bitmap at 1:1 on an L8 BaseColor, Specular or Emissive stores Painter's codes "
+        Check(l8Exact, "a grey 8- or 16-bit sRGB bitmap at 1:1 on an L8 BaseColor, Specular or Emissive stores the reference program's codes "
                        "of export-l8-material (the IEC rounding but one code lower at 13 8-bit and 10 16-bit codes)",
               l8Detail);
         bool l8Refused = true;
@@ -3729,7 +3731,7 @@ int RunSources(const fs::path& assets) {
               std::tuple{"an RGB16 BaseColor", l8(ChannelType::BaseColor, ChannelFormat::RGB16, shaRamp8, 1.0), "decision 208"},
               std::tuple{"an L8 AO", l8(ChannelType::AO, ChannelFormat::L8, shaRamp8, 1.0), "decision 208"},
               std::tuple{"an L8 user channel", l8(ChannelType::User0, ChannelFormat::L8, shaRamp8, 1.0),
-                         "Painter refuses the space there (decision 174)"}}) {
+                         "the reference program refuses the space there (decision 174)"}}) {
             if (result || KindName(result.error()) != "unsupported_source" ||
                 result.error().reason.find(says) == std::string::npos) {
                 l8Refused = false;
@@ -3737,7 +3739,7 @@ int RunSources(const fs::path& assets) {
             }
         }
         Check(l8Refused, "an sRGB bitmap on an L8 material channel that is colour or resampled, and on another channel or format "
-                         "that is not sRGB8, fails with unsupported_source (not recorded, decision 208; Painter's refusal on a "
+                         "that is not sRGB8, fails with unsupported_source (not recorded, decision 208; the reference program's refusal on a "
                          "user channel, decision 174)",
               l8RefusedDetail);
 
@@ -4084,8 +4086,9 @@ int RunSources(const fs::path& assets) {
               Describe(half));
         // The GPU's linear filter keeps 28 bits below the largest weighed texel's exponent. The resample-uv near-tie
         // (user2, texel (175, 18), green): codes 38535, 65357, 55719, 1194 weighed 15, 52, 44, 145 give 412590 / 2^20
-        // truncated (Painter's value), where the float texels' exact sum would round up to 412591 / 2^20; a texel
-        // weighed 256 comes back unchanged; beside 1.0 a small texel keeps 27 fractional bits.
+        // truncated (the reference program's value), where the float texels' exact sum would round
+        // up to 412591 / 2^20; a texel weighed 256 comes back unchanged; beside 1.0 a small texel
+        // keeps 27 fractional bits.
         const std::array<uint32_t, 4> tieWeights{15, 52, 44, 145};
         std::array<float, 4> tieTexels{};
         double floatSum = 0.0;
@@ -4182,7 +4185,8 @@ int RunSources(const fs::path& assets) {
               "bilinear minification of a bitmap that is not square fails with unsupported_source (release gap)",
               Describe(oblong));
         {
-            // Painter filters the signed heights (ProjectTexel); their minification is unmeasured.
+            // The reference program filters the signed heights (ProjectTexel); their minification
+            // is unmeasured.
             const std::vector<ChannelType> heightOnly{ChannelType::Height};
             Builder builder(kSize, kSize, {{ChannelType::Height, ChannelFormat::L16F}});
             core::Layer layer = builder.Fill("bitmap", SameSource(heightOnly, Bitmap(sha16)), Same(heightOnly, BlendingMode::Normal, 1.0));
@@ -4211,21 +4215,21 @@ int RunSources(const fs::path& assets) {
         CpuEvaluator cpu2(templates, kWideLimits);
         render::Result<ChannelResult> managed = evaluate(ocio, ChannelType::User0, cpu2);
         Check(!managed && KindName(managed.error()) == "unsupported_source",
-              "an OCIO project without Painter's substance config fails with unsupported_source", Describe(managed));
-        // Painter's substance config (decision 190): uniforms evaluate as under legacy; a bitmap use
-        // Session O does not record (here Raw on an RGB16 channel) fails.
-        ocio.project.settings.color_management.config_hash = std::string(kPainterOcioConfigSha256);
+              "an OCIO project without the reference program's shipped config fails with unsupported_source", Describe(managed));
+        // The reference program's shipped config (decision 190): uniforms evaluate as under legacy;
+        // a bitmap use Session O does not record (here Raw on an RGB16 channel) fails.
+        ocio.project.settings.color_management.config_hash = std::string(kReferenceOcioConfigSha256);
         CpuEvaluator cpu4(templates, kWideLimits);
         render::Result<ChannelResult> pinned = evaluate(ocio, ChannelType::User0, cpu4);
         Builder ocioBitmap(kSize, kSize, {{ChannelType::User0, ChannelFormat::RGB16}});
         ocioBitmap.project.settings.color_management.mode = "ocio";
-        ocioBitmap.project.settings.color_management.config_hash = std::string(kPainterOcioConfigSha256);
+        ocioBitmap.project.settings.color_management.config_hash = std::string(kReferenceOcioConfigSha256);
         ocioBitmap.AddResource(sha16, 100);
         ocioBitmap.SetRoot({ocioBitmap.Fill("bitmap", SameSource(user0, Bitmap(sha16)), Same(user0, BlendingMode::Normal, 1.0))});
         CpuEvaluator cpu5(templates, kWideLimits);
         render::Result<ChannelResult> unrecorded = evaluate(ocioBitmap, ChannelType::User0, cpu5);
         Check(pinned.has_value() && !unrecorded && KindName(unrecorded.error()) == "unsupported_source",
-              "under Painter's OCIO config a uniform evaluates and a Raw bitmap on an RGB16 channel fails with "
+              "under the reference program's OCIO config a uniform evaluates and a Raw bitmap on an RGB16 channel fails with "
               "unsupported_source",
               Describe(unrecorded));
         Builder odd(96, 64, {{ChannelType::User0, ChannelFormat::RGB16}});
@@ -4308,7 +4312,7 @@ int RunSources(const fs::path& assets) {
         };
         auto ocio = [](Builder& builder) {
             builder.project.settings.color_management.mode = "ocio";
-            builder.project.settings.color_management.config_hash = std::string(kPainterOcioConfigSha256);
+            builder.project.settings.color_management.config_hash = std::string(kReferenceOcioConfigSha256);
         };
         // Prohibited: an sRGB bitmap at Nearest scale 2 evaluates under legacy; Session O records only 1:1 under OCIO.
         Builder scaled = bitmap("sRGB", core::FilteringMode::Nearest, 2.0);
@@ -4922,7 +4926,7 @@ int RunProjectionGpuVsCpu(const fs::path& assets, const fs::path& dir) {
         };
         auto ocio = [](Builder& builder) {
             builder.project.settings.color_management.mode = "ocio";
-            builder.project.settings.color_management.config_hash = std::string(kPainterOcioConfigSha256);
+            builder.project.settings.color_management.config_hash = std::string(kReferenceOcioConfigSha256);
         };
         auto request = [&](Builder& builder) {
             EvaluateRequest r;
@@ -5461,9 +5465,9 @@ render::Result<std::vector<float>> BilinearHardwareSamples(render::Engine& engin
 /// Measures the GPU's linear filter at every 8-bit weight pair (64 taps x 65 536 pairs x 4
 /// channels, edge operands beside 1.0 and 0 included) and compares the float32 texture with
 /// projection_uv.h BilinearFilter under the GPU's own weights, w11 = (fx fy + 128) >> 8 (the
-/// projection's ties-down rounding is this one seen through Painter's bottom-up bitmap). The
-/// RGBA16_UNORM texture filters at a lower precision and is reported only. Writes the samples
-/// (`bilinear-<format>.bin`) and the probe's codes to the work directory.
+/// projection's ties-down rounding is this one seen through the reference program's bottom-up
+/// bitmap). The RGBA16_UNORM texture filters at a lower precision and is reported only. Writes the
+/// samples (`bilinear-<format>.bin`) and the probe's codes to the work directory.
 int RunBilinearHardware(const fs::path& dir) {
     render::Engine engine(TestOptions(dir));
     if (NoAdapter(engine)) return kExitSkip;
@@ -8857,7 +8861,7 @@ std::vector<ExcludedFeature> ExcludedFeatures() {
                             geometry.inclusion_list = false;
                             geometry.items = {"other"};
                         }});
-    // Painter refuses the sRGB space on a channel that is not sRGB8 (decision 174).
+    // The reference program refuses the sRGB space on a channel that is not sRGB8 (decision 174).
     features.push_back({"an sRGB bitmap on an RGB16 channel", "decision 174", ChannelType::User0,
                         [](core::Project& p, core::Id fill) {
                             FillOf(p, fill).sources[ChannelType::User0] = Bitmap(std::string(64, 'd'), "sRGB");

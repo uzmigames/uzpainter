@@ -1,4 +1,4 @@
-// Shared binding helpers and the top-level `uzpainter` objects: `Result`, `last_result`,
+// Shared binding helpers and the top-level `uzpainter_native` objects: `Result`, `last_result`,
 // `Transaction` (bindings.h).
 
 #include <algorithm>

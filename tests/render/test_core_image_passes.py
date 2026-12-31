@@ -62,8 +62,8 @@ def test_dilation_two_islands(render_tests: Path, tmp_path: Path) -> None:
 
 def test_resampling(render_tests: Path, tmp_path: Path) -> None:
     """3.2, 2.2: identity size is bit-exact; up- and down-sampling with the Nearest, Bilinear
-    (Painter's fixed-point bilinear, clamp and repeat) and Box filters equal the CPU reference in
-    the linear, sRGB and normal colour modes."""
+    (the reference program's fixed-point bilinear, clamp and repeat) and Box filters equal the CPU
+    reference in the linear, sRGB and normal colour modes."""
     passed, _ = run_case(render_tests, "image-resample", tmp_path)
     assert {
         "resampling at identity size is bit-exact for every format and filter",

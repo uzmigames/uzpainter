@@ -4,12 +4,13 @@
 // phase1.15_export-plan-compiler, decisions 085, 086 and 091). `CompilePlan` turns a parsed
 // configuration (config.h) and a project into every output file with its resolved sources,
 // parameters, size, name and target format, before any evaluation or write. The plan is also the
-// dry run: `ListProjectTextures` returns, in Painter's `list_project_textures` shape, exactly the
-// files the export writes (decision 091). Painter's own `list_project_textures` also names maps
-// its export then does not write or refuses; the plan keeps those in `skipped` with their kind.
+// dry run: `ListProjectTextures` returns, in the reference program's `list_project_textures` shape,
+// exactly the files the export writes (decision 091). The reference program's own
+// `list_project_textures` also names maps its export then does not write or refuses; the plan keeps
+// those in `skipped` with their kind.
 //
-// Semantics (Painter's public export documentation, the Tier 0 recordings, decision 085, and the
-// export probes of recording R-085, decision 091):
+// Semantics (the reference program's public export documentation, the Tier 0 recordings, decision
+// 085, and the export probes of recording R-085, decision 091):
 //
 // - rootPath is "<texture set>" for a set whose only stack is unnamed, "<texture set>/<stack>"
 //   otherwise. The preset is the entry's `exportPreset`, else `defaultExportPreset`.
@@ -24,15 +25,16 @@
 //   (png: 8, 16; exr: 16f, 32f).
 // - Presence: a documentMap whose channel the stack lacks (directly or through a recorded alias
 //   pairing) makes its map absent, and a map whose channels are all `defaultMap white` is absent:
-//   absent maps are skipped (`SkipKind::absent`, Painter writes neither). A map whose channels
-//   are all `defaultMap black` is listed by Painter but not written (`not_written`). An unbound
-//   mesh map, and a legacy name whose channel and pairing the stack lacks (`RaisesWhenAbsent`),
-//   are listed by Painter but their export raises ValueError (`export_error`; the dry run raises
-//   too, `CheckExportable`). An absent documentMap as the alpha of an R+G+B+A map whose R, G and B
-//   are present drops the alpha: the file is R+G+B. Any other mix of present and absent sources,
-//   a mix of black and white default maps and a virtual map whose inputs the stack lacks are not
-//   recorded and are refused. A diagnosticMap whose node is not in a stack is absent there; one
-//   whose node is in no exported stack is an invalid configuration. A plan may write no file.
+//   absent maps are skipped (`SkipKind::absent`, the reference program writes neither). A map whose
+//   channels are all `defaultMap black` is listed by the reference program but not written
+//   (`not_written`). An unbound mesh map, and a legacy name whose channel and pairing the stack
+//   lacks (`RaisesWhenAbsent`), are listed by the reference program but their export raises
+//   ValueError (`export_error`; the dry run raises too, `CheckExportable`). An absent documentMap
+//   as the alpha of an R+G+B+A map whose R, G and B are present drops the alpha: the file is R+G+B.
+//   Any other mix of present and absent sources, a mix of black and white default maps and a
+//   virtual map whose inputs the stack lacks are not recorded and are refused. A diagnosticMap
+//   whose node is not in a stack is absent there; one whose node is in no exported stack is an
+//   invalid configuration. A plan may write no file.
 // - Names: `$textureSet` is the set's name, `$sceneMaterial` its mesh material (`original_name`),
 //   `$mesh` the imported mesh file's name without its extension, `$project` the project file's
 //   name without its extension, `Untitled` while it was never saved (`PlanContext`); under legacy
@@ -155,7 +157,7 @@ struct UzTextureOutput {
     std::string canonical;
 };
 
-/// Explicit native DDS derivative, never a Painter configuration field. The file itself is
+/// Explicit native DDS derivative, never a reference configuration field. The file itself is
 /// its retained PNG16 canonical companion; Normal uses the DirectX virtual map unchanged.
 struct DdsOutput {
     std::string relativePath;
@@ -236,11 +238,12 @@ struct PlannedFile {
 
 /// Why the export writes no file for a preset map of a stack (decision 091).
 enum class SkipKind : uint8_t {
-    /// Its sources are absent in the stack: Painter writes no file.
+    /// Its sources are absent in the stack: the reference program writes no file.
     absent,
-    /// Painter's `list_project_textures` lists it, its export writes nothing (black only).
+    /// The reference program's `list_project_textures` lists it, its export writes nothing (black
+    /// only).
     not_written,
-    /// Painter's `list_project_textures` lists it, its export raises ValueError.
+    /// The reference program's `list_project_textures` lists it, its export raises ValueError.
     export_error,
 };
 [[nodiscard]] std::string_view SkipKindName(SkipKind kind);
@@ -296,14 +299,15 @@ void RequestUzTextureNormal(ExportPlan& plan, std::string_view relativePath,
 /// Adds a DDS companion to a canonical PNG16 file, validates its colour transfer and normal
 /// source against project, and rehashes the plan. Invalid requests leave the plan unchanged.
 /// BC5 is bounded to RGB Normal_DirectX; BC7 accepts linear data or sRGB colour. Normal mip
-/// filtering requires RGB Normal_DirectX for either format. No preset or Painter API is implied.
+/// filtering requires RGB Normal_DirectX for either format. No preset or reference API is implied.
 void RequestDds(ExportPlan& plan, const core::Project& project, std::string_view relativePath,
                 BcFormat format, DerivativeMips mips);
 
 /// Throws `core::ValueError` naming the first `export_error` map of `plan` when the plan writes no
-/// file: Painter's export of that configuration raises ValueError, and so do the dry run and the
-/// export, before anything is written (probes P12, P13, decision 091). With files to write it
-/// throws `core::NotYetSupported`: whether Painter writes them before it raises is not recorded.
+/// file: the reference program's export of that configuration raises ValueError, and so do the dry
+/// run and the export, before anything is written (probes P12, P13, decision 091). With files to
+/// write it throws `core::NotYetSupported`: whether the reference program writes them before it
+/// raises is not recorded.
 void CheckExportable(const ExportPlan& plan);
 
 /// The plan as JSON (`kPlanSchema`): exportPath, files (every field of PlannedFile), skipped and
@@ -347,7 +351,7 @@ struct SourceInputs {
     std::shared_ptr<const evaluator::MaterialViews> materialViews;
     /// The diagnostic measure export (write.h, decision 308), and production for a file written
     /// under EXC-014 (decision 417): the file's UV coverage, over which its combined virtual
-    /// normals are computed and padded as Painter computes them (virtual_maps.h
+    /// normals are computed and padded as the reference program computes them (virtual_maps.h
     /// `VirtualMapRequest::islandNormal`). Null otherwise.
     const Coverage* islandNormal = nullptr;
     std::shared_ptr<const evaluator::IProceduralSourceProvider> procedurals{};
@@ -369,8 +373,8 @@ struct FileRaster {
     /// Per channel, 1 where a PNG writes the sRGB encode of the linear value (`SrgbEncodedRead` of a
     /// documentMap source; encode.h). Empty: no channel is encoded.
     std::vector<uint8_t> srgbEncoded;
-    /// OCIO with Painter's substance config (decision 190): a PNG 16 writes an sRGB-encoded
-    /// channel through `OcioSrgbPng16Code` (encode.h).
+    /// OCIO with the reference program's shipped config (decision 190): a PNG 16 writes an
+    /// sRGB-encoded channel through `OcioSrgbPng16Code` (encode.h).
     bool ocio = false;
     /// Per channel, the stack channel's format when the channel reads one component of a
     /// documentMap source (not its luma): its values are that format's operands. Empty or nullopt
@@ -389,9 +393,9 @@ struct FileRaster {
     uint64_t undecided = 0;
 };
 
-/// True for the material channels Painter exports sRGB-encoded when they are stored as sRGB8:
-/// BaseColor, Specular and Emissive (recording R-090 P10, decision 126). An sRGB8 User channel is
-/// exported linear.
+/// True for the material channels the reference program exports sRGB-encoded when they are stored
+/// as sRGB8: BaseColor, Specular and Emissive (recording R-090 P10, decision 126). An sRGB8 User
+/// channel is exported linear.
 [[nodiscard]] bool SrgbEncodedOnExport(core::ChannelType type);
 
 /// True when a PNG writes the sRGB encode of the linear value of channel `type`, stored as
@@ -400,11 +404,12 @@ struct FileRaster {
 /// value (export-l8-material: an RGB file holds (sRGB, linear, sRGB), decision 204).
 [[nodiscard]] bool SrgbEncodedRead(core::ChannelType type, core::ChannelFormat format, ChannelLetter src);
 
-/// True for the channels of `project` Painter exports sRGB-encoded when they are stored as sRGB8:
-/// the `SrgbEncodedOnExport` channels, and EmissionColor under legacy colour management. Painter's
-/// Emissive is the legacy alias of EmissionColor (P22-B, decision 295); the alias is a candidate
-/// until the canonical replay of R-090 P10 passes. Not under OCIO, and not for L8 (decision 204
-/// records Emissive only): those keep `SrgbEncodedOnExport`.
+/// True for the channels of `project` the reference program exports sRGB-encoded when they are
+/// stored as sRGB8: the `SrgbEncodedOnExport` channels, and EmissionColor under legacy colour
+/// management. The reference program's Emissive is the legacy alias of EmissionColor (P22-B,
+/// decision 295); the alias is a candidate until the canonical replay of R-090 P10 passes. Not
+/// under OCIO, and not for L8 (decision 204 records Emissive only): those keep
+/// `SrgbEncodedOnExport`.
 [[nodiscard]] bool SrgbEncodedSrgb8OnExport(const core::Project& project, core::ChannelType type);
 
 /// `SrgbEncodedRead` in `project`: a channel stored as sRGB8 follows `SrgbEncodedSrgb8OnExport`,
@@ -423,7 +428,7 @@ struct FileRaster {
 /// documentMap of the channel, and a diagnosticMap that isolates, compares, summarises, views or
 /// checks for leaks in it (decision 126). Neither a mesh map, a virtual normal map, a material
 /// mask nor an ID view reads a channel's base. `EvaluateFileOn` runs it on every source before
-/// evaluating it, and `uzpainter.diagnostics` on every diagnostic it returns (decision 136).
+/// evaluating it, and `uzpainter_native.diagnostics` on every diagnostic it returns (decision 136).
 [[nodiscard]] render::Result<void> RequireIdentifiedBase(const core::Project& project, core::Id textureSet,
                                                          core::Id stack, const PlannedSource& source,
                                                          std::string_view templateId,

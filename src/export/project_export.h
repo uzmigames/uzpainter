@@ -1,7 +1,7 @@
 #pragma once
 
 // The end-to-end export of a saved project (docs/architecture/08-export.md §1-§5; task
-// phase1.18_export-engine, decision 104): a `.uzp` project file and a Painter-compatible
+// phase1.18_export-engine, decision 104): a `.uzp` project file and a reference-compatible
 // `json_config`, published as a new generation under the configuration's exportPath.
 //
 // 1. The project file is opened through the project store (its lock taken, its current revision

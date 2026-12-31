@@ -14,7 +14,7 @@ project resource with no project open fails (MCP error -32002), as does an unkno
 - `uzpainter://project/recipe`, `.../layers`, `.../resources`: its recipe dump (`project_recipe`),
   layer-tree snapshot (`snapshot_layer_tree`) and resource entries (`resource_list`);
 - `uzpainter://assets/parity`: the asset library with each asset's parity status: none yet, and
-  `uzpainter.assets.search` is a release gap until the procedural families land;
+  `uzpainter_native.assets.search` is a release gap until the procedural families land;
 - `uzpainter://jobs/{job_id}` (the resource template): a ledger job (`job_status`);
 - `uzpainter://ledger`: the ledger's newest jobs (`job_list`).
 
@@ -203,7 +203,8 @@ PROMPTS = (
             "replaces the ones the last call made. `color` is sRGB 0-255, `op` the opacity of its "
             "channels, `blend` the blending mode of BaseColor; `color`, `rough` and `height` are "
             "optional. `mask.type` is `smart_mask` or `grunge` (tiled `tiling` times), named as in "
-            "Painter; `levels` is [in_min, in_max, gamma]. The names are served by UzPainter's own "
+            "the reference program; `levels` is [in_min, in_max, gamma]. The names are "
+            "served by UzPainter's own "
             "masks and grunges in a project of the production profile; any other project or name "
             "answers UnsupportedProcedural before anything changes.",
         ),
@@ -215,7 +216,8 @@ PROMPTS = (
             "Write the baking parameters of `bake_configure`.",
             BAKING_TEMPLATE,
             "Bakers are mesh map usages; `common` takes keys of common() and `per_baker` a "
-            "baker's keys, by Painter's short names (`bake_inspect` with `properties` lists them "
+            "baker's keys, by the reference program's short names (`bake_inspect` with "
+            "`properties` lists them "
             "with their types and enum labels). The texture set's state (`enabled`, `bakers`, "
             "`uv_tiles`, `curvature_method`) and native baking are release gaps of this build "
             "(phase3.5_embree-bakers) and answer capability_gap. `bake_apply_preset` takes the "
@@ -226,7 +228,8 @@ PROMPTS = (
         "export_config_template",
         "An export json_config for the export tool.",
         _prompt(
-            "Write Painter's export `json_config` for the `export` tool (or call it with `preset` "
+            "Write the reference program's export `json_config` for the `export` tool (or "
+            "call it with `preset` "
             "and `output_dir`).",
             EXPORT_TEMPLATE,
             "`exportList[].rootPath` is a texture set (or `<texture set>/<stack>`); "
@@ -255,7 +258,7 @@ class Resources:
             }
         if uri == "uzpainter://assets/parity":
             operations = registry.manifest.operations(
-                [{"symbol": "uzpainter.assets.search", "context": "any"}]
+                [{"symbol": "uzpainter_native.assets.search", "context": "any"}]
             )
             return {"assets": [], "status": operations[0]["status"], "operations": operations}
         if uri == "uzpainter://ledger":

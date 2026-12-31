@@ -2,16 +2,16 @@
 
 // Project templates (docs/architecture/03-project-model.md §2, 04-layer-stack-and-compositing.md
 // §2 step 1): the channel set, the `ChannelFormat` of each channel and the stack base value of
-// each channel, per template shipped with Painter 12.1.0 and for the project created with no
-// template ("default"), plus the base values of channels added to a stack afterwards
+// each channel, per template shipped with the reference program 12.1.0 and for the project created
+// with no template ("default"), plus the base values of channels added to a stack afterwards
 // ("channel-defaults"). Authored by UzmiGames in `assets/templates/*.json`, each entry with a
 // provenance record (`src/evaluator/EVALUATOR.md` §3); checked against the private Tier 0
 // captures in a local run on the owner's machine (tests/evaluator/test_compositor_tile_dag.py).
 //
 // A base value is a float32 constant per component: the value an empty channel evaluates to and
-// the backdrop of the first layer. It is not a stored code of the channel: Painter's empty
-// channels export values that no channel code produces (the BaseColor of the shipped templates,
-// the flat normal float32(127/255) of an RGB16F Normal channel).
+// the backdrop of the first layer. It is not a stored code of the channel: the reference program's
+// empty channels export values that no channel code produces (the BaseColor of the shipped
+// templates, the flat normal float32(127/255) of an RGB16F Normal channel).
 
 #include <array>
 #include <filesystem>
@@ -36,8 +36,9 @@ inline constexpr std::string_view kDefaultTemplateId = "default";
 inline constexpr std::string_view kChannelDefaultsId = "channel-defaults";
 
 /// A project's colour management as a channel default can be restricted to it: legacy (mode empty
-/// or "legacy"), OCIO with Painter's substance config, or anything else, which is never legacy.
-enum class ColourDomain { Legacy, PainterOcio, Unknown };
+/// or "legacy"), OCIO with the reference program's shipped config, or anything else, which is never
+/// legacy.
+enum class ColourDomain { Legacy, ReferenceOcio, Unknown };
 
 [[nodiscard]] ColourDomain ColourDomainOf(const core::ColorManagement& colour);
 
@@ -51,8 +52,8 @@ struct TemplateChannel {
     /// templates whose empty-channel exports establish it.
     std::vector<std::string> projectTemplates;
     /// Present on a channel default restricted to projects of that colour management
-    /// (`colour_management`: "legacy", or "ocio" for Painter's pinned substance configuration);
-    /// absent means any.
+    /// (`colour_management`: "legacy", or "ocio" for the reference program's pinned shipped
+    /// configuration); absent means any.
     std::optional<ColourDomain> colourManagement;
     std::array<float, 3> base{0.0f, 0.0f, 0.0f};
     /// "observed", "fitted", "inferred" or "unobserved" (EVALUATOR.md §3).
@@ -64,9 +65,9 @@ struct ProjectTemplate {
     std::string id;
     std::string name;
     /// The shipped `.spt` path the template reproduces; absent for "default" and the defaults.
-    std::optional<std::string> painterTemplate;
+    std::optional<std::string> referenceTemplate;
     /// The texture set resolution a project created from the template gets when its settings name
-    /// none (Painter's template capture); absent = the project default, 1024.
+    /// none (the reference program's template capture); absent = the project default, 1024.
     std::optional<int> defaultResolution;
     bool channelDefaults = false;
     std::vector<TemplateChannel> channels;

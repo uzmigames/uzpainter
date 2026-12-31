@@ -9,23 +9,24 @@
 // fills the whole UV tile, so every texel of a raster holds the stack's value there.
 //
 // - Complete coverage (every texel covered, as on the grid meshes of the Tier 0 corpus): padding
-//   changes nothing, for `infinite` and `passthrough` alike. The written files equal Painter's
-//   byte for byte (parity/semantics/export-processing.json).
+//   changes nothing, for `infinite` and `passthrough` alike. The written files equal the reference
+//   program's byte for byte (parity/semantics/export-processing.json).
 // - `passthrough` with incomplete coverage: no padding operation; every texel keeps its evaluated
-//   value. Inside the islands Painter's r1 and r2 agree. Outside them Painter's own exports of
-//   layer content differ between r1 and r2 at up to every uncovered texel (session state), so
-//   they have no exact target (decision 032). A file reading a meshMap or virtualMap source is
-//   refused: what Painter writes outside the islands of an imported mesh map is not recorded
-//   (R-090 exports a virtual normal with `passthrough` only from layers and no mesh map, where
-//   Painter's r1 and r2 differ on 37095 of 37214 uncovered texels; owner phase1.25_pilot-wand
-//   item 2.7, decision 245). A combined virtual normal is refused before that (below).
+//   value. Inside the islands the reference program's r1 and r2 agree. Outside them the reference
+//   program's own exports of layer content differ between r1 and r2 at up to every uncovered texel
+//   (session state), so they have no exact target (decision 032). A file reading a meshMap or
+//   virtualMap source is refused: what the reference program writes outside the islands of an
+//   imported mesh map is not recorded (R-090 exports a virtual normal with `passthrough` only from
+//   layers and no mesh map, where the reference program's r1 and r2 differ on 37095 of 37214
+//   uncovered texels; owner phase1.25_pilot-wand item 2.7, decision 245). A combined virtual normal
+//   is refused before that (below).
 // - `infinite` with incomplete coverage: written under the owner's exception EXC-013 (decision
 //   414, which lifts decision 259's refusal): every covered texel exact, the texels outside the
-//   coverage free. The rule below is not proven to be Painter's outside the islands (the exact
-//   rule is phase4.1_export-island-padding-exact's), so each file it fills relies on EXC-013 and
-//   its receipt says so (`PadsIslands`, receipt.h). It runs over the coverage's triangles
-//   (`IslandTriangles`, from the texturing mesh). Covered texels keep their evaluated values; the
-//   others are filled in two steps.
+//   coverage free. The rule below is not proven to be the reference program's outside the islands
+//   (the exact rule is phase4.1_export-island-padding-exact's), so each file it fills relies on
+//   EXC-013 and its receipt says so (`PadsIslands`, receipt.h). It runs over the coverage's
+//   triangles (`IslandTriangles`, from the texturing mesh). Covered texels keep their evaluated
+//   values; the others are filled in two steps.
 //   1. The ring, every uncovered texel with a covered 8-neighbour (x wraps, y does not), is an FMA
 //      lerp chain over at most 4 taps (decisions 267, 268, 270, 273, 275, 278 to 282, 285, 288,
 //      290 to 292, 294):
@@ -80,15 +81,15 @@
 //        tau's island that no window holds is an own tap at min(|q_k - P|, |q - P|), q_k the texel
 //        centre extrapolated through the neighbour's own triangle; one a window holds is a far tap
 //        (decision 279);
-//      - not identified, and flagged by the measured ring (`RingTexel`): Painter's reach cap, in
-//        [1.772004, 1.787242) texels; its corner caps, in [0.974615, 1.020004) and [1.0759265,
-//        1.208074), and its collinear threshold, in [1e-6, 0.0305); the gate's constant, in
-//        (0.98498905, 0.98501915], and whether it
+//      - not identified, and flagged by the measured ring (`RingTexel`): the reference program's
+//        reach cap, in [1.772004, 1.787242) texels; its corner caps, in [0.974615, 1.020004) and
+//        [1.0759265, 1.208074), and its collinear threshold, in [1e-6, 0.0305); the gate's
+//        constant, in (0.98498905, 0.98501915], and whether it
 //        compares with <= or <; a ring point on J's plane; a texel reached across two seam edges
 //        with different gates; a chain tap developed along a face path; the tie classes below
 //        that the data leave open; a far point f within 1e-4 texel of a window boundary (f - 1/2
 //        integral on an axis) where the window on the other side changes the chain (decision 291:
-//        Painter's side there is a float32 rounding that is not reproduced);
+//        the reference program's side there is a float32 rounding that is not reproduced);
 //      - the taps are the 4 nearest; a nearest at distance 0 relative to the nearest own
 //        candidate is copied, and a list of 8 kept candidates without own ones is never a copy
 //        (decision 280);
@@ -118,10 +119,10 @@
 //        (k - 1)/k u / L); the value is m = fma(1 - t, v_n - v_n-1, v_n-1) for the last level, then
 //        m = fma(t, v_l - m, m) outward, rounded through 1 - (1 - m) (decision 206), except on a
 //        16-bit float document channel, which keeps the raw chain (decision 409).
-//      Painter's ring is not this at pole tap sets, on multi-facet bevels, on anisotropic
-//      islands, at far points on an exact texel centre, at V-gap boundaries, across concave
-//      hinges, on curved shared islands and at the Wand's convex seam texels whose Height no chain
-//      over these taps gives (decisions 267, 270, 273, 275, 277, 279, 280, 281).
+//      The reference program's ring is not this at pole tap sets, on multi-facet bevels, on
+//      anisotropic islands, at far points on an exact texel centre, at V-gap boundaries, across
+//      concave hinges, on curved shared islands and at the Wand's convex seam texels whose Height
+//      no chain over these taps gives (decisions 267, 270, 273, 275, 277, 279, 280, 281).
 //   2. Every other texel copies its seed found by a jump flood over the covered and ring texels
 //      (decision 197): steps k = max(width, height)/2 down to 1, eight offsets in a fixed order,
 //      each read outside the image clamped to its nearest edge texel (decision 285), the strictly
@@ -137,28 +138,28 @@
 //   channel's other texels (encode.h). Any other channel (a mesh map, a virtual map, a luma, a
 //   constant) is padded on the values the file stores, as decision 223 did: OpenEXR floats, and
 //   PNG codes as UNORM operands written back with the UNORM write rule. No recording shows
-//   Painter's domain for those.
+//   the reference program's domain for those.
 //   EXC-013 is withdrawn only when the rule is exact (phase4.1_export-island-padding-exact).
 // - A combined virtual normal (`Normal_OpenGL`, `Normal_DirectX`, or a diagnosticMap that
 //   isolates, compares or summarises one) with incomplete coverage, under every padding and in
 //   statistics files (decision 245): its island-edge texels, the covered texels with an
 //   uncovered 8-neighbour, read the Height outside the islands through the height-to-normal
-//   stencil. Painter's covered texels there are the same under every padding (all 46 PNG 16
-//   steps of tier0 export-padding) and stable across recordings, but they are not the stencil of
-//   the evaluated Height: 445 of 1452 edge texels differ on export-padding, 592 to 2296 on the
-//   height-normal sphere and bevelled cube, 1071 on the Wand v1, while every interior texel is
-//   exact. Such a file is refused (`CheckIslandNormal`), except under the owner's EXC-014
+//   stencil. The reference program's covered texels there are the same under every padding (all 46
+//   PNG 16 steps of tier0 export-padding) and stable across recordings, but they are not the
+//   stencil of the evaluated Height: 445 of 1452 edge texels differ on export-padding, 592 to 2296
+//   on the height-normal sphere and bevelled cube, 1071 on the Wand v1, while every interior texel
+//   is exact. Such a file is refused (`CheckIslandNormal`), except under the owner's EXC-014
 //   (decision 417, `IslandNormalLifted`): a production file whose every channel reads
 //   `Normal_OpenGL` or `Normal_DirectX`, padded `infinite` over coverage with a covered texel and
 //   not resized, is written with its normal computed by decision 308's rule (the stencil reads
 //   the measured padding of the Height outside the islands, virtual_maps.h), so only its
 //   island-edge texels may differ, and its receipt relies on EXC-014. A Height without layers
 //   stays refused even then (decision 245 §2, guards.h `IslandNormalHeightRefusal`): no
-//   recording shows what Painter's empty Height reads outside the islands, and its other virtual
-//   maps read an empty channel as a constant that is not the channel's base (R-092).
-//   Outside the islands Painter's combined normal is neither the padding above of its stored
-//   values nor the stencil of the padded Height (decision 276): each gutter texel is the bound
-//   Normal mesh map at that texel combined with the mesh-free normal of its flood seed in the
+//   recording shows what the reference program's empty Height reads outside the islands, and its
+//   other virtual maps read an empty channel as a constant that is not the channel's base (R-092).
+//   Outside the islands the reference program's combined normal is neither the padding above of its
+//   stored values nor the stencil of the padded Height (decision 276): each gutter texel is the
+//   bound Normal mesh map at that texel combined with the mesh-free normal of its flood seed in the
 //   ring. Measuring a Normal file with this padding is therefore wrong wherever a mesh map is
 //   bound, whatever the ring. The diagnostic measure export pads it by that rule instead
 //   (`PadIslandNormal`, below; virtual_maps.h, decision 308).
@@ -322,7 +323,7 @@ bool ApplyPadding(const PlannedFile& file, const Coverage& coverage, uint32_t ch
                   const std::vector<uint8_t>& rawChain = {});
 
 // The diagnostic measure export's combined virtual normal on UV islands (write.h, decision 308),
-// never production: Painter's rule as recorded, not proven exact.
+// never production: the reference program's rule as recorded, not proven exact.
 
 /// The Height the virtual normal's stencil reads (decisions 263, 288 (a)): `operands`, one per
 /// texel of `coverage` (which needs its triangles), with every uncovered texel filled by the

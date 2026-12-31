@@ -1,7 +1,7 @@
 """The capability manifest against what the API does (task phase1.22_pyapi-cli-capabilities items
 2.6 and 3.5; decision 112).
 
-- Every public name of `substance_painter`, `substance_painter_plugins` and `uzpainter` has an
+- Every public name of `uzpainter`, `uzpainter_plugins` and `uzpainter_native` has an
   entry; every `supported`, `pending-evidence` or `desktop-only-omitted` symbol exists.
 - `desktop-only-omitted`: using the symbol raises `UnsupportedInUzPainter`.
 - `release-gap`: an absent symbol raises `AttributeError` (decision 107 §1); a present one raises
@@ -38,8 +38,9 @@ COMPOSITOR = "compositor"
 
 # The call that uses a symbol, after `setup`, for gaps and desktop-only members a placeholder call
 # cannot reach. `(symbol, context)` or a symbol (any context). Names available: the facade
-# modules, `uzpainter`, `nls` (uzpainter.layerstack), `stack`, `fill` and `masked` (facade fills,
-# the second with a mask), their native handles `nstack`, `nfill`, `nmasked`, `top`, `ntop`.
+# modules, `uzpainter_native`, `nls` (uzpainter_native.layerstack), `stack`, `fill` and `masked`
+# (facade fills, the second with a mask), their native handles `nstack`, `nfill`, `nmasked`, `top`,
+# `ntop`.
 NATIVE_PAINT_EFFECT = (
     "nls.insert_paint(nls.InsertPosition.inside_node(nmasked, nls.NodeStack.Mask))"
 )
@@ -96,7 +97,7 @@ def export_call(
             }
         ],
     }
-    sets = "ts" if module == "export" else "uzpainter.textureset"
+    sets = "ts" if module == "export" else "uzpainter_native.textureset"
     return (
         f"{module}.export_project_textures(dict(json.loads({json.dumps(config)!r}), "
         "exportPath=WORK + '/export', "
@@ -107,18 +108,18 @@ def export_call(
 def recipes() -> dict[Any, tuple[str, str]]:
     r: dict[Any, tuple[str, str]] = {}
     for root, lsname, nodes, top_, mask_, fill_ in (
-        ("substance_painter", "ls", "ls", "top(stack)", "masked", "fill"),
-        ("uzpainter", "nls", "nls", "ntop", "nmasked", "nfill"),
+        ("uzpainter", "ls", "ls", "top(stack)", "masked", "fill"),
+        ("uzpainter_native", "nls", "nls", "ntop", "nmasked", "nfill"),
     ):
         layerstack = f"{root}.layerstack"
         inside_mask = f"{nodes}.InsertPosition.inside_node({mask_}, {nodes}.NodeStack.Mask)"
         inside_content = f"{nodes}.InsertPosition.inside_node({fill_}, {nodes}.NodeStack.Content)"
         anchor = (
             f"{lsname}.insert_anchor_point_effect({inside_content}, 'anchor')"
-            if root == "substance_painter"
+            if root == "uzpainter"
             else f"{lsname}.insert_anchor_point_effect({inside_content})"
         )
-        paint_effect = PAINT_EFFECT if root == "substance_painter" else NATIVE_PAINT_EFFECT
+        paint_effect = PAINT_EFFECT if root == "uzpainter" else NATIVE_PAINT_EFFECT
         selection = f"{lsname}.insert_color_selection_effect({inside_mask})"
         compare = f"{lsname}.insert_compare_mask_effect({inside_mask})"
         calls = {
@@ -131,12 +132,12 @@ def recipes() -> dict[Any, tuple[str, str]]:
             "instantiate": f"{lsname}.instantiate({top_}, {fill_})",
             "PaintEffectNode": paint_effect,
         }
-        if root == "uzpainter":  # the facade's two inserts are supported (insertion rules)
+        if root == "uzpainter_native":  # the facade's two inserts are supported (insertion rules)
             calls["insert_color_selection_effect"] = selection
             calls["insert_compare_mask_effect"] = compare
         for name, call in calls.items():
             r[f"{layerstack}.{name}"] = ("", call)
-        uv = UV if root == "substance_painter" else NATIVE_UV
+        uv = UV if root == "uzpainter" else NATIVE_UV
         for mode in ("Cylindrical", "Planar", "Spherical", "Triplanar", "UVSetToUVSet", "Warp"):
             call = f"{fill_}.set_projection_mode({nodes}.ProjectionMode.{mode})"
             r[f"{layerstack}.ProjectionMode.{mode}"] = ("", call)
@@ -161,25 +162,25 @@ def recipes() -> dict[Any, tuple[str, str]]:
             settings = f"{root}.project.Settings(project_workflow={member})"
             create = (
                 f"project.create(PLANE, settings={settings})"
-                if root == "substance_painter"
-                else f"uzpainter.project.create(PLANE, {settings})"
+                if root == "uzpainter"
+                else f"uzpainter_native.project.create(PLANE, {settings})"
             )
             r[f"{root}.project.ProjectWorkflow.{workflow}"] = (CLOSED, create)
-    r["substance_painter.layerstack.FillEffectNode.set_material_source"] = (
+    r["uzpainter.layerstack.FillEffectNode.set_material_source"] = (
         "effect = ls.insert_fill(ls.InsertPosition.inside_node(masked, ls.NodeStack.Mask))",
         "effect.set_material_source(None)",
     )
     # The capture mode `painter_iray` (decision 148): refused first, with any arguments.
-    r[("uzpainter.render.capture", "mode:painter_iray")] = (
+    r[("uzpainter_native.render.capture", "mode:painter_iray")] = (
         "",
-        "uzpainter.render.capture(WORK + '/iray.png', 'painter_iray')",
+        "uzpainter_native.render.capture(WORK + '/iray.png', 'painter_iray')",
     )
     # Its Vulkan entry (phase3.2_vulkan-ray-tracing 2.13): the refusal comes before the process's
     # GPU backend is consulted (`RefuseUnavailableMode`), so the same call proves it.
-    r[("uzpainter.render.capture", "mode:painter_iray:backend:vulkan")] = r[
-        ("uzpainter.render.capture", "mode:painter_iray")
+    r[("uzpainter_native.render.capture", "mode:painter_iray:backend:vulkan")] = r[
+        ("uzpainter_native.render.capture", "mode:painter_iray")
     ]
-    r["uzpainter.layerstack.FillEffectNode.set_material_source"] = (
+    r["uzpainter_native.layerstack.FillEffectNode.set_material_source"] = (
         "neffect = nls.get_node_by_uid(ls.insert_fill("
         "ls.InsertPosition.inside_node(masked, ls.NodeStack.Mask)).uid())",
         # The native call takes the resource URL (decision 416); a fill effect refuses it.
@@ -189,28 +190,28 @@ def recipes() -> dict[Any, tuple[str, str]]:
         ("mesh_settings", "object()"),
         ("auto_unwrap_settings", "object()"),
     ):
-        r[f"substance_painter.project.Settings.{field}"] = (
+        r[f"uzpainter.project.Settings.{field}"] = (
             CLOSED,
             f"project.create(PLANE, settings=project.Settings({field}={value}))",
         )
     for field in ("mesh_settings", "auto_unwrap_settings"):
-        r[f"substance_painter.project.MeshReloadingSettings.{field}"] = (
+        r[f"uzpainter.project.MeshReloadingSettings.{field}"] = (
             "",
             f"project.reload_mesh(PLANE, project.MeshReloadingSettings({field}=object()), print)",
         )
-    r["substance_painter.resource.Shelf.can_import_resources"] = (
+    r["uzpainter.resource.Shelf.can_import_resources"] = (
         SHELF,
         "shelf.can_import_resources()",
     )
-    r["substance_painter.resource.Shelf.import_resource"] = (SHELF, "shelf.import_resource(PLANE)")
-    r["substance_painter.resource.Shelf.resources"] = (SHELF, "shelf.resources()")
-    # A Painter name: the shipped asset library certifies no family yet (decision 324).
-    r["substance_painter.resource.search"] = (
+    r["uzpainter.resource.Shelf.import_resource"] = (SHELF, "shelf.import_resource(PLANE)")
+    r["uzpainter.resource.Shelf.resources"] = (SHELF, "shelf.resources()")
+    # A reference name: the shipped asset library certifies no family yet (decision 324).
+    r["uzpainter.resource.search"] = (
         "",
         "resource.search('s:starterassets u:filter n:Blur=')",
     )
     for file_format in ("tiff", "psd", "webp", "j2k"):
-        r[("substance_painter.export.export_project_textures", f"file-format:{file_format}")] = (
+        r[("uzpainter.export.export_project_textures", f"file-format:{file_format}")] = (
             "",
             export_call(file_format),
         )
@@ -218,7 +219,7 @@ def recipes() -> dict[Any, tuple[str, str]]:
     # only the RGB and L files of the one L8 channel are recorded; refused before writing.
     for symbol, module, create in (
         (
-            "substance_painter.export.export_project_textures",
+            "uzpainter.export.export_project_textures",
             "export",
             # The facade maps a shipped template by its file name; the file must exist and is
             # never read (decision 116).
@@ -226,9 +227,10 @@ def recipes() -> dict[Any, tuple[str, str]]:
             "project.create(PLANE, template_file_path=WORK + '/Dota 2.spt')",
         ),
         (
-            "uzpainter.export.export_project_textures",
-            "uzpainter.export",
-            "uzpainter.project.create(PLANE, uzpainter.project.Settings(template='dota-2'))",
+            "uzpainter_native.export.export_project_textures",
+            "uzpainter_native.export",
+            "uzpainter_native.project.create(PLANE, "
+            "uzpainter_native.project.Settings(template='dota-2'))",
         ),
     ):
         r[(symbol, "l8-material-channel-png-unrecorded")] = (
@@ -237,7 +239,7 @@ def recipes() -> dict[Any, tuple[str, str]]:
         )
     # The bake parameters' refusals (decision 323): the curvature method setter, the
     # UV-tile members and the meta properties, through either package; a value refused by context.
-    for root, sets in (("substance_painter", "ts"), ("uzpainter", "uzpainter.textureset")):
+    for root, sets in (("uzpainter", "ts"), ("uzpainter_native", "uzpainter_native.textureset")):
         first = f"{sets}.all_texture_sets()[0]"
         params = f"b = {root}.baking.BakingParameters.from_texture_set({first})"
         method = f"b.set_curvature_method({root}.baking.CurvatureMethod.FromMesh)"
@@ -254,17 +256,17 @@ def recipes() -> dict[Any, tuple[str, str]]:
         # snapshot source's Property returns the observed ones (supported, context any).
         r[(f"{root}.properties.Property.properties", "baking-parameter")] = (params, meta)
     facade_params = "b = sp.baking.BakingParameters.from_texture_set(ts.all_texture_sets()[0])"
-    r[("substance_painter.properties.Property.value", "default-unestablished")] = (
+    r[("uzpainter.properties.Property.value", "default-unestablished")] = (
         "sp.project.close()\n"
         "sp.project.create(PLANE, settings=sp.project.Settings(default_texture_resolution=4096))\n"
         + facade_params,
         "b.common()['OutputSize'].value()",
     )
-    r[("substance_painter.baking.BakingParameters.set", "out-of-range")] = (
+    r[("uzpainter.baking.BakingParameters.set", "out-of-range")] = (
         facade_params,
         "sp.baking.BakingParameters.set({b.common()['DilationWidth']: 100000})",
     )
-    r[("substance_painter.baking.BakingParameters.set", "baker-other-than-ao")] = (
+    r[("uzpainter.baking.BakingParameters.set", "baker-other-than-ao")] = (
         facade_params,
         "sp.baking.BakingParameters.set({b.baker(ts.MeshMapUsage.Curvature)['AutoMinMax']: False})",
     )
@@ -286,15 +288,15 @@ def recipes() -> dict[Any, tuple[str, str]]:
         ),
         ("relative-to-bounding-box", "c['RelativeScale']: True"),
     ):
-        r[("substance_painter.baking.bake_async", context)] = (
+        r[("uzpainter.baking.bake_async", context)] = (
             bake_setup.replace("__VALUE__", value),
             "fb.start(ts.all_texture_sets()[0], [ts.MeshMapUsage.AO])",
         )
-    r["substance_painter.resource.Resource.show_in_ui"] = (
+    r["uzpainter.resource.Resource.show_in_ui"] = (
         f"r = resource.import_project_resource(IMAGES + '/checker-16.png', {TEXTURE}, 'a')",
         "r.show_in_ui()",
     )
-    r[("substance_painter.source.SourceSubstance", "arbitrary-sbsar")] = (
+    r[("uzpainter.source.SourceSubstance", "arbitrary-sbsar")] = (
         "",
         "resource.import_project_resource(WORK + '/absent.sbsar', resource.Usage.TEXTURE)",
     )
@@ -303,11 +305,11 @@ def recipes() -> dict[Any, tuple[str, str]]:
 
 CHECK = """
 import importlib, inspect
-import substance_painter
-nls = uzpainter.layerstack
+import uzpainter
+nls = uzpainter_native.layerstack
 PAYLOAD = json.loads(base64.b64decode("__PAYLOAD__").decode("utf-8"))
-REFUSALS = {"release-gap": uzpainter.NotYetSupported,
-            "desktop-only-omitted": uzpainter.UnsupportedInUzPainter}
+REFUSALS = {"release-gap": uzpainter_native.NotYetSupported,
+            "desktop-only-omitted": uzpainter_native.UnsupportedInUzPainter}
 # Contexts whose refusal must name what settles it.
 NAMED = {"l8-material-channel-png-unrecorded": "decision 204"}
 
@@ -352,7 +354,7 @@ def fresh():
     fill = ls.insert_fill(top(stack))
     masked = ls.insert_fill(top(stack))
     masked.add_mask(ls.MaskBackground.Black)
-    nstack = uzpainter.textureset.get_active_stack()
+    nstack = uzpainter_native.textureset.get_active_stack()
     return {"stack": stack, "fill": fill, "masked": masked, "nstack": nstack,
             "ntop": nls.InsertPosition.from_textureset_stack(nstack),
             "nfill": nls.get_node_by_uid(fill.uid()), "nmasked": nls.get_node_by_uid(masked.uid())}
@@ -369,7 +371,7 @@ def check(symbol, context, status, recipe):
     try:
         if recipe is not None:
             exec(recipe[0], names)
-        before = uzpainter.project.revision() if project.is_open() else None
+        before = uzpainter_native.project.revision() if project.is_open() else None
         if recipe is not None:
             exec(recipe[1], names)
         elif kind == "method" or not callable(obj):
@@ -377,7 +379,7 @@ def check(symbol, context, status, recipe):
         else:
             placeholder_call(obj)
     except expected as error:
-        after = uzpainter.project.revision() if project.is_open() else None
+        after = uzpainter_native.project.revision() if project.is_open() else None
         if after != before:
             return f"refused after a change: revision {before} -> {after}"
         if NAMED.get(context, "") not in str(error):

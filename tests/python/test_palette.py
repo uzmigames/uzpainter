@@ -1,5 +1,6 @@
-"""`uzpainter.layerstack.apply_palette` (`src/python/PALETTE.md`; task phase6_color-variants): the
-colours of a project changed by the names of its groups and layers, checked before anything changes.
+"""`uzpainter_native.layerstack.apply_palette` (`src/python/PALETTE.md`; task
+phase6_color-variants): the colours of a project changed by the names of its groups and layers,
+checked before anything changes.
 
 CPU only. The expected colours come from the OKLab definition, computed here."""
 
@@ -21,7 +22,7 @@ from tests.python.test_production_profile import SETUP, ok, pixels
 # A group with two uniform layers, one lit, and an image; beside it a group with one layer.
 STACK = """
 from pathlib import Path
-nls = uzpainter.layerstack
+nls = uzpainter_native.layerstack
 def srgb(*codes):
     return cm.Color(*[c / 255 for c in codes], color_space=cm.GenericColorSpace.sRGB)
 
@@ -121,12 +122,12 @@ def test_a_layer_takes_its_colour_light_and_opacity(facade: Run) -> None:
             + STACK
             + """
 fill_of(inside(horn), "By hand", BaseColor=srgb(56, 70, 60))
-before, revision = layers(), uzpainter.project.revision()
+before, revision = layers(), uzpainter_native.project.revision()
 report = apply(groups={"Skin": {"layers": {
     "Base": {"color": "#38463C"}, "Blood": {"color": [16, 104, 50], "emissive": "#0A8030"},
     "Veins": {"opacity": {"Emissive": 0.5}}, "Wet": {"opacity": 0.25, "visible": False}}}})
 result = {"before": before, "after": layers(), "report": report,
-          "steps": uzpainter.project.revision() - revision}
+          "steps": uzpainter_native.project.revision() - revision}
 """
         )
     )
@@ -172,7 +173,8 @@ def test_a_group_shifts_its_colours_and_images(
             + """
 before = layers()
 report = nls.apply_palette(Path(WORK) / "abyss.json").returned["palette"]
-[made] = [r for r in uzpainter.resource.list_project_resources() if "tile_Abyss" in str(r.url())]
+[made] = [r for r in uzpainter_native.resource.list_project_resources() if "tile_Abyss" in str(
+    r.url())]
 horn.set_visible(False)
 for layer in skin.sub_layers():
     layer.set_visible(layer.get_name() == "Base")
@@ -255,7 +257,7 @@ def test_a_wrong_palette_changes_nothing_and_says_all_of_it(facade: Run) -> None
             + STACK
             + """
 fill_of(inside(horn), "Bone", BaseColor=grey(0.2))
-revision, before = uzpainter.project.revision(), layers()
+revision, before = uzpainter_native.project.revision(), layers()
 wrong = raises(apply, groups={"Skim": {}, "Skin": {"tint": 1, "layers": {
     "Blod": {"color": "#000000"}, "Blood": {"color": "red"}, "Veins": {"glow": 2},
     "Base": {"color": {"image": "none.png"}}}}}, shift={"hue": 720})
@@ -267,7 +269,7 @@ others = [raises(nls.apply_palette, p) for p in (
     {}, {"schema": "uzpainter/palette/1", "name": "a/b"},
     {"schema": "uzpainter/palette/1", "name": "A", "texture_sets": {"Nobody": {}}})]
 result = {"wrong": wrong, "fit": fit, "others": others,
-          "same": uzpainter.project.revision() == revision and layers() == before}
+          "same": uzpainter_native.project.revision() == revision and layers() == before}
 """
         )
     )

@@ -5,8 +5,8 @@
 `zig build bake-feasibility-tests`) holds the native cases with their analytic class counts and
 bakes the authored fixtures on request; these tests run each case, then bake the fixtures in
 separate processes at 1, 4 and every hardware thread and compare the output bytes. Parity with
-Painter's bakers is not claimed: the baker reports `pending-evidence`. No GPU is involved:
-everything runs on the CPU lane.
+the reference program's bakers is not claimed: the baker reports `pending-evidence`. No GPU is
+involved: everything runs on the CPU lane.
 """
 
 from __future__ import annotations
@@ -134,7 +134,7 @@ NATIVE_CASES = (
     "nearest_texels",  # The padding of a bake plan, against every pair of texels
     "production_threads_in_process",  # Decision 434: identical bytes at 1, 4 and N threads
     "production_refusals",  # Decision 434: what the rules do not cover; exact refusals unchanged
-    "production_parameters",  # Decision 434: centimetres past Painter's range, Curvature stored
+    "production_parameters",  # Decision 434: centimetres past the reference range, Curvature stored
     "production_receipt",  # Decision 434: misses, uncertified rules, no change to exact receipts
 )
 

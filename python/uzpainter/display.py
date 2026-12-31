@@ -1,6 +1,6 @@
-"""Painter's documented `substance_painter.display` module: the facade over the native `uzpainter`
-module, limited to the fixed render pipeline (decisions 038, 042 and 132). Documented symbols only;
-the implementation is `uzpainter_facade` (`python/FACADE.md`)."""
+"""The reference program's documented `uzpainter.display` module: the facade over the native
+`uzpainter_native` module, limited to the fixed render pipeline (decisions 038, 042 and 132).
+Documented symbols only; the implementation is `uzpainter_facade` (`python/FACADE.md`)."""
 
 from uzpainter_facade.display import (
     Camera,

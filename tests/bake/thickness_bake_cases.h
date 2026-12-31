@@ -278,7 +278,8 @@ void CaseThicknessRefusals() {
         CHECK(Contains(message, "MaximizeRange") && Contains(message, "phase3.4_baker-thickness") &&
               Contains(message, "decision 341"));
     }
-    BakeRequest defaults = fixture.Request(0.07f);  // Painter's defaults: Relative to min/max
+    BakeRequest defaults = fixture.Request(0.07f);  // the reference program's defaults: Relative to
+                                                    // min/max
     defaults.usages = {MeshMapUsage::Thickness};
     std::string message = ExpectThrow<NotYetSupported>([&] { baker.bake(defaults); });
     CHECK(Contains(message, "Relative to min/max (per UV tile)"));
@@ -326,7 +327,8 @@ void CaseThicknessParameters() {
                            {common.at("MaxDepth"), static_cast<double>(base.detail.max_depth)},
                            {common.at("RelativeScale"), false}});
     MappedRequest mapped = RequestFromParameters(params, base);
-    const ThicknessSettings& painter = mapped.request.thickness;  // Painter's defaults
+    const ThicknessSettings& painter = mapped.request.thickness;  // the reference program's
+                                                                  // defaults
     CHECK(painter.secondary_rays == 64 && painter.distribution == Distribution::Cosine);
     CHECK(painter.relative_to_bounding_box && painter.max_distance == 0.1f);
     CHECK(painter.normalization == ThicknessNormalization::RelativeToMinMax);
@@ -345,7 +347,7 @@ void CaseThicknessParameters() {
     mapped.request.thickness.normalization = std::nullopt;
     BakeRequest expected = ThicknessRequest(ParameterDistanceUnits(fixture.Request(0.07f)), 8, 1e-4f, 1.0f);
     expected.thickness.distribution = Distribution::Uniform;
-    expected.detail.average_normals = true;  // SmoothNormals, Painter's default
+    expected.detail.average_normals = true;  // SmoothNormals, the reference program's default
     CHECK(SerializeResult(Bake(baker, mapped.request)) == SerializeResult(Bake(baker, expected)));
     // AO's refusals hold for Thickness's own Spread and Self occlusion.
     BakingParameters::set({{thickness.at("Spread"), 90.0}});

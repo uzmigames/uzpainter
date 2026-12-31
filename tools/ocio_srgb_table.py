@@ -2,7 +2,7 @@
 
 `python/uzpainter_facade/ocio_srgb.py` is the one source of the measured table. This module
 renders it as `src/evaluator/ocio_srgb_table.inc`, the entries of the native table
-(`evaluator::PainterOcioSrgbDecode`, `src/evaluator/sources.h`), which every path that stores a
+(`evaluator::ReferenceOcioSrgbDecode`, `src/evaluator/sources.h`), which every path that stores a
 uniform colour reads, the facade's included (`python::WorkingColour`, decision 240). Keys are the
 float32 bits of `c / 255` for each code `c` and of each other recorded component, a recorded
 component overriding a code of the same bits.

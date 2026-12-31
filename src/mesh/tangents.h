@@ -12,14 +12,14 @@
 // weights w_i (unnormalized): vT = sum w_i t_i, vN = sum w_i n_i, and
 //   PerVertex    vB = sum w_i sign_i cross(n_i, t_i)       (the bitangent interpolated)
 //   PerFragment  vB = sign cross(vN, vT), sign = the sign of sum w_i sign_i   (rebuilt per texel)
-// `PerVertex` is used when the project does not set the mode (Painter 12.1.0's observed default),
-// `PerFragment` when the caller sets it, as the Assets3D pipeline does (decision 031). A
-// world-space normal is expressed in a frame by the exact inverse of the shading transform
+// `PerVertex` is used when the project does not set the mode (the reference program 12.1.0's
+// observed default), `PerFragment` when the caller sets it, as the Assets3D pipeline does (decision
+// 031). A world-space normal is expressed in a frame by the exact inverse of the shading transform
 // normalize(x vT + y vB + z vN) that `mikktspace.h` prescribes for normal-map samplers. The
 // result is in the OpenGL convention of the Assets3D contract: +y (green) points along +v, the
 // direction in which v grows (P0-NORMAL, `parity/semantics/tangent-frame.json`); the DirectX
 // format is the green code inverted (65535 - g at 16 bits), applied where maps are encoded.
-// With these rules the Phase 0 bakes equal Painter's to within 1 code at 16 bits
+// With these rules the Phase 0 bakes equal the reference program's to within 1 code at 16 bits
 // (`parity/reports/phase0/normal-convention.md`).
 
 #include <array>

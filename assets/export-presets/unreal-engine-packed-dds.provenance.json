@@ -10,7 +10,7 @@
   "sources": [
     {
       "kind": "public-documentation",
-      "page": "Adobe Substance 3D Painter Python API documentation, export.html (substance_painter.export)",
+      "page": "The reference program's Python API documentation, export.html",
       "section": "Full json_config dict possibilities; Export path wildcards",
       "facts": "The preset form {name, maps[].{fileName, channels[].{destChannel, srcChannel, srcMapType, srcMapName}, parameters}}; the documentMap, virtualMap names and the $mesh and $textureSet wildcards of unreal-engine-packed, whose maps this variant repeats."
     },
@@ -34,7 +34,7 @@
     },
     {
       "kind": "uzmigames-observation",
-      "page": "Recording R-322 (decision 322): export-presets-unreal-packed-legacy and -ocio, Painter 12.2.0, on the UzmiGames-authored bevelled cube",
+      "page": "Recording R-322 (decision 322): export-presets-unreal-packed-legacy and -ocio, the reference program 12.2.0, on the UzmiGames-authored bevelled cube",
       "section": "ResourceExportPreset.list_output_maps of the versioned starter-assets URL; dry-run lists and exports of five configurations, r1 and r2",
       "facts": "Confirms, never sources: the URL resource://starter_assets/Unreal Engine (Packed)?version=8339356058946582545.spexp; four maps BaseColor (RGB baseColor, A opacity), OcclusionRoughnessMetallic (R AO_Mixed, G roughness, B metallic), Normal (Normal_DirectX) and Emissive (emissive), each named $mesh_$textureSet_<map>(_$colorSpace)(.$udim) at PNG 8, dithering on the Normal only; no padding (own parameters raise 'padding algorithm could not be resolved'); no SpecularWeight map; under OCIO the names end _sRGB (BaseColor, Emissive) and _Raw (OcclusionRoughnessMetallic, Normal); TGA 8 files equal the PNG 8 files in decoded values on every map, r1 = r2."
     }
@@ -82,7 +82,7 @@
     },
     {
       "fileName": "(all)",
-      "decision": "Selected by its UzPainter id only (no Painter preset answers to it); each DDS is <stem>.dds beside its PNG 16 canonical file, cooked from that file's samples; no map dithers (a canonical PNG 16 file); padding comes from exportParameters",
+      "decision": "Selected by its UzPainter id only (no reference preset answers to it); each DDS is <stem>.dds beside its PNG 16 canonical file, cooked from that file's samples; no map dithers (a canonical PNG 16 file); padding comes from exportParameters",
       "source": "decision 322; docs/DDS.md; packing of unreal-engine-packed, confirmed by R-322",
       "status": "confirmed"
     }
@@ -94,7 +94,7 @@
       {
         "recording": "R-322",
         "owner": "phase3.2_unreal-ue56-packed-preset items 2.6, 2.8 and 3.3",
-        "what": "The packing repeats unreal-engine-packed's, whose layout R-322 confirms; the DDS companions are UzPainter's own encoding and are accepted by the UE 5.6 consumer fixture (items 2.8 and 3.3), not by a Painter recording."
+        "what": "The packing repeats unreal-engine-packed's, whose layout R-322 confirms; the DDS companions are UzPainter's own encoding and are accepted by the UE 5.6 consumer fixture (items 2.8 and 3.3), not by a reference recording."
       }
     ],
     "tests": [

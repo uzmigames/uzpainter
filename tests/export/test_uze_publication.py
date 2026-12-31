@@ -1,6 +1,6 @@
 """CPU publication checks for UzEngine normal derivatives (writer items 2.7 and 3.5).
 
-Inputs are authored here; no Painter recording or oracle is needed for the UzEngine extension.
+Inputs are authored here; no reference recording or oracle is needed for the UzEngine extension.
 """
 
 from __future__ import annotations

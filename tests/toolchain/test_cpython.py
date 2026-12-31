@@ -51,7 +51,8 @@ def assert_all_passed(report: dict[str, Any], output: str) -> dict[str, dict[str
 
 def test_cpython_stages_pass(painter_bin: Path, tmp_path: Path) -> None:
     """3.1 (local half): every CPython stage passes; the interpreter is the pinned 3.13.16 from
-    the folder's `python313.dll`, `uzpainter` is built in and the MCP SDK is the pinned 2.3.0."""
+    the folder's `python313.dll`, `uzpainter_native` is built in and the MCP SDK is the pinned
+    2.3.0."""
     code, output, report = run_selftest(painter_bin / f"UzPainter{EXE}", tmp_path, "--no-gpu")
     assert code == 0, output
     by_name = assert_all_passed(report, output)
@@ -107,7 +108,8 @@ def test_isolated_from_user_python(painter_bin: Path, tmp_path: Path) -> None:
         (folder / "mcp").mkdir(parents=True)
         (folder / "mcp" / "__init__.py").write_text(conflicting.format(folder), encoding="utf-8")
     (evil / "mcp.py").write_text(conflicting.format(evil), encoding="utf-8")
-    (evil / "uzpainter.py").write_text(conflicting.format(evil), encoding="utf-8")
+    for decoy in ("uzpainter.py", "uzpainter_native.py"):
+        (evil / decoy).write_text(conflicting.format(evil), encoding="utf-8")
     env = {
         **os.environ,
         "PYTHONPATH": str(evil),
@@ -188,7 +190,7 @@ def test_exceptions_keep_type_and_message(painter_bin: Path, tmp_path: Path) -> 
         "invalid_argument": "builtins.ValueError",
         "out_of_range": "builtins.IndexError",
         "runtime_error": "builtins.RuntimeError",
-        "boundary_error": "uzpainter._selftest.BoundaryError",
+        "boundary_error": "uzpainter_native._selftest.BoundaryError",
     }
     for kind, python_type in expected.items():
         assert details["cpp_" + kind] == (

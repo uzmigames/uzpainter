@@ -1,9 +1,10 @@
 #pragma once
 
-// Painter's export configuration dictionary, parsed verbatim (docs/architecture/08-export.md §1;
-// task phase1.15_export-plan-compiler, decision 085). The dictionary is the `json_config` of the
-// documented `export.export_project_textures` and `export.list_project_textures` (Painter's
-// public Python API documentation, export.html, "Full json_config dict possibilities"):
+// The reference program's export configuration dictionary, parsed verbatim
+// (docs/architecture/08-export.md §1; task phase1.15_export-plan-compiler, decision 085). The
+// dictionary is the `json_config` of the documented `export.export_project_textures` and
+// `export.list_project_textures` (the reference program's public Python API documentation,
+// export.html, "Full json_config dict possibilities"):
 //
 //   exportPath, exportShaderParams, defaultExportPreset (an inline preset name or a
 //   `resource://` URL), exportPresets[].{name, maps[].{fileName, channels[].{destChannel,
@@ -241,12 +242,13 @@ struct ExportConfig {
 [[nodiscard]] std::string DocumentMapName(core::ChannelType member);
 
 /// The OpenPBR member a legacy alias member reads when the stack lacks the alias itself, for the
-/// pairings Painter 12.1.5 was observed to export: Roughness → SpecularRoughness, Metallic →
-/// BaseMetalness, Emissive → EmissionColor, Anisotropylevel → SpecularRoughnessAnisotropy,
-/// Scattering → SubsurfaceRadiusScale (decision 085, the Tier 0 goldens); CoatOpacity →
-/// CoatWeight, SheenColor → FuzzColor, SheenRoughness → FuzzRoughness, SheenOpacity → FuzzWeight,
-/// Translucency → SubsurfaceWeight, ScatteringColor → SubsurfaceColor (probe P13, decision 091:
-/// byte-equal to the paired channel's own export). nullopt for any other member.
+/// pairings the reference program 12.1.5 was observed to export: Roughness → SpecularRoughness,
+/// Metallic → BaseMetalness, Emissive → EmissionColor, Anisotropylevel →
+/// SpecularRoughnessAnisotropy, Scattering → SubsurfaceRadiusScale (decision 085, the Tier 0
+/// goldens); CoatOpacity → CoatWeight, SheenColor → FuzzColor, SheenRoughness → FuzzRoughness,
+/// SheenOpacity → FuzzWeight, Translucency → SubsurfaceWeight, ScatteringColor → SubsurfaceColor
+/// (probe P13, decision 091: byte-equal to the paired channel's own export). nullopt for any other
+/// member.
 [[nodiscard]] std::optional<core::ChannelType> RecordedAliasTarget(core::ChannelType member);
 /// The legacy names whose export raises ValueError when the stack has neither the name's channel
 /// nor its pairing (probe P13, decision 091), unlike every other documentMap, whose map is then

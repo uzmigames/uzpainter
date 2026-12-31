@@ -3,7 +3,7 @@
   "author": "UzmiGames",
   "licence": "Apache-2.0",
   "date": "2026-10-19",
-  "clean_room": "Written from the public papers, books and standards below only. No Adobe code, asset, output or documentation of Substance internals was used; no primitive is fitted to Painter.",
+  "clean_room": "Written from the public papers, books and standards below only. No code, asset, output or documentation of the reference program's internals was used; no primitive is fitted to the reference program.",
   "primitives": [
     {
       "primitive": "SqrtRn",

@@ -4,8 +4,8 @@
 // `docs/architecture/06-baking.md` §1-§4; decisions 302 and 306). One request bakes one texture
 // set: its low mesh parts, its high meshes (or the low parts themselves with `LowAsHigh`), an
 // optional custom cage, the enabled usages and their settings. Only what the baker implements is
-// modelled; everything else is refused before any work. Parity with Painter's bakers is NOT
-// claimed: every usage here is `pending-evidence`.
+// modelled; everything else is refused before any work. Parity with the reference program's bakers
+// is NOT claimed: every usage here is `pending-evidence`.
 
 #include <array>
 #include <cstdint>
@@ -50,8 +50,8 @@ struct BakeMesh {
     std::vector<std::array<std::uint8_t, 3>> triangle_colours;
 };
 
-/// Painter's ten `MeshMapUsage` bakers (`06-baking.md` §2). CPU: AO, Normal, WorldSpaceNormal, Position, ID,
-/// Thickness, Height and Opacity.
+/// The reference program's ten `MeshMapUsage` bakers (`06-baking.md` §2). CPU: AO, Normal,
+/// WorldSpaceNormal, Position, ID, Thickness, Height and Opacity.
 enum class MeshMapUsage {
     Normal,
     WorldSpaceNormal,
@@ -74,7 +74,8 @@ std::string UsageOwnerTask(MeshMapUsage usage);
 /// `CageParts` (`mesh_inputs.h`) builds from a cage file.
 enum class CageMode { DistanceBased, Automatic, CustomFile };
 
-/// `FilterMethod` (Painter's "Match"): which high meshes a low part's primary rays may hit.
+/// `FilterMethod` (the reference program's "Match"): which high meshes a low part's primary rays
+/// may hit.
 enum class FilterMethod { Always, ByMeshName };
 
 /// AO `Distribution` of the secondary rays over the hemisphere.
@@ -110,8 +111,8 @@ struct DetailSettings {
     /// starts and runs along the interpolated averaged normal: at each low vertex the normalised
     /// sum of the distinct normals of the part's vertices at that position, so a hard edge casts
     /// no gap. Off, it runs along the interpolated authored normal. A custom cage's rays are not
-    /// changed. Painter's default is on (`assets/defaults/baking.json`); off here, as for the other
-    /// fields, unless the request sets it.
+    /// changed. The reference program's default is on (`assets/defaults/baking.json`); off here, as
+    /// for the other fields, unless the request sets it.
     bool average_normals = false;
 };
 
@@ -147,9 +148,10 @@ struct NormalSettings {
     core::NormalMapFormat format = core::NormalMapFormat::OpenGL;
 };
 
-/// Position `Mode`, `Axis`, `Normalization` and `NormalizationScale` (decision 337), by Painter's
-/// labels: "All axis" / "One axis", "X" / "Y" / "Z", "BBox" / "BSphere" / "None" and
-/// "Per Material" / "Full Scene". The defaults are Painter's (`assets/defaults/baking.json`).
+/// Position `Mode`, `Axis`, `Normalization` and `NormalizationScale` (decision 337), by the
+/// reference program's labels: "All axis" / "One axis", "X" / "Y" / "Z", "BBox" / "BSphere" /
+/// "None" and "Per Material" / "Full Scene". The defaults are the reference program's
+/// (`assets/defaults/baking.json`).
 enum class PositionMode { AllAxis, OneAxis };
 enum class PositionAxis { X, Y, Z };
 enum class PositionNormalization { BBox, BSphere, None };
@@ -162,9 +164,9 @@ struct PositionSettings {
     PositionNormalizationScale scale = PositionNormalizationScale::FullScene;
 };
 
-/// ID `ColorSource` and `ColorGenerator` (decision 337), by Painter's labels: "Vertex color",
-/// "Material color", "File ID", "Mesh ID / Polygroup" and "Submesh"; "Random", "Hue shift" and
-/// "Grayscale". The defaults are Painter's (`assets/defaults/baking.json`).
+/// ID `ColorSource` and `ColorGenerator` (decision 337), by the reference program's labels: "Vertex
+/// color", "Material color", "File ID", "Mesh ID / Polygroup" and "Submesh"; "Random", "Hue shift"
+/// and "Grayscale". The defaults are the reference program's (`assets/defaults/baking.json`).
 enum class IdColorSource { VertexColor, MaterialColor, FileId, MeshId, Submesh };
 enum class IdColorGenerator { Random, HueShift, Grayscale };
 
@@ -174,15 +176,15 @@ struct IdSettings {
     std::optional<IdColorGenerator> generator = IdColorGenerator::HueShift;
 };
 
-/// Thickness `MaximizeRange` ("Normalization") (decision 341), by Painter's labels: "Relative to ray
-/// distances", "Relative to min/max (per UV tile)" and "None".
+/// Thickness `MaximizeRange` ("Normalization") (decision 341), by the reference program's labels:
+/// "Relative to ray distances", "Relative to min/max (per UV tile)" and "None".
 enum class ThicknessNormalization { RelativeToRayDistances, RelativeToMinMax, None };
 
 /// Thickness settings (decision 341): `secondary_rays` inward rays per primary hit (`NbSecondary`)
 /// over the hemisphere opposite the high normal, by `distribution`, each searched from
 /// `min_distance` to `max_distance`: centimetres or, with `relative_to_bounding_box`
-/// (`MaxDistanceRelativeScale`), fractions of the bounding-box size. The defaults are Painter's
-/// (`assets/defaults/baking.json`).
+/// (`MaxDistanceRelativeScale`), fractions of the bounding-box size. The defaults are the reference
+/// program's (`assets/defaults/baking.json`).
 struct ThicknessSettings {
     std::uint32_t secondary_rays = 64;
     float min_distance = 1e-5f;
@@ -198,8 +200,8 @@ struct ThicknessSettings {
 /// Curvature settings, baked in a production project only (`production_maps.h`, decision 434):
 /// `secondary_rays` probes (`NbSecondary`) on the circle of `sampling_radius` around the hit,
 /// centimetres or, with `relative_to_bounding_box` (`MaxDistanceRelativeScale`), a fraction of the
-/// bounding-box size; `TonemappingBounds`, not read with `auto_min_max`. The defaults are Painter's
-/// (`assets/defaults/baking.json`).
+/// bounding-box size; `TonemappingBounds`, not read with `auto_min_max`. The defaults are the
+/// reference program's (`assets/defaults/baking.json`).
 struct CurvatureSettings {
     std::uint32_t secondary_rays = 32;
     float sampling_radius = 0.001f;
@@ -210,9 +212,9 @@ struct CurvatureSettings {
 };
 
 /// Height `MaximizeRange` ("Normalization") and `Divisor` ("Scaling divisor") (decision 341), by
-/// Painter's labels: "Relative to ray distances", "Relative to low mesh (per UV tile)",
-/// "Relative to min/max (per UV tile)" and "Manual". The defaults are Painter's
-/// (`assets/defaults/baking.json`).
+/// the reference program's labels: "Relative to ray distances", "Relative to low mesh (per UV
+/// tile)", "Relative to min/max (per UV tile)" and "Manual". The defaults are the reference
+/// program's (`assets/defaults/baking.json`).
 enum class HeightNormalization { RelativeToRayDistances, RelativeToLowMesh, RelativeToMinMax, Manual };
 
 struct HeightSettings {
@@ -227,9 +229,10 @@ struct BoundingBox {
     Float3 upper;
 };
 
-/// What "the size of the bounding box" a relative distance is a fraction of means. Adobe's page
-/// says only that a distance of 1 equals the size of the project mesh's bounding box; which size
-/// is not established (decision 311), so a request names it and the parameter model never does.
+/// What "the size of the bounding box" a relative distance is a fraction of means. The reference
+/// program's page says only that a distance of 1 equals the size of the project mesh's bounding
+/// box; which size is not established (decision 311), so a request names it and the parameter model
+/// never does.
 enum class BoxSizeMetric { Diagonal, LargestExtent };
 
 class RayCaster;

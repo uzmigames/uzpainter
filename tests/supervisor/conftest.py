@@ -65,7 +65,8 @@ else:
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PLANE = REPO_ROOT / "tests" / "fixtures" / "meshes" / "plane.obj"
-# Painter's substance config (decisions 134, 207): the one OCIO configuration a project is made in.
+# The reference program's shipped config (decisions 134, 207): the one OCIO configuration a project
+# is made in.
 OCIO_CONFIG = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 JSON_PREFIX = "UZP_JSON:"
 NO_GPU = os.environ.get("UZP_NO_GPU") == "1"
@@ -210,7 +211,7 @@ def make_project(painter: Path, tmp_path: Path) -> Path:
         painter,
         tmp_path,
         f"""
-        from uzpainter import project
+        from uzpainter_native import project
         project.create({str(PLANE.as_posix())!r}, project.Settings(default_texture_resolution=256))
         project.save_as({str(path.as_posix())!r})
         result = True
@@ -220,7 +221,7 @@ def make_project(painter: Path, tmp_path: Path) -> Path:
 
 
 INSERT_FILL = """
-from uzpainter import layerstack as ls, project, textureset as ts
+from uzpainter_native import layerstack as ls, project, textureset as ts
 ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
 result = None
 """

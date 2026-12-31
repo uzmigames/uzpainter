@@ -74,8 +74,10 @@ def test_sources_on_the_cpu(evaluator_tests: Path) -> None:
         "(release gap)",
         "Nearest evaluates at any scale",
         "a physical-size scale mode fails with unsupported_source",
-        "an OCIO project without Painter's substance config fails with unsupported_source",
-        "under Painter's OCIO config a uniform evaluates and a Raw bitmap on an RGB16 channel "
+        "an OCIO project without the reference program's shipped config fails with "
+        "unsupported_source",
+        "under the reference program's OCIO config a uniform evaluates and a Raw bitmap on "
+        "an RGB16 channel "
         "fails with unsupported_source",
         "a UV projection on a non-power-of-two set fails with unsupported_source",
         "bytes that are not a PNG fail to decode with unsupported_source",
@@ -94,11 +96,12 @@ def test_sources_on_the_cpu(evaluator_tests: Path) -> None:
         "Nearest at a tie takes the right texel across and the upper texel down the rows",
         # phase1.15_compositor-colour-fits item 2.8 (decision 208): an L8 material channel.
         "a grey 8- or 16-bit sRGB bitmap at 1:1 on an L8 BaseColor, Specular or Emissive stores "
-        "Painter's codes of export-l8-material (the IEC rounding but one code lower at 13 8-bit "
+        "the reference program's codes of export-l8-material (the IEC rounding but one "
+        "code lower at 13 8-bit "
         "and 10 16-bit codes)",
         "an sRGB bitmap on an L8 material channel that is colour or resampled, and on another "
         "channel or format that is not sRGB8, fails with unsupported_source (not recorded, "
-        "decision 208; Painter's refusal on a user channel, decision 174)",
+        "decision 208; the reference program's refusal on a user channel, decision 174)",
     } <= passed
     # phase1.15_compositor-colour-fits items 2.2 and 2.5 (decisions 174, 203): sRGB bitmaps of
     # every kind, 1:1, magnified and under Nearest; 16-bit ones minified.
@@ -179,8 +182,8 @@ def test_projection_kernel_equals_cpu(evaluator_tests: Path, tmp_path: Path) -> 
 def test_bilinear_filter_equals_the_gpu(evaluator_tests: Path, tmp_path: Path) -> None:
     """2.1: `BilinearFilter` (projection_uv.h) is the GPU's linear filter of float32 texels,
     measured at every 8-bit weight pair on 64 taps and four channels (16 777 216 samples, operands
-    beside 1.0 and 0 included), and the GPU rounds the `resample-uv` near-tie down as Painter
-    does."""
+    beside 1.0 and 0 included), and the GPU rounds the `resample-uv` near-tie down as the reference
+    program does."""
     passed, output = run_case(evaluator_tests, "bilinear-hardware", str(tmp_path), needs_gpu=True)
     if "RTX 4090" not in output:
         pytest.skip("the bilinear filter was measured on the recording GPU (RTX 4090)")

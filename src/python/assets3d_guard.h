@@ -16,7 +16,7 @@
 // included), `request_sha256` and `pins` (`{path, sha256, size}` per file the preflight read:
 // absolute paths, one of them the request). Every pin is re-hashed at every admission boundary,
 // before anything is persisted. Comparisons use canonical JSON, which keeps scalar identities
-// (int versus double, the sign of zero). Refusals raise `uzpainter.Assets3DProductionError`.
+// (int versus double, the sign of zero). Refusals raise `uzpainter_native.Assets3DProductionError`.
 
 #include <filesystem>
 #include <optional>

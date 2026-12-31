@@ -2,9 +2,9 @@
 (phase3.1_proc-backend-seam items 2.4 and 2.5, decision 324).
 
 `search` answers only from UzPainter's asset library: the shipped library's one alias names its one
-certified asset (Ambient Occlusion, `generator/occlusion@2`, decision 424), so every other Painter
+certified asset (Ambient Occlusion, `generator/occlusion@2`, decision 424), so every other reference
 name is refused; with the synthetic fixture library
-(`UZP_ASSET_LIBRARY`) a Painter name resolves through the alias table to the UzPainter asset, with
+(`UZP_ASSET_LIBRARY`) a reference name resolves through the alias table to the UzPainter asset, with
 its UzPainter name and its provenance. Importing a `.sbsar` file raises `UnsupportedProcedural`
 (reason "no runtime") before the file is read and before any mutation. CPU only.
 """
@@ -79,13 +79,13 @@ result = {
 
 SBSAR = """
 def refusal(call):
-    before = uzpainter.project.revision()
+    before = uzpainter_native.project.revision()
     try:
         call()
     except BaseException as error:
         return [type(error).__name__, getattr(error, "asset", None),
-                getattr(error, "reason", None), isinstance(error, uzpainter.NotYetSupported),
-                uzpainter.project.revision() == before, str(error)]
+                getattr(error, "reason", None), isinstance(error, uzpainter_native.NotYetSupported),
+                uzpainter_native.project.revision() == before, str(error)]
     return None
 
 create()
@@ -101,14 +101,14 @@ result = {
     "facade_missing": refusal(
         lambda: resource.import_project_resource(os.path.join(WORK, "absent.SBSAR"),
                                                  resource.Usage.TEXTURE)),
-    "native": refusal(lambda: uzpainter.resource.import_project_resource(
-        archive, uzpainter.resource.Usage.SMART_MATERIAL)),
+    "native": refusal(lambda: uzpainter_native.resource.import_project_resource(
+        archive, uzpainter_native.resource.Usage.SMART_MATERIAL)),
     "resources_unchanged": len(resource.list_project_resources()) == resources_before,
 }
 """
 
 
-def test_search_with_the_shipped_library_answers_no_painter_name(facade: Run) -> None:
+def test_search_with_the_shipped_library_answers_no_reference_name(facade: Run) -> None:
     report = facade(SHIPPED)
     assert report["status"] == "ok", report
     result = report["result"]
@@ -132,7 +132,7 @@ def test_search_with_the_shipped_library_answers_no_painter_name(facade: Run) ->
     assert result["none"][0] == "TypeError"
 
 
-def test_search_resolves_a_painter_name_through_the_alias_table(
+def test_search_resolves_a_reference_name_through_the_alias_table(
     facade: Run, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("UZP_ASSET_LIBRARY", str(FIXTURE))

@@ -8,8 +8,8 @@
 //   no polygroups, so a mesh is one group. Non-hit texels hold 0 and keep their class.
 // - The other sources are refused before any work (`NotYetSupported`): Vertex color, Material color
 //   and File ID need inputs the bake mesh does not carry, and nothing recorded describes Submesh.
-// - Every `ColorGenerator` is refused: the colour Painter gives each label is not recorded. A request
-//   without a generator bakes the label map only.
+// - Every `ColorGenerator` is refused: the colour the reference program gives each label is not
+//   recorded. A request without a generator bakes the label map only.
 // - `SubSampling` above 1 and `DilationWidth` above 0 are refused: their resolve and padding rules
 //   are not recorded.
 //
@@ -19,7 +19,7 @@
 // mean of its hit sub-samples, a half rounded down; `DilationWidth` passes each give an uncovered texel
 // the mean of its valued 8-neighbours. `ColorGenerator` belongs to the other sources and is not read.
 //
-// Parity with Painter is not claimed (`pending-evidence`).
+// Parity with the reference program is not claimed (`pending-evidence`).
 
 #include <array>
 #include <cstddef>

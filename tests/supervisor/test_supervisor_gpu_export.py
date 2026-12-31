@@ -40,7 +40,8 @@ def test_gpu_export_records_real_backend_and_matches_cpu(
         "run_python",
         {
             "code": f"""
-from uzpainter import colormanagement as cm, layerstack as ls, project, resource, textureset as ts
+from uzpainter_native import colormanagement as cm, layerstack as ls, project, resource
+from uzpainter_native import textureset as ts
 stack = ts.get_active_stack()
 mask = resource.import_project_resource({mask.as_posix()!r}, resource.Usage.TEXTURE)
 layer = ls.insert_fill(ls.InsertPosition.from_textureset_stack(stack))
@@ -74,7 +75,7 @@ result = True
         tmp_path,
         f"""
         import json
-        from uzpainter import project, export
+        from uzpainter_native import project, export
         project.open({(tmp_path / "plane.uzp").as_posix()!r})
         result = export.start(json.loads({json.dumps(config)!r})).wait()
         """,
@@ -162,7 +163,7 @@ def test_catching_gpu_export_error_in_python_still_restarts_failed_worker(
         {
             "code": f"""
 import json
-from uzpainter import export
+from uzpainter_native import export
 try:
     export.start(json.loads({json.dumps(config)!r})).wait()
 except RuntimeError as error:
@@ -202,7 +203,7 @@ def test_background_gpu_export_fault_restarts_idle_worker(
         {
             "code": f"""
 import json
-from uzpainter import export
+from uzpainter_native import export
 background_export = export.start(json.loads({json.dumps(config)!r}))
 result = True
 """

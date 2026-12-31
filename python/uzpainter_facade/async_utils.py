@@ -1,4 +1,4 @@
-"""`substance_painter.async_utils`: the stop source of asynchronous computations
+"""`uzpainter.async_utils`: the stop source of asynchronous computations
 (`python/FACADE.md` §9; phase1.21).
 
 A `StopSource` is shared by an asynchronous operation and the script that started it: the script
@@ -12,7 +12,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-MODULE = "substance_painter.async_utils"
+MODULE = "uzpainter.async_utils"
 
 
 class _Stop:

@@ -71,7 +71,7 @@
         "golden_id": "tier0/semantics/export-bit-depth",
         "record_sha256": "a646339578936fe65ddc1ad20a0dd4bc386855852d1328829d0c089380f8b9ef",
         "map": "s3/emissive",
-        "note": "The same observation as the Emissive sRGB8 entry: Painter's Emissive is the legacy alias of EmissionColor (CT.Emissive is CT.EmissionColor, P22-B, decision 295), so that recording observed this channel; restricted to template default and legacy colour management, where it was recorded, and to sRGB8 (other formats, templates and colour management fail with missing_base_value)"
+        "note": "The same observation as the Emissive sRGB8 entry: the reference program's Emissive is the legacy alias of EmissionColor (CT.Emissive is CT.EmissionColor, P22-B, decision 295), so that recording observed this channel; restricted to template default and legacy colour management, where it was recorded, and to sRGB8 (other formats, templates and colour management fail with missing_base_value)"
       }
     },
     {
@@ -89,7 +89,7 @@
         "golden_id": "tier0/semantics/ocio-added-channel-bases",
         "record_sha256": "1862eb70911dfb89616d0be288c434413be0fc30740c12ace1bb1c7d0e77242f",
         "map": "uzp_plane/emissive",
-        "note": "EmissionColor added as sRGB8 to the default project's channels under OCIO with Painter's substance configuration and left empty exports 1.0 to OpenEXR 32f and 65535 to PNG 16, twice before and twice after save and reopen (decision 422, phase3.2_unreal-ue56-packed-preset item 2.5); restricted to template default, Painter's OCIO configuration and sRGB8"
+        "note": "EmissionColor added as sRGB8 to the default project's channels under OCIO with the reference program's shipped configuration and left empty exports 1.0 to OpenEXR 32f and 65535 to PNG 16, twice before and twice after save and reopen (decision 422, phase3.2_unreal-ue56-packed-preset item 2.5); restricted to template default, the reference program's OCIO configuration and sRGB8"
       }
     },
     {
@@ -121,7 +121,7 @@
         "golden_id": "tier0/semantics/ocio-added-channel-bases",
         "record_sha256": "1862eb70911dfb89616d0be288c434413be0fc30740c12ace1bb1c7d0e77242f",
         "map": "uzp_plane/opacity",
-        "note": "Opacity added as L8 to the default project's channels under OCIO with Painter's substance configuration and left empty exports 1.0 to OpenEXR 32f and 65535 to PNG 16, twice before and twice after save and reopen (decision 422, phase3.2_unreal-ue56-packed-preset item 2.5); restricted to template default, Painter's OCIO configuration and L8 (legacy colour management, other formats and templates are not recorded and fail with missing_base_value)"
+        "note": "Opacity added as L8 to the default project's channels under OCIO with the reference program's shipped configuration and left empty exports 1.0 to OpenEXR 32f and 65535 to PNG 16, twice before and twice after save and reopen (decision 422, phase3.2_unreal-ue56-packed-preset item 2.5); restricted to template default, the reference program's OCIO configuration and L8 (legacy colour management, other formats and templates are not recorded and fail with missing_base_value)"
       }
     },
     {

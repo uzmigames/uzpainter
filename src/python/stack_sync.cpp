@@ -253,7 +253,8 @@ Object SyncStack(core::Edit& edit, store::ProjectStore& store, const Object& sta
     root.uid = edit.AllocateId();
     root.kind = core::LayerKind::group;
     root.name = title;
-    // The script inserts every node, so each one starts with Painter's insert defaults.
+    // The script inserts every node, so each one starts with the reference program's insert
+    // defaults.
     const std::map<core::ChannelType, core::Channel> channels = target->channels;
     ApplyDefaultBlending(root.blending, channels);
     Array group_report, layer_report;
@@ -283,8 +284,9 @@ Object SyncStack(core::Edit& edit, store::ProjectStore& store, const Object& sta
             } else {
                 // The script sets `base` as an sRGB colour: stored as every setter stores it
                 // (`WorkingColour`, decision 240), the working value on a BaseColor that decodes
-                // it, the value as given on any other (decision 115); under OCIO Painter's measured
-                // decode, refusing an unrecorded component and a BaseColor that does not decode it.
+                // it, the value as given on any other (decision 115); under OCIO the reference
+                // program's measured decode, refusing an unrecorded component and a BaseColor that
+                // does not decode it.
                 std::array<double, 3> working{};
                 try {
                     working = WorkingColour(*l.base, "sRGB", DecodesColour(channels, core::ChannelType::BaseColor),

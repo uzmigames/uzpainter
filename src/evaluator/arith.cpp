@@ -659,7 +659,8 @@ std::array<float, 4> Composite(const CompositeInput& in) {
                 const float d = Sub(ri, a);
                 v = Add(a, Mul(d, alphaS));
             } else if (in.mode == M::ColorBurn) {
-                // Painter's ColorBurn mixes with one rounding of a (1 - alpha) + r alpha.
+                // The reference program's ColorBurn mixes with one rounding of a (1 - alpha) + r
+                // alpha.
                 v = Fma(a, Sub(kOne, alphaS), Mul(ri, alphaS));
             } else {
                 const float oneMinusAlpha = Sub(kOne, alphaS);

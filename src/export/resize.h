@@ -5,10 +5,10 @@
 // P4 (`export-resize`: 256 x 256 and 256 x 128 sets, Nearest and BilinearHQ fills, an impulse
 // texel; sizeLog2 6, 7, 9 and 10 and the [w, h] probes; r1 and r2 identical).
 //
-// - Upscale (each side the set's times a power of two, one side larger): Painter's file is the
-//   texture set evaluated at the file's size, every texel of every recorded map (BaseColor sRGB8,
-//   User0 RGB16, Height L16F, Normal_OpenGL and Normal_DirectX) where the evaluator evaluates that
-//   size. `AtFileSize` is that project.
+// - Upscale (each side the set's times a power of two, one side larger): the reference program's
+//   file is the texture set evaluated at the file's size, every texel of every recorded map
+//   (BaseColor sRGB8, User0 RGB16, Height L16F, Normal_OpenGL and Normal_DirectX) where the
+//   evaluator evaluates that size. `AtFileSize` is that project.
 // - Downscale (each side the set's or half of it, one side halved): each texel is the mean of the
 //   2 or 4 texels of the set's evaluation it covers, in a single step, stored in the channel's
 //   format (`Downscale`): RGB16 the nearest 16-bit code (a 2-texel tie rounds up), L16F the
@@ -18,8 +18,8 @@
 //   evaluated at it, UV islands and their padding included.
 //
 // The recorded domain the guard (guards.cpp `ProcessingRefusal`) admits is narrower than this:
-// see there. A side below 128 is not written at its planned size by Painter (sizeLog2 6 on a 256
-// set is written at 128, sizeLog2 7 on 256 x 128 at 256 x 128), so it is refused.
+// see there. A side below 128 is not written at its planned size by the reference program (sizeLog2
+// 6 on a 256 set is written at 128, sizeLog2 7 on 256 x 128 at 256 x 128), so it is refused.
 
 #include <cstdint>
 #include <optional>
@@ -53,8 +53,8 @@ enum class Resize : uint8_t {
                                                  uint32_t width, uint32_t height);
 
 /// The refusal of a resized `file` whose texture set has uncovered texels at the set's size
-/// (`native`) or at the file's (`target`): Painter's padding around a resize is recorded on sets
-/// whose UV islands cover the whole tile only.
+/// (`native`) or at the file's (`target`): the reference program's padding around a resize is
+/// recorded on sets whose UV islands cover the whole tile only.
 [[nodiscard]] std::optional<std::string> ResizeCoverageRefusal(const PlannedFile& file, const Coverage& native,
                                                                const Coverage& target);
 

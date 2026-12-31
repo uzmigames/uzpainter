@@ -27,16 +27,16 @@
 // The diagnostic measure export (`DiagnosticMeasure`, decision 286) is NOT conformant and never
 // the default: only `UzPainter.exe run --diagnostic-measure-export` reaches it (python/run.h). It
 // writes what production refuses on a UV-islanded set so that the whole pipeline can be scored
-// against Painter: step 1 records the refusal of CheckIslandNormal instead of throwing it
-// (`EncodedFile::bypassed`; every other check still throws), and step 2 pads over the coverage and
-// the triangles of the diagnostic's mesh, as production does. A combined virtual normal
-// (`Normal_OpenGL`, `Normal_DirectX`) is computed and padded by Painter's recorded rule
-// (virtual_maps.h `VirtualMapRequest::islandNormal`, decision 308): its stencil reads the padded
-// Height at the island edge (decisions 263, 288), its ring copies the nearest covered mesh-free
-// normal (decision 287) and its gutter floods it, under the mesh map at each uncovered texel
-// (decisions 276, 285). With a mesh map bound, that combination's form is not recorded: its texels
-// are counted as undecided (`EncodedFile::undecided`). A diagnosticMap of a virtual normal keeps
-// the whole-tile evaluation, padded as its stored values. The receipt marks such a generation
+// against the reference program: step 1 records the refusal of CheckIslandNormal instead of
+// throwing it (`EncodedFile::bypassed`; every other check still throws), and step 2 pads over the
+// coverage and the triangles of the diagnostic's mesh, as production does. A combined virtual
+// normal (`Normal_OpenGL`, `Normal_DirectX`) is computed and padded by the reference program's
+// recorded rule (virtual_maps.h `VirtualMapRequest::islandNormal`, decision 308): its stencil reads
+// the padded Height at the island edge (decisions 263, 288), its ring copies the nearest covered
+// mesh-free normal (decision 287) and its gutter floods it, under the mesh map at each uncovered
+// texel (decisions 276, 285). With a mesh map bound, that combination's form is not recorded: its
+// texels are counted as undecided (`EncodedFile::undecided`). A diagnosticMap of a virtual normal
+// keeps the whole-tile evaluation, padded as its stored values. The receipt marks such a generation
 // `non_conformant` (receipt.h).
 
 #include <array>
@@ -64,7 +64,7 @@ struct DiagnosticMeasure {
 };
 
 /// The texel-centre UV coverage of every object of `set`'s material (`inputs.geometry`), or
-/// nullopt without a texturing mesh. `uzpainter.diagnostics` reads it for CheckIslandNormal's
+/// nullopt without a texturing mesh. `uzpainter_native.diagnostics` reads it for CheckIslandNormal's
 /// refusal of its in-memory views (padding.h, decision 245).
 [[nodiscard]] std::optional<Coverage> CoverageOf(const core::TextureSet& set, const SourceInputs& inputs);
 

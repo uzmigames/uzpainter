@@ -30,22 +30,23 @@ Gap Make(core::Id node, std::string feature, std::string owner) {
 /// What the project's profile decides: whether a production profile (profile.h) evaluates by its own
 /// rules what the exact profiles refuse. OCIO projects keep the recorded uses only.
 bool Production(const core::Project& project) {
-    return IsProductionProfile(project.versions.evaluator_profile) && !PainterOcio(project);
+    return IsProductionProfile(project.versions.evaluator_profile) && !ReferenceOcio(project);
 }
 
-/// Legacy colour management, or OCIO with Painter's substance config (sources.h, decision 190).
+/// Legacy colour management, or OCIO with the reference program's shipped config (sources.h,
+/// decision 190).
 bool LegacyColour(const core::Project& project) {
     const std::string& mode = project.settings.color_management.mode;
-    return mode.empty() || mode == "legacy" || PainterOcio(project);
+    return mode.empty() || mode == "legacy" || ReferenceOcio(project);
 }
 
-/// Under OCIO with Painter's substance config, a bitmap whose use Session O and R-322 do not
-/// record (sources.h `OcioBitmapUseOf`): sRGB and Raw on an sRGB8 channel, Data, DataSigned and
-/// NormalXYZLeft on another channel, a linear space as a mask source. The image's kind and its
+/// Under OCIO with the reference program's shipped config, a bitmap whose use Session O and R-322
+/// do not record (sources.h `OcioBitmapUseOf`): sRGB and Raw on an sRGB8 channel, Data, DataSigned
+/// and NormalXYZLeft on another channel, a linear space as a mask source. The image's kind and its
 /// 1:1 sampling are checked at evaluation.
 Gap OcioBitmapGap(const core::Project& project, const core::Stack* stack, const core::BitmapSource& bitmap,
                   std::optional<ChannelType> channel, core::Id node) {
-    if (!PainterOcio(project)) return std::nullopt;
+    if (!ReferenceOcio(project)) return std::nullopt;
     if (!channel) {
         if (OcioBitmapUseOf(project, bitmap.color_space, std::nullopt)) return std::nullopt;
     } else if (stack != nullptr) {
@@ -69,14 +70,14 @@ const core::FillContent* FillOf(const core::NodeVisit& visit) {
 
 core::Id UidOf(const core::NodeVisit& visit) { return visit.layer != nullptr ? visit.layer->uid : visit.effect->uid; }
 
-/// Under OCIO with Painter's substance config, a bitmap of the fill of `visit`'s node whose image
-/// is not a use Session O records (sources.h `OcioBitmapRecorded`): the image's kind and its 1:1
-/// sampling on the node's texture set in `project`, read from its PNG header as the evaluation
-/// checks them (evaluate.cpp `CheckOcioBitmap`). Bitmaps whose bytes `shapes` does not have, and
-/// channels the stack lacks, are left to the evaluation.
+/// Under OCIO with the reference program's shipped config, a bitmap of the fill of `visit`'s node
+/// whose image is not a use Session O records (sources.h `OcioBitmapRecorded`): the image's kind
+/// and its 1:1 sampling on the node's texture set in `project`, read from its PNG header as the
+/// evaluation checks them (evaluate.cpp `CheckOcioBitmap`). Bitmaps whose bytes `shapes` does not
+/// have, and channels the stack lacks, are left to the evaluation.
 Gap OcioImageGap(const core::Project& project, const core::NodeVisit& visit, const BitmapShapes& shapes) {
     const core::FillContent* fill = FillOf(visit);
-    if (!shapes || fill == nullptr || !PainterOcio(project)) return std::nullopt;
+    if (!shapes || fill == nullptr || !ReferenceOcio(project)) return std::nullopt;
     const core::Id node = UidOf(visit);
     const core::Stack* stack = core::FindStack(project, visit.texture_set, visit.stack);
     const auto set = std::find_if(project.texture_sets.begin(), project.texture_sets.end(),
@@ -119,7 +120,7 @@ Gap OcioImageGap(const core::Project& project, const core::NodeVisit& visit, con
 /// and channels (`OcioBitmapGap`), then its images (`OcioImageGap`).
 Gap OcioGap(const core::Project& project, const core::NodeVisit& visit, const BitmapShapes& shapes) {
     const core::FillContent* fill = FillOf(visit);
-    if (fill == nullptr || !PainterOcio(project)) return std::nullopt;
+    if (fill == nullptr || !ReferenceOcio(project)) return std::nullopt;
     const core::Stack* stack = core::FindStack(project, visit.texture_set, visit.stack);
     const auto bitmap = [&](const core::Source& source, std::optional<ChannelType> channel) -> Gap {
         if (source.kind() != SourceKind::bitmap) return std::nullopt;
@@ -136,16 +137,16 @@ Gap OcioGap(const core::Project& project, const core::NodeVisit& visit, const Bi
 
 /// The colour space of a bitmap source in `stack` for `channel` (sources.h): an sRGB bitmap
 /// exists on sRGB8 channels and on an L8 BaseColor, Specular or Emissive (decision 208; the image's
-/// kind and its 1:1 sampling are checked at evaluation). Painter refuses the space on a user
-/// channel in any other format and on a mask's mono source (decision 174); on any other channel,
-/// and for tags outside sources.h, it is not recorded. A channel the stack lacks is never
+/// kind and its 1:1 sampling are checked at evaluation). The reference program refuses the space on
+/// a user channel in any other format and on a mask's mono source (decision 174); on any other
+/// channel, and for tags outside sources.h, it is not recorded. A channel the stack lacks is never
 /// evaluated.
 Gap BitmapColourSpaceGap(const core::Project& project, const core::Stack* stack, const core::BitmapSource& bitmap,
                          std::optional<ChannelType> channel, core::Id node) {
     switch (BitmapColourSpaceIn(project, bitmap.color_space)) {
         case BitmapColourSpace::Linear: return std::nullopt;
         case BitmapColourSpace::Srgb: {
-            if (!channel) return Make(node, "an sRGB bitmap as a mask source (Painter refuses it)", "decision 174");
+            if (!channel) return Make(node, "an sRGB bitmap as a mask source (the reference program refuses it)", "decision 174");
             if (stack == nullptr) return std::nullopt;
             const auto it = stack->channels.find(*channel);
             if (it == stack->channels.end() || it->second.format == core::ChannelFormat::sRGB8 ||
@@ -154,7 +155,7 @@ Gap BitmapColourSpaceGap(const core::Project& project, const core::Stack* stack,
             }
             const std::string format(core::ToString(it->second.format));
             if (core::ToString(*channel).starts_with("User")) {
-                return Make(node, "an sRGB bitmap on a " + format + " user channel (Painter refuses it)", "decision 174");
+                return Make(node, "an sRGB bitmap on a " + format + " user channel (the reference program refuses it)", "decision 174");
             }
             return Make(node,
                         "an sRGB bitmap on the " + format + " channel " + std::string(core::ToString(*channel)),
@@ -245,8 +246,8 @@ Gap FillGap(const core::Project& project, const core::Stack* stack, const core::
         // to Height with the mask rule of P413-C, and BaseColor, BaseMetalness, SpecularRoughness and
         // Normal by the rules of the 2026-11-11 survey. Projections, symmetry and colour management
         // are the provider's domain checks; the layout those rules are recorded in is
-        // `MaterialLayoutGap`'s. Painter writes a material's output into every active channel, so an
-        // unrecorded one is refused rather than left as the layers below give it.
+        // `MaterialLayoutGap`'s. The reference program writes a material's output into every active
+        // channel, so an unrecorded one is refused rather than left as the layers below give it.
         if (deferProcedural && fill.material_source && fill.material_source->kind() == SourceKind::procedural) {
             return std::nullopt;
         }
@@ -264,7 +265,7 @@ Gap FillGap(const core::Project& project, const core::Stack* stack, const core::
         }
         const core::ProceduralRef& ref = std::get<core::ProceduralSource>(fill.material_source->value).ref;
         // The channel rules are implemented and match the 2026-11-11 survey and a capture of
-        // another Painter session on every texel, but no same-session golden is admitted yet
+        // another reference session on every texel, but no same-session golden is admitted yet
         // (decision 431): until one is, every channel but Height stays refused.
         for (const ChannelType channel : fill.active_channels) {
             if (channel != ChannelType::Height && stack->channels.contains(channel)) {
@@ -382,9 +383,9 @@ Gap DirectXNormalGap(const core::Project& project, const core::Layer& layer) {
 }
 
 /// A paint layer is evaluated while it is empty only: no plane bound and no content effect. Its
-/// content then reads as transparent and the layer changes no channel, as Painter's empty default
-/// "Layer 1" in every Tier 0 golden (decision 348). Plane content and content effects over paint
-/// are not recorded yet.
+/// content then reads as transparent and the layer changes no channel, as the reference program's
+/// empty default "Layer 1" in every Tier 0 golden (decision 348). Plane content and content effects
+/// over paint are not recorded yet.
 Gap PaintLayerGap(const core::Layer& layer) {
     if (!layer.paint || !layer.paint->planes.empty() || layer.paint->mono_plane) {
         return Make(layer.uid, "a paint layer holding plane content", "phase4.1_nodes-paint-layers item 2.4");
@@ -409,8 +410,9 @@ bool Contributes(const core::Layer& layer, ChannelType channel) {
 /// The configuration a material fill's BaseColor, BaseMetalness, SpecularRoughness and Normal are
 /// recorded in (item 2.16; the 2026-11-11 material channel survey): the fill alone over the empty
 /// stack, as a visible root layer that is the only layer contributing to the channel, with no mask,
-/// geometry mask or content effect, at opacity 1 in Painter's default mode (Normal, and
-/// NormalMapDetail on Normal). Checked on every edit of the stack, since another layer changes it.
+/// geometry mask or content effect, at opacity 1 in the reference program's default mode (Normal,
+/// and NormalMapDetail on Normal). Checked on every edit of the stack, since another layer changes
+/// it.
 Gap MaterialLayoutGap(const core::Stack* stack) {
     if (stack == nullptr) return std::nullopt;
     const std::string owner = "phase3.3_procedural-families item 2.16";
@@ -603,7 +605,7 @@ std::optional<SupportGap> FirstNewGap(const core::Project& before, const core::P
             proceduralGap = NodeGap(after, UidOf(visit), shapes, procedurals);
     });
     if (proceduralGap) return proceduralGap;
-    if (!shapes || !PainterOcio(after)) return std::nullopt;
+    if (!shapes || !ReferenceOcio(after)) return std::nullopt;
     // Under OCIO a set's resolution and channels decide whether its bitmaps are a recorded use: a
     // change of them refuses a use it makes unrecorded in a node it does not touch.
     const auto changed = [&before](const core::TextureSet& set) {

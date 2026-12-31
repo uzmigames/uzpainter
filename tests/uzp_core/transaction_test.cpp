@@ -291,7 +291,7 @@ void TransactionAtomicity() {
     };
     const auto bad = [](Edit& e) { e.Insert(InsertPosition::Above(999), NodeType::FillLayer, "three"); };
 
-    // Raising mid-way, then rolled back (Python `with uzpainter.Transaction()` leaving by an
+    // Raising mid-way, then rolled back (Python `with uzpainter_native.Transaction()` leaving by an
     // exception): none of its calls is applied.
     {
         Transaction t(doc, Req("txn", 1, "transaction"));

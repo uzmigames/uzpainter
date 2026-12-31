@@ -69,7 +69,7 @@ MeshFormat FormatOf(std::string_view file_name) {
                           {{"format", ext}});
     }
     throw ImportError(ImportErrorKind::unsupported_format,
-                      "'" + std::string(file_name) + "' is not a mesh format Painter imports",
+                      "'" + std::string(file_name) + "' is not a mesh format the reference program imports",
                       {{"format", ext}});
 }
 

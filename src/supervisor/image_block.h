@@ -5,7 +5,7 @@
 // decision 165). The supervisor's embedded interpreter has no image library, so the supervisor
 // calls this native function, registered as the built-in module `_uzpainter_image`
 // (`preview_png(png: bytes, max_edge: int) -> bytes`). It is the supervisor's own helper, not part of
-// the `uzpainter` API.
+// the `uzpainter_native` API.
 
 #include <cstdint>
 #include <string>

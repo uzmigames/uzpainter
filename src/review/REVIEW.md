@@ -8,8 +8,8 @@ hide, and what every mask looks like. It changes nothing in the project.
 ## 1. In
 
 ```python
-import uzpainter
-report = uzpainter.diagnostics.review_paint(
+import uzpainter_native
+report = uzpainter_native.diagnostics.review_paint(
     "review", maps="maps", names={"Plate": "#A02830", "Skin": "#38B048"}, id_map="Body_ID.png",
     accepted=None, stack=None, layers=True)
 ```

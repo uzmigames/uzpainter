@@ -1,7 +1,7 @@
-"""`substance_painter.resource`: Painter-shaped resource ids over the native project resources
+"""`uzpainter.resource`: reference-shaped resource ids over the native project resources
 (10 §4; decision 107; `python/FACADE.md` §5).
 
-Painter names a project resource `resource://project<N>/<name>?version=<sha1>.image`:
+The reference program names a project resource `resource://project<N>/<name>?version=<sha1>.image`:
 - `project<N>` is the session's N-th project created or opened (`state.Session.context`);
 - the version is the SHA-1 of the imported file and `.image` (Tier 0 `fill-layer-readback` s16,
   `mask-stack` s7, `textureset-project-readback` s3-s4: equal to the SHA-1 of each fixture).
@@ -10,14 +10,14 @@ The native resource is named by its name and SHA-256. The facade computes the SH
 imports a file and keeps it in the project Metadata context `uzpainter.facade` (key
 `resource_sha1`), written in the same native transaction as the import, so the version survives
 save and reopen. A binding keeps, for this session, the context of the identifier it was given
-(Painter's `textureset-project-readback` s11 after reopen); a reopened project's resources read
-back in the new context.
+(the reference program's `textureset-project-readback` s11 after reopen); a reopened project's
+resources read back in the new context.
 
 Search (phase3.1_proc-backend-seam item 2.4, decision 324): `search(query)` answers from
 UzPainter's own asset library only (`src/procedural/asset_library.h`), never with an invented
-Painter result. `s:uzpainter` lists the library by UzPainter names; a Painter shelf (or none) is
+reference result. `s:uzpainter` lists the library by UzPainter names; a reference shelf (or none) is
 answered only for an exact name `n:<name>=` that the library's internal alias table maps to a
-certified (exact) asset, and raises `UnsupportedProcedural` for any other Painter name. A result
+certified (exact) asset, and raises `UnsupportedProcedural` for any other reference name. A result
 is an `AssetResource`: its identifier is `resource://uzasset/<family>/<id>?version=<version>`
 (the pinned `uzasset://<family>/<id>@<version>`), its GUI name the UzPainter name, and
 `provenance()` its provenance record. Any other query form, and a shelf the script added, is a
@@ -28,8 +28,8 @@ UzPainter made to stand in for the names production scripts ask for (smart masks
 Ambient Occlusion generator and the Blur filter): a `ProductionResource`, whose identifier carries
 the name asked for in the context `uzproduction`, and whose `asset_url()` is the own asset it binds.
 The identifier a script writes itself for one of them, `ResourceID("starter_assets", "blur/blur")`,
-names the same asset. They are not Painter's assets: every node that uses one is listed as
-`uncertified` in the export receipt.
+names the same asset. They are not the reference program's assets: every node that uses one is
+listed as `uncertified` in the export receipt.
 
 Resource reload and shelves (phase1.21, decision 110):
 - `reload_modified_resources_async(filter)` delivers `ReloadResourcesStarted(filter)` before it
@@ -43,7 +43,8 @@ Resource reload and shelves (phase1.21, decision 110):
   as `old`, including after reopening (`p22b-reload-order-*`).
 - Shelves are folders of user files the script adds (`Shelves.add`). `refresh` crawls the folder
   on a worker thread between `ShelfCrawlingStarted` and `ShelfCrawlingEnded`. The application and
-  user shelves, whose Painter names are unrecorded, and the resources of a shelf are release gaps.
+  user shelves, whose the reference program names are unrecorded, and the resources of a shelf are
+  release gaps.
 """
 
 from __future__ import annotations
@@ -60,7 +61,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-import uzpainter
+import uzpainter_native
 
 from uzpainter_facade import bitmap_defaults, event
 from uzpainter_facade.state import (
@@ -72,8 +73,8 @@ from uzpainter_facade.state import (
     one_transaction,
 )
 
-MODULE = "substance_painter.resource"
-Usage = uzpainter.resource.Usage
+MODULE = "uzpainter.resource"
+Usage = uzpainter_native.resource.Usage
 
 
 class ResourceID:
@@ -102,7 +103,7 @@ class ResourceID:
                 f"Invalid resource URL scheme {parts.scheme}. Only 'resource' scheme is allowed."
             )
         if parts.netloc == "uzasset":
-            native = uzpainter.resource.ResourceID.from_url(url)
+            native = uzpainter_native.resource.ResourceID.from_url(url)
             return cls(native.context, native.name, native.version)
         versions = parse_qs(parts.query).get("version")
         return cls(parts.netloc, parts.path.lstrip("/"), versions[0] if versions else None)
@@ -110,7 +111,9 @@ class ResourceID:
     def url(self) -> str:
         """The resource URL."""
         if self.context == "uzasset":
-            return str(uzpainter.resource.ResourceID(self.context, self.name, self.version).url())
+            return str(
+                uzpainter_native.resource.ResourceID(self.context, self.name, self.version).url()
+            )
         query = f"?version={self.version}" if self.version else ""
         return f"resource://{self.context}/{self.name}{query}"
 
@@ -129,7 +132,7 @@ class ResourceID:
 
 
 class ObservedResourceID(ResourceID):
-    """The ResourceID a Painter recording observed for a snapshot source (decision 361): its
+    """The ResourceID a reference recording observed for a snapshot source (decision 361): its
     parts and URL exactly as recorded. Provenance only: no call that resolves, imports, binds,
     searches or replaces a resource accepts it (`to_native` refuses it)."""
 
@@ -147,7 +150,7 @@ class ObservedResourceID(ResourceID):
 def refuse_observed(identifier: Any) -> None:
     if isinstance(identifier, ObservedResourceID):
         raise ValueError(
-            "an observed Painter ResourceID is provenance only: it cannot resolve, import, bind, "
+            "an observed reference ResourceID is provenance only: it cannot resolve, import, bind, "
             "search or replace a resource"
         )
 
@@ -194,9 +197,10 @@ class Resource:
         return Type.IMAGE
 
     def show_in_ui(self) -> None:
-        raise uzpainter.UnsupportedInUzPainter(
-            "substance_painter.resource.Resource.show_in_ui",
-            "it highlights a resource in Painter's assets window, which changes no texture, "
+        raise uzpainter_native.UnsupportedInUzPainter(
+            "uzpainter.resource.Resource.show_in_ui",
+            "it highlights a resource in the reference program's assets window, which "
+            "changes no texture, "
             "render or script-visible state, and UzPainter has no desktop UI",
             "Resource.identifier() to address the resource",
         )
@@ -215,7 +219,7 @@ class Resource:
         refuse_observed(identifier)
         unrecorded = (
             "no open project"
-            if not uzpainter.project.is_open()
+            if not uzpainter_native.project.is_open()
             else "an identifier without a version"
             if identifier.version is None
             else "an identifier outside a project context"
@@ -223,19 +227,19 @@ class Resource:
             else None
         )
         if unrecorded is not None:
-            raise uzpainter.NotYetSupported(
+            raise uzpainter_native.NotYetSupported(
                 f"Resource.retrieve of {unrecorded} is not recorded "
                 "(Tier 0 resource-retrieve-cached-url records versioned project identifiers)"
             )
         if identifier.context != SESSION.context():
             raise ValueError("invalid resource id")
         known = facts()
-        for native in uzpainter.resource.list_project_resources():
+        for native in uzpainter_native.resource.list_project_resources():
             fact = known.get(native.version)
             if native.name == identifier.name and fact and f"{fact[0]}.image" == identifier.version:
-                usage = uzpainter.resource.resource_usage(native)
+                usage = uzpainter_native.resource.resource_usage(native)
                 if usage is None:
-                    raise uzpainter.NotYetSupported(
+                    raise uzpainter_native.NotYetSupported(
                         f"Resource.retrieve of {identifier.url()}: the entry records no usage"
                     )
                 return [Resource(from_native(native), getattr(Usage, usage))]
@@ -254,12 +258,13 @@ for _cls in (ResourceID, Resource, Type):
 
 def facts() -> dict[str, list[Any]]:
     """`{sha256: [sha1, colour image]}` of the resources the facade imported into the project."""
-    value = uzpainter.project.Metadata(RESOURCE_METADATA).get(RESOURCE_KEY)
+    value = uzpainter_native.project.Metadata(RESOURCE_METADATA).get(RESOURCE_KEY)
     return dict(value) if isinstance(value, dict) else {}
 
 
 def version_of(sha256: str) -> str | None:
-    """Painter's version of the resource stored under `sha256`, when the facade imported it."""
+    """The reference program's version of the resource stored under `sha256`, when the facade
+    imported it."""
     fact = facts().get(sha256)
     return f"{fact[0]}.image" if fact else None
 
@@ -290,7 +295,7 @@ def _descriptor(sha256: str, record: Any) -> bitmap_defaults.PngDescriptor:
 def bitmap_descriptors() -> dict[str, dict[str, Any]]:
     """The stored descriptor map, every record validated: empty when the project holds none
     (legitimate absence); `ValueError` when the stored value or any record is malformed."""
-    value = uzpainter.project.Metadata(RESOURCE_METADATA).get(DESCRIPTOR_KEY)
+    value = uzpainter_native.project.Metadata(RESOURCE_METADATA).get(DESCRIPTOR_KEY)
     if value is None:
         return {}
     if not isinstance(value, dict) or not all(isinstance(k, str) for k in value):
@@ -321,9 +326,9 @@ def from_native(native: Any, context: str | None = None) -> ResourceID:
 
 
 def to_native(identifier: Any) -> Any:
-    """The native resource id a facade identifier names: by name, and by Painter's version when
-    it has one. `ResourceNotFoundError`, whose message is the identifier's URL as Painter's
-    (`p22b-host-resources` s14), when the project holds no such resource."""
+    """The native resource id a facade identifier names: by name, and by the reference program's
+    version when it has one. `ResourceNotFoundError`, whose message is the identifier's URL as the
+    reference program's (`p22b-host-resources` s14), when the project holds no such resource."""
     if isinstance(identifier, Resource):
         identifier = identifier.identifier()
     if not isinstance(identifier, ResourceID):
@@ -332,13 +337,13 @@ def to_native(identifier: Any) -> Any:
     if identifier.context == PRODUCTION_CONTEXT:
         raise ValueError(f"{identifier.url()} is an own asset, not a project resource")
     known = facts()
-    for native in uzpainter.resource.list_project_resources():
+    for native in uzpainter_native.resource.list_project_resources():
         if native.name != identifier.name:
             continue
         fact = known.get(native.version)
         if identifier.version is None or (fact and f"{fact[0]}.image" == identifier.version):
             return native
-    raise uzpainter.ResourceNotFoundError(identifier.url())
+    raise uzpainter_native.ResourceNotFoundError(identifier.url())
 
 
 # Chronological imports survive the native catalog's hash ordering and project reopen.
@@ -351,13 +356,13 @@ def reload_origins() -> dict[str, str]:
     version no longer supplies the old content's origin. Idempotent imports change nothing
     (`p22b-host-resources`: after reopen, s20 reloads `checker` and `checker-reload`, imported
     with equal bytes from two files, from the second file). Saved with the project."""
-    value = uzpainter.project.Metadata(RESOURCE_METADATA).get(RESOURCE_ORIGIN_KEY)
+    value = uzpainter_native.project.Metadata(RESOURCE_METADATA).get(RESOURCE_ORIGIN_KEY)
     return dict(value) if isinstance(value, dict) else {}
 
 
 def import_order() -> list[list[str]]:
     """`[name, sha256, file]` in import order, persisted in the import's transaction."""
-    value = uzpainter.project.Metadata(RESOURCE_METADATA).get(IMPORT_ORDER_KEY)
+    value = uzpainter_native.project.Metadata(RESOURCE_METADATA).get(IMPORT_ORDER_KEY)
     return list(value) if isinstance(value, list) else []
 
 
@@ -375,11 +380,11 @@ def import_project_resource(
     """Import a resource into the current project."""
     if Path(file_path).suffix.lower() == ".sbsar":
         # Refused natively before the file is read: UnsupportedProcedural, reason "no runtime".
-        uzpainter.resource.import_project_resource(file_path, resource_usage, name, group)
+        uzpainter_native.resource.import_project_resource(file_path, resource_usage, name, group)
     try:
         data = Path(file_path).read_bytes()
     except OSError as error:
-        raise uzpainter.ResourceNotFoundError(f"cannot read {file_path}: {error}") from error
+        raise uzpainter_native.ResourceNotFoundError(f"cannot read {file_path}: {error}") from error
     if resource_usage in PROCEDURAL_USAGES and data.startswith(PNG_SIGNATURE):
         # A bitmap is no procedural resource: the reference program refuses it before any change
         # (`p22b-host-resources` s6-s7). Other files of these usages stay NotYetSupported.
@@ -388,17 +393,19 @@ def import_project_resource(
     sha1 = hashlib.sha1(data).hexdigest()
     sha256 = hashlib.sha256(data).hexdigest()
     colour = len(data) > 25 and data[25] in (2, 6)  # PNG IHDR colour type: RGB or RGBA
-    held = {(n.name, n.version) for n in uzpainter.resource.list_project_resources()}
+    held = {(n.name, n.version) for n in uzpainter_native.resource.list_project_resources()}
     descriptor = bitmap_defaults.describe_png(data)
     # Read and validated before anything changes: a malformed stored map refuses the import before
     # the native import, so a caught refusal leaves no committed resource.
     descriptors = bitmap_descriptors()
     with one_transaction("resource.import_project_resource"):
-        native = uzpainter.resource.import_project_resource(file_path, resource_usage, name, group)
+        native = uzpainter_native.resource.import_project_resource(
+            file_path, resource_usage, name, group
+        )
         # The native import reads the file again: a descriptor is recorded only when the bytes it
         # stored are the bytes described (same SHA-256), never stamped on other bytes.
         same_bytes = native.identifier().version == sha256
-        metadata = uzpainter.project.Metadata(RESOURCE_METADATA)
+        metadata = uzpainter_native.project.Metadata(RESOURCE_METADATA)
         known = facts()
         if known.get(sha256) != [sha1, colour]:
             known[sha256] = [sha1, colour]
@@ -428,15 +435,15 @@ def import_project_resource(
 
 
 def list_project_resources() -> list[ResourceID]:
-    """The resources used in the current project, as Painter documents them: those the layer
-    stacks and mesh maps bind, and the environment map. An imported resource nothing uses is not
-    listed (`p22b-host-resources` s9 and s31); the native `uzpainter.resource
-    .list_project_resources` still holds every import. `ProjectError` with Painter's message
-    while no project is open (s27)."""
-    if not uzpainter.project.is_open():
-        raise uzpainter.ProjectError("No project loaded.")
-    natives = list(uzpainter.resource.list_used_resources())
-    environment = uzpainter.display.get_environment_resource()
+    """The resources used in the current project, as the reference program documents them: those the
+    layer stacks and mesh maps bind, and the environment map. An imported resource nothing uses is
+    not listed (`p22b-host-resources` s9 and s31); the native `uzpainter_native.resource
+    .list_project_resources` still holds every import. `ProjectError` with the reference program's
+    message while no project is open (s27)."""
+    if not uzpainter_native.project.is_open():
+        raise uzpainter_native.ProjectError("No project loaded.")
+    natives = list(uzpainter_native.resource.list_used_resources())
+    environment = uzpainter_native.display.get_environment_resource()
     if environment is not None:
         natives.append(environment)
     used: dict[tuple[str, str], Any] = {}
@@ -448,12 +455,12 @@ def list_project_resources() -> list[ResourceID]:
 @edits
 def update_layer_stack_resource(old_resource_id: Any, new_resource: Any) -> list[Any]:
     """Replace a resource in the layer stacks and mesh maps; returns the identifiers of the
-    resources replaced, as Painter documents and returns them (`phase1-resource-update` s12: the
-    identifier given, once, when a binding used it). A mesh map bound to it then binds the new
-    resource under its name (`phase1-mesh-map-update` s9-s11, both recordings), in the same
-    transaction as the layer stacks; a mesh map bound to another name of the same bytes keeps it,
-    and replacing a resource by itself replaces nothing (`p22b-mesh-map-alias-update` s8-s11,
-    both recordings)."""
+    resources replaced, as the reference program documents and returns them
+    (`phase1-resource-update` s12: the identifier given, once, when a binding used it). A mesh map
+    bound to it then binds the new resource under its name (`phase1-mesh-map-update` s9-s11, both
+    recordings), in the same transaction as the layer stacks; a mesh map bound to another name of
+    the same bytes keeps it, and replacing a resource by itself replaces nothing
+    (`p22b-mesh-map-alias-update` s8-s11, both recordings)."""
     from uzpainter_facade import textureset  # it imports this module
 
     old, new = to_native(old_resource_id), to_native(new_resource)
@@ -461,14 +468,15 @@ def update_layer_stack_resource(old_resource_id: Any, new_resource: Any) -> list
         return []
     with one_transaction("resource.update_layer_stack_resource"):
         mesh_maps = textureset.replace_mesh_map_resource(old, new_resource)
-        changed = uzpainter.resource.update_layer_stack_resource(old, new)
+        changed = uzpainter_native.resource.update_layer_stack_resource(old, new)
     return [old_resource_id] if changed or mesh_maps else []
 
 
 def show_resources_in_ui(resources: Any) -> None:
-    raise uzpainter.UnsupportedInUzPainter(
-        "substance_painter.resource.show_resources_in_ui",
-        "it highlights resources in Painter's assets window, which changes no texture, render or "
+    raise uzpainter_native.UnsupportedInUzPainter(
+        "uzpainter.resource.show_resources_in_ui",
+        "it highlights resources in the reference program's assets window, which changes "
+        "no texture, render or "
         "script-visible state, and UzPainter has no desktop UI",
         "resource.list_project_resources() to enumerate them",
     )
@@ -500,7 +508,7 @@ class AssetResource(Resource):
     def usages(self) -> list[Any]:
         member = getattr(Usage, str(self._usage), None)
         if member is None:
-            raise uzpainter.NotYetSupported(
+            raise uzpainter_native.NotYetSupported(
                 f"resource.Usage.{self._usage} is a release gap (phase3.3_procedural-families)"
             )
         return [member]
@@ -554,7 +562,7 @@ class ProductionResource(Resource):
         name = _PRODUCTION_USAGES[self._record["usage"]][1]
         member = getattr(Usage, name, None)
         if member is None:
-            raise uzpainter.NotYetSupported(
+            raise uzpainter_native.NotYetSupported(
                 f"resource.Usage.{name} is a release gap (phase3.3_procedural-families)"
             )
         return [member]
@@ -576,19 +584,19 @@ def production_url(identifier: Any, usage: str) -> str | None:
     any other identifier, and `ResourceNotFoundError` when the open project offers no such asset."""
     if not isinstance(identifier, ResourceID):
         return None
-    if identifier.context == STARTER_CONTEXT and uzpainter.project.is_open():
+    if identifier.context == STARTER_CONTEXT and uzpainter_native.project.is_open():
         name = _starter_name(identifier.name)
-        for record in uzpainter.resource._production_assets():
+        for record in uzpainter_native.resource._production_assets():
             if record["usage"] == usage and _starter_name(record["name"]) == name:
                 return str(record["url"])
     if identifier.context != PRODUCTION_CONTEXT:
         return None
-    for record in uzpainter.resource._production_assets():
+    for record in uzpainter_native.resource._production_assets():
         if record["name"] == identifier.name:
             if record["usage"] != usage:
                 raise ValueError(f"{identifier.name} is a {record['usage']}, not a {usage}")
             return str(record["url"])
-    raise uzpainter.ResourceNotFoundError(identifier.url())
+    raise uzpainter_native.ResourceNotFoundError(identifier.url())
 
 
 def _starter_name(name: str) -> str:
@@ -600,7 +608,7 @@ def _starter_name(name: str) -> str:
 def _production_search(query: str) -> list[Resource]:
     """The own assets of the open production project whose name holds every word of `query`;
     `u:` names a usage and `s:` a shelf, which they are not filed under."""
-    if not uzpainter.project.is_open():
+    if not uzpainter_native.project.is_open():
         return []
     words: list[str] = []
     usages: list[str] = []
@@ -618,7 +626,7 @@ def _production_search(query: str) -> list[Resource]:
             return []
     return [
         ProductionResource(record)
-        for record in uzpainter.resource._production_assets()
+        for record in uzpainter_native.resource._production_assets()
         if all(word in record["name"].lower() for word in words)
         and all(name == record["name"].lower() for name in exact)
         and all(usage in _PRODUCTION_USAGES[record["usage"]][0] for usage in usages)
@@ -635,10 +643,10 @@ def search(query: str) -> list[Resource]:
     for term in _QUERY_TERM.findall(query):
         shelf = _ESCAPE.sub(r"\1", term[2:]) if term.startswith("s:") else None
         if shelf is not None and shelf in _SHELVES:
-            raise uzpainter.NotYetSupported(
+            raise uzpainter_native.NotYetSupported(
                 f"resource.search of the shelf {shelf!r} is a release gap ({SHELF_GAP})"
             )
-    return [AssetResource(record) for record in uzpainter.resource._search_assets(query)]
+    return [AssetResource(record) for record in uzpainter_native.resource._search_assets(query)]
 
 
 # ── Resource reload ─────────────────────────────────────────────────────────────────────────────
@@ -696,14 +704,14 @@ def _candidates(resource_filter: Any) -> list[Any]:
     """The imported project resources `resource_filter` names (the mesh is reloaded by
     `project.reload_mesh`; session and shelf resources are not project resources, and UzPainter
     holds none to reload)."""
-    if not uzpainter.project.is_open():
+    if not uzpainter_native.project.is_open():
         return []
     if isinstance(resource_filter, (AllResourcesFilter, ProjectFilter)):
-        natives = list(uzpainter.resource.list_project_resources())
+        natives = list(uzpainter_native.resource.list_project_resources())
         latest = {name: version for name, version, _ in import_order()}
         natives = [n for n in natives if n.version == latest.get(n.name, n.version)]
     elif isinstance(resource_filter, ResourcesUsedByProjectFilter):
-        natives = list(uzpainter.resource.list_used_resources())
+        natives = list(uzpainter_native.resource.list_used_resources())
     elif isinstance(resource_filter, ResourcesListFilter):
         natives = [to_native(identifier) for identifier in resource_filter.resources]
     else:
@@ -729,7 +737,7 @@ def reload_modified_resources_async(resource_filter: Any) -> bool:
                 continue
             try:
                 to_native(identifier)
-            except (TypeError, uzpainter.ResourceNotFoundError) as error:
+            except (TypeError, uzpainter_native.ResourceNotFoundError) as error:
                 problems.append(str(error))
         if problems:
             raise ValueError(problems)
@@ -742,7 +750,7 @@ def reload_modified_resources_async(resource_filter: Any) -> bool:
         candidates = _candidates(resource_filter)
         context = SESSION.context()
         event.emit_sync(event.ReloadResourcesStarted(resource_filter))
-        uzpainter.event.hold()
+        uzpainter_native.event.hold()
         worker = threading.Thread(
             target=_reload_resources,
             args=(resource_filter, candidates, context, returned),
@@ -766,14 +774,14 @@ def _reload_resources(
     resource_filter: Any, candidates: list[Any], context: str, returned: threading.Event
 ) -> None:
     """The reload's worker: once the starting call returned, one import per modified resource,
-    then `ReloadResourcesEnded`, which Painter never delivers during that call (its recordings
-    have no step marker on it, whatever the filter)."""
+    then `ReloadResourcesEnded`, which the reference program never delivers during that call (its
+    recordings have no step marker on it, whatever the filter)."""
     reloaded: list[event.ReloadedResourceResult] = []
     errors: list[event.ReloadedResourceError] = []
     returned.wait()
     try:
         versions: dict[str, set[str]] = {}
-        for native in uzpainter.resource.list_project_resources():
+        for native in uzpainter_native.resource.list_project_resources():
             versions.setdefault(native.name, set()).add(native.version)
         # Within a session, names imported from distinct files keep distinct origins. Only
         # contents restored from a saved project share its captured canonical origin.
@@ -781,7 +789,9 @@ def _reload_resources(
         ranks = {(name, version): i for i, (name, version, _) in enumerate(import_order())}
         latest: dict[tuple[str, str], Any] = {}
         for native in candidates:
-            origin = origins.get(native.version) or uzpainter.resource.resource_origin(native)
+            origin = origins.get(native.version) or uzpainter_native.resource.resource_origin(
+                native
+            )
             if origin is None:
                 continue
             key = (native.name, origin)
@@ -812,7 +822,7 @@ def _reload_resources(
         try:
             event.emit_sync(event.ReloadResourcesEnded(resource_filter, reloaded, errors))
         finally:
-            uzpainter.event.release()
+            uzpainter_native.event.release()
 
 
 # ── Shelves ─────────────────────────────────────────────────────────────────────────────────────
@@ -826,7 +836,7 @@ _SHELVES: dict[str, dict[str, Any]] = {}
 @contextlib.contextmanager
 def _call_returning() -> Iterator[threading.Event]:
     """An event set once the public call that starts crawls is returning: a walk starts after
-    it, so `ShelfCrawlingEnded` is never delivered during that call, as in every Painter
+    it, so `ShelfCrawlingEnded` is never delivered during that call, as in every reference
     recording (`phase1-shelves` s3 and s9, `p22b-host-resources` s16 and s17)."""
     returned = threading.Event()
     try:
@@ -843,7 +853,7 @@ def _crawl(name: str, returned: threading.Event) -> None:
     shelf = _SHELVES[name]
     shelf["crawling"] = True
     event.emit_sync(event.ShelfCrawlingStarted(name))
-    uzpainter.event.hold()
+    uzpainter_native.event.hold()
 
     def walk() -> None:
         returned.wait()
@@ -858,13 +868,13 @@ def _crawl(name: str, returned: threading.Event) -> None:
             try:
                 event.emit_sync(event.ShelfCrawlingEnded(name))
             finally:
-                uzpainter.event.release()
+                uzpainter_native.event.release()
 
     try:
         threading.Thread(target=walk, name=f"uzpainter-shelf-{name}", daemon=True).start()
     except BaseException:
         shelf["crawling"] = False
-        uzpainter.event.release()
+        uzpainter_native.event.release()
         raise
 
 
@@ -895,15 +905,17 @@ class Shelf:
             _crawl(self._name, returned)
 
     def can_import_resources(self) -> bool:
-        raise uzpainter.NotYetSupported(
+        raise uzpainter_native.NotYetSupported(
             f"Shelf.can_import_resources is a release gap ({SHELF_GAP})"
         )
 
     def import_resource(self, *args: Any, **kwargs: Any) -> Resource:
-        raise uzpainter.NotYetSupported(f"Shelf.import_resource is a release gap ({SHELF_GAP})")
+        raise uzpainter_native.NotYetSupported(
+            f"Shelf.import_resource is a release gap ({SHELF_GAP})"
+        )
 
     def resources(self, query: str = "") -> list[Resource]:
-        raise uzpainter.NotYetSupported(f"Shelf.resources is a release gap ({SHELF_GAP})")
+        raise uzpainter_native.NotYetSupported(f"Shelf.resources is a release gap ({SHELF_GAP})")
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Shelf) and other._name == self._name
@@ -940,15 +952,17 @@ class Shelves:
 
     @staticmethod
     def application_shelf() -> Shelf:
-        raise uzpainter.NotYetSupported(
-            "Shelves.application_shelf is a release gap: Painter's shelf names are unrecorded "
+        raise uzpainter_native.NotYetSupported(
+            "Shelves.application_shelf is a release gap: the reference program's shelf "
+            "names are unrecorded "
             "(recording P21-D, decision 110)"
         )
 
     @staticmethod
     def user_shelf() -> Shelf:
-        raise uzpainter.NotYetSupported(
-            "Shelves.user_shelf is a release gap: Painter's shelf names are unrecorded "
+        raise uzpainter_native.NotYetSupported(
+            "Shelves.user_shelf is a release gap: the reference program's shelf names are "
+            "unrecorded "
             "(recording P21-D, decision 110)"
         )
 
@@ -964,9 +978,9 @@ class Shelves:
 
     @staticmethod
     def remove(name: str) -> None:
-        if uzpainter.project.is_open():
+        if uzpainter_native.project.is_open():
             # The reference program's refusal while a project is open (`p22b-host-resources` s18).
-            raise uzpainter.ProjectError("The project is loaded.")
+            raise uzpainter_native.ProjectError("The project is loaded.")
         if name not in _SHELVES:
             raise ValueError(f"the shelf {name!r} doesn't exist")
         del _SHELVES[name]

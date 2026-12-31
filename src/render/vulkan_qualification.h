@@ -16,7 +16,7 @@
 // a refusal reports.
 //
 // A qualified device is a device the compute slice may run on. It is not evidence that any
-// Painter-visible output is equal on Vulkan: that is phase3.1's pilot comparison.
+// reference-visible output is equal on Vulkan: that is phase3.1's pilot comparison.
 
 #include "render/capabilities.h"
 

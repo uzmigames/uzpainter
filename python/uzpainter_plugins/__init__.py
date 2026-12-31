@@ -1,4 +1,4 @@
-"""UzPainter's `substance_painter_plugins`: non-UI `startup/` and `plugins/` modules
+"""UzPainter's `uzpainter_plugins`: non-UI `startup/` and `plugins/` modules
 (`docs/architecture/10-python-api.md` §1; `python/FACADE.md` §8). The implementation is
 `uzpainter_facade.plugins`."""
 

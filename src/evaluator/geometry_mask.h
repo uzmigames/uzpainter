@@ -9,10 +9,10 @@
 // (`src/render/uv_raster.h`): row 0 is the top of UV tile 1001 (v = 1), texel (col, row) has its
 // centre at u = (col + 1/2) / W, v = 1 - (row + 1/2) / H, and a texel is covered when a
 // non-degenerate triangle of the texture set's material that belongs to an included object covers
-// its centre (`CoveredTexels`, decision 408): each vertex placed by `SnappedVertex` (Painter's
-// float32 device coordinates on decision 281's 1/256-texel grid), the centre strictly inside, or on
-// an edge that the top-left rule keeps. A texel that included and excluded triangles both cover is
-// covered. `UVTile` geometry masks are a release gap (dag.h fails them explicitly).
+// its centre (`CoveredTexels`, decision 408): each vertex placed by `SnappedVertex` (the reference
+// program's float32 device coordinates on decision 281's 1/256-texel grid), the centre strictly
+// inside, or on an edge that the top-left rule keeps. A texel that included and excluded triangles
+// both cover is covered. `UVTile` geometry masks are a release gap (dag.h fails them explicitly).
 
 #include "evaluator/tile_store.h"
 

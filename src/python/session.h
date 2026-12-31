@@ -1,6 +1,6 @@
 #pragma once
 
-// The project a `uzpainter` script works on, and the mutation contract of
+// The project a `uzpainter_native` script works on, and the mutation contract of
 // docs/architecture/10-python-api.md §5 (task phase1.19_pyapi-native-module).
 //
 // - One project at a time: a project store (`src/store/`) bound to a `core::Document`. A project
@@ -60,7 +60,8 @@ struct CallResult {
     core::json::Object returned;
 };
 
-/// What `project.create` takes (Painter's `project.Settings`, the members UzPainter reads).
+/// What `project.create` takes (the reference program's `project.Settings`, the members UzPainter
+/// reads).
 struct CreateSettings {
     std::optional<core::NormalMapFormat> normal_map_format;
     std::optional<core::TangentSpace> tangent_space;
@@ -71,7 +72,8 @@ struct CreateSettings {
     /// The id of an installed project template (`assets/templates/<id>.json`); none = "default".
     std::optional<std::string> template_id;
     /// The SHA-256 of the OCIO configuration the project is created under; none = Legacy. Only
-    /// Painter's substance config (`evaluator::kPainterOcioConfigSha256`) is supported (decision 207).
+    /// the reference program's shipped config (`evaluator::kReferenceOcioConfigSha256`) is
+    /// supported (decision 207).
     std::optional<std::string> ocio_config_hash;
     /// The evaluator profile the project records (`evaluator/profile.h`); none = the session's
     /// (`Session::SetNewProjectProfile`), which is `evaluator::kCurrentProfile` unless set.
@@ -79,7 +81,7 @@ struct CreateSettings {
 };
 
 /// `NotYetSupported` for settings `Session::Create` refuses before reading the mesh: a workflow
-/// other than Default, and an OCIO configuration other than Painter's substance config.
+/// other than Default, and an OCIO configuration other than the reference program's shipped config.
 void CheckCreateSettings(const CreateSettings& settings);
 
 /// What the typed MCP tool `project_create` adds to `Session::Create` (decision 164).
@@ -170,7 +172,7 @@ public:
     /// a registered id, set before any script runs.
     void SetNewProjectProfile(std::string profile) { new_project_profile_ = std::move(profile); }
 
-    // ── Lifecycle (`uzpainter.project`) ───────────────────────────────────────────────────────
+    // ── Lifecycle (`uzpainter_native.project`) ───────────────────────────────────────────────────────
     /// Imports the mesh and creates an untitled project with one texture set per material, in
     /// one transaction (`call`: its request and an extra edit); returns that transaction's result.
     /// `ProjectError` when a project is open; mesh refusals as `mesh::ImportError`; a refused or
@@ -191,12 +193,12 @@ public:
     void Rebuild(const core::json::Value& dump, const std::filesystem::path& resources_dir);
     /// `ProjectError` when none is open, `BusyError` while a job runs.
     void Close();
-    /// Painter's close loses what was not saved (decision 244): a saved project whose current
-    /// revision is not its last named checkpoint gets one revert to that checkpoint, saved, so the
-    /// file reopens as it was saved with `needs_saving()` false; the dropped revisions stay in the
-    /// history. The facade's `discard_unsaved` makes the same two calls. Nothing for an untitled
-    /// project (closing removes it) or one without unsaved revisions. `ProjectError` when none is
-    /// open, `BusyError` while a job runs.
+    /// The reference program's close loses what was not saved (decision 244): a saved project whose
+    /// current revision is not its last named checkpoint gets one revert to that checkpoint, saved,
+    /// so the file reopens as it was saved with `needs_saving()` false; the dropped revisions stay
+    /// in the history. The facade's `discard_unsaved` makes the same two calls. Nothing for an
+    /// untitled project (closing removes it) or one without unsaved revisions. `ProjectError` when
+    /// none is open, `BusyError` while a job runs.
     void DiscardUnsaved();
     bool IsOpen() const;
     /// `ProjectError` for an untitled project (it has no path yet).

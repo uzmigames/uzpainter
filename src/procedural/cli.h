@@ -8,9 +8,9 @@
 //
 // sorted by URL. `--parity` adds each asset's parity status (`exact`, `calibrated` with its
 // residuals per unit and corpus ids, or `unavailable` with the reason), the report that gives it
-// and its certified editable domain. The internal alias table is not listed: Painter names are
-// compatibility aliases only (CLR-06). `--library` reads another library directory (the default
-// is `bin/assets/procedural`, or `UZP_ASSET_LIBRARY`).
+// and its certified editable domain. The internal alias table is not listed: the reference program
+// names are compatibility aliases only (CLR-06). `--library` reads another library directory (the
+// default is `bin/assets/procedural`, or `UZP_ASSET_LIBRARY`).
 //
 // Exit status: 0 listed, 2 usage error, 3 the library does not load (`{"status": "host_error",
 // "error": {type, message}}`).

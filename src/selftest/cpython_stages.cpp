@@ -127,7 +127,7 @@ def inside(path, folder):
 root = norm(exe_dir)
 stdlib_zip = os.path.join(root, 'python313.zip')
 site_packages = os.path.join(root, os.path.normcase('Lib'), 'site-packages')
-# UzPainter's own pure-Python packages (the substance_painter facade), installed with the app.
+# UzPainter's own pure-Python packages (the uzpainter facade), installed with the app.
 facade = os.path.join(root, 'python')
 )PY";
 
@@ -163,24 +163,24 @@ for name, module in sorted(sys.modules.items()):
 
 constexpr const char* kUzpainterScript = R"PY(
 import importlib.util
-import uzpainter
+import uzpainter_native
 
-facts['builtin'] = str('uzpainter' in sys.builtin_module_names)
-facts['origin'] = str(importlib.util.find_spec('uzpainter').origin)
-facts['doc'] = str(uzpainter.__doc__)
+facts['builtin'] = str('uzpainter_native' in sys.builtin_module_names)
+facts['origin'] = str(importlib.util.find_spec('uzpainter_native').origin)
+facts['doc'] = str(uzpainter_native.__doc__)
 facts['selftest_functions'] = ', '.join(
-    sorted(n for n in dir(uzpainter._selftest) if not n.startswith('__')))
-if 'uzpainter' not in sys.builtin_module_names:
-    problems.append('uzpainter is not a built-in module')
-if hasattr(uzpainter, '__file__'):
-    problems.append(f'uzpainter was loaded from a file: {uzpainter.__file__}')
+    sorted(n for n in dir(uzpainter_native._selftest) if not n.startswith('__')))
+if 'uzpainter_native' not in sys.builtin_module_names:
+    problems.append('uzpainter_native is not a built-in module')
+if hasattr(uzpainter_native, '__file__'):
+    problems.append(f'uzpainter_native was loaded from a file: {uzpainter_native.__file__}')
 )PY";
 
 constexpr const char* kBufferScript = R"PY(
 import array
-import uzpainter
+import uzpainter_native
 
-boundary = uzpainter._selftest
+boundary = uzpainter_native._selftest
 view = boundary.ramp16()  # C++ memory, exported through the buffer protocol
 facts['cpp_buffer_format'] = view.format
 facts['cpp_buffer_itemsize'] = str(view.itemsize)
@@ -205,9 +205,9 @@ if bound_mismatches:
 )PY";
 
 constexpr const char* kExceptionScript = R"PY(
-import uzpainter
+import uzpainter_native
 
-boundary = uzpainter._selftest
+boundary = uzpainter_native._selftest
 cases = [
     ('invalid_argument', ValueError),
     ('out_of_range', IndexError),
@@ -411,13 +411,13 @@ StageOutcome RunCpythonExceptions(SelftestContext& context) {
         problems.push_back(std::move(problem));
     }
 
-    // The interpreter stays usable: evaluate an expression and call into `uzpainter` again.
+    // The interpreter stays usable: evaluate an expression and call into `uzpainter_native` again.
     try {
         const int sum = py::eval("sum(range(10))").cast<int>();
-        const size_t mismatches = py::module_::import("uzpainter")
+        const size_t mismatches = py::module_::import("uzpainter_native")
                                       .attr("_selftest")
                                       .attr("count_ramp16_mismatches")(
-                                          py::module_::import("uzpainter")
+                                          py::module_::import("uzpainter_native")
                                               .attr("_selftest")
                                               .attr("ramp16")())
                                       .cast<size_t>();

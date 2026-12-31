@@ -147,8 +147,8 @@ def test_run_reports_a_raising_script_as_a_structured_failure(
     path = script(
         tmp_path,
         f"""
-        import uzpainter
-        from uzpainter import layerstack as ls, project, textureset as ts
+        import uzpainter_native
+        from uzpainter_native import layerstack as ls, project, textureset as ts
         project.create({str(PLANE.as_posix())!r})
         ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
         print(project.revision())
@@ -236,9 +236,9 @@ def test_run_diagnostic_measure_export_is_explicit(painter: Path, tmp_path: Path
         tmp_path,
         f"""
         import json, os, sys
-        import uzpainter
-        from uzpainter import colormanagement as cm, export, layerstack as ls, project
-        from uzpainter import textureset as ts
+        import uzpainter_native
+        from uzpainter_native import colormanagement as cm, export, layerstack as ls, project
+        from uzpainter_native import textureset as ts
         work = sys.argv[1]
         project.create({str(SPHERE.as_posix())!r}, project.Settings(default_texture_resolution=256))
         if sys.argv[2:] != ["no-height"]:
@@ -248,7 +248,7 @@ def test_run_diagnostic_measure_export_is_explicit(painter: Path, tmp_path: Path
         config = dict(json.loads({json.dumps(config)!r}), exportPath=work + "/export")
         if sys.argv[2:] == ["height-only"]:
             config["exportPresets"][0]["maps"] = config["exportPresets"][0]["maps"][:1]
-        hidden = [n for n in dir(uzpainter.export) if "diagnostic" in n or "measure" in n]
+        hidden = [n for n in dir(uzpainter_native.export) if "diagnostic" in n or "measure" in n]
         try:
             out = export.export_project_textures(config)
         except Exception as error:
@@ -389,7 +389,7 @@ def test_cli_verbs_take_non_ascii_paths(painter: Path, tmp_path: Path) -> None:
     source = folder / "script ☃.py"
     body = f"""
         import sys
-        from uzpainter import project
+        from uzpainter_native import project
         settings = project.Settings(default_texture_resolution=256)
         project.create({str(PLANE.as_posix())!r}, settings)
         project.save_as(sys.argv[1])
@@ -440,7 +440,7 @@ def test_run_ctrl_break_interrupts_the_script(painter: Path, tmp_path: Path) -> 
         tmp_path,
         f"""
         import pathlib, time
-        from uzpainter import project
+        from uzpainter_native import project
         project.create({str(PLANE.as_posix())!r}, project.Settings(default_texture_resolution=256))
         project.save_as({str(saved.as_posix())!r})
         pathlib.Path({str(ready.as_posix())!r}).write_text("ready")
@@ -531,8 +531,8 @@ def test_run_with_an_unavailable_backend(painter: Path, tmp_path: Path, backend:
     path = script(
         tmp_path,
         f"""
-        import os, sys, uzpainter
-        from uzpainter import project
+        import os, sys, uzpainter_native
+        from uzpainter_native import project
         project.create({str(PLANE.as_posix())!r})
         project.save_as(sys.argv[1] + "/unavailable.uzp")
         project.close()
@@ -542,7 +542,8 @@ def test_run_with_an_unavailable_backend(painter: Path, tmp_path: Path, backend:
         project.open({str(bundle)!r})
         before = project.revision()
         try:
-            uzpainter.render.capture(sys.argv[1] + "/vp.png", "painter_viewport", size=(8, 8))
+            uzpainter_native.render.capture(sys.argv[1] + "/vp.png", "painter_viewport", size=(8,
+                8))
             refused = None
         except RuntimeError as error:
             refused = str(error)
@@ -593,7 +594,7 @@ def test_run_takes_a_gpu_deadline_before_the_separator(painter: Path, tmp_path: 
 
 def test_capabilities_prints_the_shipped_manifest(painter: Path, tmp_path: Path) -> None:
     """3.4: `capabilities` prints the manifest, which validates against the schema and is the
-    generator's; `uzpainter.capabilities` reads the same file and names the profile."""
+    generator's; `uzpainter_native.capabilities` reads the same file and names the profile."""
     status, documents, _ = cli(painter, "capabilities")
     assert status == 0
     (manifest,) = documents
@@ -603,12 +604,12 @@ def test_capabilities_prints_the_shipped_manifest(painter: Path, tmp_path: Path)
     path = script(
         tmp_path,
         """
-        from uzpainter import capabilities
+        from uzpainter_native import capabilities
         manifest = capabilities.manifest()
         result = {"profile": capabilities.profile(), "compat": manifest["compat_profile"],
                   "entries": len(manifest["entries"]),
-                  "entry": capabilities.entry("uzpainter.capabilities.profile"),
-                  "none": capabilities.entry("uzpainter.no_such_symbol")}
+                  "entry": capabilities.entry("uzpainter_native.capabilities.profile"),
+                  "none": capabilities.entry("uzpainter_native.no_such_symbol")}
         """,
     )
     status, documents, _ = cli(painter, "run", path)
@@ -616,7 +617,7 @@ def test_capabilities_prints_the_shipped_manifest(painter: Path, tmp_path: Path)
     result = documents[0]["result"]
     assert result["profile"] == result["compat"] == "painter-12.1-api-0.3.7"
     assert result["entries"] == len(manifest["entries"])
-    assert result["entry"]["symbol"] == "uzpainter.capabilities.profile"
+    assert result["entry"]["symbol"] == "uzpainter_native.capabilities.profile"
     assert result["none"] is None
     assert cli(painter, "capabilities", "extra")[0] == 2
 
@@ -626,14 +627,15 @@ def test_inspect_prints_the_recipe_dump_of_a_project_open_elsewhere(
 ) -> None:
     """phase2.1_recipe-dump-manifest-blocks 2.3, 3.3: while a script holds the project open (its
     lock taken), `UzPainter.exe inspect <file> --recipe` prints exactly what
-    `uzpainter.project.dump_recipe()` returns for that revision, and the report's digest is the
-    dump's; the script's lock is untouched and it commits afterwards. No GPU is used."""
+    `uzpainter_native.project.dump_recipe()` returns for that revision, and the report's digest is
+    the dump's; the script's lock is untouched and it commits afterwards. No GPU is used."""
     path = script(
         tmp_path,
         f"""
         import json, subprocess, sys
-        import uzpainter
-        from uzpainter import project, layerstack as ls, textureset as ts, colormanagement as cm
+        import uzpainter_native
+        from uzpainter_native import project, layerstack as ls, textureset as ts
+        from uzpainter_native import colormanagement as cm
         exe, work = sys.argv[1], sys.argv[2]
         project.create({str(PLANE.as_posix())!r}, project.Settings(default_texture_resolution=256))
         fill = ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
@@ -667,8 +669,8 @@ def test_inspect_prints_the_recipe_dump_of_a_project_open_elsewhere(
 # A saved project with a bitmap and two uniform fills on BaseColor and Height.
 CACHE_PROJECT = """
 import sys
-from uzpainter import colormanagement as cm, layerstack as ls, project, resource
-from uzpainter import textureset as ts
+from uzpainter_native import colormanagement as cm, layerstack as ls, project, resource
+from uzpainter_native import textureset as ts
 work, plane, images = sys.argv[1], sys.argv[2], sys.argv[3]
 CT = ts.ChannelType
 project.create(plane, project.Settings(default_texture_resolution=512))
@@ -692,7 +694,7 @@ result = project.revision()
 # names: the files' hashes.
 CACHE_EXPORT = """
 import sys
-from uzpainter import export, project
+from uzpainter_native import export, project
 work, folder = sys.argv[1], sys.argv[2]
 project.open(work + "/cached.uzp")
 def channels(name, layout):
@@ -958,8 +960,8 @@ def test_persistent_results_serve_a_later_process_byte_for_byte(
 
 CLI_EXPORT = """
 import ctypes, json, os, sys
-from uzpainter import project, export, layerstack as ls, textureset as ts
-from uzpainter import colormanagement as cm, resource, application
+from uzpainter_native import project, export, layerstack as ls, textureset as ts
+from uzpainter_native import colormanagement as cm, resource, application
 store, destination, plane, mask_path, mode = sys.argv[1:]
 if os.path.exists(store):
     project.open(store)
@@ -1092,6 +1094,7 @@ def test_cli_export_uses_selected_gpu_and_equals_cpu(
 CLI_PAUSE_RACE = """
 import threading, time
 from ctypes import wintypes
+kernel32 = ctypes.WinDLL("kernel32")
 class Entry(ctypes.Structure):
     _fields_ = [("size", wintypes.DWORD), ("usage", wintypes.DWORD),
                 ("id", wintypes.DWORD), ("owner", wintypes.DWORD),

@@ -2,7 +2,7 @@
 
 // Palettes (`src/python/PALETTE.md`): the colours of a painted project changed from one file, by the
 // names of its groups and layers, as a variant of a finished creature needs. Shared by
-// `uzpainter.layerstack.apply_palette`, the worker's `apply_palette` and `UzPainter.exe recolor`.
+// `uzpainter_native.layerstack.apply_palette`, the worker's `apply_palette` and `UzPainter.exe recolor`.
 //
 // A palette is read and checked against the project before the transaction, with every wrong name in
 // one message; applying it is one transaction.

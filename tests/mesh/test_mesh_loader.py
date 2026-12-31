@@ -2,12 +2,12 @@
 
 The §9 fixtures are the tests of the three children (`test_mesh_import.py`,
 `test_mesh_certificate.py`, `test_mesh_reload.py`); `parity/reports/phase1/mesh-loader.md` maps
-each fixture to its test and records the normal-convention run across Painter, UzPainter and
-UzEngine. This file adds the build half of the requirement "UzEngine only as an external
-consumer": every compile and link of `zig build mesh-tests` (the mesh library, its native tests
-and the normal-convention bake) takes its include and library paths from the repository, the Zig
-toolchain or the Windows SDK, never from a UzEngine checkout. It applies the `build-path` rule of
-`tools/vendoring/vendor_check.py` to the session's shared build (`tests/conftest.py`), which also
+each fixture to its test and records the normal-convention run across the reference program,
+UzPainter and UzEngine. This file adds the build half of the requirement "UzEngine only as an
+external consumer": every compile and link of `zig build mesh-tests` (the mesh library, its native
+tests and the normal-convention bake) takes its include and library paths from the repository, the
+Zig toolchain or the Windows SDK, never from a UzEngine checkout. It applies the `build-path` rule
+of `tools/vendoring/vendor_check.py` to the session's shared build (`tests/conftest.py`), which also
 covers the render-core and painter steps; that build's own cache and prefix supply linker inputs
 only.
 """

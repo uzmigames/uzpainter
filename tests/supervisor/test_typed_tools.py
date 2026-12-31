@@ -294,8 +294,8 @@ def test_close_keeps_every_commit_and_discard_returns_to_the_last_save(
 ) -> None:
     """B10 of parity/reports/phase2/practical-e2e.md (decision 244): `project_close` keeps every
     commit, so the reopened project shows an unsaved rename; `discard: true` drops what was not
-    saved, as Painter's close (and the facade's) does: the project reopens as saved, its current
-    revision is its last save and the dropped revision stays in its history."""
+    saved, as the reference program's close (and the facade's) does: the project reopens as saved,
+    its current revision is its last save and the dropped revision stays in its history."""
     session, _ = opened(painter, tmp_path, sessions)
     project = tmp_path / "plane.uzp"
     uid = inserted(session.call("layer_insert", {"kind": "fill", "name": "Base"}))
@@ -581,7 +581,7 @@ def test_sync_stack_rebuilds_only_the_named_group(
     other = tmp_path / "ao-white.png"
     shutil.copy(PROBE_IMAGES / "ao-white.png", other)
     session.call("resource_import", {"path": str(other), "usage": "TEXTURE", "name": "C_tex"})
-    # Painter's "Layer 1" (decision 348) is another root layer: sync hides it like C.
+    # The reference program's "Layer 1" (decision 348) is another root layer: sync hides it like C.
     (layer1,) = (uid for uid, node in nodes(session).items() if node["name"] == "Layer 1")
     keep = inserted(session.call("layer_insert", {"kind": "group", "name": "A keep"}))
     old_b = inserted(session.call("layer_insert", {"kind": "group", "name": "B"}))
@@ -978,7 +978,7 @@ def test_apply_smart_rebuilds_its_own_layers(
         painter,
         tmp_path,
         f"""
-        from uzpainter import project
+        from uzpainter_native import project
         project.open({path.as_posix()!r})
         project.set_evaluator_profile("uzp-production-1")
         project.save()
@@ -1089,16 +1089,16 @@ def test_project_create_takes_its_colour_management_as_an_argument(
     painter: Path, tmp_path: Path, sessions: list[Mcp]
 ) -> None:
     """Decisions 207 and 212: the worker reads no environment, so `project_create` takes the OCIO
-    configuration as `ocio_config_hash`. Painter's substance config creates an OCIO project with
-    that hash, which save and reopen keep; any other hash is refused `capability_gap` before the
-    job, with no project created; omitting it gives a Legacy project."""
+    configuration as `ocio_config_hash`. The reference program's shipped config creates an OCIO
+    project with that hash, which save and reopen keep; any other hash is refused `capability_gap`
+    before the job, with no project created; omitting it gives a Legacy project."""
     session = Mcp(painter, tmp_path, *BASE)
     sessions.append(session)
     other = session.call(
         "project_create", {"mesh": str(PLANE), "ocio_config_hash": "ab" * 32, "wait": True}
     )
     assert other["error"]["code"] == "capability_gap", other
-    assert "only Painter's substance config" in other["error"]["message"]
+    assert "only the reference program's shipped config" in other["error"]["message"]
     malformed = session.call("project_create", {"mesh": str(PLANE), "ocio_config_hash": "OCIO"})
     assert malformed["error"]["code"] == "invalid_arguments"
     assert session.call("project_inspect")["result"] == {"open": False}
@@ -1115,7 +1115,7 @@ def test_project_create_takes_its_colour_management_as_an_argument(
             painter,
             tmp_path,
             f"""
-            from uzpainter import colormanagement as cm, project
+            from uzpainter_native import colormanagement as cm, project
             project.open({str(path.as_posix())!r})
             result = cm.get_color_management()
             """,
@@ -1167,15 +1167,15 @@ BASECOLOR_PNG16 = {
 }
 
 
-def test_source_set_stores_a_uniform_colour_as_painters_set_source(
+def test_source_set_stores_a_uniform_colour_as_reference_set_source(
     painter: Path, tmp_path: Path, sessions: list[Mcp]
 ) -> None:
-    """B1 (practical-e2e, decision 240): `source_set` of a uniform sRGB colour stores Painter's
-    working value as the facade's `set_source` does, so the same instruction exports the same
-    BaseColor through MCP and through `run`: sRGB (0.5, 0.35, 0.2) exports (32893, 22895, 13128),
-    not the double-encoded (48360, 41122, 31840). A colour without a space is sRGB on BaseColor.
-    Under OCIO a component Painter's measured decode does not record is refused before any change,
-    as the facade refuses it."""
+    """B1 (practical-e2e, decision 240): `source_set` of a uniform sRGB colour stores the reference
+    program's working value as the facade's `set_source` does, so the same instruction exports the
+    same BaseColor through MCP and through `run`: sRGB (0.5, 0.35, 0.2) exports (32893, 22895,
+    13128), not the double-encoded (48360, 41122, 31840). A colour without a space is sRGB on
+    BaseColor. Under OCIO a component the reference program's measured decode does not record is
+    refused before any change, as the facade refuses it."""
     session, _ = opened(painter, tmp_path, sessions)
     fill = inserted(
         session.call("layer_insert", {"kind": "fill", "params": {"active_channels": ["BaseColor"]}})
@@ -1197,9 +1197,9 @@ def test_source_set_stores_a_uniform_colour_as_painters_set_source(
         painter,
         tmp_path,
         f"""
-        import substance_painter as sp
-        from substance_painter import colormanagement as cm, layerstack as ls, project
-        from substance_painter import textureset as ts
+        import uzpainter as sp
+        from uzpainter import colormanagement as cm, layerstack as ls, project
+        from uzpainter import textureset as ts
         project.create({str(PLANE.as_posix())!r},
                        settings=project.Settings(default_texture_resolution=256))
         stack = ts.get_active_stack()
@@ -1381,8 +1381,8 @@ def test_mesh_refusals_keep_their_api_class(
     painter: Path, tmp_path: Path, sessions: list[Mcp]
 ) -> None:
     """Decision 242 (review of practical-e2e B4): a mesh refusal of `project_create` or
-    `mesh_reload` has the class the `uzpainter` API raises, with its details, not `call_failed
-    {type: RuntimeError}`. A `.ply` or `.dae` mesh is the release gap `ReleaseGap`, so
+    `mesh_reload` has the class the `uzpainter_native` API raises, with its details, not
+    `call_failed {type: RuntimeError}`. A `.ply` or `.dae` mesh is the release gap `ReleaseGap`, so
     `capability_gap {tool, type, reason, operations: []}`. An unknown format (`UnsupportedFormat`)
     and renamed materials (`MaterialMappingError`) are `ProjectError`s, so `project_error {type,
     details}`; the reload's proposal, passed back as `material_mapping`, then commits. Nothing is
@@ -1400,7 +1400,7 @@ def test_mesh_refusals_keep_their_api_class(
         painter,
         tmp_path,
         f"""
-        from uzpainter import project
+        from uzpainter_native import project
         result = {{}}
         for name, path in (("ply", {ply!r}), ("stl", {stl!r})):
             try:
@@ -1566,7 +1566,8 @@ def test_unavailable_families_fail_before_mutation(
     iray = [
         entry
         for entry in document["entries"]
-        if (entry["symbol"], entry["context"]) == ("uzpainter.render.capture", "mode:painter_iray")
+        if (entry["symbol"], entry["context"])
+        == ("uzpainter_native.render.capture", "mode:painter_iray")
     ]
     assert [entry["status"] for entry in iray] == ["release-gap"]
     refused = session.call("capture", {"mode": "painter_iray", "path": "iray.png"})
@@ -1577,8 +1578,8 @@ def test_unavailable_families_fail_before_mutation(
 
 def test_paint_layer_insert_through_mcp(painter: Path, tmp_path: Path, sessions: list[Mcp]) -> None:
     """phase4.1_nodes-paint-layers items 2.1 and 2.8 (decision 348): a new project's stack holds
-    Painter's empty paint layer "Layer 1"; `layer_insert` of kind `paint` commits an empty paint
-    layer named "Paint" on top of it; a paint effect stays a release gap."""
+    the reference program's empty paint layer "Layer 1"; `layer_insert` of kind `paint` commits an
+    empty paint layer named "Paint" on top of it; a paint effect stays a release gap."""
     session, revision = opened(painter, tmp_path, sessions)
     [layer1] = nodes(session).values()
     assert layer1["name"] == "Layer 1", layer1
@@ -1595,9 +1596,9 @@ def test_a_direct_pipe_client_gets_the_same_gaps(
     painter: Path, tmp_path: Path, pipes: list[Pipe]
 ) -> None:
     """3.5, 2.10 (decision 164): without the supervisor's gate, the worker itself refuses release
-    gaps its native code meets (a paint effect, here in Painter's default paint layer "Layer 1",
-    decision 348; a bake of a baker it cannot publish, decision 355) with `capability_gap`, and
-    nothing is committed."""
+    gaps its native code meets (a paint effect, here in the reference program's default paint layer
+    "Layer 1", decision 348; a bake of a baker it cannot publish, decision 355) with
+    `capability_gap`, and nothing is committed."""
     project = make_project(painter, tmp_path)
     pipe = Pipe(painter, tmp_path, *BASE)
     pipes.append(pipe)
@@ -1684,7 +1685,7 @@ def test_bake_parameter_tools_with_python_disabled(
         refused = session.call("bake_configure", arguments)
         assert refused["error"]["code"] == code, (arguments, refused)
     gated = session.call("bake_configure", {"uv_tiles": [1001]})["error"]["details"]["operations"]
-    assert gated[0]["symbol"] == "substance_painter.baking.BakingParameters.set_enabled_uv_tiles"
+    assert gated[0]["symbol"] == "uzpainter.baking.BakingParameters.set_enabled_uv_tiles"
     assert revision_of(session) == revision
     fresh = session.call("bake_inspect")["result"]["state"]
 

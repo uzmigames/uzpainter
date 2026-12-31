@@ -21,8 +21,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 LOADED = """
 import ctypes, json, sys
 from ctypes import wintypes
-import uzpainter
-uzpainter.project.open(sys.argv[1])
+import uzpainter_native
+uzpainter_native.project.open(sys.argv[1])
 kernel, api = ctypes.WinDLL("kernel32"), ctypes.WinDLL("psapi")
 kernel.GetCurrentProcess.restype = wintypes.HANDLE
 HANDLE, DWORD, pointer = wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p

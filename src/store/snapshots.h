@@ -3,9 +3,9 @@
 // Frozen procedural snapshots in the project file (`docs/architecture/05-procedural-content.md`
 // §4, `09-project-file-format.md` §1, §2; decision 327).
 //
-// A snapshot is a raster the user's own Painter produced for this project, stored as an
-// authoritative raster plane with its exact signature in the manifest. The manifest's top-level
-// `procedural_snapshots` object holds one entry per snapshot, keyed by the SHA-256 of the
+// A snapshot is a raster the user's own copy of the reference program produced for this project,
+// stored as an authoritative raster plane with its exact signature in the manifest. The manifest's
+// top-level `procedural_snapshots` object holds one entry per snapshot, keyed by the SHA-256 of the
 // signature's canonical JSON:
 //
 //     "procedural_snapshots": {"<signature sha256>": {
@@ -65,7 +65,8 @@ inline constexpr std::string_view kSourceMetadataSchemaV4 = "uzpainter/procedura
 inline constexpr std::string_view kSourceMetadataSchemaV5 = "uzpainter/procedural-source-metadata/5";
 
 /// The ResourceID a recording observed through its documented getters (decision 361): every part
-/// as Painter returned it. Provenance only: it never resolves, imports, binds or searches.
+/// as the reference program returned it. Provenance only: it never resolves, imports, binds or
+/// searches.
 struct ObservedResourceId {
     std::string url;
     std::string context;
@@ -85,12 +86,13 @@ struct SourceMetadata {
     /// kept (an integral float stays a double), and the observed ResourceID.
     std::optional<core::json::Object> typed_effective_parameters;
     std::optional<ObservedResourceId> observed_resource_id;
-    /// `/4` (decision 413): per preset, the raw parameter map Painter's own `apply_preset` gave
-    /// from the recorded state; each image input's source as read back (`{"raised": {type,
-    /// message}}`, `{"class": "SourceUniformColor", "working": [r, g, b]}` or `{"class":
-    /// "SourceBitmap", "sha256", "colour_space"}`); and the single and multiple output contexts of
-    /// the same state (`{"split": {output_mapping, mask_output}, "material": {output_mapping,
-    /// mask_output, active_channels, active_output}}`, each outcome `{"raised": ...}`, `{"returned":
+    /// `/4` (decision 413): per preset, the raw parameter map the reference program's own
+    /// `apply_preset` gave from the recorded state; each image input's source as read back
+    /// (`{"raised": {type, message}}`, `{"class": "SourceUniformColor", "working": [r, g, b]}` or
+    /// `{"class": "SourceBitmap", "sha256",
+    /// "colour_space"}`); and the single and multiple output contexts of the same state (`{"split":
+    /// {output_mapping, mask_output}, "material": {output_mapping, mask_output, active_channels,
+    /// active_output}}`, each outcome `{"raised": ...}`, `{"returned":
     /// <class>}` or, for the material `active_output`, `{"value": <output>}`).
     std::optional<core::json::Object> preset_parameters = std::nullopt;
     std::optional<core::json::Object> input_sources = std::nullopt;

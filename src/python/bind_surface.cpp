@@ -1,4 +1,4 @@
-// `uzpainter.surface`: the tools over a mesh's surface (`src/surface/SURFACE.md`). They work on
+// `uzpainter_native.surface`: the tools over a mesh's surface (`src/surface/SURFACE.md`). They work on
 // files and need no project, no window and no GPU.
 
 #include "python/bindings.h"

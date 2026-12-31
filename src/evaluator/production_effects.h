@@ -2,7 +2,7 @@
 
 // UzPainter's own mask effects of the production profile (profile.h `EvaluatorProfile::production`,
 // decision 435): what a mask of a production project runs where a script inserts the reference
-// program's effect of the same name. Neither reproduces the reference's substance: both are written
+// program's effect of the same name. Neither reproduces the reference's content: both are written
 // from scratch, by the rules below, and every use is `uncertified` in the export receipt.
 //
 // - Ambient Occlusion (`ambient-occlusion`, a generator): the AO mesh map as a mask, 1 where the

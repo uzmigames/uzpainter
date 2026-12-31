@@ -63,7 +63,7 @@ core::json::Value Inspect(const std::filesystem::path& project, const InspectOpt
 
 /// The recipe dump (`core::DumpRecipe`) of `revision` (`checkpoint('current')` when absent), read
 /// like the report: a read-only connection inside one read transaction, no lock, no GPU, so it is
-/// the dump `uzpainter.project.dump_recipe()` returns for that revision while a worker holds the
+/// the dump `uzpainter_native.project.dump_recipe()` returns for that revision while a worker holds the
 /// project. Throws as `Inspect`, and what the dump throws.
 core::json::Object InspectRecipe(const std::filesystem::path& project, std::optional<std::int64_t> revision,
                                  const core::RecipeHost& host);

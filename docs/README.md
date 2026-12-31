@@ -33,7 +33,7 @@ Paths under `parity/`, `tools/parity/` and `tests/parity/` in the documents, com
 | `architecture/07-preview-and-render-parity.md` | The reference program's Iray as the render-parity target: private Iray reference capture, clean-room path tracer on DXR and Vulkan ray tracing, stochastic comparison through the exception register; realtime viewport as preview and fast check; capture |
 | `architecture/08-export.md` | Reference-compatible export configuration, presets (PBR, Blender, Unreal ORM for UE 5.6, glTF, UzEngine `.uztexture`/`.uzmat`), determinism, consumer fixtures and reported gaps |
 | `architecture/09-project-file-format.md` | `.uzp`: self-contained SQLite + zstd blobs + JSON manifest, revisions and retention, autosave, versioning, size budget |
-| `architecture/10-python-api.md` | `uzpainter` native API, `uzpainter` facade, capability manifest, events, errors |
+| `architecture/10-python-api.md` | `uzpainter_native` native API, `uzpainter` facade, capability manifest, events, errors |
 | `architecture/11-mcp-server.md` | MCP topology, tools and typed operation families, jobs, lease, path roots, opt-in `run_python` |
 | `architecture/12-mesh-import.md` | Mesh formats, texturing mesh, tangents, certification, reload |
 | `architecture/13-engine-integration.md` | Render core vendored from UzEngine with zero engine dependency, own build, DX12 and Vulkan backends, Windows platform, packaging |

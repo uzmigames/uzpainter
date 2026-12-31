@@ -422,7 +422,7 @@ locator targets of a non-portable project with their bytes and the missing count
 `recipe_digest` (`{available: true, digest}` with the running application's recipe host,
 `{available: false, reason}` without one, as in the store's own test executable, or when the dump
 fails). `inspect <file.uzp> --recipe [--revision N]` prints the revision's recipe dump instead
-(`InspectRecipe`, `src/uzp_core/MANIFEST.md` §8): the JSON `uzpainter.project.dump_recipe()`
+(`InspectRecipe`, `src/uzp_core/MANIFEST.md` §8): the JSON `uzpainter_native.project.dump_recipe()`
 returns for that revision. Both open the file read-only (`Container::OpenReadOnly`)
 inside one read transaction: no lock sidecar, no GPU, nothing written; a file a killed worker left
 with a hot journal is refused (`io`) rather than rolled back by a reader. `--verify` runs
@@ -475,5 +475,5 @@ candidate budget.
 <dir> --out parity/reports/phase1/store-census.json` produced the Phase 1 report on tunic v10,
 hat v8 and body v5/v6/v6b. The inputs list the dependency files that exist today; what is not
 available as files (masks packed into a `.blend`, masks and high-poly meshes removed from `_tmp`,
-maps Painter baked internally) is named under `not_measured`, so these ratios cover the measured
+maps reference baked internally) is named under `not_measured`, so these ratios cover the measured
 dependencies, not the full content; `phase4.1_coverage-body-v6b` completes the census.

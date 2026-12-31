@@ -21,7 +21,7 @@ included, is the script's.
   bytes checked as module `<stem>` before the script runs, in place of any module of that name
   already loaded. While the script runs, an import of a
   module not loaded yet that is not the standard library is refused, the call refuses with
-  `UnpinnedImport` even when the script catches the error, and no Painter call starts after the
+  `UnpinnedImport` even when the script catches the error, and no reference call starts after the
   refusal (its `execute` is called through a check of that, its only other rebinding).
   `sys.path`, the loaded modules' entries and `sys.meta_path` are restored after. Without
   `--import` the script imports as it always did.
@@ -30,10 +30,11 @@ included, is the script's.
   shipped capability manifest: the gate opens by itself once the manifest marks the capability
   `supported`, or serves it in the evaluator profile the call names). Code a script
   sends through `run FILE` is not gated: a missing call raises where it is reached, after the
-  script's earlier calls committed, as Painter's contract has it.
-  `capture` is not gated: its code changes nothing before the shim refuses. In a production round
-  a gated subcommand is refused as outside the amended scope instead, naming Painter as the tool
-  for it, and the client refuses any code that names a capability outside it (`scope.py`, M13).
+  script's earlier calls committed, as the reference program's contract has it.
+  `capture` is not gated: its code changes nothing before the call refuses. In a production round
+  a gated subcommand is refused as outside the amended scope instead, naming the reference program
+  as the tool for it, and the client refuses any code that names a capability outside it
+  (`scope.py`, M13).
 - `UZP_ASSETS3D_ROOT` defaults to the script's own root (`ROOT`, the folder holding `AGENTS.md`).
 """
 
@@ -67,8 +68,8 @@ GATES: dict[str, tuple[str, str, tuple[tuple[str, str], ...]]] = {
         "smart presets",
         "phase3.6_smart-presets-projections",
         (
-            ("substance_painter.layerstack.insert_smart_mask", "any"),
-            ("substance_painter.resource.search", "any"),
+            ("uzpainter.layerstack.insert_smart_mask", "any"),
+            ("uzpainter.resource.search", "any"),
         ),
     ),
 }
@@ -252,7 +253,7 @@ def capability_statuses() -> dict[tuple[str, str], str]:
 
 def check_gate(arguments: list[str], production: bool = False) -> None:
     """Refuse a gated subcommand before any call: `NotYetSupported` naming its owner, or, in a
-    production round, `OutOfAmendedScope` naming Painter as the tool for it (M13)."""
+    production round, `OutOfAmendedScope` naming the reference program as the tool for it (M13)."""
     command = next((a for a in arguments if not a.startswith("-")), None)
     if command not in GATES:
         return
@@ -315,7 +316,7 @@ def run_script(argv: list[str]) -> int:
 
 def checked_execute(execute: Any, guard: ClosedImports) -> Any:
     """The script's own `execute`, called only while no import was refused: a refused import the
-    script caught never lets a later Painter call start."""
+    script caught never lets a later reference call start."""
 
     def checked(*args: Any, **kwargs: Any) -> Any:
         guard.check()

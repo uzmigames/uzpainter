@@ -1,8 +1,8 @@
 #pragma once
 
 // The float32 reciprocal, square root and reciprocal square root of the GPU the Tier 0 goldens
-// were recorded on (NVIDIA GeForce RTX 4090, D3D12), which Painter's blend kernels use
-// (parity/semantics/blend-kernels.json): `Divide`, `ColorBurn`, `ColorDodge` and the HSV modes
+// were recorded on (NVIDIA GeForce RTX 4090, D3D12), which the reference program's blend kernels
+// use (parity/semantics/blend-kernels.json): `Divide`, `ColorBurn`, `ColorDodge` and the HSV modes
 // divide through the hardware reciprocal, `SoftLight` takes the hardware square root, the
 // normal-map modes normalise through the hardware reciprocal square root. These results are
 // faithful (within one unit in the last place) but not correctly rounded, so they are
@@ -26,11 +26,11 @@
 // reciprocal below the smallest normal is +-0; sqrt(+-0) = +-0, sqrt(+inf) = +inf, rsqrt(+-0) =
 // +-inf, rsqrt(+inf) = +0; sqrt and rsqrt of a negative number and every NaN give the quiet NaN.
 //
-// The base-2 logarithm and exponential (phase1.11_compositor-mask-effects: Painter's Levels gamma
-// is pow(t, gamma), and the GPU's pow is exactly exp2(gamma log2 t)) are not faithful near log2's
-// zero, so their tables hold the measured results themselves: four tables of 2^23 float32 bit
-// patterns, each a zlib stream of little-endian uint32 second differences (entry i = b[i] -
-// 2 b[i-1] + b[i-2] modulo 2^32, b[-1] = b[-2] = 0), measured by `uzp-evaluator-tests
+// The base-2 logarithm and exponential (phase1.11_compositor-mask-effects: the reference program's
+// Levels gamma is pow(t, gamma), and the GPU's pow is exactly exp2(gamma log2 t)) are not faithful
+// near log2's zero, so their tables hold the measured results themselves: four tables of 2^23
+// float32 bit patterns, each a zlib stream of little-endian uint32 second differences (entry i =
+// b[i] - 2 b[i-1] + b[i-2] modulo 2^32, b[-1] = b[-2] = 0), measured by `uzp-evaluator-tests
 // pow-hardware`:
 //
 //   lg2-hi:  log2(1 + m 2^-23), in [1, 2);       lg2-lo:  log2((1 + m 2^-23) / 2), in [0.5, 1);
@@ -56,12 +56,13 @@
 //   sin: entry k = sin of any x with k(x) = k;   cos: likewise.
 //
 // The arcsine is the recording GPU's GLSL `asin` (GLSL.std.450 Asin: equal through Vulkan, which
-// Painter 12.1.5 renders with, and OpenGL; the D3D12 `asin` differs), a polynomial in float32 with fused multiply-adds identified on and checked against
-// every float32 in [0, 1]: for t = |x| <= 0.57, s = t t, r = ((((c4 s + c3) s + c2) s + c1) s +
-// c0) s, asin = fma(r, t, t); above, t' = sqrt(fma(-1/2, t, 1/2)) with the hardware square root
-// and asin = fma(-2, P(t'), float32(pi / 2)), P the same polynomial; c0..c4 = 1.666701424e-1,
-// 7.484657646e-2, 4.675685871e-2, 1.816697683e-2, 5.175137819e-2 (float32). Subnormal inputs
-// give +0, |x| > 1 and NaN the quiet NaN, and the sign of x carries to the result.
+// the reference program 12.1.5 renders with, and OpenGL; the D3D12 `asin` differs), a polynomial in
+// float32 with fused multiply-adds identified on and checked against every float32 in [0, 1]: for t
+// = |x| <= 0.57, s = t t, r = ((((c4 s + c3) s + c2) s + c1) s + c0) s, asin = fma(r, t, t); above,
+// t' = sqrt(fma(-1/2, t, 1/2)) with the hardware square root and asin = fma(-2, P(t'), float32(pi /
+// 2)), P the same polynomial; c0..c4 = 1.666701424e-1, 7.484657646e-2, 4.675685871e-2,
+// 1.816697683e-2, 5.175137819e-2 (float32). Subnormal inputs give +0, |x| > 1 and NaN the quiet
+// NaN, and the sign of x carries to the result.
 //
 // The arccosine is the recording GPU's `acos` through Vulkan (GLSL.std.450 Acos; phase1.12: the
 // virtual normal maps turn a partly covered Normal channel toward (0, 0, 1) with it), built from

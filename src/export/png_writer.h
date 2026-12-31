@@ -2,10 +2,12 @@
 
 // The export's PNG writer (docs/architecture/08-export.md §3; task
 // phase1.16_export-processing-encoders, decision 089). UzPainter's own encoder over the vendored
-// zlib (ISO/IEC 15948 chunks), writing the files Painter 12.1.5 writes byte for byte: every
-// distinct PNG file of the Tier 0 corpus is reproduced from its decoded samples (decision 103).
+// zlib (ISO/IEC 15948 chunks), writing the files the reference program 12.1.5 writes byte for byte:
+// every distinct PNG file of the Tier 0 corpus is reproduced from its decoded samples (decision
+// 103).
 //
-// The encoding (measured on Painter's files, parity/reports/phase1/export-processing-encoders.md):
+// The encoding (measured on the reference program's files,
+// parity/reports/phase1/export-processing-encoders.md):
 //
 // - Chunks: the signature, IHDR (non-interlaced; grey, RGB or RGBA), pHYs (2835 pixels per metre
 //   on both axes, unit metre), the IDAT chunks, IEND.

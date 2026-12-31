@@ -10,8 +10,8 @@ namespace uzp::preview {
 namespace {
 
 std::string Supported() {
-    return "the only supported configuration is OCIO with Painter's substance config (sha256 " +
-           std::string(kSubstanceConfigSha256) + ") and the view '" + std::string(kDefaultSrgbView) + "'";
+    return "the only supported configuration is OCIO with the reference program's shipped config (sha256 " +
+           std::string(kReferenceConfigSha256) + ") and the view '" + std::string(kDefaultSrgbView) + "'";
 }
 
 std::string Unsupported(const std::string& what) {
@@ -28,7 +28,7 @@ std::optional<std::string> Differs(const DisplayConfiguration& config) {
     if (config.mode == "ace") return "ACE colour management";
     if (config.mode != kOcioMode) return "the colour-management mode '" + config.mode + "'";
     if (config.configHash.empty()) return "an OCIO project without a config hash";
-    if (config.configHash != kSubstanceConfigSha256) return "the OCIO config sha256 " + config.configHash;
+    if (config.configHash != kReferenceConfigSha256) return "the OCIO config sha256 " + config.configHash;
     if (config.view != kDefaultSrgbView) return "the OCIO view '" + config.view + "'";
     return std::nullopt;
 }
@@ -36,7 +36,7 @@ std::optional<std::string> Differs(const DisplayConfiguration& config) {
 }  // namespace
 
 DisplayConfiguration PinnedConfiguration() {
-    return DisplayConfiguration{std::string(kOcioMode), std::string(kSubstanceConfigSha256), "",
+    return DisplayConfiguration{std::string(kOcioMode), std::string(kReferenceConfigSha256), "",
                                 std::string(kDefaultSrgbView)};
 }
 
@@ -58,10 +58,10 @@ std::optional<std::string> UnsupportedConfiguration(const DisplayConfiguration& 
 
 std::string DisplayLabel(const DisplayConfiguration& config) {
     if (std::optional<std::string> what = Differs(config)) {
-        return *what + ": not displayed, the viewport needs OCIO with Painter's substance config and the view '" +
+        return *what + ": not displayed, the viewport needs OCIO with the reference program's shipped config and the view '" +
                std::string(kDefaultSrgbView) + "' (decision 038)";
     }
-    return "OCIO, Painter's substance config, " + std::string(kDefaultSrgbView) + " (decision 042)";
+    return "OCIO, the reference program's shipped config, " + std::string(kDefaultSrgbView) + " (decision 042)";
 }
 
 double SrgbEncode(double linear) {

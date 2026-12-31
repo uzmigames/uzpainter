@@ -14,11 +14,11 @@
 // codes packed in sample order (rows top first, channels interleaved): two 16-bit codes or four
 // 8-bit codes per uint, low bits first, or one float32 value per uint (a decoded sRGB bitmap). A
 // minifying bilinear projection (P_CHAIN non-zero) samples the bitmap's float32 mip chain through
-// the texture unit (texture_unit.h, mirrored below) with Painter's float32 arithmetic around it
-// (projection_uv.cpp `Minified`); with P_TU_SRGB8 non-zero the chain holds an 8-bit sRGB bitmap's
-// level-0 codes, one per uint, summed with the sRGB8 texture's arithmetic (decision 219). With
-// P_TU_SRGB8 non-zero a magnifying or 1:1 bilinear projection of the decoded bitmap sums its four
-// taps as one probe of the same arithmetic, on the codes behind the decodes (decision 224).
+// the texture unit (texture_unit.h, mirrored below) with the reference program's float32 arithmetic
+// around it (projection_uv.cpp `Minified`); with P_TU_SRGB8 non-zero the chain holds an 8-bit sRGB
+// bitmap's level-0 codes, one per uint, summed with the sRGB8 texture's arithmetic (decision 219).
+// With P_TU_SRGB8 non-zero a magnifying or 1:1 bilinear projection of the decoded bitmap sums its
+// four taps as one probe of the same arithmetic, on the codes behind the decodes (decision 224).
 
 #include "image_common.hlsli"
 #include "evaluator_tables.hlsli"
@@ -661,7 +661,7 @@ float3 TuSample(uint size, uint levels, float u, float v, float2 ddx, float2 ddy
     return TuSampleAt(TuResolve(ddx, ddy, size, levels, bias), size, levels, u, v, repeatU, repeatV);
 }
 
-// ── Painter's minification around the texture unit (projection_uv.cpp) ────────
+// ── the reference program's minification around the texture unit (projection_uv.cpp) ────────
 
 // fma(a, b, c) rounded once to float32: the exact product and sum in double with the TwoSum error
 // deciding a sum that lands on a float32 midpoint.
@@ -703,14 +703,14 @@ float SqrtCorrect(float x) {
     return r;
 }
 
-struct PainterMatrix {
+struct ReferenceMatrix {
     float m00, m01, m02, m10, m11, m12;
 };
 
-// Painter's float32 matrix, written over the double transform's slots for a minifying
-// projection (kernelgen.cpp EncodeProjectParams, projection_uv.cpp PainterMatrix).
-PainterMatrix PainterMatrixParams() {
-    PainterMatrix m;
+// The reference program's float32 matrix, written over the double transform's slots for a minifying
+// projection (kernelgen.cpp EncodeProjectParams, projection_uv.cpp ReferenceMatrix).
+ReferenceMatrix ReferenceMatrixParams() {
+    ReferenceMatrix m;
     m.m00 = asfloat(Param(16));
     m.m01 = asfloat(Param(17));
     m.m02 = asfloat(Param(18));
@@ -720,7 +720,7 @@ PainterMatrix PainterMatrixParams() {
     return m;
 }
 
-float2 PainterPoint(PainterMatrix m, uint i, uint j, double invWidth, double invHeight) {
+float2 ReferencePoint(ReferenceMatrix m, uint i, uint j, double invWidth, double invHeight) {
     const float u = (float)(((double)i + 0.5) * invWidth);
     const float v = (float)(1.0 - ((double)j + 0.5) * invHeight);
     precise const float pu = m.m01 * v;
@@ -730,15 +730,15 @@ float2 PainterPoint(PainterMatrix m, uint i, uint j, double invWidth, double inv
     return float2(x, y);
 }
 
-float3 Minified(PainterMatrix m, uint i, uint j, double invWidth, double invHeight, float2 ddx, float2 ddy,
+float3 Minified(ReferenceMatrix m, uint i, uint j, double invWidth, double invHeight, float2 ddx, float2 ddy,
                 bool sharp, uint size, bool repeat) {
     const uint levels = firstbithigh(size) + 1u;
-    const float2 uv = PainterPoint(m, i, j, invWidth, invHeight);
+    const float2 uv = ReferencePoint(m, i, j, invWidth, invHeight);
     if (sharp) return TuSample(size, levels, uv.x, uv.y, ddx, ddy, -384, repeat, repeat);
-    const float2 x0 = PainterPoint(m, i & ~1u, j, invWidth, invHeight);
-    const float2 x1 = PainterPoint(m, i | 1u, j, invWidth, invHeight);
-    const float2 y0 = PainterPoint(m, i, j & ~1u, invWidth, invHeight);
-    const float2 y1 = PainterPoint(m, i, j | 1u, invWidth, invHeight);
+    const float2 x0 = ReferencePoint(m, i & ~1u, j, invWidth, invHeight);
+    const float2 x1 = ReferencePoint(m, i | 1u, j, invWidth, invHeight);
+    const float2 y0 = ReferencePoint(m, i, j & ~1u, invWidth, invHeight);
+    const float2 y1 = ReferencePoint(m, i, j | 1u, invWidth, invHeight);
     precise const float dux = x1.x - x0.x;
     precise const float dvx = x1.y - x0.y;
     precise const float duy = y1.x - y0.x;
@@ -868,8 +868,8 @@ void main(uint3 id : SV_DispatchThreadID) {
         g_tuTables = Param(P_TU_TABLES);
         const double invWidth = ParamDouble(P_INV_WIDTH);
         const double invHeight = ParamDouble(P_INV_HEIGHT);
-        const PainterMatrix m = PainterMatrixParams();
-        const float2 uv = PainterPoint(m, i, j, invWidth, invHeight);
+        const ReferenceMatrix m = ReferenceMatrixParams();
+        const float2 uv = ReferencePoint(m, i, j, invWidth, invHeight);
         const bool repeat = wrap == WRAP_REPEAT;
         const bool inside = uv.x >= 0.0f && uv.x < 1.0f && uv.y >= 0.0f && uv.y < 1.0f;
         const bool minCovered = repeat || inside;

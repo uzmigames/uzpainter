@@ -65,7 +65,7 @@ DESKTOP_READOBJECTS = 0x0001
 
 EXPORT = """
 import hashlib, os
-import substance_painter.export as ex, substance_painter.textureset as ts
+import uzpainter.export as ex, uzpainter.textureset as ts
 cfg = {"exportShaderParams": False, "exportPath": __OUT__, "defaultExportPreset": "p",
        "exportPresets": [{"name": "p", "maps": [{"fileName": "probe_BaseColor", "channels": [
            {"destChannel": c, "srcChannel": c, "srcMapType": "documentMap",
@@ -80,7 +80,7 @@ result = {os.path.basename(p): hashlib.sha256(open(p, "rb").read()).hexdigest()
 """
 
 INSERT_FILL = """
-from uzpainter import layerstack as ls, textureset as ts
+from uzpainter_native import layerstack as ls, textureset as ts
 ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))
 result = None
 """
@@ -625,7 +625,7 @@ def test_a_new_evaluation_of_the_same_mesh_keeps_the_camera(
 
 REBUILD = """
 import hashlib, os, shutil
-from uzpainter import project
+from uzpainter_native import project
 dump = project.dump_recipe()
 os.makedirs(__RES__, exist_ok=True)
 for path in __SOURCES__:
@@ -657,7 +657,10 @@ def test_the_attached_preview_shows_the_committed_revision(
         (texture_set,) = pipe.call("project_inspect")["result"]["texture_sets"]
         slots = ("BaseColor", "Metalness", "Roughness", "Normal")
         assert sorted(found["maps_shown"]) == sorted(f"{texture_set['name']}/{s}" for s in slots)
-        assert found["display"] == "OCIO, Painter's substance config, Default - sRGB (decision 042)"
+        assert (
+            found["display"]
+            == "OCIO, the reference program's shipped config, Default - sRGB (decision 042)"
+        )
         assert found["last_error"] == ""
 
     run = Run(pipe, bundle, tmp_path / "export")
@@ -690,9 +693,9 @@ def test_standalone_preview_opens_and_closes(
     """2.5: `UzPainter.exe --preview <file.uzp>` evaluates the project, shows the read-only window
     with the unsupported-configuration message for a Legacy project, and reports on close; its
     panel labels the Legacy display as not displayed (B13 of the practical end-to-end report: it
-    read "OCIO, Painter's substance config"). Decision 252: headless is only the default, and a
-    preview asked for explicitly still opens its window; the recorder that proves no window in
-    tests/supervisor/test_headless.py sees it."""
+    read "OCIO, the reference program's shipped config"). Decision 252: headless is only the
+    default, and a preview asked for explicitly still opens its window; the recorder that proves no
+    window in tests/supervisor/test_headless.py sees it."""
     project = make_project(painter, tmp_path)
     recorder = WindowRecorder(desktop.handle).start()
     env = {k: v for k, v in os.environ.items() if k != "UZP_HEADLESS"}

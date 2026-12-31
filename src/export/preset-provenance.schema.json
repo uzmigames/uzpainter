@@ -18,7 +18,7 @@
       "type": ["string", "null"]
     },
     "answersTo": {
-      "description": "The Painter preset names the alias table resolves to this preset (internal compatibility aliases, CLR-06).",
+      "description": "The reference preset names the alias table resolves to this preset (internal compatibility aliases, CLR-06).",
       "type": "array",
       "items": {"type": "string", "minLength": 1},
       "uniqueItems": true
@@ -74,11 +74,11 @@
       "required": ["layout", "status", "pending", "tests"],
       "properties": {
         "layout": {
-          "description": "pipeline: defined by a UzmiGames pipeline script; confirmed: by Painter's recorded outputs for the preset it answers to; unconfirmed: refused (NotYetSupported) until a recording confirms it; consumer: defined by UzmiGames from a consumer's format definition, no Painter preset answers to it (its `uzengine` targets, 08-export.md §4).",
+          "description": "pipeline: defined by a UzmiGames pipeline script; confirmed: by the reference program's recorded outputs for the preset it answers to; unconfirmed: refused (NotYetSupported) until a recording confirms it; consumer: defined by UzmiGames from a consumer's format definition, no reference preset answers to it (its `uzengine` targets, 08-export.md §4).",
           "enum": ["pipeline", "confirmed", "unconfirmed", "consumer"]
         },
         "status": {
-          "description": "exact: every file of the output-parity test equals Painter's; pending: the items of `pending` keep it from passing.",
+          "description": "exact: every file of the output-parity test equals the reference program's; pending: the items of `pending` keep it from passing.",
           "enum": ["exact", "pending"]
         },
         "pending": {

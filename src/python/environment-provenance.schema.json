@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "uzpainter/environment-provenance/1",
   "title": "Provenance record of a shipped display environment",
-  "description": "assets/environments/<name>.provenance.json (docs/architecture/07-preview-and-render-parity.md §7, docs/licensing-and-clean-room.md §6, decision 132). A shipped environment is a CC0 file from an approved public source, shipped under a UzPainter name with its bytes unmodified; Adobe environments are never shipped.",
+  "description": "assets/environments/<name>.provenance.json (docs/architecture/07-preview-and-render-parity.md §7, docs/licensing-and-clean-room.md §6, decision 132). A shipped environment is a CC0 file from an approved public source, shipped under a UzPainter name with its bytes unmodified; the reference program's own environments are never shipped.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "asset", "file", "sha256", "bytes", "version", "author", "licence", "date", "reviewer", "source", "image", "modifications", "transitive", "privateRecords", "parity"],

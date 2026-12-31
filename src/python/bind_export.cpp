@@ -1,22 +1,23 @@
-// `uzpainter.export` and `uzpainter.jobs`: the export over the export engine of `src/export/` as a
+// `uzpainter_native.export` and `uzpainter_native.jobs`: the export over the export engine of `src/export/` as a
 // worker job, its dry run, and the job handles (jobs.h).
 //
-// `export.plan(config)` compiles Painter's `json_config` against the current revision and returns
-// the typed plan (`uzpainter/export-plan/1`, decision 085), `export.list_project_textures(config)`
-// is the dry run in Painter's `{(texture set, stack): [files]}` shape (decision 091). `export.start`
-// queues the export of the current revision as a job: the plan is compiled and checked, every
-// file is evaluated on the host's operational GPU engine, or on the kept CPU evaluation when
-// the host has no operational engine or the project is of the production profile. The store records its actual execution identity. Files
-// are encoded and published as a
-// new generation under the configuration's `exportPath`
-// with its receipt (`PublishExport`, decision 097); `fixed_names` folders then receive the
-// generation's files under their fixed names (`CopyFixedNames`; `exportPath` itself gives Painter's
-// flat layout). `export.export_project_textures` starts work even when computations are paused,
-// then waits with the GIL released (observed R10). A refusal (`ValueError`, `NotYetSupported`) happens before anything is
-// written; an evaluation failure raises the class of decision 082. The job's result names the
-// project file and the imported mesh the export was started from (`project_path`, `mesh_path`),
-// absolute, as resolved when the call that named each one ran (None when there is none), so a
-// later switch of project or of working directory does not move its sources.
+// `export.plan(config)` compiles the reference program's `json_config` against the current revision
+// and returns the typed plan (`uzpainter/export-plan/1`, decision 085),
+// `export.list_project_textures(config)` is the dry run in the reference program's `{(texture set,
+// stack):
+// [files]}` shape (decision 091). `export.start` queues the export of the current revision as a
+// job: the plan is compiled and checked, every file is evaluated on the host's operational GPU
+// engine, or on the kept CPU evaluation when the host has no operational engine or the project is
+// of the production profile. The store records its actual execution identity. Files are encoded and
+// published as a new generation under the configuration's `exportPath` with its receipt
+// (`PublishExport`, decision 097); `fixed_names` folders then receive the generation's files under
+// their fixed names (`CopyFixedNames`; `exportPath` itself gives the reference program's flat
+// layout). `export.export_project_textures` starts work even when computations are paused, then
+// waits with the GIL released (observed R10). A refusal (`ValueError`, `NotYetSupported`) happens
+// before anything is written; an evaluation failure raises the class of decision 082. The job's
+// result names the project file and the imported mesh the export was started from (`project_path`,
+// `mesh_path`), absolute, as resolved when the call that named each one ran (None when there is
+// none), so a later switch of project or of working directory does not move its sources.
 //
 // The export job checks for cancellation at every tile the evaluator allocates and before
 // every file it evaluates (nothing is written then), and before every fixed-name folder; its commit

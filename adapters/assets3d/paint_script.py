@@ -2,10 +2,10 @@
 
     python -m adapters.assets3d paint [--evaluator-profile ID] SCRIPT ARGS
 
-A paint script (`Temp/paint/paint.py` of a creature) sends each step to Painter by starting
-`[<MCP python>, Pipeline/mcp/painter_mcp_client.py, "execute_python", args.json]` itself. The
-script's bytes are compiled with their real path under a module name other than `__main__` and its
-own `main()` runs with its own arguments; while it runs, every process that would start
+A paint script (`Temp/paint/paint.py` of a creature) sends each step to the reference program by
+starting `[<MCP python>, Pipeline/mcp/painter_mcp_client.py, "execute_python", args.json]` itself.
+The script's bytes are compiled with their real path under a module name other than `__main__` and
+its own `main()` runs with its own arguments; while it runs, every process that would start
 `painter_mcp_client.py` starts this adapter's client (`client.py`) instead, with the same
 arguments, folder and environment. Nothing else of the script, or of the pipeline modules it
 imports, changes.
@@ -41,7 +41,7 @@ DEFAULT_PROFILE = "uzp-production-1"
 PROFILE_FLAG = "--evaluator-profile"
 USAGE = f"usage: python -m adapters.assets3d paint [{PROFILE_FLAG} ID] SCRIPT ARGS"
 OPEN_PATHS = (
-    "import substance_painter.project as p\n"
+    "import uzpainter.project as p\n"
     "result = [p.file_path(), p.last_imported_mesh_path()] if p.is_open() else []"
 )
 
@@ -63,8 +63,8 @@ def environment(values: Mapping[str, str]) -> Iterator[None]:
 
 @contextlib.contextmanager
 def without_mcp() -> Iterator[None]:
-    """Names of the `mcp` package for a module that imports it only to talk to Painter: they are
-    never called, and the package itself lives in the bridge's own environment."""
+    """Names of the `mcp` package for a module that imports it only to talk to the reference
+    program: they are never called, and the package itself lives in the bridge's own environment."""
     names = ("mcp", "mcp.client", "mcp.client.stdio")
     previous = {name: sys.modules.get(name) for name in names}
     package, inner, stdio = (types.ModuleType(name) for name in names)

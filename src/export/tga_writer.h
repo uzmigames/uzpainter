@@ -7,7 +7,7 @@
 namespace uzp::exporter {
 
 /// Already quantized bytes, top row first, interleaved L, LA, RGB or RGBA.
-/// No colour conversion, quantization, alpha removal or Painter parity is implied.
+/// No colour conversion, quantization, alpha removal or reference parity is implied.
 struct TgaImage {
     uint32_t width = 0;
     uint32_t height = 0;

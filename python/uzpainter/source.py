@@ -1,6 +1,6 @@
-"""Painter's documented `substance_painter.source` module: the facade over the native `uzpainter`
-module (fill sources). Documented symbols only; the implementation is `uzpainter_facade`
-(`python/FACADE.md`)."""
+"""The reference program's documented `uzpainter.source` module: the facade over the native
+`uzpainter_native` module (fill sources). Documented symbols only; the implementation is
+`uzpainter_facade` (`python/FACADE.md`)."""
 
 from uzpainter_facade.nodes import (
     OutputMapping,

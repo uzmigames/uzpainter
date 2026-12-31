@@ -137,7 +137,7 @@ def test_the_matrix_is_published_in_uzpainter_capabilities(
     assert rows["bake.start"]["status"] == "available"  # the native bake job (decision 355)
     assert rows["capture.painter_iray"]["gaps"] == [
         {
-            "symbol": "uzpainter.render.capture",
+            "symbol": "uzpainter_native.render.capture",
             "context": "mode:painter_iray",
             "status": "release-gap",
         }
@@ -150,8 +150,8 @@ def test_the_matrix_is_published_in_uzpainter_capabilities(
 def test_export_with_an_inline_configuration(
     painter: Path, tmp_path: Path, sessions: list[Mcp]
 ) -> None:
-    """Fixture of `export.config` and `export.format.exr`: Painter's json_config given inline
-    exports the roughness map as a 32-bit float OpenEXR."""
+    """Fixture of `export.config` and `export.format.exr`: the reference program's json_config given
+    inline exports the roughness map as a 32-bit float OpenEXR."""
     session, _ = opened(painter, tmp_path, sessions)
     folder = tmp_path / "out" / "inline"
     config = {
@@ -215,8 +215,8 @@ def test_compare_mask_and_color_selection_effects_are_gaps(
 ) -> None:
     """Fixture of the gap rows `effect.insert_compare_mask` and `effect.insert_color_selection`:
     the facade's insert is supported, but the typed tool performs the native insert
-    (`uzpainter.layerstack.insert_*_effect`, a release gap owned by phase4.1_nodes-mask-effects),
-    so each fails `capability_gap` before any mutation."""
+    (`uzpainter_native.layerstack.insert_*_effect`, a release gap owned by
+    phase4.1_nodes-mask-effects), so each fails `capability_gap` before any mutation."""
     session, _ = opened(painter, tmp_path, sessions)
     fill = inserted(session.call("layer_insert", {"kind": "fill"}))
     masked = session.call("mask_set", {"uid": fill, "present": True, "background": "White"})
@@ -226,7 +226,7 @@ def test_compare_mask_and_color_selection_effects_are_gaps(
         reply = session.call("effect_insert", {"uid": fill, "stack": "mask", "kind": kind})
         assert reply["error"]["code"] == "capability_gap", (kind, reply)
         [operation] = reply["error"]["details"]["operations"]  # refused before admission
-        assert operation["symbol"] == f"uzpainter.layerstack.insert_{kind}_effect", reply
+        assert operation["symbol"] == f"uzpainter_native.layerstack.insert_{kind}_effect", reply
         assert (operation["argument"], operation["value"]) == ("/kind", kind), reply
         assert "phase4.1_nodes-mask-effects" in operation["notes"], reply
     assert session.call("project_inspect")["result"]["revision"] == before

@@ -26,14 +26,17 @@ module = ["jsonschema", "jsonschema.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# Painter's runtime package: tools/parity/recorder/painter_side.py runs only inside Painter.
-module = ["substance_painter", "substance_painter.*", "substance_painter_plugins"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
 # UzPainter's embedded modules: adapters/assets3d/runner.py imports them only inside
-# `UzPainter.exe run` (the native `uzpainter` and the facade's `uzpainter_facade`, python/).
-module = ["uzpainter", "uzpainter.*", "uzpainter_facade", "uzpainter_facade.*"]
+# `UzPainter.exe run` (the native `uzpainter_native` and the facade's `uzpainter_facade`, python/).
+module = [
+    "uzpainter",
+    "uzpainter.*",
+    "uzpainter_plugins",
+    "uzpainter_native",
+    "uzpainter_native.*",
+    "uzpainter_facade",
+    "uzpainter_facade.*",
+]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

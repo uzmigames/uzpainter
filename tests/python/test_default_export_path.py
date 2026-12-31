@@ -1,4 +1,4 @@
-"""Native Documents policy and the facade's observed Painter default-path contract."""
+"""The default export path, `UzPainter/export` under Documents, native and in the facade."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def documents_folder() -> Path:
 
 def test_default_export_path_is_host_documents_and_stable(facade: Run) -> None:
     documents = documents_folder()
-    expected = documents / "Adobe" / "Adobe Substance 3D Painter" / "export"
+    expected = documents / "UzPainter" / "export"
     native_expected = documents / "UzPainter" / "export"
     report = facade(
         "EXPECTED = "
@@ -68,7 +68,7 @@ def sample():
         return [(p.exists(), p.stat().st_mtime_ns if p.exists() else None) for p in locations]
     before = snapshot()
     value = export.get_default_export_path()
-    native = uzpainter.export._default_export_path()
+    native = uzpainter_native.export._default_export_path()
     assert snapshot() == before, "getter created or changed the export directory"
     assert isinstance(value, str) and Path(value).is_absolute()
     assert value == EXPECTED
@@ -106,16 +106,16 @@ def test_facade_path_derives_redirected_documents_without_touching_disk(facade: 
     report = facade(
         r"""
 from pathlib import Path
-original = uzpainter.export._default_export_path
+original = uzpainter_native.export._default_export_path
 try:
     redirected = Path(WORK) / "redirected-\u00e1rea" / "Documents"
-    uzpainter.export._default_export_path = lambda: str(redirected / "UzPainter" / "export")
+    uzpainter_native.export._default_export_path = lambda: str(redirected / "UzPainter" / "export")
     assert export.get_default_export_path() == (
-        redirected / "Adobe" / "Adobe Substance 3D Painter" / "export"
+        redirected / "UzPainter" / "export"
     ).as_posix()
     assert not redirected.parent.exists(), "getter touched the redirected Documents path"
 finally:
-    uzpainter.export._default_export_path = original
+    uzpainter_native.export._default_export_path = original
 """
     )
     assert report["status"] == "ok", json.dumps(report.get("error", report), indent=2)

@@ -1,4 +1,4 @@
-// The error classes of `uzpainter.exception` and the C++ error translation (errors.h).
+// The error classes of `uzpainter_native.exception` and the C++ error translation (errors.h).
 
 #include "python/errors.h"
 
@@ -17,7 +17,7 @@ namespace uzp::python {
 
 namespace {
 
-/// The class definitions, executed in the namespace of `uzpainter.exception`.
+/// The class definitions, executed in the namespace of `uzpainter_native.exception`.
 constexpr const char* kClasses = R"PY(
 class ProjectError(Exception):
     """An operation is incompatible with the current project, or no project is open."""
@@ -40,7 +40,7 @@ class Assets3DProductionError(Exception):
 
 
 class UnsupportedInUzPainter(Exception):
-    """A desktop-only Painter symbol: it changes no texture, render or script-visible state."""
+    """A desktop-only reference symbol: it changes no texture, render or script-visible state."""
 
     def __init__(self, symbol, reason="", alternative=""):
         super().__init__(f"{symbol} is not supported in UzPainter: {reason}"
@@ -102,7 +102,7 @@ class MeshParseError(ProjectError):
 
 
 class UnsupportedFormat(MeshParseError):
-    """Not a mesh format Painter imports."""
+    """Not a mesh format the reference program imports."""
 
 
 class DuplicateMaterialNames(MeshParseError):
@@ -123,14 +123,14 @@ class MaterialMappingError(ProjectError):
 
 
 class ReleaseGap(NotYetSupported):
-    """A mesh format Painter imports that UzPainter v1 does not."""
+    """A mesh format the reference program imports that UzPainter v1 does not."""
 
     def __init__(self, message, details=None):
         super().__init__(message)
         self.details = details or {}
 )PY";
 
-/// `uzpainter.exception`, referenced for the life of the process (never released: the module
+/// `uzpainter_native.exception`, referenced for the life of the process (never released: the module
 /// outlives every static destructor that could run after the interpreter finalized).
 PyObject* g_exception_module = nullptr;
 

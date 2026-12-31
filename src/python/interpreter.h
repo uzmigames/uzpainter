@@ -8,7 +8,7 @@
 // The interpreter starts from PyConfig's isolated configuration, so environment variables
 // (PYTHONPATH, PYTHONHOME, ...), the user site-packages and the registry are ignored, and its
 // module search path comes from python313._pth beside the DLL (src/python/python313._pth). The
-// built-in module `uzpainter` (uzpainter_module.cpp) is registered before the start.
+// built-in module `uzpainter_native` (uzpainter_module.cpp) is registered before the start.
 
 #include <cstdint>
 #include <string>
@@ -29,7 +29,7 @@ bool IsRunning();
 /// Finalizes the interpreter if it is running (on the thread that started it).
 void Stop();
 
-/// Every 16-bit value 0…65535 in order: the buffer `uzpainter._selftest.ramp16()` exposes.
+/// Every 16-bit value 0…65535 in order: the buffer `uzpainter_native._selftest.ramp16()` exposes.
 const std::vector<uint16_t>& Ramp16();
 
 }  // namespace uzp::python

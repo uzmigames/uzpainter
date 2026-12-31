@@ -45,15 +45,15 @@
 //       encoded again with EncodePng / EncodeExr; prints one JSON line per file {"path", "format",
 //       "equal", "size", "encoded_size"} (whether the bytes are identical).
 //   uzp-export-tests process <cases.json>
-//       (phase1.18) Each case {"source": a file Painter exported (OpenEXR 32f, or PNG 16 read as
-//       UNORM operands), "target": Painter's file of the same map with another processing,
-//       "format": png|exr, "bit_depth": 8|16|16f|32f, "dithering"?, "height"? (the channel is
-//       Height), "srgb8_material"? (an sRGB8 BaseColor, Specular or Emissive: every channel
-//       sRGB-encoded in a PNG), "l8_material"? (an L8 one, each channel read through its own letter:
-//       `SrgbEncodedRead`), "append_opaque_alpha"? (an alpha of 1 appended), "ocio"? (OCIO with
-//       Painter's substance config), "document_format"? (every channel a documentMap stored in that
-//       ChannelFormat: a PNG source's codes read back as its operands, `DocumentOperands`),
-//       "operands"? (raw float32 texels, rows top first: the padding operands,
+//       (phase1.18) Each case {"source": a file the reference program exported (OpenEXR 32f, or PNG
+//       16 read as UNORM operands), "target": the reference program's file of the same map with
+//       another processing, "format": png|exr, "bit_depth": 8|16|16f|32f, "dithering"?, "height"?
+//       (the channel is Height), "srgb8_material"? (an sRGB8 BaseColor, Specular or Emissive: every
+//       channel sRGB-encoded in a PNG), "l8_material"? (an L8 one, each channel read through its
+//       own letter: `SrgbEncodedRead`), "append_opaque_alpha"? (an alpha of 1 appended), "ocio"?
+//       (OCIO with the reference program's shipped config), "document_format"? (every channel a
+//       documentMap stored in that ChannelFormat: a PNG source's codes read back as its operands,
+//       `DocumentOperands`), "operands"? (raw float32 texels, rows top first: the padding operands,
 //       `FileRaster::operands`, decision 409)}: the source's values as the
 //       raster of an L, L+A, RGB or RGB+A file, encoded by EncodeFile; prints one JSON line per case
 //       {"target", "equal", "layout", "size", "target_size"}.
@@ -74,7 +74,7 @@
 //       or {"reference", "error": class, "message": text}, class `ValueError`, `NotYetSupported` or
 //       `ManifestError`.
 //   uzp-export-tests aliases
-//       (phase1.17) Prints {"shipped": [id...], "aliases": [[Painter name, id, [version...]]]}.
+//       (phase1.17) Prints {"shipped": [id...], "aliases": [[reference name, id, [version...]]]}.
 //   uzp-export-tests preflight <templates dir> <spec.json> <config.json>
 //       (SUP-035, decision 091) The project of a spec as `export` builds it: the plan's preflight
 //       (`PreflightExport` over the spec's mesh coverage, `PreflightJson`) with a resource provider
@@ -931,8 +931,9 @@ int RunTgaProcessingCandidate(const fs::path& templatesDir, const fs::path& spec
         Spec spec = ParseSpec(specPath);
         // The base values the evaluation reads are the spec's template, as a project records them.
         spec.project.settings.template_id = spec.templateId;
-        // Painter's insert defaults first (python/stack_sync.h `ApplyDefaultBlending`, decision 115),
-        // then the authored per-channel blending of the spec over them; ParseSpec stays unchanged.
+        // The reference program's insert defaults first (python/stack_sync.h
+        // `ApplyDefaultBlending`, decision 115), then the authored per-channel blending of the spec
+        // over them; ParseSpec stays unchanged.
         const std::function<void(std::vector<core::Layer>&, const std::map<ChannelType, core::Channel>&)> hydrate =
             [&](std::vector<core::Layer>& layers, const std::map<ChannelType, core::Channel>& channels) {
                 for (core::Layer& layer : layers) {
@@ -1138,19 +1139,19 @@ void JsonDifferences(const json::Value& a, const json::Value& b, const std::stri
 }
 
 /// `ocio16-input-candidate`: a TEST-ONLY diagnostic hypothesis, never a product route (an RGB16
-/// bitmap under OCIO stays refused by `EvaluateFileOn`). The spec's project (OCIO with Painter's
-/// substance config, one RGB16 bitmap tagged "OcioColorSpace.sRGB" on an sRGB8 BaseColor) is
-/// first closed to the authored domain (one 256 x 256 RGB file of BaseColor R, G, B, no dithering,
-/// passthrough padding; the public plane mesh; one visible fill, Normal at opacity 1, of that
-/// bitmap only, UV Nearest Repeat with the identity transform, nothing else) and planned as is; a clone differing only in the colour management mode ("legacy") and that tag
-/// ("sRGB") must plan the same files. The clone's one file is evaluated on a new CPU store (the
-/// legacy sRGB decode of the 16-bit codes), the original's processing guard and OCIO PNG guard
-/// are applied to its raster, and the original's planned file is encoded (`EncodeFile`, no
-/// padding bypass) and written at exportPath / relativePath. Prints {"model":
-/// "legacy-rgb16-to-srgb8-with-ocio-export", "non_conformant": true, "written": [{relativePath,
-/// path, size, sha256}], "observed": {source_bits, source_channels, source_width, source_height,
-/// bitmap_fetches, srgb_decode}} or the model fields with {"error": class, "stage", "message"},
-/// nothing reported written.
+/// bitmap under OCIO stays refused by `EvaluateFileOn`). The spec's project (OCIO with the
+/// reference program's shipped config, one RGB16 bitmap tagged "OcioColorSpace.sRGB" on an sRGB8
+/// BaseColor) is first closed to the authored domain (one 256 x 256 RGB file of BaseColor R, G, B,
+/// no dithering, passthrough padding; the public plane mesh; one visible fill, Normal at opacity 1,
+/// of that bitmap only, UV Nearest Repeat with the identity transform, nothing else) and planned as
+/// is; a clone differing only in the colour management mode ("legacy") and that tag ("sRGB") must
+/// plan the same files. The clone's one file is evaluated on a new CPU store (the legacy sRGB
+/// decode of the 16-bit codes), the original's processing guard and OCIO PNG guard are applied to
+/// its raster, and the original's planned file is encoded (`EncodeFile`, no padding bypass) and
+/// written at exportPath / relativePath. Prints {"model": "legacy-rgb16-to-srgb8-with-ocio-export",
+/// "non_conformant": true, "written": [{relativePath, path, size, sha256}], "observed":
+/// {source_bits, source_channels, source_width, source_height, bitmap_fetches, srgb_decode}} or the
+/// model fields with {"error": class, "stage", "message"}, nothing reported written.
 int RunOcio16InputCandidate(const fs::path& templatesDir, const fs::path& specPath, const fs::path& configPath) {
     json::Object result{{"model", "legacy-rgb16-to-srgb8-with-ocio-export"}, {"non_conformant", true}};
     // Where a refusal happened: parse_spec, compile_plan, clone, source, check_processing,
@@ -1166,7 +1167,7 @@ int RunOcio16InputCandidate(const fs::path& templatesDir, const fs::path& specPa
     try {
         const Spec spec = ParseSpec(specPath);
         const core::Project& original = spec.project;
-        if (!evaluator::PainterOcio(original)) return refuse("Setup", "the spec must use OCIO with Painter's substance config");
+        if (!evaluator::ReferenceOcio(original)) return refuse("Setup", "the spec must use OCIO with the reference program's shipped config");
         if (original.texture_sets.size() != 1 || original.texture_sets.front().stacks.size() != 1) {
             return refuse("Setup", "the spec must hold one texture set with one stack");
         }
@@ -1635,8 +1636,8 @@ std::vector<float> DocumentOperands(const exporter::PlannedFile& file, const std
     return values;
 }
 
-/// `process`: Painter's own file of a map as the raster, through EncodeFile with the case's
-/// processing; compared with Painter's file of that processing.
+/// `process`: the reference program's own file of a map as the raster, through EncodeFile with the
+/// case's processing; compared with the reference program's file of that processing.
 int RunProcess(const fs::path& casesPath) {
     for (const json::Value& value : Arr(json::Parse(ReadText(casesPath)), "cases")) {
         const json::Object& c = Obj(value, "case");
@@ -2207,7 +2208,7 @@ int RunAliases() {
     for (const exporter::PresetAlias& alias : exporter::PresetAliases()) {
         json::Array versions;
         for (std::string_view v : alias.versions) versions.emplace_back(v);
-        aliases.push_back(json::Array{alias.painterName, alias.presetId, std::move(versions)});
+        aliases.push_back(json::Array{alias.referenceName, alias.presetId, std::move(versions)});
     }
     std::cout << json::WriteCanonical(json::Object{{"shipped", std::move(shipped)}, {"aliases", std::move(aliases)}})
               << "\n";

@@ -155,7 +155,7 @@ core::Project RevertedProject(Container& container, std::int64_t revision, const
 namespace {
 
 /// Whether `file` is a regular file with content of another program: neither empty nor an SQLite
-/// file, which a project file is. A pipeline script that names its Painter project (`.spp`, HDF5)
+/// file, which a project file is. A pipeline script that names its reference project (`.spp`, HDF5)
 /// must not lose it to the project UzPainter saves (decision 433).
 bool HoldsForeignData(const std::filesystem::path& file) {
     constexpr std::string_view kSqlite{"SQLite format 3\0", 16};
@@ -239,7 +239,7 @@ core::Checkpoints ProjectStore::SaveAs(core::Document& document, const std::file
             throw StoreError(StoreError::Code::conflict, "save_as target is the open project; use save()");
         }
         if (HoldsForeignData(target)) {
-            throw StoreError(StoreError::Code::conflict, Utf8(target) + " is not a UzPainter project (a Painter "
+            throw StoreError(StoreError::Code::conflict, Utf8(target) + " is not a UzPainter project (a reference "
                                                                         "project, for example): save_as does not replace it");
         }
     }

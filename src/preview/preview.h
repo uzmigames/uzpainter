@@ -97,8 +97,8 @@ struct PreviewFrame {
 
 /// The installation's default environment (decision 212): the shipped CC0 `studio-small-09.exr`
 /// (`assets/environments/`, its provenance record's SHA-256), which lights a `painter_viewport`
-/// render of a project that names no environment, as Painter lights a new project with an
-/// installed default. It is neither preset's standard environment, so such a render is a
+/// render of a project that names no environment, as the reference program lights a new project
+/// with an installed default. It is neither preset's standard environment, so such a render is a
 /// non-parity preview, never parity evidence. A project that names an environment is lit by that
 /// one or fails with no substitute (RES-03).
 inline constexpr std::string_view kDefaultEnvironmentFile = "studio-small-09.exr";

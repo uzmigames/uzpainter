@@ -11,11 +11,12 @@
 //   `CageMesh` names, with `CageMode` "Custom file"; "Automatic (experimental)" is refused
 //   (`NotYetSupported`, decision 323). A glTF's external buffers are read beside it.
 // - Every other setting is `RequestFromParameters`'s; the Normal convention is the project's.
-// - The usages are the caller's, or the texture set's enabled bakers (Painter's documented "current
-//   baking configuration"). A usage whose map no binding can hold yet is refused here, before any
-//   work (`PublishedFormat`, naming its owner task). No call stores a texture set's baking state yet
-//   (decision 323), so every texture set is enabled, as a fresh one is.
-// Parity with Painter is not claimed.
+// - The usages are the caller's, or the texture set's enabled bakers (the reference program's
+//   documented "current baking configuration"). A usage whose map no binding can hold yet is
+//   refused here, before any work (`PublishedFormat`, naming its owner task). No call stores a
+//   texture set's baking state yet (decision 323), so every texture set is enabled, as a fresh one
+//   is.
+// Parity with the reference program is not claimed.
 
 #include <cstdint>
 #include <set>
@@ -41,7 +42,8 @@ struct PreparedBakes {
 PreparedBakes PrepareBakes(const core::Project& project, std::int64_t revision, const mesh::ResourceReader& read,
                            const std::vector<std::string>& texture_sets, const std::vector<MeshMapUsage>& usages);
 
-/// The usage named `name` (Painter's `MeshMapUsage` member name); `ValueError` otherwise.
+/// The usage named `name` (the reference program's `MeshMapUsage` member name); `ValueError`
+/// otherwise.
 MeshMapUsage UsageNamed(const std::string& name);
 
 }  // namespace uzp::bake

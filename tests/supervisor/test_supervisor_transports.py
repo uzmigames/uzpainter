@@ -39,7 +39,7 @@ from tests.supervisor.conftest import (
 BASE = ("--gpu-backend", "vulkan", "--test-gpu-unavailable", "--test-faults")
 TOKEN = "phase2.5-test-token"
 INSERT = (
-    "from uzpainter import layerstack as ls, textureset as ts\n"
+    "from uzpainter_native import layerstack as ls, textureset as ts\n"
     "ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))\n"
 )
 

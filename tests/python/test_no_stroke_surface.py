@@ -3,7 +3,7 @@ item 3.7; owner Q5, decisions 019 and 348).
 
 Paint layers receive content only through typed bitmap operations: no stroke engine is built and
 no stroke operation exists. The test enumerates, live, every public name reachable from the native
-`uzpainter` module, the `substance_painter` facade and `substance_painter_plugins` (modules,
+`uzpainter_native` module, the `uzpainter` facade and `uzpainter_plugins` (modules,
 classes, functions, members and enum values, recursively), and the MCP tool list the build
 registers (`tools/capabilities/mcp-tools.json`, which `tests/supervisor/test_operation_matrix.py`
 keeps equal to a live worker's listing): tool names, the operations they declare and the argument
@@ -47,7 +47,7 @@ def walk(path, obj, depth):
         elif inspect.isclass(member) and getattr(member, "__module__", "").split(".")[0] in OWNERS:
             walk(path + "." + name, member, depth + 1)
 
-ROOTS = {"uzpainter", "substance_painter", "substance_painter_plugins"}
+ROOTS = {"uzpainter_native", "uzpainter", "uzpainter_plugins"}
 OWNERS = ROOTS | {"_uzpainter", "uzpainter_facade"}
 for root in sorted(ROOTS):
     module = importlib.import_module(root)
@@ -64,9 +64,9 @@ def test_no_stroke_symbol_in_the_python_apis(facade: Run) -> None:
     assert report["status"] == "ok", report.get("error", report)
     names: list[str] = report["result"]
     roots = {name.split(".")[0] for name in names}
-    assert roots == {"uzpainter", "substance_painter", "substance_painter_plugins"}, roots
-    assert "substance_painter.layerstack.insert_paint" in names  # the walk reaches the layer stack
-    assert "uzpainter.layerstack.PaintLayerNode" in names
+    assert roots == {"uzpainter_native", "uzpainter", "uzpainter_plugins"}, roots
+    assert "uzpainter.layerstack.insert_paint" in names  # the walk reaches the layer stack
+    assert "uzpainter_native.layerstack.PaintLayerNode" in names
     assert [name for name in names if STROKE.search(name)] == []
 
 

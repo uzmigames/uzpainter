@@ -1,7 +1,7 @@
-// `uzpainter.display`, `uzpainter.render.display` and `uzpainter.render.shader`: the display state
+// `uzpainter_native.display`, `uzpainter_native.render.display` and `uzpainter_native.render.shader`: the display state
 // of the fixed render pipeline (display.h; decisions 038, 042 and 132). Getters return the
 // current state; every setter is one transaction that accepts only the pipeline's values and
-// raises before any change for anything else. `uzpainter.render.capture` (capture.h, decision
+// raises before any change for anything else. `uzpainter_native.render.capture` (capture.h, decision
 // 148) changes nothing.
 
 #include "python/bindings.h"
@@ -19,7 +19,7 @@ namespace json = core::json;
 enum class ToneMappingFunction { Linear, ACES };
 enum class CameraProjectionType { Perspective, Orthographic };
 
-/// Painter's `display.Camera(_camera_id)`: the project's default camera is id 0.
+/// The reference program's `display.Camera(_camera_id)`: the project's default camera is id 0.
 struct CameraHandle {
     int id = 0;
 };
@@ -41,7 +41,7 @@ std::optional<std::int64_t> IntArg(const py::object& value, const char* name) {
 }
 
 py::object SetDisplayValue(const char* name, const char* key, const json::Value& value) {
-    const std::string symbol = std::string("uzpainter.render.display.") + name;
+    const std::string symbol = std::string("uzpainter_native.render.display.") + name;
     return ResultObject(Mutate("render.display." + std::string(name), json::Object{{key, value}},
                                [&](core::Edit& edit) { display::SetValue(edit, symbol, key, value); }));
 }
@@ -49,7 +49,8 @@ py::object SetDisplayValue(const char* name, const char* key, const json::Value&
 }  // namespace
 
 void BindDisplay(py::module_& display_module, py::module_& render_display, py::module_& shader) {
-    // ── uzpainter.display (Painter's documented module, with the camera record calls) ─────────
+    // ── uzpainter_native.display (the reference program's documented module, with the camera
+    // record calls) ─────────
     py::enum_<ToneMappingFunction>(display_module, "ToneMappingFunction")
         .value("Linear", ToneMappingFunction::Linear)
         .value("ACES", ToneMappingFunction::ACES);
@@ -72,7 +73,7 @@ void BindDisplay(py::module_& display_module, py::module_& render_display, py::m
             return ResultObject(Mutate("display.set_environment_resource",
                                        json::Object{{"resource", resource.name + "@" + resource.version}},
                                        [&](core::Edit& edit) {
-                                           display::SetEnvironment(edit, "uzpainter.display.set_environment_resource",
+                                           display::SetEnvironment(edit, "uzpainter_native.display.set_environment_resource",
                                                                    ResolveResource(edit.project(), resource));
                                        }));
         },
@@ -95,28 +96,28 @@ void BindDisplay(py::module_& display_module, py::module_& render_display, py::m
                 given = id.version.empty() ? id.name : core::FormatResourceUrl({id.name, id.version});
             }
             return ResultObject(Mutate("display.set_color_lut_resource", json::Object{{"resource", given}}, [&](core::Edit& edit) {
-                display::SetColorLut(edit, "uzpainter.display.set_color_lut_resource", given);
+                display::SetColorLut(edit, "uzpainter_native.display.set_color_lut_resource", given);
             }));
         },
         py::arg("new_color_lut"), "Accepts only None (no colour LUT); any LUT raises UnsupportedInUzPainter (decision 038).");
     display_module.def(
-        "get_tone_mapping", []() -> py::object { display::RefuseToneMapping(*Read(), "uzpainter.display.get_tone_mapping"); },
-        "Raises RuntimeError on a colour-managed project (as Painter documents) and UnsupportedInUzPainter on a "
+        "get_tone_mapping", []() -> py::object { display::RefuseToneMapping(*Read(), "uzpainter_native.display.get_tone_mapping"); },
+        "Raises RuntimeError on a colour-managed project (as the reference program documents) and UnsupportedInUzPainter on a "
         "Legacy project (decision 042).");
     display_module.def(
         "set_tone_mapping",
-        [](ToneMappingFunction) -> py::object { display::RefuseToneMapping(*Read(), "uzpainter.display.set_tone_mapping"); },
+        [](ToneMappingFunction) -> py::object { display::RefuseToneMapping(*Read(), "uzpainter_native.display.set_tone_mapping"); },
         py::arg("new_tone_mapping"), "Raises as get_tone_mapping does; nothing changes.");
 
     display_module.def(
         "camera", [] { return FromJson(display::DefaultCamera(*Read())); },
-        "The default camera as a record (Painter's convention), or None when none is set.");
+        "The default camera as a record (the reference program's convention), or None when none is set.");
     display_module.def(
         "set_camera",
         [](const py::object& camera) {
             const json::Value record = ToJson(camera);
             return ResultObject(Mutate("display.set_camera", json::Object{{"camera", record}}, [&](core::Edit& edit) {
-                display::SetCamera(edit, record, "uzpainter.display.set_camera");
+                display::SetCamera(edit, record, "uzpainter_native.display.set_camera");
             }));
         },
         py::arg("camera"),
@@ -130,7 +131,7 @@ void BindDisplay(py::module_& display_module, py::module_& render_display, py::m
         py::arg("camera"), "The camera record of a camera in Blender's convention.");
 
     py::class_<CameraHandle> camera(display_module, "Camera",
-                                    "The project's camera in Painter's Y-up scene space (Painter's documented properties).");
+                                    "The project's camera in the reference program's Y-up scene space (the reference program's documented properties).");
     camera.def(py::init([](int camera_id) { return CameraHandle{camera_id}; }), py::arg("_camera_id"))
         .def_static("get_default_camera", [] {
             Read();  // ProjectError when no project is open
@@ -169,7 +170,7 @@ void BindDisplay(py::module_& display_module, py::module_& render_display, py::m
             });
     SealClass(camera);
 
-    // ── uzpainter.render.display (the fixed pipeline's values and presets) ────────────────────
+    // ── uzpainter_native.render.display (the fixed pipeline's values and presets) ────────────────────
     render_display.def(
         "state", [] { return FromJson(display::State(*Read())); },
         "The display state: the preset's fields, `parity` (the environment is the preset's standard one and every "
@@ -208,7 +209,7 @@ void BindDisplay(py::module_& display_module, py::module_& render_display, py::m
         [](const py::object& rgb) { return SetDisplayValue("set_background", "background", ToJson(rgb)); },
         py::arg("srgb8"), "The clear colour as sRGB8 [r, g, b]: the active preset's only.");
 
-    // ── uzpainter.render.shader ───────────────────────────────────────────────────────────────
+    // ── uzpainter_native.render.shader ───────────────────────────────────────────────────────────────
     shader.def(
         "parameters", [] { return FromJson(display::Shader(*Read()).at("parameters")); },
         "The shader parameters: the default open-pbr instance's, with the stored double_sided (decisions 042, 196).");
@@ -217,7 +218,7 @@ void BindDisplay(py::module_& display_module, py::module_& render_display, py::m
         [](const py::object& parameters) {
             const json::Value value = ToJson(parameters);
             return ResultObject(Mutate("render.shader.set_parameters", json::Object{{"parameters", value}}, [&](core::Edit& edit) {
-                display::SetShaderParameters(edit, "uzpainter.render.shader.set_parameters", value);
+                display::SetShaderParameters(edit, "uzpainter_native.render.shader.set_parameters", value);
             }));
         },
         py::arg("parameters"),

@@ -1,22 +1,24 @@
-"""`substance_painter.project` over the native project store (`python/FACADE.md` §2, §9).
+"""`uzpainter.project` over the native project store (`python/FACADE.md` §2, §9).
 
-Painter's asynchronous host (task phase1.21_pyapi-dispatcher-lifecycle, decision 109; `host.py`):
+The reference program's asynchronous host (task phase1.21_pyapi-dispatcher-lifecycle, decision 109;
+`host.py`):
 
 - `create` and `open` load the project with `is_busy()` true, then deliver, on the dispatcher
   thread and in Tier 0 `lifecycle-events` order, `BusyStatusChanged(True)` ->
   `BusyStatusChanged(False)` -> `ProjectCreated`/`ProjectOpened` -> `ProjectEditionEntered`, and
-  return once the project is in edition: Painter's recorded polls see it ready right after the
-  call, 4 times out of 4. `ProjectEditionEntered` is queued and delivered after the call
-  returns, as Painter delivers it from its event loop (no P21-F or P21-G recording delivers it
-  during the call; decision 319).
+  return once the project is in edition: the reference program's recorded polls see it ready right
+  after the call, 4 times out of 4. `ProjectEditionEntered` is queued and delivered after the call
+  returns, as the reference program delivers it from its event loop (no P21-F or P21-G recording
+  delivers it during the call; decision 319).
 - `create(mesh_map_file_paths=...)` imports each `<texture set>_<suffix>` file and binds it to its
   usage, for the seven suffixes P21-A records (`MESH_MAP_SUFFIXES`, decision 319).
 - `close` delivers `ProjectEditionLeft` -> `BusyStatusChanged(True)` -> `ProjectAboutToClose` ->
-  `ProjectClosed` -> `BusyStatusChanged(False)`, and discards what was not saved, as Painter does
-  ("any unsaved data will be lost"): the project returns to its last save before it closes, so
-  reopening it gives the saved content. The native API keeps its durable close (decision 105).
+  `ProjectClosed` -> `BusyStatusChanged(False)`, and discards what was not saved, as the reference
+  program does ("any unsaved data will be lost"): the project returns to its last save before it
+  closes, so reopening it gives the saved content. The native API keeps its durable close (decision
+  105).
 - The saves deliver `ProjectAboutToSave(file_path)` -> `ProjectSaved` and are refused with
-  `ProjectError` while busy, as Painter documents.
+  `ProjectError` while busy, as the reference program documents.
 - `reload_mesh` returns at once; a worker thread delivers `ProjectEditionLeft` ->
   `BusyStatusChanged(True)` -> `BusyStatusChanged(False)` -> `ProjectEditionEntered`, then calls
   `loading_status_cb(ReloadMeshStatus)` on the dispatcher thread (a callback, not an event). A file
@@ -24,10 +26,10 @@ Painter's asynchronous host (task phase1.21_pyapi-dispatcher-lifecycle, decision
 
 A project file keeps the path the script gives it (`probe.spp` reads back as `probe.spp`,
 `textureset-project-readback` s13). `create` takes its colour management from the environment at
-the call, as Painter documents (`colour.creation_ocio_config_hash`, decision 207). Opening a
-project checks its declared colour configuration against the pinned profiles (`colour.PROFILES`)
-before anything is evaluated. Saving drops the content effects of groups first, as Painter's save
-and reopen does (`nodes.drop_group_content_effects`).
+the call, as the reference program documents (`colour.creation_ocio_config_hash`, decision 207).
+Opening a project checks its declared colour configuration against the pinned profiles
+(`colour.PROFILES`) before anything is evaluated. Saving drops the content effects of groups first,
+as the reference program's save and reopen does (`nodes.drop_group_content_effects`).
 """
 
 from __future__ import annotations
@@ -39,13 +41,13 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 from uzpainter_facade import colour, event, host, nodes, texture_state
 from uzpainter_facade.state import SESSION, unsaved
 
-MODULE = "substance_painter.project"
-_p = uzpainter.project
+MODULE = "uzpainter.project"
+_p = uzpainter_native.project
 
 NormalMapFormat = _p.NormalMapFormat
 TangentSpace = _p.TangentSpace
@@ -54,7 +56,8 @@ ProjectSaveMode = _p.ProjectSaveMode
 
 
 class Metadata:
-    """Project metadata; Painter's setter returns None while the native API keeps its receipt."""
+    """Project metadata; the reference program's setter returns None while the native API keeps its
+    receipt."""
 
     __slots__ = ("_native",)
 
@@ -92,7 +95,7 @@ Metadata.__module__ = BoundingBox.__module__ = MODULE
 
 
 class Settings:
-    """Project configuration options. Options left to None use Painter's defaults."""
+    """Project configuration options. Options left to None use the reference program's defaults."""
 
     __slots__ = (
         "auto_unwrap_settings",
@@ -168,13 +171,14 @@ def mesh_map_binding(path: str) -> tuple[str, str]:
         texture_set = stem[: -len(suffix) - 1]
         if stem.endswith("_" + suffix) and texture_set:
             if not os.path.isfile(path):
-                raise uzpainter.NotYetSupported(
+                raise uzpainter_native.NotYetSupported(
                     f"create(mesh_map_file_paths=[{path!r}]): the file does not exist, and what "
-                    "Painter does then is unrecorded (recording P21-A, decision 319)"
+                    "the reference program does then is unrecorded (recording P21-A, decision 319)"
                 )
             return texture_set, MESH_MAP_SUFFIXES[suffix]
-    raise uzpainter.NotYetSupported(
-        f"create(mesh_map_file_paths=[{path!r}]): Painter's binding of this file name is "
+    raise uzpainter_native.NotYetSupported(
+        f"create(mesh_map_file_paths=[{path!r}]): the reference program's binding of this "
+        f"file name is "
         "unrecorded; recording P21-A binds `<texture set>_<suffix>` for the suffixes "
         f"{', '.join(sorted(MESH_MAP_SUFFIXES))} (decision 319)"
     )
@@ -190,9 +194,10 @@ def bind_mesh_maps(bindings: list[tuple[str, str, str]]) -> None:
     sets = {ts.name(): ts for ts in textureset.all_texture_sets()}
     for path, set_name, _ in bindings:
         if set_name not in sets:
-            raise uzpainter.NotYetSupported(
+            raise uzpainter_native.NotYetSupported(
                 f"create(mesh_map_file_paths=[{path!r}]): no texture set is named {set_name!r}, "
-                "and what Painter does then is unrecorded (recording P21-A, decision 319)"
+                "and what the reference program does then is unrecorded (recording P21-A, "
+                "decision 319)"
             )
     for path, set_name, usage in bindings:
         imported = resource.import_project_resource(path, resource.Usage.TEXTURE)
@@ -202,7 +207,7 @@ def bind_mesh_maps(bindings: list[tuple[str, str, str]]) -> None:
 
 
 def template_id(template_file_path: str) -> str:
-    """The installed template that reproduces the Painter template `template_file_path` names
+    """The installed template that reproduces the reference template `template_file_path` names
     (decision 116): the one whose shipped file has that file name, exactly. The file must exist;
     UzPainter never reads it. Any other template raises `NotYetSupported` before anything
     changes: a custom template's content is not something UzPainter can know."""
@@ -211,14 +216,16 @@ def template_id(template_file_path: str) -> str:
         shipped = installed["painter_template"]
         if shipped is not None and shipped.rsplit("/", 1)[-1] == name:
             if not os.path.isfile(template_file_path):
-                raise uzpainter.NotYetSupported(
+                raise uzpainter_native.NotYetSupported(
                     f"create(template_file_path={template_file_path!r}): the file does not exist, "
-                    "and what Painter does then is unrecorded (recording P24-A, decision 116)"
+                    "and what the reference program does then is unrecorded (recording "
+                    "P24-A, decision 116)"
                 )
             return str(installed["id"])
-    raise uzpainter.NotYetSupported(
+    raise uzpainter_native.NotYetSupported(
         f"create(template_file_path={template_file_path!r}): only the project templates shipped "
-        "with Painter 12.1 are reproduced, by file name; a custom template is a release gap "
+        "with the reference program 12.1 are reproduced, by file name; a custom template "
+        "is a release gap "
         "(decision 116)"
     )
 
@@ -235,9 +242,9 @@ def create(
     settings = settings or Settings()
     for name, owner in SETTING_GAPS.items():
         if getattr(settings, name) is not None:
-            raise uzpainter.NotYetSupported(f"Settings.{name} is a release gap ({owner})")
+            raise uzpainter_native.NotYetSupported(f"Settings.{name} is a release gap ({owner})")
     if _p.is_open():
-        raise uzpainter.ProjectError("a project is already open")
+        raise uzpainter_native.ProjectError("a project is already open")
     ocio_config_hash = colour.creation_ocio_config_hash()
     native = _p.Settings(
         normal_map_format=settings.normal_map_format,
@@ -254,7 +261,7 @@ def create(
         SESSION.project_started()
         try:
             bind_mesh_maps(bindings)
-        except uzpainter.NotYetSupported:
+        except uzpainter_native.NotYetSupported:
             _p.close()
             SESSION.reset()
             raise
@@ -266,13 +273,13 @@ def create(
 def open(project_file_path: str) -> None:
     """Open a project; returns once it is in edition."""
     if _p.is_open():
-        raise uzpainter.ProjectError("a project is already open")
+        raise uzpainter_native.ProjectError("a project is already open")
     with host.busy_section():
         _p.open(project_file_path)
         SESSION.project_started()
         try:
             colour.require_supported_configuration()
-        except uzpainter.NotYetSupported:
+        except uzpainter_native.NotYetSupported:
             _p.close()
             SESSION.reset()
             raise
@@ -284,12 +291,12 @@ def open(project_file_path: str) -> None:
 def close() -> None:
     """Close the current project; what was not saved is lost."""
     if not _p.is_open():
-        raise uzpainter.ProjectError("no project is open")
+        raise uzpainter_native.ProjectError("no project is open")
     if host.is_busy():
-        raise uzpainter.ProjectError("the project cannot be closed while UzPainter is busy")
-    job = uzpainter.jobs.busy()
+        raise uzpainter_native.ProjectError("the project cannot be closed while UzPainter is busy")
+    job = uzpainter_native.jobs.busy()
     if job is not None:
-        raise uzpainter.BusyError(job, f"close() is refused while job {job} is running")
+        raise uzpainter_native.BusyError(job, f"close() is refused while job {job} is running")
     host.set_edition(False)
     with host.busy_section():
         event.emit_sync(event.ProjectAboutToClose())
@@ -301,9 +308,10 @@ def close() -> None:
 
 
 def discard_unsaved() -> None:
-    """Returns a saved project to its last save (Painter's close loses unsaved data): one revert
-    to the last named checkpoint, marked as the saved state, so the file reopens as it was saved
-    with needs_saving() false. An untitled project's folder is removed by the native close."""
+    """Returns a saved project to its last save (the reference program's close loses unsaved data):
+    one revert to the last named checkpoint, marked as the saved state, so the file reopens as it
+    was saved with needs_saving() false. An untitled project's folder is removed by the native
+    close."""
     if _saved_path() is None:
         return
     checkpoints = _p.checkpoints()
@@ -337,7 +345,7 @@ def is_open() -> bool:
 
 def _check_save() -> None:
     if host.is_busy():
-        raise uzpainter.ProjectError("the project cannot be saved while UzPainter is busy")
+        raise uzpainter_native.ProjectError("the project cannot be saved while UzPainter is busy")
 
 
 def save(mode: Any = ProjectSaveMode.Incremental) -> None:
@@ -345,7 +353,7 @@ def save(mode: Any = ProjectSaveMode.Incremental) -> None:
     path = _saved_path()
     if path is None:
         event.emit_sync(event.ProjectAboutToSave(""))
-        raise uzpainter.ProjectError("Failed to save project")
+        raise uzpainter_native.ProjectError("Failed to save project")
     event.emit_sync(event.ProjectAboutToSave(path))
     nodes.drop_group_content_effects()
     _p.save(mode)
@@ -454,20 +462,20 @@ def reload_mesh(
     if not isinstance(settings, MeshReloadingSettings):
         raise TypeError("settings must be a project.MeshReloadingSettings")
     if settings.mesh_settings is not None:
-        raise uzpainter.NotYetSupported(
+        raise uzpainter_native.NotYetSupported(
             "MeshReloadingSettings.mesh_settings is a release gap "
             f"({SETTING_GAPS['mesh_settings']})"
         )
     if settings.auto_unwrap_settings is not None:
-        raise uzpainter.NotYetSupported(
+        raise uzpainter_native.NotYetSupported(
             "MeshReloadingSettings.auto_unwrap_settings is a release gap "
             f"({SETTING_GAPS['auto_unwrap_settings']})"
         )
     if not _p.is_open():
-        raise uzpainter.ProjectError("no project is open")
+        raise uzpainter_native.ProjectError("no project is open")
     if host.is_busy():
-        raise uzpainter.ProjectError("a mesh cannot be reloaded while UzPainter is busy")
-    uzpainter.event.hold()
+        raise uzpainter_native.ProjectError("a mesh cannot be reloaded while UzPainter is busy")
+    uzpainter_native.event.hold()
     worker = threading.Thread(
         target=_reload,
         args=(mesh_file_path, bool(settings.import_cameras), loading_status_cb),
@@ -477,7 +485,7 @@ def reload_mesh(
     try:
         worker.start()
     except BaseException:
-        uzpainter.event.release()
+        uzpainter_native.event.release()
         raise
 
 
@@ -501,4 +509,4 @@ def _reload(path: str, import_cameras: bool, callback: Callable[[ReloadMeshStatu
         host.set_edition(True)
         event.call_sync(callback, status)
     finally:
-        uzpainter.event.release()
+        uzpainter_native.event.release()

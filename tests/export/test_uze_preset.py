@@ -2,7 +2,8 @@
 `assets/export-presets/uzengine.json`, `src/export/{preset_aliases,plan,write,publish,receipt}`;
 EXP-06, EXP-10, INT-21, decision 200).
 
-Every case runs `uzp-export-tests.exe` on the CPU. No case runs Painter, UzEngine or the GPU.
+Every case runs `uzp-export-tests.exe` on the CPU. No case runs the reference program, UzEngine or
+the GPU.
 
 What these cases establish, and what they do not:
 - The shipped preset's own content, its targets and its provenance record (CPU lane, decision 200).
@@ -1075,9 +1076,9 @@ def test_specularweight_is_a_consumer_gap(export_tests: Path, tmp_path: Path) ->
 
 def test_requested_derivatives_collide_as_windows_names(export_tests: Path, tmp_path: Path) -> None:
     """A derivative requested after compilation (`RequestUzTextureNormal`) passes the same
-    Windows-name check: the normal files of sets "É" and "é" compile (Painter's own rule for its
-    files is unchanged), one derivative is accepted, and the second, `é_n.uztexture`, is the first's
-    file on Windows and is refused."""
+    Windows-name check: the normal files of sets "É" and "é" compile (the reference program's own
+    rule for its files is unchanged), one derivative is accepted, and the second, `é_n.uztexture`,
+    is the first's file on Windows and is refused."""
     normal = [
         {"destChannel": c, "srcChannel": c, "srcMapType": "documentMap", "srcMapName": "normal"}
         for c in "RGB"

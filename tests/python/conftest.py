@@ -31,8 +31,9 @@ PROBE_IMAGES = REPO_ROOT / "tests" / "fixtures" / "images"
 # Prepended to every script: the modules, the plane fixture and helpers.
 PRELUDE = f"""
 import json, os, sys, threading, time
-import uzpainter
-from uzpainter import (colormanagement as cm, exception, export, jobs, layerstack as ls, levels,
+import uzpainter_native
+from uzpainter_native import (colormanagement as cm, exception, export, jobs, layerstack as ls,
+    levels,
                        project, resource, source, textureset as ts)
 PLANE = {str(PLANE.as_posix())!r}
 IMAGES = {str(PROBE_IMAGES.as_posix())!r}
@@ -55,13 +56,13 @@ def raises(call, *args, **kwargs):
 """
 
 # Prepended to every facade script (tests/python/test_pyapi_facade*.py): the documented
-# `substance_painter` modules (python/, installed into bin/python/) and the same helpers.
+# `uzpainter` modules (python/, installed into bin/python/) and the same helpers.
 FACADE_PRELUDE = f"""
 import json, os, sys
-import substance_painter as sp
-from substance_painter import (colormanagement as cm, export, js, layerstack as ls, project,
+import uzpainter as sp
+from uzpainter import (colormanagement as cm, export, js, layerstack as ls, project,
                                resource, source, textureset as ts, ui)
-import uzpainter
+import uzpainter_native
 PLANE = {str(PLANE.as_posix())!r}
 IMAGES = {str(PROBE_IMAGES.as_posix())!r}
 CT = ts.ChannelType

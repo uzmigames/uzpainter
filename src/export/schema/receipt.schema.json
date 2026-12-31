@@ -141,7 +141,7 @@
       }
     },
     "non_conformant": {
-      "description": "Only in a generation of the diagnostic measure export (src/export/write.h, decision 286): not Painter's output. The production refusals it bypassed, per file.",
+      "description": "Only in a generation of the diagnostic measure export (src/export/write.h, decision 286): not the reference program's output. The production refusals it bypassed, per file.",
       "type": "object",
       "required": [
         "mode",

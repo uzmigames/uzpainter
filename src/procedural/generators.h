@@ -27,7 +27,7 @@
 // - World Space Normals (`kWorldNormalAsset`): Shape(2 n[axis / 2] - 1), negated (1 - 2 n) for
 //   an odd `axis` (+X, -X, +Y, -Y, +Z, -Z).
 // - Ambient Occlusion (`kOcclusionAsset`): Shape(1 - ao).
-// - Ambient Occlusion, Painter-compatible (`kOcclusion2Asset`, certified exact, decision 424):
+// - Ambient Occlusion, reference-compatible (`kOcclusion2Asset`, certified exact, decision 424):
 //   parameters `ao_invert` and `global_invert` in {0, 1}. With k the AO texel's 16-bit code (the
 //   texel must be float32(k / 65535), else evaluation fails loudly), c = k when the two inverts
 //   are equal and 65535 - k otherwise, F(c) the recording GPU's UNORM16 fetch (measured:
@@ -58,8 +58,8 @@
 //
 // Each family's record, domain and status are those of its provenance record in the asset
 // library (`RegisterGeneratorFamilies`), so the seam and the certification harness read one
-// declaration. Only `kOcclusion2Asset` is certified (`exact`, aliased as Painter's Ambient
-// Occlusion); every `@1` record says `unavailable` and the seam refuses it (decision 324).
+// declaration. Only `kOcclusion2Asset` is certified (`exact`, aliased as the reference program's
+// Ambient Occlusion); every `@1` record says `unavailable` and the seam refuses it (decision 324).
 
 #include "procedural/admission.h"
 #include "procedural/asset_library.h"

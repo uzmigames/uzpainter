@@ -5,6 +5,7 @@ The images are made here; no installed program is needed.
 
 from __future__ import annotations
 
+import os
 import struct
 import sys
 import zlib
@@ -19,10 +20,9 @@ from tools.images import png
 sys.path.insert(0, str(REPO_ROOT / "python"))
 from uzpainter_facade import bitmap_defaults as bd
 
-# Painter's substance config where Painter installs it; hashed by the facade, never copied.
-PAINTER_OCIO_CONFIG = Path(
-    r"C:\Program Files\Adobe\Adobe Substance 3D Painter\resources\ocio\substance\config.ocio"
-)
+# The reference program's shipped config, where the variable names one; hashed by the facade, never
+# copied. Without it the tests that need it skip.
+REFERENCE_OCIO_CONFIG = Path(os.environ.get("UZP_REFERENCE_OCIO_CONFIG", "not-named.ocio"))
 
 
 def image(*, grey: bool = False) -> bytes:
@@ -78,7 +78,7 @@ def test_lookup_hits_only_the_exact_observed_context() -> None:
     legacy = bd.DefaultContext(
         "legacy", None, "pbr-metallic-roughness-alpha-blend", "BaseColor", "sRGB8"
     )
-    ocio = bd.DefaultContext("ocio", bd.PAINTER_OCIO_CONFIG_SHA256, "default", "Height", "L16F")
+    ocio = bd.DefaultContext("ocio", bd.REFERENCE_OCIO_CONFIG_SHA256, "default", "Height", "L16F")
     hit = bd.lookup(legacy, rgb)
     assert hit is not None and bd.native_tag(hit, "legacy") == f"{hit.kind}.{hit.name}"
     assert bd.lookup(ocio, grey) is not None
@@ -116,7 +116,8 @@ image = resource.import_project_resource(WORK + '/rgb8.png', resource.Usage.TEXT
 node = ls.insert_fill(top(stack))
 node.active_channels = {CT.BaseColor}
 node.set_source(CT.BaseColor, image.identifier())
-native_node = uzpainter.layerstack.get_root_layer_nodes(uzpainter.textureset.get_active_stack())[0]
+native_node = uzpainter_native.layerstack.get_root_layer_nodes(
+    uzpainter_native.textureset.get_active_stack())[0]
 
 def read():
     space = node.get_source(CT.BaseColor).get_color_space()
@@ -133,7 +134,8 @@ project.save_as(WORK + "/ocio-string.spp")
 project.close()
 project.open(WORK + "/ocio-string.spp")
 node = ls.get_root_layer_nodes(ts.get_active_stack())[0]
-native_node = uzpainter.layerstack.get_root_layer_nodes(uzpainter.textureset.get_active_stack())[0]
+native_node = uzpainter_native.layerstack.get_root_layer_nodes(
+    uzpainter_native.textureset.get_active_stack())[0]
 out["reopened"] = read()
 project.close()
 result = out
@@ -145,11 +147,11 @@ def test_ocio_configuration_string_keeps_its_identity(facade: Run, tmp_path: Pat
     are bound with different native tags (the qualified one evaluates as the plain one; the
     evaluator test checks that) and each reads back as itself, also after save and reopen. Authored
     8-bit RGB bitmap at the texture set's size (the Session O domain, decision 190)."""
-    if not PAINTER_OCIO_CONFIG.is_file():
-        pytest.skip("Painter's substance OCIO config is not installed on this machine")
+    if not REFERENCE_OCIO_CONFIG.is_file():
+        pytest.skip("the reference program's shipped OCIO config is not installed on this machine")
     codes = np.arange(128 * 128 * 3, dtype=np.int64).reshape(128, 128, 3) % 256
     (tmp_path / "rgb8.png").write_bytes(png.encode(codes, 8))
-    report = facade(f"CONFIG = {str(PAINTER_OCIO_CONFIG)!r}\n" + OCIO_STRING_ROUNDTRIP)
+    report = facade(f"CONFIG = {str(REFERENCE_OCIO_CONFIG)!r}\n" + OCIO_STRING_ROUNDTRIP)
     assert report["status"] == "ok", (report.get("error") or {}).get("message")
     assert report["result"] == {
         "string": ["str", "sRGB", "OcioColorSpace.sRGB"],
@@ -160,8 +162,8 @@ def test_ocio_configuration_string_keeps_its_identity(facade: Run, tmp_path: Pat
 
 CORRUPT_DESCRIPTORS = """
 from uzpainter_facade import resource as facade_resource
-native_resource = uzpainter.resource
-metadata = uzpainter.project.Metadata(facade_resource.RESOURCE_METADATA)
+native_resource = uzpainter_native.resource
+metadata = uzpainter_native.project.Metadata(facade_resource.RESOURCE_METADATA)
 key = facade_resource.DESCRIPTOR_KEY
 create(128)
 image = resource.import_project_resource(WORK + '/rgb8.png', resource.Usage.TEXTURE)
@@ -178,7 +180,7 @@ node = ls.insert_fill(top(ts.get_active_stack()))
 out = {"recorded": sorted(good) == [sha]}
 for case, value in corruptions.items():
     metadata.set(key, value)
-    before = uzpainter.project.revision()
+    before = uzpainter_native.project.revision()
     held = len(native_resource.list_project_resources())
     out[case] = {
         "set_source": raises(node.set_source, CT.BaseColor, image.identifier()),
@@ -186,7 +188,7 @@ for case, value in corruptions.items():
         "import": raises(resource.import_project_resource, WORK + '/other.png',
                          resource.Usage.TEXTURE),
         "no_new_resource": len(native_resource.list_project_resources()) == held,
-        "unchanged": uzpainter.project.revision() == before,
+        "unchanged": uzpainter_native.project.revision() == before,
     }
 metadata.set(key, good)
 node.set_source(CT.BaseColor, image.identifier())

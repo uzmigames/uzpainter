@@ -255,7 +255,7 @@ def test_ue_imports_the_shipped_preset_with_its_bindings(
 ) -> None:
     """3.2 on the authored set: every map imports with its binding, its source unchanged; the
     SpecularWeight file has no slot and stays the receipt's gap. TGA 8 has no L layout, so its
-    export is restricted to Painter's four maps (`maps`)."""
+    export is restricted to the reference program's four maps (`maps`)."""
     parameters = dict(parameters)
     if parameters.pop("maps", None):
         out = tga_export(export_tests, tmp_path)

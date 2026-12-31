@@ -1,5 +1,5 @@
-"""`uzpainter.diagnostics.review_paint` (`src/review/REVIEW.md`; task phase6_paint-review): the
-numbers per region of the ID map, how much of each layer shows, and the contact sheet.
+"""`uzpainter_native.diagnostics.review_paint` (`src/review/REVIEW.md`; task phase6_paint-review):
+the numbers per region of the ID map, how much of each layer shows, and the contact sheet.
 
 The masks are halves and quarters of the sheet, so every share is known. CPU only."""
 
@@ -49,7 +49,7 @@ group.set_opacity(0.5, CT.BaseColor)
 fill_of(ls.InsertPosition.inside_node(group, ls.NodeStack.Substack), "Film", "BaseColor")
 off = fill_of(top(stack), "Off", "BaseColor")
 off.set_visible(False)
-review = uzpainter.diagnostics.review_paint
+review = uzpainter_native.diagnostics.review_paint
 """
 
 
@@ -377,7 +377,7 @@ def test_masks_in_groups_are_the_ones_of_the_compositor(
         covered = (u > 0.1) & (v > 0.1) & (u + v < 1.0)
     before, _, _ = STACK.partition("stack = production()")
     script = """
-review = uzpainter.diagnostics.review_paint
+review = uzpainter_native.diagnostics.review_paint
 def paints(nodes):
     for node in nodes:
         if node.get_type() == ls.NodeType.GroupLayer:
@@ -386,7 +386,7 @@ def paints(nodes):
             yield node
 result = {"report": review(WORK + "/review"), "names": []}
 for node in paints(ls.get_root_layer_nodes(stack)):
-    values = uzpainter.diagnostics.material_views(node.uid())["mask"]["values"]
+    values = uzpainter_native.diagnostics.material_views(node.uid())["mask"]["values"]
     with open(WORK + "/" + node.get_name() + ".mask", "wb") as file:
         file.write(values)
     result["names"].append(node.get_name())

@@ -4,7 +4,7 @@ the asset library's exact pins, its provenance records, the internal alias table
 
 Every case runs `uzp-procedural-tests.exe` on the CPU. The fixture library
 (`tests/procedural/fixtures/library/`) holds synthetic test probes with authored names, never a
-Painter asset; the shipped library (`assets/procedural/`) holds one certified asset,
+reference asset; the shipped library (`assets/procedural/`) holds one certified asset,
 `generator/occlusion@2` (decision 424).
 """
 
@@ -50,11 +50,11 @@ def test_pins_aliases_and_search(procedural_tests: Path, tmp_path: Path) -> None
         "the only alias names (decision 424); filter/sharpen@2 is calibrated under EXC-015 "
         "(decision 430)",
         "a pin of a version the library does not hold is refused, naming the versions it holds",
-        "a Painter name resolves through the alias table to the UzPainter asset, with its "
+        "a reference name resolves through the alias table to the UzPainter asset, with its "
         "UzPainter name",
-        "a Painter name with no alias raises UnsupportedProcedural (no certified family), no "
+        "a reference name with no alias raises UnsupportedProcedural (no certified family), no "
         "similar asset",
-        "the same Painter name under another usage is refused, not answered with the generator",
+        "the same reference name under another usage is refused, not answered with the generator",
         "every pin of the project resolves at its exact version",
     ):
         assert check in passed
@@ -91,8 +91,10 @@ def drop_default(document: Any) -> None:
     del document["defaults"]["bias"]
 
 
-def adobe_source(document: Any) -> None:
-    document["sources"].append({"kind": "adobe-capture", "citation": "a recorded Painter output"})
+def reference_source(document: Any) -> None:
+    document["sources"].append(
+        {"kind": "reference-capture", "citation": "a recorded reference output"}
+    )
 
 
 def repeat_record(document: Any) -> None:
@@ -133,14 +135,14 @@ REFUSALS: list[tuple[str, str, Callable[[Any], None], str]] = [
         alias_to("uzasset://test-generator/ridge@2", "FILTER"),
         "is a FILTER, uzasset://test-generator/ridge@2 a GENERATOR",
     ),
-    ("alias-own-shelf", "aliases.json", alias_shelf, "names a Painter shelf, not uzpainter"),
+    ("alias-own-shelf", "aliases.json", alias_shelf, "names a reference shelf, not uzpainter"),
     (
         "painter-name",
         RIDGE2,
         set_field("name", "synthetic edge probe"),
-        "is a Painter asset name (an alias)",
+        "is a reference asset name (an alias)",
     ),
-    ("source-kind", RIDGE2, adobe_source, "is not paper, book, standard or approved-source"),
+    ("source-kind", RIDGE2, reference_source, "is not paper, book, standard or approved-source"),
     ("license", RIDGE2, set_field("license", "Proprietary"), "license is not Apache-2.0"),
     ("sbsar-member", RIDGE2, set_field("sbsar", "ridge.sbsar"), "has an unknown member sbsar"),
     ("no-report", RIDGE2, drop_report, "names the report that gives it"),
@@ -223,13 +225,13 @@ def test_structured_parameter_defaults_and_domain_sets(
 
 def test_assets_list_and_parity(procedural_tests: Path, tmp_path: Path) -> None:
     """2.5: `UzPainter.exe assets list [--parity]` (RunAssetsCommand) lists the library's assets,
-    with each one's parity status and certified domain, and no Painter name."""
+    with each one's parity status and certified domain, and no reference name."""
     proc = run(procedural_tests, "assets-cli", str(tmp_path), str(FIXTURE), str(SHIPPED))
     failed = [line for line in proc.stdout.splitlines() if line.startswith("FAIL ")]
     assert proc.returncode == 0 and not failed, proc.stdout + proc.stderr
     passed = {line[5:] for line in proc.stdout.splitlines() if line.startswith("PASS ")}
     assert len(passed) == 9, sorted(passed)
-    assert "assets list shows no Painter name of the internal alias table" in passed
+    assert "assets list shows no reference name of the internal alias table" in passed
     assert (
         "the shipped library lists every asset with its declared domain; only "
         "generator/occlusion@2 is exact" in passed

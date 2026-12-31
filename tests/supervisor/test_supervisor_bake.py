@@ -39,7 +39,7 @@ def opened(
             painter,
             tmp_path,
             f"""
-            from uzpainter import project
+            from uzpainter_native import project
             project.open({str(project.as_posix())!r})
             project.set_evaluator_profile("uzp-production-1")
             project.save()

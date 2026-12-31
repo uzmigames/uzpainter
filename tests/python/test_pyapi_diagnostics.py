@@ -1,5 +1,5 @@
-"""`uzpainter.diagnostics` (task phase2.1_recipe-diagnostic-views, items 3.1-3.6; decision 136;
-decision 245).
+"""`uzpainter_native.diagnostics` (task phase2.1_recipe-diagnostic-views, items 3.1-3.6; decision
+136; decision 245).
 
 Each test runs a script in `uzp-pyapi-tests.exe` (conftest.py) on the plane fixture. CPU only. The
 diagnostics' maps are compared with OpenEXR 32f exports (padding `passthrough`) of the same
@@ -26,7 +26,7 @@ F32 = npt.NDArray[np.float32]
 # Script helpers: the export configuration of `(file, srcMapType, srcMapName, components)` maps as
 # OpenEXR 32f with padding `passthrough`, and the writing of a diagnostic map's bytes.
 HELPERS = """
-from uzpainter import diagnostics
+from uzpainter_native import diagnostics
 
 def exr_config(folder, maps):
     entries = []
@@ -101,7 +101,7 @@ failed = [raises(diagnostics.isolate, high, "Emissive"),
           raises(diagnostics.isolate, high, "Bogus")]
 rev1 = project.revision()
 vis1 = visibility()
-with uzpainter.Transaction("t"):
+with uzpainter_native.Transaction("t"):
     in_transaction = raises(diagnostics.isolate, high, CT.BaseColor)
 
 diag = exported(exr_config(WORK + "/diag", [
@@ -450,7 +450,7 @@ def test_snapshot_diff_reports_exactly_the_seeded_changes(run: Run) -> None:
     first = r["first"]
     assert first["schema"] == "uzpainter/layer-tree/1"
     [stack] = first["stacks"]
-    # Project creation includes Painter's empty bottom paint layer (decision 348).
+    # Project creation includes the reference program's empty bottom paint layer (decision 348).
     [paint] = r["initial"]["nodes"]
     assert paint["kind"] == "paint" and paint["name"] == "Layer 1"
     assert [n["uid"] for n in first["nodes"]] == [uids["b"], uids["a"], paint["uid"]]

@@ -1,9 +1,9 @@
 # The mesh maps from a plan (`UzPainter.exe bake`)
 
 Decision 440. One JSON file names the two meshes and the ray distances; one command makes the maps of the
-texture set, without a project, a window or Substance Painter. Rays run on the graphics card when there is one
-(`gpu_rays.h`), else, or with `--gpu-backend vulkan`, on the processor. The two agree to the noise of single
-precision, not to the byte.
+texture set, without a project, a window or the reference program. Rays run on the graphics card
+when there is one (`gpu_rays.h`), else, or with `--gpu-backend vulkan`, on the processor. The two
+agree to the noise of single precision, not to the byte.
 
 ```
 UzPainter.exe bake plan.json --out folder [--size 1024] [--gpu-backend dx12|vulkan]

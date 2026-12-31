@@ -398,7 +398,7 @@ class _Dispatcher:
 
 @pytest.fixture
 def api(trace: Any, monkeypatch: pytest.MonkeyPatch) -> tuple[Any, _Dispatcher]:
-    """A synthetic public module `api`, and a `uzpainter.event.post` over `_Dispatcher`."""
+    """A synthetic public module `api`, and a `uzpainter_native.event.post` over `_Dispatcher`."""
 
     def work() -> str:
         return "work"
@@ -418,9 +418,10 @@ def api(trace: Any, monkeypatch: pytest.MonkeyPatch) -> tuple[Any, _Dispatcher]:
     trace._index_module("api", module)
     trace._drop_shared_code()
     dispatcher = _Dispatcher()
-    uzpainter = types.ModuleType("uzpainter")
-    uzpainter.event = types.SimpleNamespace(post=dispatcher.post)  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "uzpainter", uzpainter)
+    uzpainter_native = types.ModuleType("uzpainter_native")
+    post = types.SimpleNamespace(post=dispatcher.post)
+    uzpainter_native.event = post  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "uzpainter_native", uzpainter_native)
     return module, dispatcher
 
 
@@ -428,7 +429,7 @@ def test_worker_calls_belong_to_the_output_that_started_it(
     trace: Any, api: tuple[Any, _Dispatcher]
 ) -> None:
     module, dispatcher = api
-    event = sys.modules["uzpainter"].event
+    event = sys.modules["uzpainter_native"].event
     go = threading.Event()
 
     def worker() -> None:
@@ -460,7 +461,7 @@ def test_an_excluded_starting_output_gives_its_worker_no_credit(
     trace: Any, api: tuple[Any, _Dispatcher]
 ) -> None:
     module, dispatcher = api
-    event = sys.modules["uzpainter"].event
+    event = sys.modules["uzpainter_native"].event
     go = threading.Event()
 
     def worker() -> None:
@@ -511,7 +512,7 @@ def test_main_dispatcher_and_service_threads_keep_the_marked_output(
     trace: Any, api: tuple[Any, _Dispatcher]
 ) -> None:
     module, dispatcher = api
-    event = sys.modules["uzpainter"].event
+    event = sys.modules["uzpainter_native"].event
     original_start, original_post = threading.Thread.start, event.post
     request, done, finish = threading.Event(), threading.Event(), threading.Event()
 

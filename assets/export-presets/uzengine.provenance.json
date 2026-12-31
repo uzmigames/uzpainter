@@ -138,7 +138,7 @@
       {
         "recording": "R-131",
         "owner": "phase3.2_unreal-ue56-packed-preset item 2.10",
-        "what": "AO_Mixed, the ORM's R, is computed exactly in the scope of decisions 411, 418 and 419 (legacy colour management or OCIO with Painter's substance config; no AO layer or one recorded root fill; a valid AO mesh map, or under OCIO none without an AO channel); any other AO stack refuses every plan of this preset that writes $textureSet_orm before anything is written, until a recording of it is admitted."
+        "what": "AO_Mixed, the ORM's R, is computed exactly in the scope of decisions 411, 418 and 419 (legacy colour management or OCIO with the reference program's shipped config; no AO layer or one recorded root fill; a valid AO mesh map, or under OCIO none without an AO channel); any other AO stack refuses every plan of this preset that writes $textureSet_orm before anything is written, until a recording of it is admitted."
       }
     ],
     "tests": [

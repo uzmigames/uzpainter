@@ -1,6 +1,6 @@
 """Real export files through CPU, DX12 and qualified Vulkan (decision 310).
 
-Native test seam only: this does not enable the product Vulkan factory or claim Painter parity.
+Native test seam only: this does not enable the product Vulkan factory or claim reference parity.
 """
 
 from __future__ import annotations

@@ -61,7 +61,7 @@ struct Image {
 
 /// The resampling.json BilinearHQ storage formula for 16-bit codes, literally:
 /// V = floor(S 2^20 / (256 x 65535)), code = floor((V 65535 + 2^19 - 1) / 2^20).
-[[nodiscard]] uint32_t PainterBilinearStore16(uint64_t weightedSum);
+[[nodiscard]] uint32_t ReferenceBilinearStore16(uint64_t weightedSum);
 
 /// float32 of the IEC 61966-2-1 decode of code / 255.
 [[nodiscard]] float SrgbDecode(uint32_t code);

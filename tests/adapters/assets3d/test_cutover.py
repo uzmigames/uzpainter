@@ -1,8 +1,9 @@
 """The cutover adapter checks without UzPainter (task phase3.1_assets3d-cutover items 2.6, 2.7,
 3.4, 3.5 on synthetic fixtures; `MIGRATIONS.md` M13, M14): the amended-scope refusal of a
-production round, which names Painter as the tool for what it refuses, and the manifest blocks of
-an export (Assets3D v2 `export`, the renamed `exportacao`, and the `painter_recipe`-equivalent
-recipe file). Synthetic only: nothing here runs a pilot or certifies an Assets3D piece. Every lane.
+production round, which names the reference program as the tool for what it refuses, and the
+manifest blocks of an export (Assets3D v2 `export`, the renamed `exportacao`, and the
+`painter_recipe`-equivalent recipe file). Synthetic only: nothing here runs a pilot or certifies an
+Assets3D piece. Every lane.
 """
 
 from __future__ import annotations
@@ -21,28 +22,28 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 RECEIPT_SCHEMA = REPO_ROOT / "src" / "export" / "schema" / "receipt.schema.json"
 
 STATUSES = {
-    "substance_painter": "supported",
-    "substance_painter.project": "supported",
-    "substance_painter.project.create": "supported",
-    "substance_painter.project.save": "supported",
-    "substance_painter.layerstack": "supported",
-    "substance_painter.layerstack.insert_fill": "supported",
-    "substance_painter.layerstack.InsertPosition": "supported",
-    "substance_painter.layerstack.InsertPosition.from_textureset_stack": "supported",
-    "substance_painter.layerstack.insert_smart_mask": "release-gap",
-    "substance_painter.textureset": "supported",
-    "substance_painter.textureset.ChannelType": "supported",
-    "substance_painter.textureset.get_active_stack": "supported",
-    "substance_painter.resource": "supported",
-    "substance_painter.resource.search": "release-gap",
-    "substance_painter.ui": "supported",
-    "substance_painter.ui.show_main_window": "desktop-only-omitted",
     "uzpainter": "supported",
     "uzpainter.project": "supported",
-    "uzpainter.project.revision": "supported",
-    "uzpainter.project.dump_recipe": "pending-evidence",
-    "uzpainter.render": "pending-evidence",
-    "uzpainter.render.capture": "pending-evidence",
+    "uzpainter.project.create": "supported",
+    "uzpainter.project.save": "supported",
+    "uzpainter.layerstack": "supported",
+    "uzpainter.layerstack.insert_fill": "supported",
+    "uzpainter.layerstack.InsertPosition": "supported",
+    "uzpainter.layerstack.InsertPosition.from_textureset_stack": "supported",
+    "uzpainter.layerstack.insert_smart_mask": "release-gap",
+    "uzpainter.textureset": "supported",
+    "uzpainter.textureset.ChannelType": "supported",
+    "uzpainter.textureset.get_active_stack": "supported",
+    "uzpainter.resource": "supported",
+    "uzpainter.resource.search": "release-gap",
+    "uzpainter.ui": "supported",
+    "uzpainter.ui.show_main_window": "desktop-only-omitted",
+    "uzpainter_native": "supported",
+    "uzpainter_native.project": "supported",
+    "uzpainter_native.project.revision": "supported",
+    "uzpainter_native.project.dump_recipe": "pending-evidence",
+    "uzpainter_native.render": "pending-evidence",
+    "uzpainter_native.render.capture": "pending-evidence",
 }
 
 
@@ -54,7 +55,7 @@ def shipped(folder: Path, statuses: dict[str, str] = STATUSES) -> Path:
         for symbol, status in statuses.items()
     ]
     entries.append(
-        {"symbol": "uzpainter.render.capture", "context": "mode:painter_iray", "status": "x"}
+        {"symbol": "uzpainter_native.render.capture", "context": "mode:painter_iray", "status": "x"}
     )
     manifest = {"schema": "uzpainter/capabilities/1", "entries": entries}
     (folder / scope.MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")
@@ -69,29 +70,29 @@ def shipped(folder: Path, statuses: dict[str, str] = STATUSES) -> Path:
 def test_references_resolve_through_every_import_form() -> None:
     code = """
 import json
-import substance_painter.layerstack as ls, substance_painter.textureset as ts
-import substance_painter
-from substance_painter.project import create as make
-from uzpainter import project
+import uzpainter.layerstack as ls, uzpainter.textureset as ts
+import uzpainter
+from uzpainter.project import create as make
+from uzpainter_native import project
 stack = ts.get_active_stack()
 ls.insert_fill(ls.InsertPosition.from_textureset_stack(stack))
-substance_painter.project.save()
+uzpainter.project.save()
 CT = ts.ChannelType.__members__
 make("mesh.obj"); project.revision(); json.dumps({})
 node = ls.insert_fill(None); node.set_name("method calls are not read statically")
 """
     assert scope.referenced(code) == [
-        "substance_painter",
-        "substance_painter.layerstack",
-        "substance_painter.layerstack.InsertPosition.from_textureset_stack",
-        "substance_painter.layerstack.insert_fill",
-        "substance_painter.project.create",
-        "substance_painter.project.save",
-        "substance_painter.textureset",
-        "substance_painter.textureset.ChannelType.__members__",
-        "substance_painter.textureset.get_active_stack",
-        "uzpainter.project",
-        "uzpainter.project.revision",
+        "uzpainter",
+        "uzpainter.layerstack",
+        "uzpainter.layerstack.InsertPosition.from_textureset_stack",
+        "uzpainter.layerstack.insert_fill",
+        "uzpainter.project.create",
+        "uzpainter.project.save",
+        "uzpainter.textureset",
+        "uzpainter.textureset.ChannelType.__members__",
+        "uzpainter.textureset.get_active_stack",
+        "uzpainter_native.project",
+        "uzpainter_native.project.revision",
     ]
     assert scope.outside(code, STATUSES) == []
 
@@ -100,43 +101,43 @@ node = ls.insert_fill(None); node.set_name("method calls are not read statically
     ("code", "symbol", "status"),
     [
         (
-            "import substance_painter.layerstack as ls\nls.insert_smart_mask(None, None)\n",
-            "substance_painter.layerstack.insert_smart_mask",
+            "import uzpainter.layerstack as ls\nls.insert_smart_mask(None, None)\n",
+            "uzpainter.layerstack.insert_smart_mask",
             "release-gap",
         ),
         (
-            "from substance_painter.resource import search\n",
-            "substance_painter.resource.search",
+            "from uzpainter.resource import search\n",
+            "uzpainter.resource.search",
             "release-gap",
         ),
         (
-            "import uzpainter\nresult = uzpainter.project.dump_recipe()\n",
-            "uzpainter.project.dump_recipe",
+            "import uzpainter_native\nresult = uzpainter_native.project.dump_recipe()\n",
+            "uzpainter_native.project.dump_recipe",
             "pending-evidence",
         ),
         (
-            "import substance_painter.ui as ui\nui.show_main_window()\n",
-            "substance_painter.ui.show_main_window",
+            "import uzpainter.ui as ui\nui.show_main_window()\n",
+            "uzpainter.ui.show_main_window",
             "desktop-only-omitted",
         ),
         (
-            "import uzpainter\nuzpainter._assets3d_production_status()\n",
-            "uzpainter._assets3d_production_status",
+            "import uzpainter_native\nuzpainter_native._assets3d_production_status()\n",
+            "uzpainter_native._assets3d_production_status",
             "absent",
         ),
         (
-            "import substance_painter.textureset as ts\nts.ChannelType.Unlisted\n",
-            "substance_painter.textureset.ChannelType.Unlisted",
+            "import uzpainter.textureset as ts\nts.ChannelType.Unlisted\n",
+            "uzpainter.textureset.ChannelType.Unlisted",
             "absent",
         ),
         (
-            "from substance_painter.layerstack import *\n",
-            "substance_painter.layerstack.*",
+            "from uzpainter.layerstack import *\n",
+            "uzpainter.layerstack.*",
             "absent",
         ),
         (
-            "import _substance_painter.display as display\ndisplay.save_viewport('p', 1, 1, 0)\n",
-            "uzpainter.render.capture",
+            "from uzpainter_native.render import capture\ncapture('p', 'painter_viewport')\n",
+            "uzpainter_native.render.capture",
             "pending-evidence",
         ),
     ],
@@ -150,36 +151,35 @@ def test_anything_but_supported_is_outside_the_amended_scope(
 def test_a_branch_never_taken_is_refused_all_the_same() -> None:
     """Nothing of a refused round runs, so the reading cannot depend on the data: a reference on a
     branch the code never takes is refused all the same."""
-    code = "import substance_painter.resource as rs\nif False:\n    rs.search('x')\n"
-    assert scope.outside(code, STATUSES)[0]["symbol"] == "substance_painter.resource.search"
+    code = "import uzpainter.resource as rs\nif False:\n    rs.search('x')\n"
+    assert scope.outside(code, STATUSES)[0]["symbol"] == "uzpainter.resource.search"
 
 
-def test_a_release_gap_refusal_names_painter_as_the_tool(tmp_path: Path) -> None:
+def test_a_release_gap_refusal_names_reference_as_the_tool(tmp_path: Path) -> None:
     """Item 3.4: an operation on a `release-gap` capability is refused with the structured
-    out-of-scope error, which names Painter as the tool for it and the manifest it read."""
+    out-of-scope error, which names the reference program as the tool for it and the manifest it
+    read."""
     exe = shipped(tmp_path)
-    code = "import substance_painter.layerstack as ls\nls.insert_smart_mask(None, None)\n"
+    code = "import uzpainter.layerstack as ls\nls.insert_smart_mask(None, None)\n"
     with pytest.raises(scope.OutOfAmendedScope) as refused:
         scope.check_code(code, exe, "smart")
     error = refused.value.error
     assert error["type"] == "OutOfAmendedScope" and error["schema"] == scope.SCHEMA
-    assert error["tool"] == scope.PAINTER == "Adobe Substance 3D Painter"
+    assert error["tool"] == scope.REFERENCE_PROGRAM == "the reference program"
     assert error["operation"] == "smart"
     assert error["outside"] == [
         {
-            "symbol": "substance_painter.layerstack.insert_smart_mask",
+            "symbol": "uzpainter.layerstack.insert_smart_mask",
             "context": "any",
             "status": "release-gap",
         }
     ]
     raw = (tmp_path / scope.MANIFEST_FILE).read_bytes()
     assert error["capabilities_sha256"] == hashlib.sha256(raw).hexdigest()
-    assert (
-        "Adobe Substance 3D Painter" in error["message"] and "before anything" in error["message"]
-    )
-    assert scope.check_code("import uzpainter\nuzpainter.project.revision()\n", exe) == (
-        hashlib.sha256(raw).hexdigest()
-    )
+    assert "the reference program" in error["message"] and "before anything" in error["message"]
+    assert scope.check_code(
+        "import uzpainter_native\nuzpainter_native.project.revision()\n", exe
+    ) == (hashlib.sha256(raw).hexdigest())
 
 
 @pytest.mark.parametrize("manifest", [None, "not json", {"schema": "other"}])
@@ -192,7 +192,7 @@ def test_without_a_readable_manifest_nothing_is_in_scope(tmp_path: Path, manifes
     with pytest.raises(scope.OutOfAmendedScope) as refused:
         scope.check_code("result = 1\n", exe)
     assert refused.value.error["capabilities_sha256"] is None
-    assert refused.value.error["tool"] == scope.PAINTER
+    assert refused.value.error["tool"] == scope.REFERENCE_PROGRAM
 
 
 def test_unparsable_code_is_refused(tmp_path: Path) -> None:
@@ -225,7 +225,7 @@ def test_a_production_call_out_of_scope_never_launches(
     and the session cannot change."""
     calls: list[list[str]] = []
     session = production_client(tmp_path, monkeypatch, calls)
-    code = "import substance_painter.resource as rs\nrs.search('Dirt')\n"
+    code = "import uzpainter.resource as rs\nrs.search('Dirt')\n"
     with pytest.raises(scope.OutOfAmendedScope):
         client.execute_python(code)
     args = tmp_path / "args.json"
@@ -234,7 +234,7 @@ def test_a_production_call_out_of_scope_never_launches(
     reply = json.loads(capsys.readouterr().out)
     assert reply["success"] is False and reply["data"] is None
     assert reply["error"]["type"] == "OutOfAmendedScope"
-    assert reply["error"]["tool"] == scope.PAINTER
+    assert reply["error"]["tool"] == scope.REFERENCE_PROGRAM
     assert calls == []
     assert not session.exists() and not session.with_name(session.name + ".lock").exists()
     assert not list(tmp_path.glob("uzp-a3d-*"))
@@ -260,7 +260,7 @@ def test_a_diagnostic_import_is_not_scope_checked(
 
     monkeypatch.setattr(client, "session_lock", session_lock)
     with pytest.raises(Launched):
-        client.execute_python("import substance_painter.resource as rs\nrs.search('x')\n")
+        client.execute_python("import uzpainter.resource as rs\nrs.search('x')\n")
 
 
 def test_smart_in_a_production_round_is_outside_the_amended_scope(
@@ -270,10 +270,10 @@ def test_smart_in_a_production_round_is_outside_the_amended_scope(
     with pytest.raises(scope.OutOfAmendedScope) as refused:
         layer_stack.check_gate(["smart", "--config", "c.json"], production=True)
     error = refused.value.error
-    assert error["tool"] == scope.PAINTER and "smart presets" in error["operation"]
+    assert error["tool"] == scope.REFERENCE_PROGRAM and "smart presets" in error["operation"]
     assert [m["symbol"] for m in error["outside"]] == [
-        "substance_painter.layerstack.insert_smart_mask",
-        "substance_painter.resource.search",
+        "uzpainter.layerstack.insert_smart_mask",
+        "uzpainter.resource.search",
     ]
     layer_stack.check_gate(["sync", "--stack", "s"], production=True)  # the client checks it
 
@@ -293,7 +293,7 @@ def test_the_entry_prints_the_scope_refusal_before_the_script_runs(
     assert status == client.FAILED
     reply = json.loads(capsys.readouterr().out)
     assert reply["error"]["type"] == "OutOfAmendedScope"
-    assert reply["error"]["tool"] == scope.PAINTER
+    assert reply["error"]["tool"] == scope.REFERENCE_PROGRAM
 
 
 # ── Manifest blocks (2.7, 3.5) ───────────────────────────────────────────────────────────────────
@@ -533,23 +533,23 @@ def test_the_amended_scope_lists_supported_symbols_by_module() -> None:
         "schema": "uzpainter/capabilities/1",
         "compat_profile": "painter-12.1-api-0.3.7",
         "entries": [
-            {"symbol": "substance_painter.export", "context": "any", "status": "supported"},
+            {"symbol": "uzpainter.export", "context": "any", "status": "supported"},
             {
-                "symbol": "substance_painter.export.export_project_textures",
+                "symbol": "uzpainter.export.export_project_textures",
                 "context": "any",
                 "status": "supported",
             },
             {
-                "symbol": "substance_painter.export.export_project_textures",
+                "symbol": "uzpainter.export.export_project_textures",
                 "context": "file-format:tiff",
                 "status": "release-gap",
             },
             {
-                "symbol": "substance_painter.export.export_mesh",
+                "symbol": "uzpainter.export.export_mesh",
                 "context": "any",
                 "status": "release-gap",
             },
-            {"symbol": "uzpainter.Result", "context": "any", "status": "pending-evidence"},
+            {"symbol": "uzpainter_native.Result", "context": "any", "status": "pending-evidence"},
         ],
         "operation_matrix": [
             {
@@ -565,7 +565,7 @@ def test_the_amended_scope_lists_supported_symbols_by_module() -> None:
                 "status": "capability gap",
                 "gaps": [
                     {
-                        "symbol": "substance_painter.export.export_project_textures",
+                        "symbol": "uzpainter.export.export_project_textures",
                         "context": "file-format:tiff",
                         "status": "release-gap",
                     }
@@ -577,20 +577,20 @@ def test_the_amended_scope_lists_supported_symbols_by_module() -> None:
     raw = json.dumps(manifest).encode()
     scope_doc = derive(raw, "capabilities.json")
     assert scope_doc["manifest"]["sha256"] == hashlib.sha256(raw).hexdigest()
-    assert scope_doc["modules"]["substance_painter.export"] == {
+    assert scope_doc["modules"]["uzpainter.export"] == {
         "in_scope_count": 2,
         "outside_by_status": {"release-gap": 1},
         "in_scope": [
-            "substance_painter.export",
-            "substance_painter.export.export_project_textures",
+            "uzpainter.export",
+            "uzpainter.export.export_project_textures",
         ],
     }
-    assert scope_doc["modules"]["uzpainter"]["outside_by_status"] == {"pending-evidence": 1}
+    assert scope_doc["modules"]["uzpainter_native"]["outside_by_status"] == {"pending-evidence": 1}
     assert scope_doc["operation_matrix"]["available"] == ["export: export.png"]
     assert scope_doc["operation_matrix"]["capability_gap"][0]["operation"] == "export.format.tiff"
     assert scope_doc["refused_contexts_of_in_scope_symbols"] == [
         {
-            "symbol": "substance_painter.export.export_project_textures",
+            "symbol": "uzpainter.export.export_project_textures",
             "context": "file-format:tiff",
             "status": "release-gap",
         }
@@ -599,7 +599,7 @@ def test_the_amended_scope_lists_supported_symbols_by_module() -> None:
 
 # ── The pipeline's own code at Assets3D HEAD against the generated manifest (2.6, 3.4) ───────────
 
-ASSETS3D = Path("E:/UzmiGames/Assets3D")
+ASSETS3D = Path("G:/UzmiGames/Assets3D")
 LAYER_STACK = ASSETS3D / "Pipeline" / "painting" / "painter_layer_stack.py"
 
 
@@ -627,15 +627,19 @@ def pipeline_code(name: str) -> str:
 )
 def test_head_sync_is_in_scope_and_capture_is_refused() -> None:
     """With `Resource.retrieve` supported (Tier 0 `resource-retrieve-cached-url`), HEAD's `sync`
-    names only `supported` symbols, so a production sync runs; `capture` stays outside, its shim
-    call being `uzpainter.render.capture`, `pending-evidence` (the preview pass is never parity
-    evidence; render parity is gate G5's), and is refused before anything runs."""
+    names only `supported` symbols, so a production sync runs; `capture` stays outside, its
+    call being `uzpainter_native.render.capture`, `pending-evidence` (the preview pass is never
+    parity evidence; render parity is gate G5's), and is refused before anything runs."""
     from tools.capabilities.generate_capabilities import generate
 
     statuses = {e["symbol"]: e["status"] for e in generate()["entries"] if e["context"] == "any"}
     sync = pipeline_code("SYNC_CODE")
-    assert "substance_painter.resource.Resource.retrieve" in scope.referenced(sync)
+    assert "uzpainter.resource.Resource.retrieve" in scope.referenced(sync)
     assert scope.outside(sync, statuses) == []
     assert scope.outside(pipeline_code("CAPTURE_CODE"), statuses) == [
-        {"symbol": "uzpainter.render.capture", "context": "any", "status": "pending-evidence"}
+        {
+            "symbol": "uzpainter_native.render.capture",
+            "context": "any",
+            "status": "pending-evidence",
+        }
     ]

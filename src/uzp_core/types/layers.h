@@ -80,9 +80,10 @@ struct LevelsParams {
     bool operator==(const LevelsParams&) const = default;
 };
 
-/// An image input a recorded Substance source plugs (decision 412 §3,
+/// An image input a recorded procedural source plugs (decision 412 §3,
 /// `SourceSubstance.set_source`): a bitmap by the SHA-256 of its file bytes and the colour space
-/// Painter reads back, or a uniform colour by its working-space value; exactly one of the two.
+/// the reference program reads back, or a uniform colour by its working-space value; exactly one of
+/// the two.
 struct ProceduralInputSource {
     std::string bitmap_sha256;
     std::string colour_space;

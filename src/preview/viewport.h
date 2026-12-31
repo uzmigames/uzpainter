@@ -128,7 +128,7 @@ struct OrbitCamera {
 
 /// A camera as its eye and orthonormal basis (right, up, forward), its vertical field of view,
 /// and the distance along `forward` at or below which a corner counts as behind the eye (triangle
-/// binning only). Captures pass Painter's camera records this way (python/capture.h).
+/// binning only). Captures pass the reference program's camera records this way (python/capture.h).
 ///
 /// Orthographic (decision 163): every pixel's ray runs along `forward` from its point on the plane
 /// through the eye, `orthographicHeight` (scene units) high and `orthographicHeight * aspect` wide;

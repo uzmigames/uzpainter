@@ -1,53 +1,56 @@
-"""`substance_painter.colormanagement` and the facade's colour rules (10 §4 Colour row; decisions
+"""`uzpainter.colormanagement` and the facade's colour rules (10 §4 Colour row; decisions
 105 §2, 107 and 202; `python/FACADE.md` §4).
 
-Two colour-management configurations are pinned profiles: Painter's Legacy mode (`PROFILES`; the
-working space is linear sRGB and images come in and go out as sRGB, the Assets3D contract PRJ-05)
-and OCIO with Painter's substance config, identified by its SHA-256 (`PAINTER_OCIO_CONFIG_SHA256`,
-the evaluator's `kPainterOcioConfigSha256`; the file is hashed, never parsed). A project declaring
-any other configuration fails with `NotYetSupported` before anything is evaluated. The facade never
-rewrites a project's declared mode, working space, input rules or display transform.
+Two colour-management configurations are pinned profiles: the reference program's Legacy mode
+(`PROFILES`; the working space is linear sRGB and images come in and go out as sRGB, the Assets3D
+contract PRJ-05) and OCIO with the reference program's shipped config, identified by its SHA-256
+(`REFERENCE_OCIO_CONFIG_SHA256`, the evaluator's `kReferenceOcioConfigSha256`; the file is hashed,
+never parsed). A project declaring any other configuration fails with `NotYetSupported` before
+anything is evaluated. The facade never rewrites a project's declared mode, working space, input
+rules or display transform.
 
 Creation (decision 207). `project.create` takes the mode from the environment at the call, as
-Painter documents: `OCIO` naming a configuration gives an OCIO project, else `PAINTER_ACE_CONFIG`
-an ACE project, else Legacy (`creation_ocio_config_hash`). The pipeline sets `OCIO` in-process
-before `create`, so the variable is read at the call, not at start-up. Only Painter's substance
-config is created; any other configuration raises before anything is created.
+the reference program documents: `OCIO` naming a configuration gives an OCIO project, else
+`PAINTER_ACE_CONFIG` an ACE project, else Legacy (`creation_ocio_config_hash`). The pipeline sets
+`OCIO` in-process before `create`, so the variable is read at the call, not at start-up. Only the
+reference program's shipped config is created; any other configuration raises before anything is
+created.
 
 Uniform colours. A colour without a space is sRGB on a colour-managed channel (an sRGB8 channel:
-BaseColor in the templates) and Raw elsewhere, as Painter documents and the
+BaseColor in the templates) and Raw elsewhere, as the reference program documents and the
 `export-ocio-encode-legacy` readbacks record. A user channel is not colour managed for a uniform
-colour, sRGB8 or not: Painter reads back and exports the value set whatever its space
+colour, sRGB8 or not: the reference program reads back and exports the value set whatever its space
 (`colour-ramps-srgb`, `-working`, `-raw`; decision 115), and so does any channel the facade does not
 colour-manage. The facade stores every uniform colour as its
 working-space value (`Color(working, "Working")`): the native evaluator takes a stored value as
-linear, so it receives the value Painter composites, and Painter's readback (`.working`) is that
-value. The working value is computed by the native rule every setter uses
-(`uzpainter.colormanagement._working_value`, `python::WorkingColour`; decision 240), so the facade,
-the native API, the MCP `source_set` and `sync_stack` store the same value for the same colour,
-with the same refusals. In Legacy the sRGB decode is Painter's float32 formula (decision 214):
-x = f32(v), x * (1 / 12.92f) up to 0.04045f, else ((x + 0.055f) * (1 / 1.055f)) ^ 2.4f, each
-reciprocal the float32 quotient of 1 by the float32 constant and the power of the float32 operands
-rounded once to float32 (P20-B, `phase1-srgb-uniform-decode-part1..4`: all 448 recorded
+linear, so it receives the value the reference program composites, and the reference program's
+readback (`.working`) is that value. The working value is computed by the native rule every setter
+uses (`uzpainter_native.colormanagement._working_value`, `python::WorkingColour`; decision 240), so
+the facade, the native API, the MCP `source_set` and `sync_stack` store the same value for the same
+colour, with the same refusals. In Legacy the sRGB decode is the reference program's float32 formula
+(decision 214): x = f32(v), x * (1 / 12.92f) up to 0.04045f, else ((x + 0.055f) * (1 / 1.055f)) ^
+2.4f, each reciprocal the float32 quotient of 1 by the float32 constant and the power of the float32
+operands rounded once to float32 (P20-B, `phase1-srgb-uniform-decode-part1..4`: all 448 recorded
 components, both recordings).
 
-Bitmap sources. A bitmap takes Painter's default space for its channel when bound
-(`default_bitmap_space`, from the recorded `get_source` readbacks) and lists Painter's available
-spaces (`available_bitmap_spaces`: `fill-layer-readback` s43, `export-ocio-encode-legacy`
+Bitmap sources. A bitmap takes the reference program's default space for its channel when bound
+(`default_bitmap_space`, from the recorded `get_source` readbacks) and lists the reference program's
+available spaces (`available_bitmap_spaces`: `fill-layer-readback` s43, `export-ocio-encode-legacy`
 colour-space captures and P20-A, `phase1-fill-channel-defaults`, on the default template's five
 channels and a mask, colour and grey bitmaps alike); a channel without a recorded default or list
 raises `NotYetSupported` naming the recording that settles it.
 
 Under OCIO (decision 202) only what Session O records is admitted; everything else raises
 `NotYetSupported` before any change:
-- an sRGB uniform colour (explicit, or without a space on a decoding channel) reads Painter's
-  measured working value of each float32 component (`ocio_srgb`, the 256 codes c / 255 and every
-  other recorded component, generated into the native `evaluator::PainterOcioSrgbDecode`, decision
-  212); no analytic decode reproduces it. Raw, Working and a colour without a space on a channel
-  that does not decode are taken as given, as recorded;
-- a bitmap on BaseColor lists the eleven spaces Painter offers there (`OCIO_COLOUR_SPACES` after
-  the generic three) and a mask's mono source the three data spaces; a colour bitmap on BaseColor
-  defaults to sRGB and a mask source to Data (`export-ocio-encode` captures and readbacks).
+- an sRGB uniform colour (explicit, or without a space on a decoding channel) reads the reference
+  program's measured working value of each float32 component (`ocio_srgb`, the 256 codes c / 255 and
+  every other recorded component, generated into the native `evaluator::ReferenceOcioSrgbDecode`,
+  decision 212); no analytic decode reproduces it. Raw, Working and a colour without a space on a
+  channel that does not decode are taken as given, as recorded;
+- a bitmap on BaseColor lists the eleven spaces the reference program offers there
+  (`OCIO_COLOUR_SPACES` after the generic three) and a mask's mono source the three data spaces; a
+  colour bitmap on BaseColor defaults to sRGB and a mask source to Data (`export-ocio-encode`
+  captures and readbacks).
 """
 
 from __future__ import annotations
@@ -58,11 +61,11 @@ import os
 import struct
 from typing import Any
 
-import uzpainter
+import uzpainter_native
 
 from uzpainter_facade import bitmap_defaults
 
-MODULE = "substance_painter.colormanagement"
+MODULE = "uzpainter.colormanagement"
 
 
 class GenericColorSpace(enum.Enum):
@@ -112,38 +115,40 @@ PROFILES = {"": "legacy", "legacy": "legacy"}
 PRODUCTION_PROFILE = "uzp-production-1"
 DEFAULT_PROFILE = "legacy"
 OCIO_PROFILE = "ocio"
-# SHA-256 of the reference program 12.1.5's resources/ocio/substance/config.ocio (decision 134): the
-# evaluator's kPainterOcioConfigSha256 (src/evaluator/sources.h).
-PAINTER_OCIO_CONFIG_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
+# SHA-256 of the reference program 12.1.5's shipped OCIO config (decision 134): the
+# evaluator's kReferenceOcioConfigSha256 (src/evaluator/sources.h).
+REFERENCE_OCIO_CONFIG_SHA256 = "15059d4b4e52893863f2063dfccb3902d182b522ad233564db32a5e30a43b7f4"
 OCIO_GAP = "phase1.15_compositor-colour-fits item 2.6, decision 202"
 
 
 def require_supported_configuration() -> str:
     """The pinned profile of the open project; `NotYetSupported` before any evaluation when its
     declared configuration is not pinned."""
-    declared = uzpainter.colormanagement.get_color_management()
+    declared = uzpainter_native.colormanagement.get_color_management()
     mode = str(declared.get("mode", ""))
     if mode in PROFILES:
         return PROFILES[mode]
-    if mode == OCIO_PROFILE and declared.get("config_hash") == PAINTER_OCIO_CONFIG_SHA256:
+    if mode == OCIO_PROFILE and declared.get("config_hash") == REFERENCE_OCIO_CONFIG_SHA256:
         return OCIO_PROFILE
-    raise uzpainter.NotYetSupported(
+    raise uzpainter_native.NotYetSupported(
         f"colour management '{mode}' (working space '{declared.get('working_space', '')}', config "
-        f"hash '{declared.get('config_hash', '')}') is not a pinned colour profile; only Painter's "
-        "Legacy mode and OCIO with Painter's substance config (SHA-256 "
-        f"{PAINTER_OCIO_CONFIG_SHA256[:8]}...) are supported (decisions 107, 190 and 202)"
+        f"hash '{declared.get('config_hash', '')}') is not a pinned colour profile; only "
+        f"the reference program's "
+        "Legacy mode and OCIO with the reference program's shipped config (SHA-256 "
+        f"{REFERENCE_OCIO_CONFIG_SHA256[:8]}...) are supported (decisions 107, 190 and 202)"
     )
 
 
 def _configuration_sha256(variable: str, path: str) -> str:
     """The SHA-256 of the configuration file `variable` names; `ProjectError` when it cannot be
-    read (Painter refuses an invalid configuration at create)."""
+    read (the reference program refuses an invalid configuration at create)."""
     try:
         with open(path, "rb") as file:
             return hashlib.sha256(file.read()).hexdigest()
     except OSError as error:
-        raise uzpainter.ProjectError(
-            f"the {variable} configuration {path!r} cannot be read ({error.strerror}): Painter "
+        raise uzpainter_native.ProjectError(
+            f"the {variable} configuration {path!r} cannot be read ({error.strerror}): the "
+            f"reference program "
             "refuses an invalid configuration at create"
         ) from None
 
@@ -151,35 +156,37 @@ def _configuration_sha256(variable: str, path: str) -> str:
 def creation_ocio_config_hash() -> str | None:
     """The OCIO configuration hash `project.create` gives the new project; None for Legacy.
 
-    Painter's documented rule: `OCIO` naming a configuration selects OCIO (it wins over
-    `PAINTER_ACE_CONFIG`), `PAINTER_ACE_CONFIG` alone selects ACE, neither selects Legacy, and an
-    invalid configuration raises `ProjectError`. The file `OCIO` names is hashed; only Painter's
-    substance config is created, and ACE is not fitted: both raise `NotYetSupported`. Every
-    refusal comes before anything is created."""
+    The reference program's documented rule: `OCIO` naming a configuration selects OCIO (it wins
+    over `PAINTER_ACE_CONFIG`), `PAINTER_ACE_CONFIG` alone selects ACE, neither selects Legacy, and
+    an invalid configuration raises `ProjectError`. The file `OCIO` names is hashed; only the
+    reference program's shipped config is created, and ACE is not fitted: both raise
+    `NotYetSupported`. Every refusal comes before anything is created."""
     ocio = os.environ.get("OCIO")
     if ocio:
         digest = _configuration_sha256("OCIO", ocio)
-        if digest != PAINTER_OCIO_CONFIG_SHA256:
-            raise uzpainter.NotYetSupported(
+        if digest != REFERENCE_OCIO_CONFIG_SHA256:
+            raise uzpainter_native.NotYetSupported(
                 f"create under the OCIO configuration {ocio!r} (SHA-256 {digest}): only "
-                f"Painter's substance config (SHA-256 {PAINTER_OCIO_CONFIG_SHA256[:8]}...) is a "
+                f"the reference program's shipped config (SHA-256 "
+                f"{REFERENCE_OCIO_CONFIG_SHA256[:8]}...) is a "
                 "pinned colour profile (decisions 190, 202 and 207)"
             )
         return digest
     ace = os.environ.get("PAINTER_ACE_CONFIG")
     if ace:
         _configuration_sha256("PAINTER_ACE_CONFIG", ace)
-        raise uzpainter.NotYetSupported(
-            "create under PAINTER_ACE_CONFIG: Painter's ACE colour management is not a pinned "
+        raise uzpainter_native.NotYetSupported(
+            "create under PAINTER_ACE_CONFIG: the reference program's ACE colour "
+            "management is not a pinned "
             "colour profile (decision 207); unset it for a Legacy project, or set OCIO to "
-            "Painter's substance config"
+            "the reference program's shipped config"
         )
     return None
 
 
 def active_profile() -> str:
     """The pinned profile of the open project, Legacy without one."""
-    if not uzpainter.project.is_open():
+    if not uzpainter_native.project.is_open():
         return DEFAULT_PROFILE
     return require_supported_configuration()
 
@@ -187,7 +194,8 @@ def active_profile() -> str:
 def in_production() -> bool:
     """Whether the open project paints under UzPainter's production profile (decision 433)."""
     return bool(
-        uzpainter.project.is_open() and uzpainter.project.evaluator_profile() == PRODUCTION_PROFILE
+        uzpainter_native.project.is_open()
+        and uzpainter_native.project.evaluator_profile() == PRODUCTION_PROFILE
     )
 
 
@@ -215,7 +223,9 @@ def linear_to_srgb(value: float) -> float:
 
 
 def _ocio_unrecorded(what: str) -> Exception:
-    error: Exception = uzpainter.NotYetSupported(f"under OCIO, {what} is not recorded ({OCIO_GAP})")
+    error: Exception = uzpainter_native.NotYetSupported(
+        f"under OCIO, {what} is not recorded ({OCIO_GAP})"
+    )
     return error
 
 
@@ -237,8 +247,8 @@ def space_name(space: Any) -> str:
 
 
 def color_space_name(space: Any) -> str:
-    """The name of a `Color.color_space`: a GenericColorSpace member or a string (Painter
-    documents the other enums as resource-only)."""
+    """The name of a `Color.color_space`: a GenericColorSpace member or a string (the reference
+    program documents the other enums as resource-only)."""
     if isinstance(space, (LegacyColorSpace, DataColorSpace, NormalColorSpace)):
         raise TypeError(f"{space} can be used for resources only, not for Color.color_space")
     return space_name(space)
@@ -249,12 +259,13 @@ def _working(
 ) -> tuple[float, float, float]:
     """The float32 working value of `rgb` in `space` (None: no space) on a channel that `decodes`
     an sRGB colour or not, under the open project's profile: the native rule every setter uses
-    (`python::WorkingColour`, decision 240). An sRGB component decodes by Painter's float32 formula
-    in Legacy (decision 214) and reads Painter's measured value under OCIO, where a component it
-    does not record raises `NotYetSupported`; a space outside the profile raises `ValueError`
-    (Legacy) or `NotYetSupported` (OCIO); every refusal comes before any change."""
+    (`python::WorkingColour`, decision 240). An sRGB component decodes by the reference program's
+    float32 formula in Legacy (decision 214) and reads the reference program's measured value under
+    OCIO, where a component it does not record raises `NotYetSupported`; a space outside the profile
+    raises `ValueError` (Legacy) or `NotYetSupported` (OCIO); every refusal comes before any
+    change."""
     ocio = active_profile() == OCIO_PROFILE
-    r, g, b = uzpainter.colormanagement._working_value(*rgb, space, decodes, ocio)
+    r, g, b = uzpainter_native.colormanagement._working_value(*rgb, space, decodes, ocio)
     return (r, g, b)
 
 
@@ -272,7 +283,9 @@ def from_working(rgb: tuple[float, float, float], space: str) -> tuple[float, fl
     elif space in _LINEAR or space in _RAW:
         r, g, b = (f32(c) for c in rgb)
     else:
-        raise ValueError(f"'{space}' is not a colour space of Painter's Legacy colour management")
+        raise ValueError(
+            f"'{space}' is not a colour space of the reference program's Legacy colour management"
+        )
     return (r, g, b)
 
 
@@ -361,11 +374,11 @@ def working_value(color: Any, colour_managed: bool) -> tuple[float, float, float
 def stored_color(color: Any, colour_managed: bool) -> Any:
     """The native colour the facade stores: the working value in the Working space."""
     r, g, b = working_value(color, colour_managed)
-    return uzpainter.colormanagement.Color(r, g, b, "Working")
+    return uzpainter_native.colormanagement.Color(r, g, b, "Working")
 
 
 def read_color(native: Any, colour_managed: bool = True) -> Color:
-    """A native uniform colour as Painter returns it: always with a defined space."""
+    """A native uniform colour as the reference program returns it: always with a defined space."""
     space = native.color_space
     r, g, b = native.value_raw
     if not colour_managed:
@@ -407,9 +420,9 @@ def bitmap_default_space(
     descriptor: bitmap_defaults.PngDescriptor | None,
     colour_image: bool,
 ) -> Any:
-    """Painter's colour space of a bitmap bound on `channel` (canonical name; None: a mask's mono
-    source) of format `channel_format`, for a bitmap of `descriptor`. An exact observed entry
-    (bitmap_defaults.lookup: profile, OCIO configuration, template, channel, format and PNG
+    """The reference program's colour space of a bitmap bound on `channel` (canonical name; None: a
+    mask's mono source) of format `channel_format`, for a bitmap of `descriptor`. An exact observed
+    entry (bitmap_defaults.lookup: profile, OCIO configuration, template, channel, format and PNG
     descriptor) answers first; a miss applies the older rules (`default_bitmap_space`) unchanged,
     which still refuse a channel they do not support."""
     # A mask source, an unknown bitmap or one of another kind never reads the project context.
@@ -417,13 +430,13 @@ def bitmap_default_space(
         channel is not None
         and channel_format is not None
         and bitmap_defaults.in_domain(descriptor)
-        and uzpainter.project.is_open()
+        and uzpainter_native.project.is_open()
     ):
         profile = active_profile()
         context = bitmap_defaults.DefaultContext(
             profile,
-            PAINTER_OCIO_CONFIG_SHA256 if profile == OCIO_PROFILE else None,
-            str(uzpainter.project.template()),
+            REFERENCE_OCIO_CONFIG_SHA256 if profile == OCIO_PROFILE else None,
+            str(uzpainter_native.project.template()),
             channel,
             channel_format,
         )
@@ -445,13 +458,17 @@ def observed_space(identity: bitmap_defaults.SpaceIdentity) -> Any:
 
 
 def default_bitmap_space(channel: str | None, colour_image: bool) -> Any:
-    """Painter's colour space of a bitmap bound on `channel` (None: a mask's mono source). In
-    Legacy mode a grey bitmap takes the same space as a colour one (P20-A)."""
+    """The reference program's colour space of a bitmap bound on `channel` (None: a mask's mono
+    source). In Legacy mode a grey bitmap takes the same space as a colour one (P20-A)."""
     if active_profile() == OCIO_PROFILE and channel is not None:
         if channel != "BaseColor":
-            raise _ocio_unrecorded(f"Painter's default colour space of a bitmap on {channel}")
+            raise _ocio_unrecorded(
+                f"the reference program's default colour space of a bitmap on {channel}"
+            )
         if not colour_image:
-            raise _ocio_unrecorded("Painter's default colour space of a grey bitmap on BaseColor")
+            raise _ocio_unrecorded(
+                "the reference program's default colour space of a grey bitmap on BaseColor"
+            )
     if channel is None or channel in DATA_CHANNELS:
         return DataColorSpace.Data
     if channel == "BaseColor":
@@ -464,8 +481,9 @@ def default_bitmap_space(channel: str | None, colour_image: bool) -> Any:
         if channel in PRODUCTION_COLOUR_CHANNELS or channel.endswith("Color"):
             return GenericColorSpace.sRGB
         return DataColorSpace.Data
-    raise uzpainter.NotYetSupported(
-        f"Painter's default colour space of a {'colour' if colour_image else 'grey'} bitmap on "
+    raise uzpainter_native.NotYetSupported(
+        f"the reference program's default colour space of a "
+        f"{'colour' if colour_image else 'grey'} bitmap on "
         f"{channel} is not recorded ({CHANNEL_DEFAULTS_PROBE}; phase1.15_compositor-colour-fits)"
     )
 
@@ -506,7 +524,7 @@ def bitmap_space_member(tag: str) -> Any:
     return space_member(tag)
 
 
-# The spaces the reference program offers for a bitmap on BaseColor under OCIO with its substance
+# The spaces the reference program offers for a bitmap on BaseColor under OCIO with its shipped
 # config after the generic three, as strings (`export-ocio-encode` s43-s45, both recordings).
 OCIO_COLOUR_SPACES = (
     "Linear",
@@ -530,10 +548,13 @@ def available_bitmap_spaces(channel: str | None, colour_managed: bool) -> list[A
     channel other than sRGB8 (RGB8, L8, RGB16, L16, RGB16F and RGB32F recorded), BaseMetalness,
     SpecularRoughness and Height offer the data spaces, Normal the normal spaces, an sRGB8 channel
     the colour spaces, for a colour and a grey bitmap alike (P20-A). OCIO: a mask's mono source
-    offers the data spaces and BaseColor the generic spaces and Painter's OCIO spaces."""
+    offers the data spaces and BaseColor the generic spaces and the reference program's OCIO
+    spaces."""
     if active_profile() == OCIO_PROFILE and channel is not None:
         if channel != "BaseColor":
-            raise _ocio_unrecorded(f"the colour spaces Painter lists for a bitmap on {channel}")
+            raise _ocio_unrecorded(
+                f"the colour spaces the reference program lists for a bitmap on {channel}"
+            )
         generic = [GenericColorSpace.Raw, GenericColorSpace.Working, GenericColorSpace.sRGB]
         return [*generic, *OCIO_COLOUR_SPACES]
     data = channel is not None and (channel.startswith("User") or channel in DATA_LISTED_CHANNELS)
@@ -555,7 +576,7 @@ def available_bitmap_spaces(channel: str | None, colour_managed: bool) -> list[A
             LegacyColorSpace.Linear,
             LegacyColorSpace.sRGB,
         ]
-    raise uzpainter.NotYetSupported(
-        f"the colour spaces Painter lists for a bitmap on {channel} are not recorded "
+    raise uzpainter_native.NotYetSupported(
+        f"the colour spaces the reference program lists for a bitmap on {channel} are not recorded "
         f"({CHANNEL_DEFAULTS_PROBE}; phase1.15_compositor-colour-fits)"
     )

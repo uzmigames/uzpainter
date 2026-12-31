@@ -110,7 +110,7 @@ def test_a_replay_beyond_retention_with_a_lost_ledger_never_mutates(
     first = mutate(session, "A", "k-1", revision)
     assert first["committed_revision"] == revision + 1
     advance = (
-        "from uzpainter import layerstack as ls, textureset as ts\n"
+        "from uzpainter_native import layerstack as ls, textureset as ts\n"
         "for _ in range(55):\n"
         "    ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))\n"
     )
@@ -165,7 +165,7 @@ def test_busy_lease_and_wait_idle_through_mcp(
     session, _, revision = opened(painter, tmp_path, sessions)
     slow = (
         "import time\n"
-        "from uzpainter import layerstack as ls, textureset as ts\n"
+        "from uzpainter_native import layerstack as ls, textureset as ts\n"
         "time.sleep(4)\n"
         "ls.insert_fill(ls.InsertPosition.from_textureset_stack(ts.get_active_stack()))\n"
     )

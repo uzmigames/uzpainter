@@ -1,6 +1,6 @@
-"""Painter's documented `substance_painter.project` module: the facade over the native `uzpainter`
-module (projects and Painter's asynchronous lifecycle, phase1.21). Documented symbols only; the
-implementation is `uzpainter_facade` (`python/FACADE.md`)."""
+"""The reference program's documented `uzpainter.project` module: the facade over the native
+`uzpainter_native` module (projects and the reference program's asynchronous lifecycle, phase1.21).
+Documented symbols only; the implementation is `uzpainter_facade` (`python/FACADE.md`)."""
 
 from uzpainter_facade.project import (
     BoundingBox,

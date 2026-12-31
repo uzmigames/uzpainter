@@ -12,13 +12,13 @@
   "sources": [
     {
       "kind": "public-documentation",
-      "page": "Adobe Substance 3D Painter user guide, Export > Output templates > Default Output templates",
+      "page": "The reference program's user guide, Export > Output templates > Default Output templates",
       "section": "List of default templates",
       "facts": "The default template name this preset answers to; the page gives one-line descriptions only (no maps, channels, naming or parameters)."
     },
     {
       "kind": "public-documentation",
-      "page": "Adobe Substance 3D Painter Python API documentation, export.html (substance_painter.export)",
+      "page": "The reference program's Python API documentation, export.html",
       "section": "Full json_config dict possibilities; Export path wildcards",
       "facts": "The preset form {name, maps[].{fileName, channels[].{destChannel, srcChannel, srcMapType, srcMapName}, parameters}}; the documentMap, virtualMap and defaultMap names used here; the $textureSet wildcard."
     },
@@ -106,7 +106,7 @@
     },
     {
       "fileName": "$textureSet_SpecularWeight",
-      "decision": "UzPainter extension: L from documentMap specularweight, written when present and reported as a consumer gap. Its authored defaults are PNG8 without dithering, overridable by pipeline parameters. Painter glTF exports no such file; this is not a Painter parity claim.",
+      "decision": "UzPainter extension: L from documentMap specularweight, written when present and reported as a consumer gap. Its authored defaults are PNG8 without dithering, overridable by pipeline parameters. The reference program's glTF exports no such file; this is not a reference parity claim.",
       "source": "decision 023; glTF 2.0 section 3.9.2 (the core metallic-roughness material has no specular input); decision 314",
       "status": "defined"
     },
@@ -124,11 +124,11 @@
       {
         "recording": "R-314",
         "owner": "phase3.1_unreal-gltf-pbr-preset item 2.1",
-        "what": "Layout and predefined URL confirmed by R-314 Legacy/OCIO r1/r2. Full decoded texture parity remains pending (AO_Mixed, infinite/islandnormal padding, dithering and real pilot acceptance); own-parameter exports require explicit padding. SpecularWeight is a deliberate UzPainter extension with no Painter counterpart. The texture preset does not generate Painter glTF/GLB scene sidecars."
+        "what": "Layout and predefined URL confirmed by R-314 Legacy/OCIO r1/r2. Full decoded texture parity remains pending (AO_Mixed, infinite/islandnormal padding, dithering and real pilot acceptance); own-parameter exports require explicit padding. SpecularWeight is a deliberate UzPainter extension with no reference counterpart. The texture preset does not generate the reference program's glTF/GLB scene sidecars."
       }
     ],
     "tests": [
-      "tests/export/test_export_presets.py::test_painter_names_resolve_to_shipped_presets",
+      "tests/export/test_export_presets.py::test_reference_names_resolve_to_shipped_presets",
       "tests/export/test_export_presets.py::test_gltf_preset_refuses_unfitted_ao_mixed",
       "tests/export/test_export_presets.py::test_provenance_records_are_complete",
       "tests/export/test_export_presets.py::test_gltf_preset_packs_the_gltf_slots",

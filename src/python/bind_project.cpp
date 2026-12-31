@@ -1,4 +1,4 @@
-// `uzpainter.project`: create, open, close, the save modes, revert, the mesh reload, revisions and
+// `uzpainter_native.project`: create, open, close, the save modes, revert, the mesh reload, revisions and
 // metadata over the project store (session.h).
 //
 // The store commits every call durably (09-project-file-format.md §4): `save` marks the current
@@ -105,7 +105,7 @@ void BindProject(py::module_& m) {
                        "every evaluation and export (decision 116).")
         .def_readwrite("ocio_config_hash", &CreateSettings::ocio_config_hash,
                        "The SHA-256 of the OCIO configuration to create the project under; None creates a Legacy "
-                       "project. Only Painter's substance config is supported; any other hash raises "
+                       "project. Only the reference program's shipped config is supported; any other hash raises "
                        "NotYetSupported before anything is created (decision 207).")
         .def_readwrite("evaluator_profile", &CreateSettings::evaluator_profile,
                        "The evaluator profile the project records (`evaluator_profiles()`); None = the current exact "
@@ -149,13 +149,13 @@ void BindProject(py::module_& m) {
                 py::dict entry;
                 entry["id"] = t->id;
                 entry["name"] = t->name;
-                entry["painter_template"] = t->painterTemplate ? py::object(py::str(*t->painterTemplate)) : py::none();
+                entry["painter_template"] = t->referenceTemplate ? py::object(py::str(*t->referenceTemplate)) : py::none();
                 out.append(std::move(entry));
             }
             return out;
         },
         "The installed project templates: [{id, name, painter_template}], `painter_template` naming the shipped "
-        "Painter file a template reproduces (None for \"default\").");
+        "reference file a template reproduces (None for \"default\").");
     m.def("template", [] { return Session::Get().Current()->document->snapshot().project->settings.template_id; },
           "The id of the template the open project was created from.");
 
@@ -251,8 +251,9 @@ void BindProject(py::module_& m) {
         "or `save_as` ran (a bundle directory: the `.uzp` it was imported into; decision 118); None while "
         "untitled.");
     m.def("name", [] {
-        // A project never saved is named "Untitled", as Painter names it (textureset-project-readback,
-        // both recordings; the `$project` export wildcard reads the same name).
+        // A project never saved is named "Untitled", as the reference program names it
+        // (textureset-project-readback, both recordings; the `$project` export wildcard reads the
+        // same name).
         const std::optional<std::filesystem::path> path = Session::Get().FilePath();
         return path ? Utf8(path->stem()) : std::string("Untitled");
     });
@@ -268,7 +269,8 @@ void BindProject(py::module_& m) {
             py::gil_scoped_release release;
             const mesh::ImportResult imported = mesh::RederiveMesh(
                 *project, [open](const std::string& sha) { return open->store->ReadResource(sha); }, false);
-            // Painter reports scene coordinates before mesh_unit_scale (P22-B mesh-unit-scale).
+            // the reference program reports scene coordinates before mesh_unit_scale (P22-B
+            // mesh-unit-scale).
             std::array<double, 3> lo{}, hi{};
             bool any = false;
             for (const mesh::Object& object : imported.mesh.objects) {

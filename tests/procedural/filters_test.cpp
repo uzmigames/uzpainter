@@ -28,7 +28,7 @@
 //               tile (GPU; item 2.2)
 //
 // The shipped library is the repository's `assets/procedural/`. No case compares against a
-// Painter output: `evaluate-sharpen` only writes the lane the Python side compares.
+// reference output: `evaluate-sharpen` only writes the lane the Python side compares.
 //
 // Output: `PASS <check>` / `FAIL <check>: <detail>` / `INFO` lines.
 // Exit code 0 when every check passed, 1 when one failed, 2 on a usage error, 77 when the case

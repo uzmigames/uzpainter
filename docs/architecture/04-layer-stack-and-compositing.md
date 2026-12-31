@@ -92,7 +92,7 @@ Settled in phase1.13 (decisions 075, 076; `src/evaluator/diagnostics.h`):
 - **Region statistics.** Count, thresholded and weighted coverage, min, max, mean, p10, p50 and p90 per component, plus luminance and saturation for colour maps.
 - **Export-plan sources.** Every diagnostic is a source with `srcMapType` `diagnosticMap` (08 §6).
 
-Exposed in phase2.1 (decision 136): `uzpainter.diagnostics` and the worker's MCP Diagnostics tools read the committed revision through the export's entry points, so each view equals the export of its source. Decision 126's refusal of inferred template bases applies per source, and so does decision 245's refusal of a virtual normal (`Normal_OpenGL`, `Normal_DirectX`) on a texture set whose UV islands do not cover the tile. A layer-tree snapshot and its structural diff (`snapshot_layer_tree`, `diff_snapshots`; `src/uzp_core/document/layer_tree.h`) report nodes added, removed and modified by uid, each change as a JSON pointer.
+Exposed in phase2.1 (decision 136): `uzpainter_native.diagnostics` and the worker's MCP Diagnostics tools read the committed revision through the export's entry points, so each view equals the export of its source. Decision 126's refusal of inferred template bases applies per source, and so does decision 245's refusal of a virtual normal (`Normal_OpenGL`, `Normal_DirectX`) on a texture set whose UV islands do not cover the tile. A layer-tree snapshot and its structural diff (`snapshot_layer_tree`, `diff_snapshots`; `src/uzp_core/document/layer_tree.h`) report nodes added, removed and modified by uid, each change as a JSON pointer.
 
 ## 9. What Tier 0 must settle before the kernels are frozen
 

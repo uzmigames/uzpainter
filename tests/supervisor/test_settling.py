@@ -206,7 +206,7 @@ def test_single_call_script_and_transaction_failures(
     assert operation_rows(project, "k-single") == 0
 
     calls = (
-        "from uzpainter import layerstack as ls, textureset as ts\n"
+        "from uzpainter_native import layerstack as ls, textureset as ts\n"
         "top = lambda: ls.InsertPosition.from_textureset_stack(ts.get_active_stack())\n"
         "{body}"
         "    ls.insert_fill(top())\n"
@@ -235,8 +235,8 @@ def test_single_call_script_and_transaction_failures(
     transaction = session.call(
         "run_python",
         {
-            "code": "import uzpainter\n"
-            + calls.format(body='with uzpainter.Transaction("two layers"):\n'),
+            "code": "import uzpainter_native\n"
+            + calls.format(body='with uzpainter_native.Transaction("two layers"):\n'),
             "idempotency_key": "k-transaction",
             "expected_revision": revision + 2,
         },
@@ -302,7 +302,7 @@ def test_unavailable_backend_through_mcp(
     assert session.status()["recoveries"] == []
 
 
-READ = "from uzpainter import project\nresult = project.revision()\n"
+READ = "from uzpainter_native import project\nresult = project.revision()\n"
 OVERHEAD_CALLS = 50
 WARM_UP = 3
 
@@ -326,7 +326,7 @@ def test_per_call_overhead(
         tmp_path,
         f"""
         import time
-        from uzpainter import project
+        from uzpainter_native import project
         project.open({copy.as_posix()!r})
         snippets = {snippets!r}
 

@@ -11,8 +11,9 @@
 // - Every `MaximizeRange` ("Normalization") value is refused before any work (`NotYetSupported`):
 //   how a signed distance maps to a value under each (which bound each sign takes, where zero
 //   falls, which texels a per-UV-tile range spans, what the low mesh's range is, what Manual
-//   reads) and how `Divisor` composes with it are not recorded. Painter's default is "Relative to
-//   low mesh (per UV tile)", so a Height bake with Painter's defaults is refused.
+//   reads) and how `Divisor` composes with it are not recorded. The reference program's default is
+//   "Relative to low mesh (per UV tile)", so a Height bake with the reference program's defaults is
+//   refused.
 // - A request without a normalisation (an evidence request no parameter makes) bakes the signed
 //   distance, unnormalised; `Divisor` is recorded and not applied.
 // - `SubSampling` above 1 and `DilationWidth` above 0 are refused: their resolve and padding rules
@@ -20,7 +21,8 @@
 //
 // The map is float32 and unclamped. Non-hit texels hold zero and are told apart by the class map.
 // What was applied is recorded in the result (`HeightNormalizationRecord`) and, as JSON, for the
-// binding's `baked.effective_normalization`. Parity with Painter is not claimed (`pending-evidence`).
+// binding's `baked.effective_normalization`. Parity with the reference program is not claimed
+// (`pending-evidence`).
 
 #include <cstddef>
 
@@ -39,9 +41,9 @@ void PrepareHeight(const BakeRequest& request, BakeResult& result);
 /// Writes the signed low-to-high distance `distance` (mesh units) of the hit at `texel`.
 void WriteHeight(BakeResult& result, std::size_t texel, double distance);
 
-/// `record` as the binding's `effective_normalization`: Painter's labels for the settings (null
-/// where no normalisation is set), whether each was applied, the unit, the unit scale and the range
-/// (null: none applied).
+/// `record` as the binding's `effective_normalization`: the reference program's labels for the
+/// settings (null where no normalisation is set), whether each was applied, the unit, the unit
+/// scale and the range (null: none applied).
 core::json::Object HeightNormalizationJson(const HeightNormalizationRecord& record);
 
 }  // namespace uzp::bake

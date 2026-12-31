@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "uzpainter/capture-receipt/1",
   "title": "UzPainter capture receipt",
-  "description": "The receipt of uzpainter.render.capture and of the worker's capture tool (src/python/capture.h; docs/architecture/07-preview-and-render-parity.md §5; decision 148), written beside the PNG as <stem>.receipt.json. Every member is always present; null where the mode has no such thing.",
+  "description": "The receipt of uzpainter_native.render.capture and of the worker's capture tool (src/python/capture.h; docs/architecture/07-preview-and-render-parity.md §5; decision 148), written beside the PNG as <stem>.receipt.json. Every member is always present; null where the mode has no such thing.",
   "type": "object",
   "additionalProperties": false,
   "required": [

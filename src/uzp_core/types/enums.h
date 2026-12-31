@@ -2,13 +2,13 @@
 
 // Enumerations of the document model and their manifest spellings.
 //
-// Members that mirror a documented Painter enum keep the documented member names (Painter 12.1.0
-// Python API documentation, approved source A-PYDOC, `docs/approved-sources.md`): `ChannelType`
-// and `MeshMapUsage` list the members recorded with their documentation page in
+// Members that mirror a documented reference enum keep the documented member names (the reference
+// program 12.1.0 Python API documentation, approved source A-PYDOC, `docs/approved-sources.md`):
+// `ChannelType` and `MeshMapUsage` list the members recorded with their documentation page in
 // `tools/capabilities/documented_symbols.json` (for `ChannelType`, every documented member); `ChannelFormat`, `BlendingMode`, `NodeType`,
 // `NormalMapFormat`, `TangentSpace`, `ProjectWorkflow`, `MaskBackground`, `ProjectionMode`,
 // `FilteringMode`, `UVWrapMode` and `ScaleMode` list the members `docs/architecture/03-…`,
-// `04-…` and the documentation name. Enumerations without a Painter counterpart (`LayerKind`,
+// `04-…` and the documentation name. Enumerations without a reference counterpart (`LayerKind`,
 // `EffectKind`, `SourceKind`, ...) use the lower-case spellings of `04-…` §1 and `03-…` §4.
 //
 // Each enum's values are contiguous from 0 in the order of its name table.
@@ -86,7 +86,7 @@ UZP_ENUM_TABLE(ChannelType, "AO", "AbsorptionColor", "Anisotropyangle", "Anisotr
                "User28", "User29", "User3", "User30", "User31", "User4", "User5", "User6", "User7",
                "User8", "User9");
 
-/// The nine Painter channel formats (`03-project-model.md` §2).
+/// The nine reference channel formats (`03-project-model.md` §2).
 enum class ChannelFormat { sRGB8, L8, RGB8, L16, RGB16, L16F, RGB16F, L32F, RGB32F };
 UZP_ENUM_TABLE(ChannelFormat, "sRGB8", "L8", "RGB8", "L16", "RGB16", "L16F", "RGB16F", "L32F",
                "RGB32F");

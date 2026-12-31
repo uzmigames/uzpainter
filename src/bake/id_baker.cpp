@@ -51,7 +51,7 @@ void ValidateId(const BakeRequest& request) {
                                     "an ID file) and its use is not recorded (" + owner + ")");
     }
     if (source == IdColorSource::Submesh) {
-        throw core::NotYetSupported("ID ColorSource 'Submesh': what Painter groups by is not recorded (" + owner + ")");
+        throw core::NotYetSupported("ID ColorSource 'Submesh': what the reference program groups by is not recorded (" + owner + ")");
     }
     if (source != IdColorSource::MeshId) throw core::ValueError("invalid ID ColorSource");
     if (request.id.generator) {
@@ -61,7 +61,7 @@ void ValidateId(const BakeRequest& request) {
             throw core::ValueError("invalid ID ColorGenerator");
         }
         throw core::NotYetSupported(std::string("ID ColorGenerator '") + GeneratorLabel(generator) +
-                                    "': the colour Painter gives each label is not recorded; an ID golden settles "
+                                    "': the colour the reference program gives each label is not recorded; an ID golden settles "
                                     "it (" + owner + ")");
     }
     if (request.detail.subsampling != 1) {

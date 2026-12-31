@@ -47,7 +47,7 @@ void Check(bool okay, const char* message) {
 }
 
 /// The alternate snapshot's recorded observations (schema /2): authored test values in the
-/// bridge's serialization, not Painter data. Its image inputs are an empty observation.
+/// bridge's serialization, not reference data. Its image inputs are an empty observation.
 uzp::store::SourceMetadata AuthoredObservations() {
     namespace json = uzp::core::json;
     const auto property = [](const std::string& name, json::Value value, const std::string& widget) {
@@ -254,7 +254,7 @@ int RunSnapshotSource(const std::filesystem::path& path, std::optional<int64_t> 
 // its Height channel only (`tz16(float32(2 x - 1))` of the output mapped to Height), the mask rule,
 // plugged input sources in the signature and the codec. The snapshots stay in the project for the
 // Python half of the fixture (tests/procedural/test_material_snapshot_source.py); the native
-// material layer is removed again. Authored values only, not Painter data.
+// material layer is removed again. Authored values only, not reference data.
 int RunSnapshotMaterial(const std::filesystem::path& path) {
     using namespace uzp;
     namespace json = core::json;
@@ -589,7 +589,7 @@ int RunSnapshotMaterial(const std::filesystem::path& path) {
 
 // Stores one fill layer whose content effects are a generator and a filter with authored
 // procedural references, and a generator without one: the Python get_source() fixture
-// (synthetic pins, not Painter evidence; neither effect can be inserted through the API yet).
+// (synthetic pins, not reference evidence; neither effect can be inserted through the API yet).
 int RunProceduralEffects(const std::filesystem::path& path, bool observation) {
     using namespace uzp;
     // `observation`: the same layout with every procedural reference pinned in the reserved
@@ -1001,7 +1001,7 @@ int RunFilterObservationImport(const std::filesystem::path& path, const std::fil
 /// nothing bound, and a bottom fill layer `effect host` holding a content fill effect and a mask
 /// fill effect (the refused targets). The positive target and the channels are created by the
 /// test through the public API. Prints one `BIND_FIXTURE:` JSON line with the hashes and uids.
-/// Test values only; no Painter data.
+/// Test values only; no reference data.
 int RunSnapshotBindFixture(const std::filesystem::path& path) {
     using namespace uzp;
     auto opened = store::ProjectStore::Open(path);
@@ -1019,7 +1019,7 @@ int RunSnapshotBindFixture(const std::filesystem::path& path) {
         }
     };
     core::json::Object hashes;
-    // An authored resource URL (not a Painter resource): the snapshot pin names its SHA-256.
+    // An authored resource URL (not a reference resource): the snapshot pin names its SHA-256.
     const std::string url = "resource://authored_shelf/authored_noise?version=authored-1";
     for (const int64_t flag : {0, 1}) {
         procedural::ProceduralRequest request;
@@ -1174,7 +1174,7 @@ uzp::core::Layer MaskCaseLayer(uzp::store::ProjectStore& store, uzp::core::Edit&
 // BaseMetalness, SpecularRoughness, Normal and Height (item 2.16 of phase3.3_procedural-families):
 // both views of each output, a colour parameter (Raw in the typed parameters, sRGB in the material
 // context, schema /5), at the project's texture set resolution. Authored values only: the native
-// half of tests/procedural/test_material_channel_rules.py, which writes no Painter value.
+// half of tests/procedural/test_material_channel_rules.py, which writes no reference value.
 int RunSnapshotMaterialChannels(const std::filesystem::path& path) {
     using namespace uzp;
     namespace json = core::json;
@@ -1247,7 +1247,8 @@ int RunSnapshotMaterialChannels(const std::filesystem::path& path) {
             std::string bytes(size_t{size} * size * channels * 4, '\0');
             for (size_t texel = 0; texel < size_t{size} * size; ++texel) {
                 for (uint32_t c = 0; c < channels; ++c) {
-                    // The L view of a grey output is its first component, as Painter's paired views.
+                    // The L view of a grey output is its first component, as the reference
+                    // program's paired views.
                     const float v = value(output, texel, channels == 1 || output == "metallic" || output == "roughness" ? 0 : c);
                     std::memcpy(bytes.data() + (texel * channels + c) * 4, &v, 4);
                 }
@@ -1259,9 +1260,10 @@ int RunSnapshotMaterialChannels(const std::filesystem::path& path) {
                   "material channels: record an authored view");
         }
     }
-    // The material fill alone over the empty stack, as `set_material_source` binds it, with Painter's
-    // default blending (Height LinearDodge, Normal NormalMapDetail): committed without the support
-    // check, which refuses its other channels until their same-session golden is admitted.
+    // The material fill alone over the empty stack, as `set_material_source` binds it, with the
+    // reference program's default blending (Height LinearDodge, Normal NormalMapDetail): committed
+    // without the support check, which refuses its other channels until their same-session golden
+    // is admitted.
     core::ProceduralRef ref;
     ref.asset = "uzasset://snapshot/" + core::Sha256Hex(url) + "@1";
     ref.params = params;

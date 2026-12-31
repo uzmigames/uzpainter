@@ -155,7 +155,8 @@ void CaseIdRefusals() {
         const std::string message = ExpectThrow<NotYetSupported>([&] { baker.bake(request); });
         CHECK(Contains(message, "ColorGenerator") && Contains(message, "phase3.4_baker-id"));
     }
-    BakeRequest defaults = fixture.Request(0.07f);  // Painter's defaults: Material color, Hue shift
+    BakeRequest defaults = fixture.Request(0.07f);  // the reference program's defaults: Material
+                                                    // color, Hue shift
     defaults.usages = {MeshMapUsage::ID};
     ExpectThrow<NotYetSupported>([&] { baker.bake(defaults); });
     BakeRequest request = IdLabelsRequest(fixture.Request(0.07f));
@@ -186,7 +187,7 @@ void CaseIdParameters() {
                            {common.at("MaxDepth"), static_cast<double>(base.detail.max_depth)},
                            {common.at("RelativeScale"), false}});
     MappedRequest mapped = RequestFromParameters(params, base);
-    CHECK(mapped.request.id.source == IdColorSource::MaterialColor);  // Painter's defaults
+    CHECK(mapped.request.id.source == IdColorSource::MaterialColor);  // the reference program's defaults
     CHECK(mapped.request.id.generator == IdColorGenerator::HueShift);
     BakingParameters::set({{id.at("ColorSource"), EnumLabel{"Mesh ID / Polygroup"}},
                            {id.at("ColorGenerator"), EnumLabel{"Grayscale"}}});

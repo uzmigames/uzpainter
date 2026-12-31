@@ -7,7 +7,7 @@
 //   executable (`assets/templates/`), loaded on first use. A template the library does not hold,
 //   or a library that does not load, makes the dump fail with `core::ValueError`.
 // - `DumpCurrentRecipe()`: the dump of the open project's current revision. It is the native
-//   operation behind `uzpainter.project.dump_recipe`, the MCP `project_recipe` tool and the
+//   operation behind `uzpainter_native.project.dump_recipe`, the MCP `project_recipe` tool and the
 //   `uzpainter://project/recipe` resource (their registration: phase2.6_mcp-typed-tool-families).
 //   A native `Transaction`'s working copy is never dumped: the dump describes a committed
 //   revision.

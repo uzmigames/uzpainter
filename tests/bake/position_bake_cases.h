@@ -4,7 +4,7 @@
 // the chamfer depth of the bevelled cube.
 
 BakeRequest ParameterDistanceUnits(BakeRequest request) {
-    // Current Painter metadata caps MaxDepth at 0.05. Keep the primary rays' mesh-unit
+    // Current reference metadata caps MaxDepth at 0.05. Keep the primary rays' mesh-unit
     // distances unchanged while expressing this parameter fixture in half-size units.
     request.scale_to_internal *= 0.5;
     request.detail.max_height *= 0.5f;
@@ -211,7 +211,8 @@ void CasePositionRefusals() {
         const std::string message = ExpectThrow<NotYetSupported>([&] { baker.bake(request); });
         CHECK(Contains(message, "Normalization") && Contains(message, "phase3.4_baker-position"));
     }
-    BakeRequest defaults = fixture.Request(0.07f);  // Painter's defaults: BSphere, Full Scene
+    BakeRequest defaults = fixture.Request(0.07f);  // the reference program's defaults: BSphere,
+                                                    // Full Scene
     defaults.usages = {MeshMapUsage::Position};
     ExpectThrow<NotYetSupported>([&] { baker.bake(defaults); });
     BakeRequest request = PositionBevelRequest(fixture);
@@ -235,7 +236,7 @@ void CasePositionParameters() {
     BakingParameters params("bevelled_cube");
     const auto common = params.common();
     const auto position = params.baker(MeshMapUsage::Position);
-    CHECK(std::get<EnumLabel>(position.at("Normalization").value()).label == "BSphere");  // Painter's default
+    CHECK(std::get<EnumLabel>(position.at("Normalization").value()).label == "BSphere");  // the reference program's default
     using Pair = std::pair<std::int64_t, std::int64_t>;
     BakingParameters::set({{common.at("OutputSize"), Pair{base.output_size_log2[0], base.output_size_log2[1]}},
                            {common.at("DilationWidth"), std::int64_t{0}},
@@ -257,7 +258,7 @@ void CasePositionParameters() {
     CHECK(mapped.request.position.scale == PositionNormalizationScale::PerMaterial);
     BakeRequest expected = ParameterDistanceUnits(PositionBevelRequest(fixture));
     expected.position = mapped.request.position;
-    expected.detail.average_normals = true;  // SmoothNormals, Painter's default
+    expected.detail.average_normals = true;  // SmoothNormals, the reference program's default
     CHECK(SerializeResult(Bake(baker, mapped.request)) == SerializeResult(Bake(baker, expected)));
     // Saved and loaded with the texture set's other values; a wrong label refuses the whole load.
     const uzp::core::BakeSettings saved = ToBakeSettings(params);
