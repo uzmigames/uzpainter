@@ -58,9 +58,16 @@ First a prototype, judged by the owner on a face, then the same in the program (
 - **Every alpha is made by our own code**, from a seed and a few settings. No scan and no picture of others goes in.
 - **An alpha** is a function that returns, on a grid with so many texels a millimetre, up to four arrays: `relief` in millimetres (out of the skin is
   positive), `colour` as a change in Lab, `shine` as a change of the roughness, `amount` from 0 to 1. What it leaves out does not change.
+  Two more proved to be needed: `keep`, how much of the pores under it stays (a scar has none), and `cavity`. `relief` is final and is not multiplied by `amount`.
 - **A mark** is an alpha at a place: a point on the surface, the way that is up, a size in millimetres, a turn, a depth it may reach through (so that a mark
   on the cheek does not land on the ear). It is thrown on the surface along the normal of the point, read per texel in space, so no UV seam cuts it.
 - **The bend of the skin**: a line longer than 3 cm follows points on the surface, not a flat picture.
 
 From the horse and the hair cards (Assets3D): hair is drawn strand by strand with a root, a width and a taper, dense low layers first and single hairs last; a band of
 single hairs makes a hairline, never a ruled edge; the skin under it takes a soft darker tone; brows of the base man have 3,100 hairs of .14 mm, his stubble 12,140 of 1.6 mm.
+
+## State
+
+- [marks.jpg](marks.jpg), made by [marks.py](marks.py): scars, small marks, make-up and painted hair on flat skin, lit from the side, and the colour alone beside it (2026-12-31).
+  Weak still, by our own eyes: the burn folds like cloth, the scales of the cracked lip are patches, the smear is a blob, the short beard shows single pen strokes
+  from near, the cropped scalp is a little like fur. Not tried on a body yet.
