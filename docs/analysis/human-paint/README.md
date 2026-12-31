@@ -72,16 +72,19 @@ single hairs makes a hairline, never a ruled edge; the skin under it takes a sof
   Weak still, by our own eyes: the burn folds like cloth, the scales of the cracked lip are patches, the smear is a blob, the short beard shows single pen strokes
   from near, the cropped scalp is a little like fur. Not tried on a body yet.
 
-## The face after the concept, round 1 (2026-12-31)
+## The face after the concept, round 2, not finished (2026-12-31)
 
-[face.jpg](face.jpg): concept, new, today. Made by [place.py](place.py), [project.py](project.py) and [skin.py](skin.py): the approved views are laid on
-the head, the lamp is divided out, the lines become relief and the pores are our own.
+[face.jpg](face.jpg): concept, new, round 1 (both in the same new light). Made by [place.py](place.py), [project.py](project.py) and [skin.py](skin.py): the
+approved views are laid on the head, the lamp is divided out, the lines become relief. The owner saw round 1 and chose to go on this way and correct a list.
 
-- Most of the 18 patches that were measured lie within 3 L and 2 a/b of the concept.
+- The grey iris was the light, not the map: the picture of the map alone is dark brown, and the eye mirrored the bright room. The room of the test is now dim
+  round the camera, with one window; the iris reads dark brown.
+- The embossed grain is gone: crossed strokes were too large and too steep. Now small round pores, the fine grain of the concept itself as relief, and the same
+  grain as a pigment mottle of about 1 L in the colour. Slope of the grain asked for: .09 to .15.
+- A crease has a narrow foot and wide shoulders; the folds of 1 to 5 mm come from the light of the concept. Crow's feet are drawn as a fan of seven.
+- The red of the lips has a tone of its own between the edges of the mesh.
 - Cavity comes soft from the lines and weakly from the pores. A hard limit drew plates.
-- Pores are crossed short strokes with soft pits. A net round each pore looked like cracked mud.
-- A slope of .14 to .25 comes near the grain of the concept in this light. The .05 to .10 above was too smooth.
 - `look` draws no occlusion, so its test maps carry it in the colour. The maps that are delivered never do.
 
-Still wrong: upper lip 15 L too dark and a hard mouth line; grain on the nose looks embossed; forehead lines and crow's feet too weak; small pale patches
-under the nose and in the crease of the chin; the iris is judged in the wrong light.
+Still wrong, worst first: scraps and pale patches under the nose; black line of the mouth; the whole face 3 to 8 L too dark in the new light; bags under the eyes
+too hard; crow's feet thin beside the concept; no wet glints on the nose. Not made yet: the face with a scar and a make-up.

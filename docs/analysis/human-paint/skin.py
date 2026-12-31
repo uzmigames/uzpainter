@@ -23,16 +23,20 @@ from scipy.spatial import cKDTree
 
 NEW, OLD = OUT / "skin_new", OUT / "skin_old"
 LOOK = "zig-out/release/bin/UzPainter.exe"
+LIP_UP = np.array([47, 21, 14.5], np.float32)
 RNG = np.random.default_rng(1231)
+# crow's feet behind the outer corner of the eye: angle (down is -), start, length, depth in mm
+CROW = ((-17, -3, 21, 0.30), (9, 7, 15, 0.12), (-7, 7, 20, 0.18), (-27, 5, 25, 0.26),
+        (-43, 5, 27, 0.26), (-58, 8, 22, 0.18), (-36, 14, 16, 0.10))  # fmt: skip
 # zone: middle of its bell (x, y, z), reach, space between pores, slope, roughness
 ZONES: dict[str, tuple[tuple[float, float, float], float, float, float, float]] = {
-    "forehead": ((0, 1735, 70), 34, 0.95, 0.19, 0.47),
-    "nose": ((0, 1664, 88), 17, 0.80, 0.25, 0.46),
-    "cheek": ((42, 1660, 50), 24, 1.15, 0.25, 0.51),
-    "chin": ((0, 1600, 72), 20, 1.25, 0.23, 0.51),
-    "lid": ((30, 1688, 50), 13, 0.60, 0.13, 0.49),
-    "scalp": ((0, 1775, -30), 60, 0.80, 0.14, 0.51),
-    "neck": ((0, 1585, 0), 55, 1.10, 0.18, 0.56),
+    "forehead": ((0, 1735, 70), 34, 0.80, 0.12, 0.46),
+    "nose": ((0, 1664, 88), 17, 0.62, 0.12, 0.42),
+    "cheek": ((42, 1660, 50), 24, 0.85, 0.13, 0.50),
+    "chin": ((0, 1600, 72), 20, 0.95, 0.13, 0.50),
+    "lid": ((30, 1688, 50), 13, 0.60, 0.09, 0.50),
+    "scalp": ((0, 1775, -30), 60, 0.80, 0.11, 0.51),
+    "neck": ((0, 1585, 0), 55, 1.10, 0.15, 0.56),
 }
 
 
@@ -80,7 +84,7 @@ def spread(at: Array, value: Array, ok: Array, mm: float) -> Array:
 
 
 def pores(sheet: Sheet, gap: Array) -> Array:
-    """Relief of pores and the fine furrows between them, 0 to -1, `gap` mm apart."""
+    """Relief of round pores, 0 to -1, `gap` mm apart, with a weak weave between them."""
     area = np.linalg.norm(np.cross(sheet.step[:, :, 0], sheet.step[:, :, 1]), axis=1)
     many = area / gap**2 * 2.2
     pick = np.flatnonzero(RNG.random(len(area)) < many)
@@ -99,8 +103,8 @@ def pores(sheet: Sheet, gap: Array) -> Array:
         luck[rest[gone]] = 3
     p, r = p[kept], r[kept]
     print("pores", len(p))
-    deep = np.clip(RNG.gamma(5.0, 0.16, len(p)), 0.1, 1.5).astype(np.float32)
-    wide = (0.27 * RNG.uniform(0.7, 1.35, len(p)) * r).astype(np.float32)
+    deep = np.clip(RNG.gamma(2.2, 0.30, len(p)), 0.1, 1.5).astype(np.float32)
+    wide = (0.19 * RNG.uniform(0.7, 1.35, len(p)) * r).astype(np.float32)
     warp = sheet.at + sheet.normal * 0  # bend the space a little, so that no cell is round
     warp = warp + np.stack([noise(sheet.at, 1.4) for _ in range(3)], 1) * 0.1 * gap[:, None]
     d, i = cKDTree(p).query(warp, k=2, workers=8)
@@ -116,7 +120,26 @@ def pores(sheet: Sheet, gap: Array) -> Array:
         bell = np.exp(-((along / 5.0) ** 2) - (across / 1.9) ** 2) * (1 - 0.9 * (across / 1.9) ** 2)
         got = cv2.filter2D(white, -1, bell - bell.mean())[sheet.on]
         weave += got / got.std() * np.clip(0.55 + 0.45 * noise(sheet.at, 6), 0, 1.2)
-    return -0.55 * hole + 0.13 * weave
+    return -0.55 * hole + 0.04 * weave
+
+
+def crow(at: Array) -> Array:
+    """The fan of creases beside the eye, mm: a narrow foot, wide shoulders."""
+    out = np.zeros(len(at), np.float32)
+    near_ = np.flatnonzero((np.abs(at - [0, 1683, 28]) < [90, 34, 40]).all(1) & (at[:, 2] > -5))
+    p = at[near_]
+    back = np.hypot(np.abs(p[:, 0]) - 44, p[:, 2] - 40) * np.sign(np.abs(p[:, 0]) - 44)
+    up = p[:, 1] - 1689.5
+    bent, weak = 0.9 * noise(p, 7) + 0.25 * noise(p, 2.5), 0.8 + 0.35 * noise(p, 6)
+    for j, (turn, start, long, deep) in enumerate(CROW):
+        a = np.radians(turn + np.where(p[:, 0] > 0, 1, -1) * (3 if j % 2 else -3))
+        along = back * np.cos(a) + up * np.sin(a)
+        off = up * np.cos(a) - back * np.sin(a) + bent - 0.012 * (along - start) ** 2
+        t = (along - start) / long
+        there = soft(t, 0, 0.3) * soft(-t, -1, -0.45) * weak * deep
+        foot = 0.55 * np.exp(-((off / 0.4) ** 2)) + 0.75 * np.exp(-((off / 1.2) ** 2))
+        out[near_] += there * (foot - 0.4 * np.exp(-((off / 3.0) ** 2)))
+    return out
 
 
 def slope(sheet: Sheet, high: Array) -> Array:
@@ -149,7 +172,6 @@ def paint() -> None:
     zone = zones(at)
     ear = soft(side, 72, 78) * soft(y, 1625, 1640) * soft(-y, -1712, -1702)
     lip = (y > 1612) & (side < 34) & (at[:, 2] > 44)
-    red = lab[:, 1] - sheet.blur(lab[:, 1], 9)
 
     # colour: what no view saw, and the eyeball at the rim of the lids, from the nearest sure skin
     sure = (z["sure"] > 0.02) & (rim > 1.6) & (lab[:, 0] > 12)
@@ -193,24 +215,51 @@ def paint() -> None:
     dots = np.minimum(dots / np.percentile(dots[dots > 0.01], 97), 1.3)
     out[:, 1:] *= 1.18  # the haze of the shine in the views had greyed them
     out[:, 0] -= 5 * dots - 1.5 * hair
+    # below the nostrils the shade of the nose left scraps: the skin over the lip goes on
+    lip_skin = soft(sheet.normal[:, 2], 0.45, 0.75) * soft(-y, -1652, -1647) * soft(y, 1635, 1641)
+    lip_skin *= soft(-side, -27, -20) * soft(at[:, 2], 50, 56)
+    stripe = sure & (y > 1632) & (y < 1640) & (side < 26) & (at[:, 2] > 50)
+    out += (spread(at, out, stripe, 5) - out) * lip_skin[:, None]
+    # under the nose no view sees the skin well: one soft colour, no scraps of lines
+    below = soft(-np.hypot(at[:, 0] / 1.5, at[:, 1] - 1648), -13, -8) * soft(at[:, 2], 55, 62)
+    below *= soft(-sheet.normal[:, 1], 0.1, 0.5)
+    calm = spread(at, out, sure & (sheet.normal[:, 1] > -0.75), 3.5)
+    calm[:, 1:] += (np.array([14.5, 16.5], np.float32) - calm[:, 1:]) * 0.6
+    out += (calm - out) * below[:, None]
     if (OUT / "skin_fix.npz").exists():
         out += np.load(OUT / "skin_fix.npz")["fix"]
-
-    # openings, wet rims, and low noise that parts the mirrored halves
-    crest = np.interp(side, mark["lip_line"][:200, 0], mark["lip_line"][:200, 1])
-    upper = lip * soft(y - crest, 0.3, 1.5) * soft(-seam, -6, -3) * soft(-side, -30, -20)
-    out[:, 0] += 8 * upper  # the lamp of the lay left it in the shade
-    dark = soft(-sky, -0.16, -0.05)[:, None]
-    out = out * (1 - dark) + np.array([22, 14, 10], np.float32) * dark
-    wet = soft(-rim, -1.6, -0.5)
-    out += wet[:, None] * np.array([-4, 7, 2], np.float32)
-    out += np.stack([0.9 * noise(at, 28), 0.7 * noise(at, 22), 0.5 * noise(at, 25)], 1)
+    # the red of the lips between its two edges: the lay had the upper one in the shade
+    top, low, crest = (np.interp(side, mark[k][:200, 0], mark[k][:200, 1])
+                       for k in ("lip_top", "lip_low", "lip_line"))  # fmt: skip
+    edge = 0.5 * noise(at, 3)
+    mouth = lip * soft(top - at[:, 1] + edge, -1.3, 1.3) * soft(at[:, 1] - low + edge, -1.0, 1.4)
+    mouth *= soft(-side, -31, -22)
+    upper = soft(at[:, 1] - crest, -0.4, 0.8)[:, None]
+    tone = np.array([51, 19.5, 12], np.float32) * (1 - upper) + LIP_UP * upper
+    tone = tone + (out - sheet.blur(out, 3)) * [0.8, 0.5, 0.5]
+    out += (tone.astype(np.float32) - out) * 0.8 * mouth[:, None]
 
     # relief in mm
     gap = (zone @ [v[2] for v in ZONES.values()]).astype(np.float32)
     grain = pores(sheet, gap)
-    band = sheet.blur(z["fine"], 0.45) - sheet.blur(z["fine"], 2.2)
-    band = np.clip(band, -0.2, 0.2) * (z["sure"] > 0.05) * (1 - ear) * soft(rim, 1, 3)
+    # what the concept itself shows: folds of 1 to 6 mm, and its own grain among our pores
+    real = (z["sure"] > 0.05) * (1 - ear) * soft(rim, 1, 3) * (1 - 0.8 * mouth)
+    fine = z["fine"].astype(np.float32)
+    wide_ = [sheet.blur(fine, mm) for mm in (0.15, 0.6, 0.9, 5.0)]
+    fold = np.clip(wide_[1] - wide_[3], -0.35, 0.3) * real * (1 - 0.6 * hair)
+    own = (wide_[0] - wide_[2]) * real
+    own = own / np.maximum(np.sqrt(sheet.blur(own**2, 8)), 0.01)
+    seen_ = np.sqrt(sheet.blur(grain**2, 8) - sheet.blur(grain, 8) ** 2)
+    mottle = np.clip(own, -2.5, 2.5).astype(np.float32)
+    grain = grain + 0.7 * mottle * seen_
+    out[:, 0] += 1.1 * mottle  # the skin of the concept is mottled as fine as its pores
+    # openings, wet rims, and low noise that parts the mirrored halves
+    dark = soft(-sky, -0.14, -0.03)[:, None]
+    out = out * (1 - dark) + (np.array([22, 14, 10], np.float32) + lip[:, None] * [10, 6, 3]) * dark
+    wet = soft(-rim, -1.6, -0.5)
+    out += wet[:, None] * np.array([-4, 7, 2], np.float32)
+    out += np.stack([0.9 * noise(at, 28), 0.7 * noise(at, 22), 0.5 * noise(at, 25)], 1)
+
     want = zone @ np.array([v[3] for v in ZONES.values()], np.float32)
     steep = np.sqrt(sheet.blur((slope(sheet, grain) ** 2).sum(1), 6))
     grain = grain * want / np.maximum(steep, 1e-3) * (1 - 0.6 * ear) * soft(rim, 0.5, 3)
@@ -218,16 +267,19 @@ def paint() -> None:
         z["high"]
         * soft(-y, -1756, -1742)
         * soft(at[:, 2], -25, 5)
-        * (0.55 + 0.45 * soft(rim, 8, 20))
+        * (0.35 + 0.65 * soft(rim, 8, 20))
     )
-    line = sheet.blur(line, 0.35)
+    # a crease has a narrow foot and wide shoulders
+    line = 0.6 * sheet.blur(line, 0.35) + 0.9 * sheet.blur(line, 1.1) + 1.2 * sheet.blur(line, 2.6)
     twice = soft(sheet.blur(np.abs(sculpt), 1.2), 0.05, 0.14) * soft(-y, -1722, -1712)
     line *= 1 - 0.8 * twice  # the sculpt has this furrow already
     line *= 1 + 0.7 * soft(y, 1708, 1720)
-    small = 0.7 * band + grain - 0.9 * line * (0.6 + 0.4 * soft(rim, 8, 20)) + 0.012 * dots
+    line = line + crow(at)
+    small = 0.9 * fold + grain - 0.9 * line * (0.6 + 0.4 * soft(rim, 8, 20)) + 0.012 * dots
     high = sculpt + small
     print("mm: line", np.percentile(line, 99.5) * 0.9, "pores", np.percentile(-grain, 95))
     s = slope(sheet, high.astype(np.float32))
+    s[:, 1] -= 0.45 * mouth * upper[:, 0]  # the upper lip of the mesh looks at the floor
     print("slope", {k: round(float(np.sqrt((s[zone.argmax(1) == j] ** 2).sum(1).mean())), 3)
                     for j, k in enumerate(ZONES)})  # fmt: skip
     way = unit(np.c_[-s, np.ones(len(s))])
@@ -237,11 +289,11 @@ def paint() -> None:
     cut = -0.9 * line + 0.25 * grain + 0.3 * sculpt
     hollow = 1 - np.exp(-np.maximum(sheet.blur(cut, 1.5) - cut, 0) / 0.08)
     open_ = sky / (1 - 0.35 * (1 - sky))
+    open_ += (1 - open_) * (0.35 * lip + 0.25 * mouth)
     cavity = open_ * (1 - 0.35 * hollow)
     rough = zone @ np.array([v[4] for v in ZONES.values()], np.float32)
-    lips = lip * soft(red, 1, 4) * soft(-seam, -11, -7)
-    rough = rough - 0.12 * lips - 0.16 * wet + 0.01 * noise(at, 12)
-    save(sheet, "BaseColor", cv2.cvtColor(out[None], cv2.COLOR_LAB2RGB)[0])
+    rough = rough - 0.12 * mouth - 0.16 * wet + 0.01 * noise(at, 12)
+    save(sheet, "BaseColor", cv2.cvtColor(out[None].astype(np.float32), cv2.COLOR_LAB2RGB)[0])
     save(sheet, "ORM", np.stack([cavity, rough, 0 * rough], 1))
     save(sheet, "Normal", way * 0.5 + 0.5)
     np.savez(OUT / "skin_paint.npz", lab=out, high=high, grain=grain)
@@ -254,7 +306,8 @@ def eyes() -> None:
     iris = soft(far, 90, 130) * soft(-far, -470, -400)
     for of in "LR":
         name = f"preview_Eye_{of}_BaseColor.png"
-        lab = cv2.cvtColor((read((OLD / name)) / 255).astype(np.float32), cv2.COLOR_BGR2LAB)
+        old = read(OUT / f"skin_eye_{of}.png") / 255
+        lab = cv2.cvtColor(old.astype(np.float32), cv2.COLOR_BGR2LAB)
         dark = np.dstack([lab[:, :, 0] * 0.42 + 2, lab[:, :, 1] * 0.9, lab[:, :, 2] * 0.85])
         lab += (dark - lab) * iris[:, :, None]
         lab[:, :, 0] -= 9 * soft(far, 400, 470)  # the white is grey in the shade of the lids
@@ -307,12 +360,11 @@ def lamp() -> None:
     v, u = np.mgrid[0:256, 0:512]
     lift = 90 - (v + 0.5) / 256 * 180
     turn = ((u + 0.5) / 512 * 360 - 90 + 180) % 360 - 180  # 0 is the front
-    up = np.sin(np.radians(lift))
-    sky = 0.95 + 0.15 * np.clip(up, 0, 1) - 0.45 * np.clip(-up, 0, 1)
-    sky = sky * (
-        1 - 0.75 * np.exp(-((turn / 45) ** 2) - (lift / 26) ** 2)
-    )  # the dark of the camera
-    sky[(np.abs(turn) < 11) & (np.abs(lift - 33) < 8)] = 8
+    sky = 0.9 + 0.35 * soft(lift, 10, 75) - 0.45 * soft(-lift, -5, 45)
+    # dim round the camera, or the iris shows the room and turns grey
+    sky = sky * (1 - 0.7 * np.exp(-((turn / 72) ** 4) - (lift / 30) ** 4))
+    # the window that the eye shows, soft at its edge
+    sky += 14 * soft(-np.abs(turn + 3), -9, -5) * soft(-np.abs(lift - 16), -7, -4)
     room = np.dstack([sky] * 3).astype(np.float32) * GAIN
     cv2.imwrite(str(OUT / "skin_room.hdr"), room)
 
@@ -323,7 +375,11 @@ SIDES = {
     "side": "Left-v2",
     "back": "Back-v1",
 }  # seen from the concept's cameras
-CLOSE = {"cheek": ("front", (690, 560), 330), "mouth": ("front", (627, 790), 330)}
+CLOSE = {
+    "cheek": ("front", (690, 560), 330),
+    "mouth": ("front", (627, 790), 330),
+    "lines": ("front", (765, 400), 330),
+}
 
 
 def views() -> dict[str, Any]:
@@ -433,13 +489,13 @@ def correct() -> None:
     np.savez(OUT / "skin_fix.npz", fix=fix.astype(np.float32))
 
 
-def show(names: str = "front,side,quarter,cheek,mouth", px: int = 600, name: str = "") -> None:
-    """One sheet: a row a place, concept | new | today."""
+def show(px: int = 600, name: str = "") -> None:
+    """One sheet: a row a place, concept | new | round 1."""
     rows = []
-    for k in names.split(","):
+    for k in ("front", "side", "quarter", "lines", "cheek", "mouth"):
         row = [cv2.resize(a, (px, px), interpolation=cv2.INTER_AREA)
                for a in (original(k), shot(NEW, k), shot(OLD, k))]  # fmt: skip
-        for a, word in zip(row, ("concept", "new", "today"), strict=True):
+        for a, word in zip(row, ("concept", "new", "round 1"), strict=True):
             cv2.putText(a, f"{word}, {k}", (12, 28), 0, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
         rows.append(np.hstack(row))
     file = OUT / name if name else Path(__file__).with_name("face.jpg")
