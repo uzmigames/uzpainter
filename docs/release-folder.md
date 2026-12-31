@@ -55,6 +55,9 @@ python -m tools.renew_copy <folder of the copy> --yes            # does it
 python -m tools.renew_copy <folder of the copy> --back [--yes]   # puts the kept version back
 ```
 
+Before it, `python -m pytest tools/consumers/same_results.py -s -p no:cacheprovider` does real work of Assets3D with both programs
+and compares the files (about 1.5 minutes).
+
 `--release <folder>` takes another release folder than `zig-out/release`. A copy holds the program in `zig-out/bin` or
 in `bin`; `adapters`, the licences and the notices lie at its top.
 
