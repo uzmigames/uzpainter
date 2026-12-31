@@ -84,7 +84,7 @@ Coat, leather, steel, brocade and heraldry: each coat, saddle and suit of armour
 
 <sub>The models are assets of <i>Tales of Shadowland</i>, © UZMI GAMES, and are not part of this repository or its licence. They were painted in UzPainter; the pictures were rendered with the studio's own scene tools.</sub>
 
-## New since 0.1.0
+## New in 0.2.0
 
 ### Eyes from a few numbers
 
@@ -106,6 +106,9 @@ Coat, leather, steel, brocade and heraldry: each coat, saddle and suit of armour
 
 ### And also
 
+- **Fine grain without big sheets.** `UzPainter.exe detail` lays small shared tiles of skin, horn, crust, vessels and muscle over a finished set. In UzEngine the Abyssal Gnawer goes from 22.4 MB of textures to 5.8 MB and keeps its grain up close. ([how](src/detail/DETAIL.md))
+- **Marks at a point.** A paint plan lays a scar, make-up or stubble where you say, by size and turn, across the cuts of the UV. 24 marks come with the program. ([plan](src/python/PAINT.md))
+- **ID maps mended before the paint.** `UzPainter.exe id-map` finds the patches with a wrong label and, when asked, writes a repaired copy. ([how](src/surface/SURFACE.md))
 - **Linux x64.** It builds from source there, with Vulkan for the GPU work. Tested on an AMD card only.
 - **Cleaner bakes.** `"own_first": true` lets a longer ray win when it shows the part's own region. A triangle without area in the UV no longer stops a bake.
 - **Images in a paint plan.** A layer of the type `image` brings pictures in the UV to colour, roughness, metallic, height and emissive.
@@ -210,7 +213,7 @@ More in the [MCP contract](docs/architecture/11-mcp-server.md).
 
 ## Status
 
-UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first version.
+UzPainter is in production at UZMI GAMES and still young: 0.2.0 is its second version.
 
 | Area | Today |
 |---|---|
@@ -246,7 +249,7 @@ UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first ver
 | `detail --plan <plan.json> --out <dir>` | Lay the shared tiles of fine grain in `assets/detail` on a finished set, with the UzEngine material that joins them ([DETAIL.md](src/detail/DETAIL.md)) |
 | `id-map <mesh> --id <id.png> --out <dir> ...` | List and show the small patches of an ID map, and write a repaired copy ([SURFACE.md](src/surface/SURFACE.md)) |
 | `bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12\|vulkan]` | Bake the mesh maps of a texture set from one plan: rays of several lengths, regions, a report ([BAKE.md](src/bake/BAKE.md)) |
-| `paint <plan.json> --out <file.uzp> [--only <name>,...] [--maps <dir>] [--size <texels>]` | Paint a texture set from one plan, or repaint some of its regions ([PAINT.md](src/python/PAINT.md)) |
+| `paint <plan.json> --out <file.uzp> [--only <name>,...] [--maps <dir>] [--size <texels>]` | Paint a texture set from one plan, or repaint some of its regions; `marks` lays scars, make-up or stubble of `assets/marks` at a point of the model ([PAINT.md](src/python/PAINT.md)) |
 | `maps <file.uzp> --out <dir> [--size <texels>] [--normal opengl\|directx] [--layer <name>,...]` | The maps of a saved project, or of single layers |
 | `review <file.uzp> --out <dir> ...` | Each material in numbers, hidden layers and every mask ([REVIEW.md](src/review/REVIEW.md)) |
 | `look <file.uzp> --out <dir> ...`, `look <mesh> --maps <dir> --out <dir> ...` | Pictures of a painted model from many cameras ([PREVIEW.md](src/preview/PREVIEW.md)) |

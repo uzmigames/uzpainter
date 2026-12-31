@@ -10,8 +10,11 @@ index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
 ### Added
 
+- A paint plan lays single marks at a point of the model with `marks`, and the program brings a library of 24 in `assets/marks`: scars, claws, moles, a bruise, make-up, war paint, stubble and a brow, all drawn by our own code (`src/python/PAINT.md`, section 9).
 - `UzPainter.exe detail --plan <plan.json> --out <dir>` lays small shared tiles of fine grain (skin, horn, crust, vessels and muscle, in `assets/detail`) on a finished set of maps, by the regions of its ID map: it writes where each tile goes, how it turns along horns and teeth, and the UzEngine material that joins them, so a smaller sheet still shows grain from close. `UzPainter.exe cook-uzengine --linear <png>` cooks its maps of plain numbers and the tiles, and the ORM keeps its alpha (`src/detail/DETAIL.md`).
 - `python -m tools.renew_copy <folder of the copy>` renews a copy of the program from the release folder, and `--back` puts the former version back. It shows what it would do first, refuses while a program runs from the copy, keeps the replaced version in a zip and compares every file (`docs/release-folder.md` §4).
 - `UzPainter.exe id-map <mesh> --id <id.png> --out <dir>` lists and shows the small patches of an ID map, which are mostly wrong labels, before the paint. When asked it writes a repaired copy: small patches take the colour round them, borders are smoothed by a width in centimetres, and named places are labelled again from the high mesh (`src/surface/SURFACE.md` §5).

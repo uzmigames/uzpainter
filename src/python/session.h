@@ -48,7 +48,7 @@
 namespace uzp::python {
 
 /// UzPainter's version (`build.zig.zon`), reported by `application.version()`.
-inline constexpr const char* kAppVersion = "0.1.0";
+inline constexpr const char* kAppVersion = "0.2.0";
 
 /// The result of one API call (QG-03). `status` is `committed` or `no_op`, or `pending` for a call
 /// applied inside an open native `Transaction` (its `changes` are what the call changed in the
