@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -61,6 +62,10 @@ Shell ReadShell(const std::filesystem::path& path, std::optional<double> unit_cm
 /// listing the materials.
 std::int32_t MaterialIndex(const Surface& surface, const std::optional<std::string>& name);
 
+/// The weights of the corners at a point of the sheet, `x` and `y` in its sides from the top left:
+/// one is below zero outside the triangle.
+std::array<double, 3> WeightsAt(const std::array<mesh::Float2, 3>& uv, double x, double y);
+
 /// The texels of a square sheet, rows top first (v = 1), each with the triangle on its centre.
 struct Texels {
     std::uint32_t size = 0;
@@ -79,7 +84,9 @@ struct Texels {
     [[nodiscard]] std::optional<Place> At(const Surface& surface, std::uint32_t texel, double dx, double dy) const;
 };
 
-Texels Rasterize(const Surface& surface, std::int32_t material, std::uint32_t size);
+/// The first triangle on a texel has it; `shared`, when given, is told of each `other` that covers it too.
+Texels Rasterize(const Surface& surface, std::int32_t material, std::uint32_t size,
+                 const std::function<void(std::uint32_t texel, std::int32_t owner, std::int32_t other)>& shared = {});
 
 /// Per texel, the covered one nearest to it within `reach` texels: itself when it is covered,
 /// `kNoTexel` when there is none.

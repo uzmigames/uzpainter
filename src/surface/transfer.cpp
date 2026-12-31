@@ -11,6 +11,7 @@
 
 #include "export/png_writer.h"
 #include "surface/pairs.h"
+#include "surface/sampling.h"
 #include "uzp_core/manifest/sha256.h"
 
 namespace uzp::surface {
@@ -24,69 +25,10 @@ constexpr std::uint32_t kMostSamples = 8;  ///< along a side of a texel
 
 std::size_t U(std::int32_t i) { return static_cast<std::size_t>(i); }
 
-double ToLight(double code) { return code <= 0.04045 ? code / 12.92 : std::pow((code + 0.055) / 1.055, 2.4); }
-double FromLight(double light) { return light <= 0.0031308 ? light * 12.92 : 1.055 * std::pow(light, 1.0 / 2.4) - 0.055; }
-
-const std::vector<double>& LightOfCode() {
-    static const std::vector<double> table = [] {
-        std::vector<double> out(65536);
-        for (std::size_t i = 0; i < out.size(); ++i) out[i] = ToLight(static_cast<double>(i) / 65535.0);
-        return out;
-    }();
-    return table;
-}
-
-using Sample = std::array<double, 4>;
-
-/// The map at (u, v) between its four nearest texels: light for a colour, the code from 0 to 1 for the rest.
-Sample At(const SourceMap& map, double u, double v) {
-    const mesh::ImageRgba16& image = map.image;
-    const double x = u * image.width - 0.5, y = (1.0 - v) * image.height - 0.5;
-    const double left = std::floor(x), top = std::floor(y);
-    const auto column = [&](double c) { return static_cast<std::size_t>(std::clamp(c, 0.0, image.width - 1.0)); };
-    const auto row = [&](double r) { return static_cast<std::size_t>(std::clamp(r, 0.0, image.height - 1.0)); };
-    Sample out{};
-    for (int corner = 0; corner < 4; ++corner) {
-        const double dx = corner & 1, dy = corner >> 1;
-        const double weight = (dx > 0.0 ? x - left : 1.0 - (x - left)) * (dy > 0.0 ? y - top : 1.0 - (y - top));
-        const std::uint16_t* texel = image.rgba.data() + 4 * (row(top + dy) * image.width + column(left + dx));
-        for (std::size_t c = 0; c < 4; ++c) {
-            out[c] += weight * (map.kind == MapKind::colour && c < 3 ? LightOfCode()[texel[c]] : texel[c] / 65535.0);
-        }
-    }
-    return out;
-}
-
-/// The tangent frame of a triangle at `w`, as the shading reads it: the interpolated normal and
-/// tangent and the bitangent they make, not made unit again (MikkTSpace).
-struct Frame {
-    Vec3 tangent, bitangent, normal;
-};
-Frame FrameAt(const Surface& surface, std::size_t triangle, const std::array<double, 3>& w) {
-    const Vec3 normal = Blend(surface.normals[triangle], w), tangent = Blend(surface.tangents[triangle], w);
-    return {tangent, Cross(normal, tangent) * surface.bitangent_sign[triangle], normal};
-}
-
-/// `v`, of the frame `from`, in the frame `to`, as long as it was; straight up when `to` is flat.
-Vec3 Turned(Vec3 v, const Frame& from, const Frame& to) {
-    const Vec3 place = from.tangent * v.x + from.bitangent * v.y + from.normal * v.z;
-    const Vec3 a = Cross(to.bitangent, to.normal), b = Cross(to.normal, to.tangent), c = Cross(to.tangent, to.bitangent);
-    const double volume = Dot(to.tangent, a);
-    if (!(std::abs(volume) > 1e-12)) return {0.0, 0.0, Length(v)};
-    return Unit(Vec3{Dot(place, a), Dot(place, b), Dot(place, c)} * (1.0 / volume)) * Length(v);
-}
-
 /// Centimetres between the texels of a sheet of `size`, over the whole surface.
 double Spacing(const Surface& surface, std::int32_t material, double size) {
-    double space = 0.0, sheet = 0.0;
-    for (std::size_t t = 0; t < surface.triangles.size(); ++t) {
-        if (surface.material[t] != material) continue;
-        const auto p = surface.Corners(t);
-        const auto& uv = surface.uv[t];
-        space += Length(Cross(p[1] - p[0], p[2] - p[0]));
-        sheet += std::abs((double{uv[1].u} - uv[0].u) * (double{uv[2].v} - uv[0].v) - (double{uv[1].v} - uv[0].v) * (double{uv[2].u} - uv[0].u));
-    }
-    return sheet > 0.0 ? std::sqrt(space / sheet) / size : 0.0;
+    const Area area = AreaOf(surface, [&](std::size_t t) { return surface.material[t] == material; });
+    return area.sheet > 0.0 ? std::sqrt(area.space / area.sheet) / size : 0.0;
 }
 
 std::uint32_t Channels(const mesh::ImageRgba16& image) {
@@ -147,14 +89,6 @@ TransferResult Transfer(const TransferInputs& in, const std::vector<SourceMap>& 
         images[m].bitDepth = maps[m].image.bit_depth == 16 ? 16 : 8;
         images[m].samples.assign(std::size_t{in.size} * in.size * images[m].channels, 0);
     }
-    const auto put = [&](std::size_t m, std::size_t texel, const Sample& sample) {
-        exporter::PngImage& image = images[m];
-        const double most = image.bitDepth == 16 ? 65535.0 : 255.0;
-        for (std::size_t c = 0; c < image.channels; ++c) {
-            const std::size_t from = image.channels == 2 && c == 1 ? 3 : c;
-            image.samples[texel * image.channels + c] = static_cast<std::uint16_t>(std::lround(std::clamp(sample[from], 0.0, 1.0) * most));
-        }
-    };
 
     std::vector<float> away(texels.covered.size(), -1.0f);
     ForRanges(texels.covered.size(), [&](std::size_t first, std::size_t last) {
@@ -191,7 +125,7 @@ TransferResult Transfer(const TransferInputs& in, const std::vector<SourceMap>& 
                 }
                 std::optional<std::array<Frame, 2>> frames;
                 for (std::size_t m = 0; m < maps.size(); ++m) {
-                    Sample sample = At(maps[m], u, v);
+                    Sample sample = At(maps[m].image, maps[m].kind, u, v);
                     if (maps[m].kind == MapKind::normal) {
                         if (!frames) frames = {FrameAt(in.from, from, hit.weights), FrameAt(in.to, t, w)};
                         const double green = in.directx ? -1.0 : 1.0;
@@ -211,12 +145,9 @@ TransferResult Transfer(const TransferInputs& in, const std::vector<SourceMap>& 
                 if (maps[m].kind == MapKind::colour) {
                     for (std::size_t c = 0; c < 3; ++c) mean[c] = FromLight(mean[c]);
                 } else if (maps[m].kind == MapKind::normal) {
-                    // Of the codes' own length, within what they can say; unit where samples made it shorter.
-                    const double length = Length(Vec3{mean[0], mean[1], mean[2]});
-                    const double scale = length > 0.0 && std::abs(length - 1.0) > 0.02 ? 1.0 / length : 1.0;
-                    for (std::size_t c = 0; c < 3; ++c) mean[c] = 0.5 * mean[c] * scale + 0.5;
+                    mean = NormalCode(mean);
                 }
-                put(m, texel, mean);
+                Put(images[m], texel, mean);
             }
         }
     });
@@ -241,20 +172,7 @@ TransferResult Transfer(const TransferInputs& in, const std::vector<SourceMap>& 
         throw SurfaceError("no texel of the target has the source within " + core::json::FormatDouble(in.within_cm) + " cm: are the meshes in the same place and unit?");
     }
     const std::vector<std::uint32_t> nearest_texel = NearestTexels(texels, in.padding);
-    for (std::size_t m = 0; m < maps.size(); ++m) {
-        exporter::PngImage& image = images[m];
-        const Sample blank = maps[m].kind == MapKind::normal ? Sample{128.0 / 255.0, 128.0 / 255.0, 1.0, 0.0} : Sample{};
-        for (std::size_t texel = 0; texel < nearest_texel.size(); ++texel) {
-            const std::uint32_t from = nearest_texel[texel];
-            if (from == texel) continue;
-            if (from == kNoTexel) {
-                put(m, texel, blank);
-            } else {
-                std::copy_n(image.samples.begin() + static_cast<std::ptrdiff_t>(std::size_t{from} * image.channels), image.channels,
-                            image.samples.begin() + static_cast<std::ptrdiff_t>(texel * image.channels));
-            }
-        }
-    }
+    for (std::size_t m = 0; m < maps.size(); ++m) Fill(images[m], nearest_texel, Blank(maps[m].kind));
 
     const auto share = [&](double part) {
         const auto at = reached.begin() + static_cast<std::ptrdiff_t>(part * static_cast<double>(reached.size() - 1));

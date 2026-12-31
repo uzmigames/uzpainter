@@ -361,7 +361,10 @@ const surface_sources = [_][]const u8{
     "surface/masks.cpp",
     "surface/ids.cpp",
     "surface/pairs.cpp",
+    "surface/sampling.cpp",
     "surface/transfer.cpp",
+    "surface/merge_plan.cpp",
+    "surface/merge.cpp",
     "surface/tools.cpp",
     "surface/cli.cpp",
 };

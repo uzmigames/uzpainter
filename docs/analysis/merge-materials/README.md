@@ -3,7 +3,8 @@
 The owner asked on 2026-12-31 for a function that joins several materials, and their meshes, into one, so that a
 model costs the game fewer draw calls. The reference was Magic Merge, an Unreal plugin on Fab. This page is the
 contract between UzToolbox (the mesh), UzPainter (the maps) and UzEngine (which only calls the two). **State:
-the owner said yes on 2026-12-31, Assets3D and UzEngine agree with the split; no code is written yet.**
+the owner said yes on 2026-12-31, Assets3D and UzEngine agree with the split. The maps are written by
+`UzPainter.exe merge` (`src/surface/SURFACE.md` §4); the mesh and the plan, by UzToolbox, are not made yet.**
 
 ## What it gives, measured
 
@@ -64,7 +65,7 @@ UzToolbox writes it, UzPainter reads it. Paths are relative to the plan. Nothing
   "name": "DestrierMoon",
   "sheet": {"size": 4096, "far_size": 2048, "far_from_level": 2, "gutter_texels": 16},
   "tangents": {"basis": "mikktspace", "normal_green_in": "up", "normal_green_out": "up"},
-  "uv": {"new": "UVMap", "old": "UVSource"},
+  "uv": {"new": "TEXCOORD_0", "old": "TEXCOORD_1"},
   "levels": [
     {"mesh": "DestrierMoon_LOD0.glb", "sha256": "...",
      "ranges": [
@@ -113,6 +114,32 @@ Rules:
 UzPainter reads it with `UzPainter.exe merge <plan.json> --out <dir> [--variant <name>]`. It writes the set, dilates
 over the gutter, and prints a JSON report: texels per cm of each part before and after, the parts that lost detail,
 the texels that no triangle covers, and memory before and after. An error is one JSON line with its reason.
+
+### What the first version of the reader settled
+
+Written on 2026-12-31 with the code. Each is a point the rules above left open; the reason comes with it.
+
+| Point | How it is read | Why |
+|---|---|---|
+| `first`, `count` | triangles, in the order of the file; a mesh with faces of more corners is refused | how such a face is cut is not in the file, so the count would not be clear |
+| `uv` in a GLB | `TEXCOORD_0`, `TEXCOORD_1`; an FBX gives the names of its layers | glTF has no names for UV layers |
+| Repeats | a UV outside 0 to 1 is what repeats; `address: repeat` alone is accepted | `repeat` is the default of glTF, also for sheets that never do |
+| `"bake_repeat": true` in a source | with `address: repeat`, writes the repeats out | rule 3 asks for the caller's word, and the plan had no place for it |
+| `factors` | from 0 to 1; `base_color` and `emissive` (new, optional) multiply light, as in glTF; one that is left out is 1 | a map cannot hold more than 1; a source may glow without a map |
+| Roles written | those with a map, or with a factor that changes something | a merged material has one factor, so the others must be in the map |
+| No neutral value | without a BaseColor map `base_color` is needed, and without a channel for them `roughness` and `metallic`, when the role is written | rule 4 names none, and a guess would change the look in silence |
+| `orm` | needed with an ORM map; the result is always r occlusion, g roughness, b metallic | the engine reads one order |
+| `size` of a source | of its largest map; a map that is larger is refused | the texels per cm come from it |
+| `far_size` | needs `far_from_level`, with a level from it on; each set is made from the levels that show it | a set that no level shows is a mistake in the plan |
+| `gutter_texels` | at least 4 on both sheets | the side of a block of BC7: with less, one block holds two islands |
+| Overlaps | two sources on one texel are refused; islands of one source with other paint are counted (`overlapping_texels`) | the first has no right answer; the second is often a hidden face |
+| `dye_areas` | `[{piece, id, source, parts?, mask: {file, sha256}, channel, to?}]`; without `to`, the next free channel; there is no `DyeMask` in `maps` | the mask of a kit has its own channels, and two pieces may share one of the result |
+| `applied` with `hues` | that variant is refused; a variant whose maps are already dyed is written | the formula that tints a colour is UzEngine's and is not in this contract yet |
+| Names that are not here | refused | a typing error would change the result in silence |
+
+Files: `<name>_<Role>.png`, `<name>_Far_<Role>.png` and `merge-report.json`, in `<dir>`. A variant goes to
+`<dir>/<variant>/` with only the maps that differ; `same_as_base` in its report names the others. A map has 16 bits when
+one of its sources has.
 
 ## What UzToolbox needs first
 

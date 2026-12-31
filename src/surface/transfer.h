@@ -10,14 +10,11 @@
 #include <vector>
 
 #include "mesh/mask_image.h"
+#include "surface/sampling.h"
 #include "surface/surface.h"
 #include "uzp_core/manifest/json.h"
 
 namespace uzp::surface {
-
-/// `colour` is averaged as light (its samples are sRGB), `data` as it is, `normal` is turned from the
-/// tangent frame of the source to that of the target.
-enum class MapKind { data, colour, normal };
 
 /// By the last word of a map's name: `BaseColor` or `Emissive` and their synonyms, `Normal`.
 MapKind KindOf(std::string_view stem);

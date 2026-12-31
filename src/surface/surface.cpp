@@ -162,10 +162,6 @@ std::int32_t MaterialIndex(const Surface& surface, const std::optional<std::stri
 
 // ── Texels ──────────────────────────────────────────────────────────────────────────────────────
 
-namespace {
-
-/// The weights of the corners at a point of the sheet, `x` and `y` in its sides from the top left:
-/// one is below zero outside the triangle.
 std::array<double, 3> WeightsAt(const std::array<mesh::Float2, 3>& uv, double x, double y) {
     const double ax = double{uv[1].u} - uv[0].u, ay = double{uv[1].v} - uv[0].v;
     const double bx = double{uv[2].u} - uv[0].u, by = double{uv[2].v} - uv[0].v;
@@ -173,6 +169,8 @@ std::array<double, 3> WeightsAt(const std::array<mesh::Float2, 3>& uv, double x,
     const double b = (px * by - py * bx) / area, c = (ax * py - ay * px) / area;
     return {1.0 - b - c, b, c};
 }
+
+namespace {
 
 /// The point of the triangle for one a hair outside.
 std::array<double, 3> Within(std::array<double, 3> w) {
@@ -206,7 +204,8 @@ std::optional<Texels::Place> Texels::At(const Surface& surface, std::uint32_t te
     return std::nullopt;
 }
 
-Texels Rasterize(const Surface& surface, std::int32_t material, std::uint32_t size) {
+Texels Rasterize(const Surface& surface, std::int32_t material, std::uint32_t size,
+                 const std::function<void(std::uint32_t texel, std::int32_t owner, std::int32_t other)>& shared) {
     Texels out;
     out.size = size;
     out.triangle.assign(std::size_t{size} * size, -1);
@@ -235,8 +234,14 @@ Texels Rasterize(const Surface& surface, std::int32_t material, std::uint32_t si
                     const std::size_t n = (k + 1) % 3;
                     inside = (x[n] - x[k]) * (static_cast<double>(row) + 0.5 - y[k]) - (y[n] - y[k]) * (static_cast<double>(column) + 0.5 - x[k]) >= 0.0;
                 }
-                std::int32_t& owner = out.triangle[static_cast<std::size_t>(row) * size + static_cast<std::size_t>(column)];
-                if (inside && owner < 0) owner = static_cast<std::int32_t>(t);
+                if (!inside) continue;
+                const auto texel = static_cast<std::uint32_t>(row * size + column);
+                std::int32_t& owner = out.triangle[texel];
+                if (owner < 0) {
+                    owner = static_cast<std::int32_t>(t);
+                } else if (shared) {
+                    shared(texel, owner, static_cast<std::int32_t>(t));
+                }
             }
         }
     }

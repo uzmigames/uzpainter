@@ -9,6 +9,9 @@
 //         [--within <centimetres>] [--size <texels>] [--padding <texels>] [--material <name>]
 //         [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]
 //       writes the PNG files of <maps> for the UVs of <mesh>, and transfer-report.json, in <out>
+//   merge <plan.json> --out <dir> [--variant <name>]
+//       paints the maps of several materials into one sheet by the plan of a merged mesh, and
+//       merge-report.json, in <out>; a refusal is one line of JSON, {"error": "<reason>"}
 //   id-map <mesh> --id <id.png> --out <dir> [--legend <legend.json>] [--smallest <square centimetres>]
 //         [--fill <colour,colour,...>] [--smooth <centimetres>]
 //         [--boxes <boxes.json> --high <mesh> --labels <labels.npy>]

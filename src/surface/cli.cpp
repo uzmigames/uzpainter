@@ -7,6 +7,7 @@
 #include <limits>
 #include <sstream>
 
+#include "surface/merge.h"
 #include "surface/tools.h"
 #include "uv/files.h"
 
@@ -22,6 +23,8 @@ constexpr const char* kTransferUsage =
     "usage: UzPainter.exe transfer <mesh.fbx|glb|obj> --from <painted mesh> --maps <dir> --out <dir>\n"
     "                     [--normal-format opengl|directx] [--within <centimetres>] [--size <texels>] [--padding <texels>]\n"
     "                     [--material <name>] [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]\n";
+
+constexpr const char* kMergeUsage = "usage: UzPainter.exe merge <plan.json> --out <dir> [--variant <name>]\n";
 
 constexpr const char* kIdMapUsage =
     "usage: UzPainter.exe id-map <mesh.fbx|glb|obj> --id <id.png> --out <dir> [--legend <legend.json>] [--smallest <square centimetres>]\n"
@@ -115,12 +118,21 @@ core::json::Object IdMap(const std::vector<std::string>& args) {
     return CheckIdMap(files);
 }
 
+core::json::Object Merged(const std::vector<std::string>& args) {
+    const uv::Arguments given = uv::ParseArguments(args, 1, {"--out", "--variant"});
+    return MergeMaps({.plan = given.input, .out = uv::FromUtf8(Needed(given, "--out")), .variant = Given(given, "--variant")});
+}
+
 struct Verb {
     const char* name;
     const char* usage;
     core::json::Object (*run)(const std::vector<std::string>&);
+    bool json_errors = false;  ///< a refusal is one line of JSON, for the program that called
 };
-constexpr std::array<Verb, 3> kVerbs{{{"masks", kMasksUsage, Masks}, {"transfer", kTransferUsage, Transferred}, {"id-map", kIdMapUsage, IdMap}}};
+constexpr std::array<Verb, 4> kVerbs{{{"masks", kMasksUsage, Masks},
+                                      {"transfer", kTransferUsage, Transferred},
+                                      {"merge", kMergeUsage, Merged, true},
+                                      {"id-map", kIdMapUsage, IdMap}}};
 
 }  // namespace
 
@@ -137,7 +149,11 @@ int RunSurfaceCommand(const std::vector<std::string>& args, std::FILE* out, std:
         std::fprintf(err, "%s\n%s", e.message.c_str(), verb.usage);
         return 2;
     } catch (const std::exception& e) {
-        std::fprintf(err, "%s: %s\n", args[0].c_str(), e.what());
+        if (verb.json_errors) {
+            std::fprintf(err, "%s\n", core::json::WriteCanonical(core::json::Object{{"error", std::string(e.what())}}).c_str());
+        } else {
+            std::fprintf(err, "%s: %s\n", args[0].c_str(), e.what());
+        }
         return 1;
     }
 }

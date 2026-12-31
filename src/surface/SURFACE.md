@@ -1,4 +1,4 @@
-# Tools over a mesh's surface (`UzPainter.exe masks`, `UzPainter.exe transfer`)
+# Tools over a mesh's surface (`UzPainter.exe masks`, `transfer`, `merge`)
 
 These commands work on a mesh texel by texel. They need no GPU, no window, no project and no
 reference program. Distances are centimetres on every mesh, whatever its unit.
@@ -10,9 +10,10 @@ UzPainter.exe masks low.fbx --recipe masks.json --out folder [--parts parts.json
 UzPainter.exe transfer lod2.fbx --from low.fbx --maps folder --out other-folder [--normal-format opengl|directx]
                     [--within 1.0] [--size 2048] [--padding 16] [--material name] [--from-material name]
                     [--unit-cm 1] [--from-unit-cm 1]
+UzPainter.exe merge plan.json --out folder [--variant name]
 ```
 
-Both print their report on stdout. Python has them as `uzpainter_native.surface.part_masks` and
+They print their report on stdout. Python has the first two as `uzpainter_native.surface.part_masks` and
 `uzpainter_native.surface.transfer_maps`, MCP as `mesh_part_masks` and `mesh_transfer_maps`.
 
 Exit status: 0 done, 1 failed with the reason on stderr and nothing written, 2 usage error.
@@ -154,3 +155,24 @@ and the SHA-256 of each file. A missed texel, like the padding, repeats the near
 Read `missed_objects` first, then `pieces`. Inside one connected piece, or where a piece has no pair, a level of
 detail whose surface moved by more than the distance between two parts can take the paint of the wrong one: a
 smaller `--within` turns that into a missed texel.
+
+## 4. Several materials on one sheet
+
+`merge` paints the maps of several materials into the one sheet of a merged mesh, so that the model costs the game one
+material. The mesh and the plan come from another program; the plan, `uz/merge-plan/1`, is described in
+[merge-materials](../../docs/analysis/merge-materials/README.md), and a name it does not have is refused.
+
+Each texel is found through the old UV of its own triangle, not through the nearest surface as in `transfer`, so cloth
+never takes the paint of the skin under it. Colours are averaged as light; normals are turned from the old tangent frame
+to the new; a texel over several of its source is the mean of up to 16 x 16 samples. Factors are multiplied in. What a
+source lacks is neutral: a normal straight up, occlusion 1, emissive black. An island copied at the same size gives the
+same texels back.
+
+`<dir>` gets `<name>_BaseColor.png`, `_Normal`, `_ORM`, `_Emissive` and `_DyeMask`, those that a source has, the same with
+`_Far_` for the far set, and `merge-report.json`, also on stdout. With `--variant` the maps that differ go to
+`<dir>/<variant>/`. Nothing is written unless everything was painted. A refusal is one line on stderr,
+`{"error": "<reason>"}`, with exit status 1.
+
+Read in the report first `lost_detail`, the parts with fewer texels per centimetre than before (`keeps` is the share), and
+then of each set `overlapping_texels` (islands with other paint on each other) and `unpainted_triangles` (too small to hold
+the centre of a texel, and far from any that does).

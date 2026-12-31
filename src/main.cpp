@@ -6,7 +6,7 @@
 // (src/python/run.h) and `capabilities` (src/python/capabilities.h), the supervisor and worker
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
 // the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h),
-// the part masks `masks`, the maps' `transfer` and the ID map's `id-map` (src/surface/cli.h), the
+// the part masks `masks`, the maps' `transfer`, the `merge` of several materials and the ID map's `id-map` (src/surface/cli.h), the
 // pictures of a painted model `look` (src/preview/look_cli.h), the mesh maps `bake`, the paint plan `paint`, the paint
 // review `review`, the colour variants `recolor` and `update` (src/python/project_cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
@@ -117,6 +117,7 @@ constexpr const char* kUsage =
     "       UzPainter.exe transfer <mesh.fbx|glb|obj> --from <painted mesh> --maps <dir> --out <dir>\n"
     "                              [--normal-format opengl|directx] [--within <centimetres>] [--size <texels>] [--padding <texels>]\n"
     "                              [--material <name>] [--from-material <name>] [--unit-cm <centimetres>] [--from-unit-cm <centimetres>]\n"
+    "       UzPainter.exe merge <plan.json> --out <dir> [--variant <name>]\n"
     "       UzPainter.exe id-map <mesh.fbx|glb|obj> --id <id.png> --out <dir> [--legend <legend.json>] [--smallest <square centimetres>]\n"
     "                            [--fill <colour,colour,...>] [--smooth <centimetres>]\n"
     "                            [--boxes <boxes.json> --high <mesh.fbx|glb|obj> --labels <labels.npy>]\n"
