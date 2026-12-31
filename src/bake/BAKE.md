@@ -27,7 +27,7 @@ Paths are relative to the plan. An unknown key is an error, and all errors of a 
 | `legend` | The regions and their colours (`id-legend-v1`) | the materials of the high and their colours |
 | `labels` | A `.npy` with one whole number per triangle of the high: its place in the legend | the colour of its material |
 | `parts` | The parts of the low (`uzpainter/uv-parts/1`, `src/uv/UV.md`), each with its `material` | no parts |
-| `kin`, `loose` | §2; they need `parts` | none |
+| `kin`, `loose`, `own_first` | §2; they need `parts` | none |
 | `size` | 128 to 4096, a power of two | 4096 |
 | `average_normals` | Rays leave along the mean of the normals of a corner, so a hard edge opens no gap | true |
 | `ao` | `{distance_cm, rays}` | 50, 64 |
@@ -50,6 +50,10 @@ name their materials, a hit of a longer ray counts only on
 - one that `kin` allows it: `"kin": {"Skin": ["Wound", "Nail"]}` lets skin show wounds and nails.
 
 The hits of the first distance are kept whatever they show; the report says how many are of another region.
+
+`"own_first": true` lets the longer rays correct the first one: where it shows a region the part may not, as a ray does that
+starts under a bent plate and meets the core beneath, the texel takes the first longer ray that shows one it may, and keeps
+the first hit where none does.
 
 `loose` names the material of sheets that hang free over other pieces, such as an apron over the legs. Where the first ray of a
 texel of another part meets one, it met what hangs in front and not its own piece: the texel counts as a miss and

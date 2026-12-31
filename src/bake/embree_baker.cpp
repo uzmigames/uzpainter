@@ -972,11 +972,14 @@ bool Hidden(const Context& ctx, std::size_t index) {
 /// The reach the texel is cast with.
 std::uint8_t ReachOf(const Context& ctx, std::size_t index) { return ctx.result.reach.empty() ? 0 : ctx.result.reach[index]; }
 
+/// Whether the triangle of `s` may show what its ray met.
+bool Fits(const RegionRules& rules, const SubSample& s, const RayMeeting& met) {
+    return rules.fits[rules.low[s.part][s.tri]][rules.high[met.mesh][met.triangle]] != 0;
+}
+
 /// Whether what the ray of `s` met at `reach` counts for it (ray_reach.h).
 bool Counts(const Context& ctx, const SubSample& s, const RayMeeting& met, std::uint8_t reach) {
-    if (reach == 0 || !ctx.request.regions) return true;
-    const RegionRules& rules = *ctx.request.regions;
-    return rules.fits[rules.low[s.part][s.tri]][rules.high[met.mesh][met.triangle]] != 0;
+    return reach == 0 || !ctx.request.regions || Fits(*ctx.request.regions, s, met);
 }
 
 /// Calls `visit` for each covered sub-sample of the texel that is not hidden, in order.
@@ -1341,18 +1344,19 @@ void ChooseReaches(const Context& ctx, RayCaster* caster, const JobControl& cont
             EachRow(rows, y0, [&](Row& row, std::uint32_t y) {
                 for (std::size_t i = 0; i < row.samples.size();) {
                     const std::uint32_t x = row.samples[i].x;
-                    std::uint32_t hits = 0, loose = 0;
+                    std::uint32_t hits = 0, loose = 0, other = 0;
                     for (; i < row.samples.size() && row.samples[i].x == x; ++i) {
                         const RowSample& a = row.samples[i];
                         const RayMeeting& at = met[row.first + i];
                         if (at.mesh == RayMeeting::kNothing || Dot(a.ray.dir, FaceNormal(*ctx.high[at.mesh], at.triangle)) >= 0.0) continue;
                         if (!Counts(ctx, a.s, at, reach)) continue;
                         ++hits;
+                        if (reach == 0 && rules && rules->own_first && !Fits(*rules, a.s, at)) ++other;
                         if (!front.empty() && rules->high[at.mesh][at.triangle] == *rules->loose && rules->low[a.s.part][a.s.tri] != *rules->loose) ++loose;
                     }
                     if (hits == 0) continue;
                     const std::size_t index = static_cast<std::size_t>(y) * width + x;
-                    open[index] = 0;
+                    open[index] = 2 * other > hits;
                     out.reach[index] = reach;
                     if (reach == 0 && 2 * loose > hits) front[index] = 1;
                 }

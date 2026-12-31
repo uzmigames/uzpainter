@@ -53,6 +53,7 @@ struct Plan {
     std::vector<RayReach> rays;  ///< centimetres
     std::map<std::string, std::vector<std::string>> kin;
     std::optional<std::string> loose;
+    bool own_first = false;
     std::vector<MeshMapUsage> maps{kMaps.begin(), kMaps.end()};
     std::uint32_t padding = 24;
     BakeRequest settings;  ///< of the rays of each map
@@ -142,7 +143,7 @@ Plan ReadPlan(const BakePlanRequest& request) {
     read.folder = fs::absolute(request.plan).parent_path();
     const json::Object* plan = read.ObjectAt(document, "the plan",
                                              {"schema", "comment", "name", "mesh", "texture_set", "high", "legend", "labels", "parts", "size", "rays_cm",
-                                              "average_normals", "kin", "loose", "ao", "curvature", "thickness", "normal_format", "maps", "padding"});
+                                              "average_normals", "kin", "loose", "own_first", "ao", "curvature", "thickness", "normal_format", "maps", "padding"});
     const std::string title = uv::Utf8(request.plan) + " cannot be baked:";
     if (plan == nullptr) read.Finish(title);
     if (read.TextOf(read.Required(*plan, "schema"), "schema").value_or("") != kBakePlanSchema) read.Problem("schema", std::string("must be ") + kBakePlanSchema);
@@ -174,7 +175,11 @@ Plan ReadPlan(const BakePlanRequest& request) {
         }
     }
     out.loose = read.TextOf(read.Member(*plan, "loose"), "loose");
-    if ((out.loose || !out.kin.empty()) && !out.parts) read.Problem("parts", "'kin' and 'loose' need the parts of the mesh, each with its 'material'");
+    if (const json::Value* own = read.Member(*plan, "own_first")) {
+        if (own->IsBool()) out.own_first = std::get<bool>(own->data);
+        else read.Problem("own_first", "is true or false");
+    }
+    if ((out.loose || out.own_first || !out.kin.empty()) && !out.parts) read.Problem("parts", "'kin', 'loose' and 'own_first' need the parts of the mesh, each with its 'material'");
 
     BakeRequest& s = out.settings;
     s.detail.average_normals = true;
@@ -346,6 +351,7 @@ std::shared_ptr<const RegionRules> RulesOf(const Plan& plan, const std::vector<u
         for (const std::string& other : others) rules->fits[own][region(other, "kin." + name)] = 1;
     }
     if (plan.loose) rules->loose = region(*plan.loose, "loose");
+    rules->own_first = plan.own_first;
     if (!problems.empty()) throw ValueError(Listed(problems) + "; the regions are " + Listed(palette.names));
     for (const std::vector<std::int32_t>& own : meshes.part_of) {
         std::vector<std::uint16_t>& to = rules->low.emplace_back();
@@ -397,7 +403,7 @@ void ReadParts(const Plan& plan, Meshes& out) {
         out.part_names.push_back(part.name);
         if (part.material.empty()) without.push_back(part.name);
     }
-    const bool wanted = plan.loose || !plan.kin.empty();
+    const bool wanted = plan.loose || plan.own_first || !plan.kin.empty();
     if (without.size() == parts.parts.size() && !wanted) return;
     if (!without.empty()) throw ValueError("parts: these have no 'material': " + Listed(without));
     out.regions = RulesOf(plan, parts.parts, out);

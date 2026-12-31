@@ -128,6 +128,7 @@ struct RegionRules {
     std::vector<std::vector<std::uint16_t>> high;  ///< [high mesh][triangle]
     std::vector<std::vector<std::uint8_t>> fits;   ///< [low region][high region]: 1 where it may
     std::optional<std::uint16_t> loose;            ///< of sheets that hang free in front of other pieces
+    bool own_first = false;                        ///< a longer ray that shows what the triangle may goes before a shorter that does not
 };
 
 /// AO settings: `secondary_rays` per primary hit (`NbSecondary`), occluders searched from

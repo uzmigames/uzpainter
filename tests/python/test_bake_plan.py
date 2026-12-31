@@ -173,6 +173,16 @@ def test_a_loose_sheet_in_front_is_no_hit_of_the_part_behind(bake: Bake, tmp_pat
     assert report["parts"]["d"]["hit"] == 0.0
 
 
+def test_a_longer_ray_that_shows_the_own_region_goes_first(bake: Bake, tmp_path: Path) -> None:
+    given = {"parts": "parts.json", "legend": "legend.json", "own_first": True}
+    report = bake("own", **given, rays_cm=[1, [0.2, 3]])
+    assert shown(tmp_path / "own") == [SKIN, SKIN, NONE, SKIN]
+    assert report["parts"]["d"]["by_a_longer_ray"] == TEXELS
+    report = bake("none_shows_it", **given)
+    assert shown(tmp_path / "none_shows_it") == [SKIN, SKIN, NONE, CLOTH]
+    assert report["parts"]["d"]["of_another_region"] == 1.0
+
+
 @pytest.mark.skipif(os.environ.get("UZP_NO_GPU") == "1", reason="casts rays on the graphics card")
 def test_the_card_chooses_the_rays_the_processor_chooses(bake: Bake, tmp_path: Path) -> None:
     given = {"parts": "parts.json", "legend": "legend.json", "loose": "Cloth"}
