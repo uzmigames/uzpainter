@@ -109,6 +109,12 @@ A `glow` adds its light to the emissive colour above all regions, where its mask
 torn cloth: `"opacity": 0` in `base` and a fill of `"opacity": 1` whose mask is the image of the cards. A texel no layer
 writes is opaque.
 
+The ID map ends hard where a strand ends, and the mask of the cards fades over the next texel or two. A fill of opacity
+inside the regions of the strands therefore loses that soft edge. Give the colour of the ground a region of its own with
+the same opacity fill. On the first real sheet of hair this gave back 4 % of the coverage, and every texel then lay
+within 1 code of the source mask. Keep the `color` of `base` close to the roots of the hair: it is what lies under the
+soft edge, and a grey one shows as a rim.
+
 ## 3. Repainting
 
 A region is found by its name. Its group is replaced where it stands, so the order of the project stays; a new region
@@ -139,6 +145,9 @@ export of the mesh, paint a new project.
 | `AO` | the baked ambient occlusion |
 | `Emissive` | sRGB |
 | `Opacity` | grey; no file when the texture set has no opacity channel |
+
+The two formats of `Normal` differ in the green alone, which is inverted: the two codes add up to 255, or to 254 where both were
+rounded down, as on a flat texel (127 in both).
 
 The folder also keeps the publication they were copied from, with its receipt (`src/export/EXPORT.md`).
 

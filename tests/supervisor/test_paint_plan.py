@@ -401,6 +401,28 @@ def test_a_plan_cuts_hair_cards_by_their_opacity(painter: Path, tmp_path: Path, 
     near(corners(tmp_path / "torn", "Opacity"), [(102,) * 3, (255,) * 3, (255,) * 3, (255,) * 3])
 
 
+def test_the_soft_edge_of_a_card_lies_in_the_region_beside_it(
+    painter: Path, tmp_path: Path, plan: Json
+) -> None:
+    """phase6_character-paint-trial 1.3: the ID map ends hard where the strand ends, and the mask
+    does not. The cards are whole only when the region of the ground has the same opacity."""
+    soft = np.tile(np.clip((160 - np.arange(256)) * 4, 0, 255).astype(np.uint8), (256, 1))
+    image(tmp_path / "masks" / "M_cards.png", soft)
+    mask = {"type": "map", "name": "M_cards.png"}
+    cards = {"type": "fill", "label": "Cards", "opacity": 1, "mask": mask}
+    plan["base"]["opacity"] = 0
+    strands, ground = plan["regions"]
+    strands["layers"].append(cards)
+    painted(painter, tmp_path, plan, "--maps", str(tmp_path / "cut"))
+    cut = codes(tmp_path / "cut", "Opacity")
+    assert np.abs(cut[:, :126] - soft[:, :126]).max() <= 1 and cut[:, 130:].max() == 0
+
+    (tmp_path / "plane.uzp").unlink()
+    ground["layers"].append(cards)
+    painted(painter, tmp_path, plan, "--maps", str(tmp_path / "whole"))
+    assert np.abs(codes(tmp_path / "whole", "Opacity") - soft).max() <= 1
+
+
 def test_an_image_layer_paints_the_images_it_names(
     painter: Path, tmp_path: Path, plan: Json
 ) -> None:
