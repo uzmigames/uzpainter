@@ -32,3 +32,14 @@ graphics card; whether old creatures are exported again.
 6. [Second round](06-second-round.md): 4K with detail on a large creature, 2K with detail on a small one, and a rule in millimetres per texel
 7. [The format `uz/surface/1`](07-format.md): files, channels, tiles, and the graph that shows them in UzEngine without a change to the engine
 8. [In the engine](08-in-the-engine.md): the Abyssal Gnawer drawn by UzEngine, today's 2K beside 1K with detail, and what the detail costs
+
+## The rule (the owner, 2026-12-31)
+
+| Piece | Sheet |
+|---|---|
+| Small creature | 1K with detail, instead of 2K |
+| Large creature | 4K with detail |
+
+It holds for the next pieces. A finished one changes only when the owner asks. Seen in the engine on the Gnawer: 5.8 MB of textures instead of 22.4 MB,
+and about 0.005 ms more a frame from near on an RTX 4090. Weak: on the broad strand at the corner of the mouth the fibres lie slantwise
+([muscle-one-angle.jpg](muscle-one-angle.jpg)).

@@ -5,8 +5,8 @@
 - [x] 1.4 The format written down (`docs/analysis/uz-material-format/07-format.md`): files, channels, the angle of the fibres, the alpha of the ORM, the glow only where something glows
 - [x] 1.5 UzPainter writes the weights of the detail and the angles from the regions of a paint
 - [x] 1.6 The library of tiles, with a name and a size in millimetres for each
-- [ ] 1.7 The shader in UzEngine, its cost measured near and far
-- [ ] 1.8 One creature delivered in the new format and shown to the owner beside today's
+- [x] 1.7 The shader in UzEngine, its cost measured near and far (a material graph, no engine code; `docs/analysis/uz-material-format/08-in-the-engine.md`)
+- [x] 1.8 One creature delivered in the new format and shown to the owner beside today's (the Gnawer; the owner chose 1K with detail for small creatures)
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
 - [x] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits)
