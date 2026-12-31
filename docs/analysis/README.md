@@ -59,6 +59,7 @@ Each response gives a per-finding disposition and the corrections applied to its
 | `architecture-discussion/04-astra-critique.md` | Astra | Round 2 critique of 01 |
 | `architecture-discussion/05-resolution.md` | Claude | Round 3 resolution: final table, crossings settled, disagreements answered, owner questions, facts from the responses, owner decision 002 applied. Parts are superseded by the owner's answers of 2026-10-10 (header note) |
 | `architecture-discussion/06-round4-changes.md` | Claude | Round 4 change record: the owner's answers of 2026-10-10 and the docs-set review findings applied to the final set |
+| `uz-material-format/` | `README.md` (the answer), `01-today.md` to `04-first-experiment.md` | Whether a material format of our own beats plain PBR with ORM: shared detail grain, what the ORM alpha can carry, memory per creature, and the first experiment (2026-12-31) |
 
 ## Decision records
 

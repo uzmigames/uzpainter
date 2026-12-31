@@ -1,0 +1,30 @@
+# A surface format of our own for UzPainter and UzEngine
+
+Study of 2026-12-31. Nothing was changed in any program and nothing was rendered.
+
+**Answer: yes, there is something better than what we use, and it is not another PBR.** The light model stays. What changes is that
+the texture sheet no longer has to hold the finest grain: small tiles shared by the whole game do, and UzPainter says where each lies.
+
+| | Today | Recommended (B) |
+|---|---|---|
+| Finest grain | about 1 mm per texel, even at 4K [measured] | about 0.23 mm [estimate] |
+| Abyssal Gnawer | 22.4 MB [measured] | 18.5 MB [estimate] |
+| Abyssal Goatfiend, without glaive | 190.1 MB [measured] | 44.1 MB, with body and cloth at 2K [estimate] |
+| Texture samples | 4 | 6 near, 3 far, +1 if it glows [estimate] |
+
+- **ORM alpha holds how easily light passes through** (0 solid, 1 thin flesh). It is empty now and already paid for. An id does not
+  work there: filtering and compression would mix the numbers.
+- **Detail**: a small map with four weights, written from the regions and swatches the paint plan already has.
+- **Free gains first**: a quarter of the memory is the emissive map, all black for cloth and hair; and the roughness far away can be
+  corrected with information the mips throw away today.
+- **What is missing**: the fine tiles. The present swatches are about as coarse as the base.
+- **Path of Exile 2**: nothing found confirms how it does it.
+- **First**: one creature, the Abyssal Gargoyle, in about four days, judged side by side near and far.
+
+Only the owner can decide: whether 2K with detail may replace 4K; how close the camera of the game really comes; the weakest
+graphics card; whether old creatures are exported again.
+
+1. [What we have today](01-today.md)
+2. [What others do](02-what-others-do.md)
+3. [Proposal](03-proposal.md)
+4. [First experiment](04-first-experiment.md)
