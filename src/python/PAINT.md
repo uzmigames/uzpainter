@@ -63,6 +63,8 @@ a layer and a glow.
 | `ids` | names for the colours of the ID map | |
 | `tolerance` | how far from its colour a texel of the ID map may be, 0 to 1 | 0.05 |
 | `base` | `color`, `rough`, `metal`, `emissive`, `opacity` under every region | grey, 0.7, 0, black, none |
+| `marks` | single marks laid at a point of the model, section 9 | none |
+| `marks_library` | the library of the marks | `assets/marks/library.json` beside the program |
 | `over` | the common plan this one changes, section 7 | none |
 
 Give `extent_cm` when the mesh has no trusted unit: an OBJ has none, and one written in metres measures 100 times
@@ -235,3 +237,35 @@ Each layer gives `<texture set>_<layer>_<map>.png`, 8-bit RGBA, for what it pain
   a second time.
 - `blend` in the report lists the layers that mix with what is under them, `{layer, channel, mode}`: a glow adds
   (`LinearDodge`), a stain may multiply. The file holds their own colour, so whoever lays it down has to use that mode.
+
+## 9. Marks
+
+A mark is one picture (a scar, make-up, stubble) laid at a point of the model, over the paint of all regions:
+
+```json
+"marks": [
+  {"label": "Brow scar", "mark": "scar-old", "at": [0.031, 1.712, 0.094], "size": 60, "turn": 35, "both": true}
+]
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `label`, `at` | its name; the point in metres, in the axes of the mesh file (after `extent_cm`), 10 mm from the mesh at most | needed |
+| `mark` | a name of the library, or with a slash (`./scar`) the start of its files in `masks` | needed |
+| `size` | the width of the picture in millimetres | that of the library; needed for files |
+| `up` | where the top of the picture points; not along the normal of the surface | `[0, 1, 0]` |
+| `turn` | degrees, counter-clockwise seen from outside | 0 |
+| `depth`, `strength` | 0 to 4 for the relief; 0 to 1 for all the rest | 1 |
+| `reach` | how far from the plane of the mark it still prints, in millimetres | 12 |
+| `flip`, `both` | left and right change places; a mirrored second one at -x | false |
+
+The files, one or more, all of one size: `<mark>_colour.png` (the change in CIELAB, 128 + 2 per unit; the amount in the alpha),
+`_skin.png` (red: change of the roughness, 128 + 255 per 1; green: how much of the skin's own fine relief stays; blue: small shadows, which
+only make it rougher; it needs the colour file) and `_relief.png` (16-bit grey, 32768 + micrometres). A library is
+`{"schema": "uz/mark-library/1", "marks": {"<name>": {"size_mm": 60, "colour": {"file": ..., "sha256": ...}, "skin": ..., "relief": ...}}}`.
+
+- Only the surface that hangs together with the point, faces the same way and lies within `reach` is printed. A cut of the UV does not show.
+  Parts that share their UV share the mark.
+- They become one layer, `Marks`, above the regions, and the base gets the height 0 for their relief to be added to. It holds a picture of the paint under it, so every repaint lays it again, with `--only` too.
+  An empty list removes it; a plan without the key leaves it as it is, and it then shows the old paint.
+- A mark that cannot be laid is said with the others, and the project stays as it was. The report lists each with its `texels`.

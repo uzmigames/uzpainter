@@ -21,6 +21,7 @@
 #include "export/fixed_names.h"
 #include "export/project_export.h"
 #include "python/bindings.h"
+#include "python/diagnostics.h"
 #include "python/edits.h"
 #include "python/errors.h"
 #include "python/layer_maps.h"
@@ -30,6 +31,8 @@
 #include "python/session.h"
 #include "python/smart_preset.h"
 #include "python/stack_sync.h"
+#include "render/kernel_cache.h"
+#include "surface/marks.h"
 #include "uv/files.h"
 #include "uzp_core/document/nodes.h"
 #include "uzp_core/manifest/sha256.h"
@@ -49,6 +52,8 @@ namespace json = core::json;
 using core::ChannelType;
 
 constexpr const char* kBaseName = "Base";
+constexpr const char* kMarksName = "Marks";
+constexpr const char* kMarkLibrarySchema = "uz/mark-library/1";
 
 // ── The plan ────────────────────────────────────────────────────────────────────────────────────
 
@@ -64,6 +69,7 @@ struct PaintLayer {
     std::vector<Write> writes;
     std::optional<double> tile_cm;  ///< of images laid on the three planes; none: in the UV
     double rotation = 0.0;
+    std::map<ChannelType, core::BlendingMode> modes;  ///< of the channels that do not cover what is under them
     std::optional<SmartMaskSpec> own_mask;
     std::optional<std::string> mask_image;
     bool light = false;  ///< its emissive adds to the ones below
@@ -87,6 +93,7 @@ struct PaintPlan {
     PaintLayer base;
     std::vector<PaintRegion> regions;  ///< bottom to top
     std::vector<PaintLayer> glow;      ///< bottom to top, above the regions
+    std::optional<std::vector<surface::Mark>> marks;  ///< in the order they are laid; none: the plan does not speak of them
 };
 
 bool IsSide(double size) {
@@ -356,6 +363,7 @@ struct Reader : PlanReader {
             path = uv::Utf8(from_here.empty() ? whole : from_here);
         };
         for (const char* key : {"swatches", "masks"}) moved(plan.try_emplace(key, ".").first->second);
+        if (const auto library = plan.find("marks_library"); library != plan.end()) moved(library->second);
         if (const auto mesh = plan.find("mesh"); mesh != plan.end()) moved(mesh->second);
         if (const auto maps = plan.find("mesh_maps"); maps != plan.end() && maps->second.IsObject()) {
             for (auto& [usage, path] : std::get<json::Object>(maps->second.data)) moved(path);
@@ -364,6 +372,7 @@ struct Reader : PlanReader {
         for (const auto& [key, value] : own) {
             if (key == "mesh_maps" || key == "ids" || key == "base") Lay(plan[key], value);
             else if (key == "regions" || key == "glow") LayList(plan[key], value, "name", key);
+            else if (key == "marks") LayList(plan[key], value, "label", key);
             else if (key != "over") plan[key] = value;
         }
         return common;
@@ -407,10 +416,122 @@ struct Reader : PlanReader {
         }
     }
 
+    /// Three numbers, none when they are absent or wrong.
+    std::optional<uv::Vec3> PointAt(const json::Object& object, const std::string& key, const std::string& where) {
+        const json::Value* value = Member(object, key);
+        if (value == nullptr) return std::nullopt;
+        if (value->IsArray()) {
+            const json::Array& numbers = std::get<json::Array>(value->data);
+            if (numbers.size() == 3 && std::ranges::all_of(numbers, [](const json::Value& each) { return each.IsNumber() && std::isfinite(Real(each)); })) {
+                return uv::Vec3{Real(numbers[0]), Real(numbers[1]), Real(numbers[2])};
+            }
+        }
+        Problem(where, "'" + key + "' must be three numbers");
+        return std::nullopt;
+    }
+
+    /// The pictures of a mark and its width in millimetres.
+    struct Printed {
+        surface::MarkPicture picture;
+        std::optional<double> size_mm;
+    };
+    std::map<std::string, Printed> prints;  ///< by the name in the plan
+
+    /// The mark `name`: one of `library`, or with a slash the files `<name>_colour.png`, `_skin.png` and `_relief.png`.
+    Printed PrintOf(const std::string& name, const fs::path& library) {
+        std::array<std::optional<std::string>, 3> files;
+        constexpr std::array<const char*, 3> kParts{"colour", "skin", "relief"};
+        Printed out;
+        if (name.find_first_of("/\\") != std::string::npos) {
+            const fs::path start = PathAt(masks, name);
+            for (std::size_t i = 0; i < kParts.size(); ++i) {
+                const fs::path file = uv::FromUtf8(uv::Utf8(start) + "_" + kParts[i] + ".png");
+                if (fs::is_regular_file(file)) files[i] = uv::ReadFile(file);
+            }
+            if (std::ranges::none_of(files, [](const auto& file) { return file.has_value(); })) {
+                throw core::ValueError("no picture " + uv::Utf8(start) + "_colour.png, _skin.png or _relief.png");
+            }
+        } else {
+            if (!fs::is_regular_file(library)) throw core::ValueError("no library of marks " + uv::Utf8(library));
+            const json::Value document = json::Parse(uv::ReadFile(library));
+            const json::Object* const root = std::get_if<json::Object>(&document.data);
+            const json::Value* const schema = root == nullptr ? nullptr : Member(*root, "schema");
+            const json::Value* const marks = root == nullptr ? nullptr : Member(*root, "marks");
+            if (schema == nullptr || !schema->IsString() || std::get<std::string>(schema->data) != kMarkLibrarySchema || marks == nullptr || !marks->IsObject()) {
+                throw core::ValueError(uv::Utf8(library) + " is not a library of marks (" + kMarkLibrarySchema + ")");
+            }
+            const json::Object& all = std::get<json::Object>(marks->data);
+            const auto found = all.find(name);
+            if (found == all.end()) {
+                std::string known;
+                for (const auto& [each, ignored] : all) known += (known.empty() ? "" : ", ") + each;
+                throw core::ValueError("no mark '" + name + "': the library has " + known);
+            }
+            const auto wrong = [&] { return core::ValueError(uv::Utf8(library) + ": the mark '" + name + "' is not written as it must be"); };
+            const json::Object* const mark = std::get_if<json::Object>(&found->second.data);
+            const json::Value* const size = mark == nullptr ? nullptr : Member(*mark, "size_mm");
+            if (size == nullptr || !size->IsNumber() || !(Real(*size) > 0.0)) throw wrong();
+            out.size_mm = Real(*size);
+            for (std::size_t i = 0; i < kParts.size(); ++i) {
+                const json::Value* const part = Member(*mark, kParts[i]);
+                if (part == nullptr) continue;
+                const json::Object* const file = std::get_if<json::Object>(&part->data);
+                const json::Value* const path = file == nullptr ? nullptr : Member(*file, "file");
+                const json::Value* const sha256 = file == nullptr ? nullptr : Member(*file, "sha256");
+                if (path == nullptr || !path->IsString() || sha256 == nullptr || !sha256->IsString()) throw wrong();
+                files[i] = uv::ReadFile(PathAt(library.parent_path(), std::get<std::string>(path->data)));
+                if (core::Sha256Hex(*files[i]) != std::get<std::string>(sha256->data)) {
+                    throw core::ValueError(std::get<std::string>(path->data) + " is not the file the library names: its SHA-256 is another one");
+                }
+            }
+        }
+        out.picture = surface::ReadMark(files[0], files[1], files[2]);
+        return out;
+    }
+
+    void Marks(const json::Object& given, PaintPlan& plan) {
+        const fs::path library = Member(given, "marks_library") != nullptr ? PathAt(folder, TextAt(given, "marks_library", "the plan"))
+                                                                          : render::DefaultDxcompilerPath().parent_path() / "assets" / "marks" / "library.json";
+        if (Member(given, "marks") == nullptr) return;
+        plan.marks.emplace();
+        std::size_t index = 0;
+        for (const json::Value& item : ListAt(given, "marks", "the plan")) {
+            const std::string at = "marks[" + std::to_string(index++) + "]";
+            const json::Object* object = ObjectAt(item, at, {"mark", "label", "comment", "at", "up", "size", "turn", "depth", "strength", "reach", "flip", "both"});
+            if (object == nullptr) continue;
+            surface::Mark mark;
+            mark.name = at + " \"" + TextAt(*object, "label", at) + "\"";
+            const std::string where = mark.name, name = TextAt(*object, "mark", where);
+            if (Required(*object, "at", where) != nullptr) mark.at = PointAt(*object, "at", where).value_or(uv::Vec3{}) * 100.0;
+            mark.up = PointAt(*object, "up", where).value_or(mark.up);
+            if (!(Length(mark.up) > 0.0)) Problem(where, "'up' has no length");
+            mark.turn = Or(*object, "turn", where, 0.0, -360, 360);
+            mark.depth = Or(*object, "depth", where, 1.0, 0, 4);
+            mark.strength = Or(*object, "strength", where, 1.0, 0, 1);
+            mark.reach_mm = Or(*object, "reach", where, mark.reach_mm, 1, 1000);
+            mark.flip = FlagAt(*object, "flip", where);
+            mark.size_mm = Or(*object, "size", where, 0.0, 1, 10000);
+            if (!name.empty()) {
+                try {
+                    auto found = prints.find(name);
+                    if (found == prints.end()) found = prints.emplace(name, PrintOf(name, library)).first;
+                    mark.picture = found->second.picture;
+                    if (mark.size_mm == 0.0) mark.size_mm = found->second.size_mm.value_or(0.0);
+                    if (mark.size_mm == 0.0 && Member(*object, "size") == nullptr) Problem(where, "'size' is missing: the width of the picture in millimetres");
+                } catch (const std::exception& e) {
+                    Problem(where, e.what());
+                }
+            }
+            const bool both = FlagAt(*object, "both", where);
+            plan.marks->push_back(mark);
+            if (both) plan.marks->push_back(surface::Mirrored(std::move(mark)));
+        }
+    }
+
     PaintPlan PlanAt(const json::Value& document, const std::vector<std::string>& only) {
         PaintPlan plan;
         const json::Object* given = ObjectAt(document, "the plan", {"schema", "comment", "name", "mesh", "texture_set", "size", "normal_format", "extent_cm", "mesh_maps",
-                                                                    "swatches", "masks", "ids", "tolerance", "base", "regions", "glow", "over"});
+                                                                    "swatches", "masks", "ids", "tolerance", "base", "regions", "glow", "marks", "marks_library", "over"});
         if (given == nullptr) return plan;
         if (const std::string schema = TextAt(*given, "schema", "the plan"); !schema.empty() && schema != kPaintPlanSchema) {
             Problem("schema", std::string("must be \"") + kPaintPlanSchema + "\"");
@@ -472,6 +593,7 @@ struct Reader : PlanReader {
         }
 
         std::set<std::string> names{kBaseName};
+        if (Member(*given, "marks") != nullptr) names.insert(kMarksName);
         const auto unique = [&](const std::string& name, const std::string& where) {
             if (!name.empty() && !names.insert(name).second) Problem(where, "the name '" + name + "' is taken: every region and glow has its own");
         };
@@ -500,8 +622,9 @@ struct Reader : PlanReader {
             plan.glow.push_back(GlowAt(item, "glow[" + std::to_string(plan.glow.size()) + "]", only));
             unique(plan.glow.back().name, "glow");
         }
+        Marks(*given, plan);
         for (const std::string& name : only) {
-            if (name == kBaseName || !names.contains(name)) Problem("--only", "the plan has no region or glow '" + name + "'");
+            if (name == kBaseName || name == kMarksName || !names.contains(name)) Problem("--only", "the plan has no region or glow '" + name + "'");
         }
         return plan;
     }
@@ -559,6 +682,31 @@ public:
     void Glow(const PaintLayer& glow) {
         const core::Id uid = Fill(Taken(glow.name, [&] { return Top(); }), glow);
         EditLayer(edit_, uid).visible = !glow.apart;
+    }
+
+    /// Removes the layer of the marks and gives the layer its place is above: the highest region when there was none.
+    core::Id UnderMarks() {
+        const std::vector<core::Layer>& roots = Roots();
+        const auto old = std::ranges::find(roots, kMarksName, &core::Layer::name);
+        if (old != roots.end()) {
+            const std::optional<core::Id> under = old + 1 == roots.end() ? std::nullopt : std::optional((old + 1)->uid);
+            RemoveNode(edit_.project(), old->uid);
+            if (under) return *under;
+        }
+        const auto region = std::ranges::find_if(roots, [&](const core::Layer& layer) {
+            return layer.name == kBaseName || std::ranges::find(plan_.regions, layer.name, &PaintRegion::name) != plan_.regions.end();
+        });
+        return region->uid;
+    }
+    void Marks(core::Id under, const PaintLayer& marks) {
+        channels_ = EditStack(edit_, stack_).channels;
+        // What is added to a height counts only as far as there is one below it: the base gets the height 0, which it shows anyway.
+        const core::Id base = *Root(kBaseName);
+        core::Layer& ground = EditLayer(edit_, base);
+        if (ground.fill && ground.fill->active_channels.insert(ChannelType::Height).second) {
+            ground.fill->sources[ChannelType::Height].value = StoredUniformColour(edit_.project(), base, ChannelType::Height, {0.0, 0.0, 0.0}, "Raw");
+        }
+        Fill(core::InsertPosition::Above(under), marks);
     }
 
     [[nodiscard]] std::int64_t Layers() const { return layers_; }
@@ -642,6 +790,7 @@ private:
             target.fill->active_channels.insert(channel);
             target.fill->sources[channel] = std::move(source);
             target.blending[channel].opacity = F32(write.opacity);
+            if (const auto mode = layer.modes.find(write.channel); mode != layer.modes.end()) target.blending[channel].mode = mode->second;
             if (layer.light) target.blending[channel].mode = core::BlendingMode::LinearDodge;
         }
         core::Projection& projection = EditLayer(edit_, uid).fill->projection;
@@ -800,6 +949,69 @@ const core::TextureSet& SetOf(const core::Project& project, const PaintPlan& pla
     throw core::ValueError((plan.texture_set ? "the mesh has no texture set '" + *plan.texture_set + "'" : std::string("'texture_set' must name one")) + ": it has " + names);
 }
 
+/// The marks of `plan` over the paint of the layer `under` and all below it, as a layer whose images go in `images`.
+/// Records the texels of each mark in `report`.
+PaintLayer MarksOver(const PaintPlan& plan, const StackHandle& handle, core::Id under, std::map<std::string, ResourceFile>& images, json::Object& report) {
+    DiagnosticRun run;
+    core::Project project = *run.snapshot().project;
+    core::TextureSet& set = *std::ranges::find(project.texture_sets, handle.texture_set, &core::TextureSet::id);
+    core::Stack& stack = *std::ranges::find(set.stacks, handle.stack, &core::Stack::id);
+    stack.root_layers.erase(stack.root_layers.begin(), std::ranges::find(stack.root_layers, under, &core::Layer::uid));
+
+    surface::MarkedPaint paint;
+    paint.size = static_cast<std::uint32_t>(plan.size);
+    const std::size_t texels = std::size_t{paint.size} * paint.size;
+    // The composite over nothing: its values are not multiplied by the coverage yet.
+    const auto read = [&](ChannelType channel, const auto& put) {
+        if (!stack.channels.contains(channel)) throw core::ValueError("the marks need the channel " + std::string(core::ToString(channel)) + ", which the project lacks");
+        const evaluator::DiagnosticMap map = run.LayersAlone(project, set.id, stack.id, channel);
+        for (std::size_t t = 0; t < texels; ++t) {
+            const float* const values = &map.values[t * map.components];
+            put(t, values, values[map.components - 1]);
+        }
+    };
+    paint.colour.resize(texels), paint.rough.resize(texels), paint.height.resize(texels);
+    read(ChannelType::BaseColor, [&](std::size_t t, const float* v, float alpha) { paint.colour[t] = {v[0] * alpha, v[1] * alpha, v[2] * alpha}; });
+    read(ChannelType::SpecularRoughness, [&](std::size_t t, const float* v, float alpha) { paint.rough[t] = v[0] * alpha; });
+    read(ChannelType::Height, [&](std::size_t t, const float* v, float alpha) { paint.height[t] = v[0] * alpha; });
+
+    surface::MarksLayer laid;
+    try {
+        surface::Surface mesh = surface::ReadSurface(plan.mesh, std::nullopt);
+        if (plan.extent_cm) {
+            uv::Vec3 low = mesh.points.front(), high = low;
+            for (const uv::Vec3& p : mesh.points) {
+                low = {std::min(low.x, p.x), std::min(low.y, p.y), std::min(low.z, p.z)};
+                high = {std::max(high.x, p.x), std::max(high.y, p.y), std::max(high.z, p.z)};
+            }
+            const double scale = *plan.extent_cm / std::max({high.x - low.x, high.y - low.y, high.z - low.z});
+            for (uv::Vec3& p : mesh.points) p = p * scale;
+        }
+        const std::int32_t material = surface::MaterialIndex(mesh, mesh.materials.size() == 1 ? std::nullopt : std::optional(set.name));
+        laid = surface::LayMarks(mesh, material, *plan.marks, std::move(paint));
+    } catch (const surface::SurfaceError& error) {
+        throw core::ValueError(std::string("the marks cannot be laid\n") + error.what());
+    }
+    PaintLayer layer;
+    layer.name = kMarksName;
+    const auto image = [&](const char* part, std::string bytes) {
+        const std::string key = std::string("|marks ") + part;  // no file has this name
+        images[key] = ResourceFile{std::move(bytes), "TEXTURE", "image/png", plan.name + " marks " + part, "generated", std::string("marks_") + part + ".png"};
+        return key;
+    };
+    layer.writes = {{ChannelType::BaseColor, image("colour", std::move(laid.colour))},
+                    {ChannelType::SpecularRoughness, image("rough", std::move(laid.rough))},
+                    {ChannelType::Height, image("height", std::move(laid.height))}};
+    layer.modes[ChannelType::Height] = core::BlendingMode::SignedAddition;
+    layer.mask_image = image("mask", std::move(laid.mask));
+    json::Array told;
+    for (std::size_t i = 0; i < plan.marks->size(); ++i) {
+        told.push_back(json::Object{{"mark", (*plan.marks)[i].name}, {"texels", static_cast<std::int64_t>(laid.texels[i])}});
+    }
+    report["marks"] = std::move(told);
+    return layer;
+}
+
 }  // namespace
 
 json::Object Paint(const PaintRequest& request) {
@@ -855,6 +1067,7 @@ json::Object Paint(const PaintRequest& request) {
         json::Array painted;
         json::Object material;
         std::int64_t layers = 0;
+        core::Id under_marks{};
         session.Mutate("layerstack.paint_plan", std::move(arguments), [&](core::Edit& edit) {
             Painter painter(edit, *open->store, plan, reader.images, stack, extent);
             painter.Setup(fresh);
@@ -869,12 +1082,23 @@ json::Object Paint(const PaintRequest& request) {
                 painter.Glow(glow);
                 painted.push_back(glow.name);
             }
+            if (plan.marks) under_marks = painter.UnderMarks();
             layers = painter.Layers();
         });
+        if (plan.marks && !plan.marks->empty()) {
+            // They hold a picture of the paint under them, so they are laid again with every repaint.
+            const PaintLayer marks = MarksOver(plan, stack, under_marks, reader.images, report);
+            session.Mutate("layerstack.paint_plan", json::Object{{"plan", document}, {"marks", true}}, [&](core::Edit& edit) {
+                Painter painter(edit, *open->store, plan, reader.images, stack, extent);
+                painter.Marks(under_marks, marks);
+                layers += painter.Layers();
+            });
+        }
         if (fresh) session.SaveAs(file, store::SaveMode::full);
         else session.Save(store::SaveMode::incremental);
 
         std::set<std::string> named{kBaseName};
+        if (plan.marks) named.insert(kMarksName);
         for (const PaintRegion& region : plan.regions) named.insert(region.name);
         for (const PaintLayer& glow : plan.glow) named.insert(glow.name);
         json::Array kept;
