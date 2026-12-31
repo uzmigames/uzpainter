@@ -1,0 +1,7 @@
+Which version each letter is. Look at the pictures named *-ABC.jpg first.
+
+face-0.5m: A = today: 4K, B = 2K + detail, C = 2K, no detail
+shoulder-2m: A = 2K, no detail, B = today: 4K, C = 2K + detail
+open-map-4.5m: A = today: 4K, B = 2K + detail, C = 2K, no detail
+dungeon-19m: A = 2K, no detail, B = today: 4K, C = 2K + detail
+far-20m: A = today: 4K, B = 2K, no detail, C = 2K + detail
