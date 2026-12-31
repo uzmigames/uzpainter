@@ -26,6 +26,8 @@ Same head, same lamp, same camera, today and new. The heads of Assets3D were onl
 3. **Shader**: bends the view into the cornea, lights the iris as a bowl, lets tall strands shift and throw a small shadow, mirrors the room on the wet surface. The Goatfiend also glows, its vessels a little.
 4. Both eyes use one set. The second eye is turned by half a turn, so the two are not mirror images.
 
+**On the real mesh** (2026-12-31): UzToolbox's `eye.fit` put these pieces into a test Glutton with four levels of detail, and [glutton-fitted.jpg](glutton-fitted.jpg) shows that mesh beside today's, drawn by `eye_fitted.py` with the same shader. Per eye: 684 + 360 + 128 triangles near, 60 on the last level. The finished model is not changed.
+
 `eye_draw.py` draws the pictures; `eye_show.py` is the command (its first lines say how to run it). The cameras stand closer than in the first round, for today and new alike.
 
 ## Who does what
@@ -41,7 +43,7 @@ Same head, same lamp, same camera, today and new. The heads of Assets3D were onl
 One set of 1024 with its mip levels, one byte per texel for each map: 3 x 1.33 MB = **4 MB**, for both eyes and for every creature that shares the kind of eye. A set of 2048 is **16 MB**, one of 512 (far) is 1 MB. For comparison, one body set of 4096 is 64 MB. These are calculated, not measured in the engine.
 Tried on the Glutton with the iris about 490 pixels wide on the screen: 1024 and 2048 look the same. The iris has 532 texels there in the 1024 set, so 1024 is enough up to that size.
 
-Triangles in the prototype: 4,680 for a ball, 2,880 for a wet edge, 8,192 for a flesh knob. That is for the pictures. The game version needs far fewer; the number is not tested.
+Triangles in the prototype: 4,680 for a ball, 2,880 for a wet edge, 8,192 for a flesh knob. That is for the pictures. The game mesh of `eye.fit` has 684, 360 and 128 near, and looks the same in the views drawn.
 
 ## What is still weak
 
