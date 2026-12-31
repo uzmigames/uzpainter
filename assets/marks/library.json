@@ -1,0 +1,353 @@
+{
+  "schema": "uz/mark-library/1",
+  "marks": {
+    "scar-fresh": {
+      "size_mm": 74,
+      "colour": {
+        "file": "scar-fresh_colour.png",
+        "sha256": "da81f7cb76e810fcc4881d060f66aaafb688bcba25b0103d6366ac22aab5fdcd"
+      },
+      "skin": {
+        "file": "scar-fresh_skin.png",
+        "sha256": "227f64d5662edadcef3399cda76495fba0371d1286ccf80616b3e434baf73956"
+      },
+      "relief": {
+        "file": "scar-fresh_relief.png",
+        "sha256": "48f8d8ad16d17a26e413c4956bd76f5e4181b6d5627d93544a67ea0112258f25"
+      }
+    },
+    "scar-healing": {
+      "size_mm": 74,
+      "colour": {
+        "file": "scar-healing_colour.png",
+        "sha256": "7a3692ee5c4cb756fb5e71a2374fc50c59f0b3d34931f4229970e88a693a9e35"
+      },
+      "skin": {
+        "file": "scar-healing_skin.png",
+        "sha256": "fee18205cf5fd807a4901c4de395a59379fb4c3540bd9a68b28f13c914c893a1"
+      },
+      "relief": {
+        "file": "scar-healing_relief.png",
+        "sha256": "0070183d20badedeee2bb35605e84f52a80f44b9fea99948df67bb475cd18888"
+      }
+    },
+    "scar-old": {
+      "size_mm": 74,
+      "colour": {
+        "file": "scar-old_colour.png",
+        "sha256": "510fe178343b2ed467633d8fa4b75c280e6da8ee5b115251b8e591ce76a4472a"
+      },
+      "skin": {
+        "file": "scar-old_skin.png",
+        "sha256": "7ee3f044798e2e033958de88cc579b2b8c6693f0b01321549ec9d7e66c7eca2e"
+      },
+      "relief": {
+        "file": "scar-old_relief.png",
+        "sha256": "fde6393c15eb03e84f2dc611f7a3b1ee31ab89285906ca6456edaea0fdbfad30"
+      }
+    },
+    "scar-raised": {
+      "size_mm": 74,
+      "colour": {
+        "file": "scar-raised_colour.png",
+        "sha256": "35f786da8c99ed8985f2c94127db94092888f5430f73408ae0b869e1bb64bf0e"
+      },
+      "skin": {
+        "file": "scar-raised_skin.png",
+        "sha256": "9d896666a771859035f14fdcaa19680c0c67ecc154a2e6d6b54092d61b27fde0"
+      },
+      "relief": {
+        "file": "scar-raised_relief.png",
+        "sha256": "fa5b2765294a4214663a346c8154fec944f56047d6d5726fc3b6ad2feae715fa"
+      }
+    },
+    "scar-sunken": {
+      "size_mm": 74,
+      "colour": {
+        "file": "scar-sunken_colour.png",
+        "sha256": "40e76f6a008b756cf0a2a8e94233e71966980b2b1d7f329f7bf58dc5e127fb67"
+      },
+      "skin": {
+        "file": "scar-sunken_skin.png",
+        "sha256": "149501321d13961ecc20ec5d5b66ac69600c39b41ea9dddff51cbc20d63f07b6"
+      },
+      "relief": {
+        "file": "scar-sunken_relief.png",
+        "sha256": "6055b9d2ec7895a91264265f3268ba5dd9de2181f8862ba8f69c1b47e74e342d"
+      }
+    },
+    "scar-stitched-healing": {
+      "size_mm": 74,
+      "colour": {
+        "file": "scar-stitched-healing_colour.png",
+        "sha256": "5f2332f0bc7c99eebe8a61104aca2fabe6e93f47e073e09866b5cbc3f337b7f7"
+      },
+      "skin": {
+        "file": "scar-stitched-healing_skin.png",
+        "sha256": "6122faf41a7a51c984a2e8ca235597b07b21cbbf97e4fcc496695421e42dcbc8"
+      },
+      "relief": {
+        "file": "scar-stitched-healing_relief.png",
+        "sha256": "50e50e921e9e204dbb5bf13a18bfdccfa467716428df475493dc975c109f6d85"
+      }
+    },
+    "scar-stitched-old": {
+      "size_mm": 74,
+      "colour": {
+        "file": "scar-stitched-old_colour.png",
+        "sha256": "98473c1d5e83df7799f665f0f3d27a2107ec32df746277d0f8fb815d3e5c6d51"
+      },
+      "skin": {
+        "file": "scar-stitched-old_skin.png",
+        "sha256": "94b769d4e22da68693e83a32368ffaa862725a33eebfffc7e7fc9ae422620350"
+      },
+      "relief": {
+        "file": "scar-stitched-old_relief.png",
+        "sha256": "91a764bd86a46b4677d06f5d12534e1e82db8c753be498ae905833bd4a92577a"
+      }
+    },
+    "claw-healing": {
+      "size_mm": 74,
+      "colour": {
+        "file": "claw-healing_colour.png",
+        "sha256": "113b3de1b0a014240089c18e8e6586637f23f1d2394c9cd0287e04145836122b"
+      },
+      "skin": {
+        "file": "claw-healing_skin.png",
+        "sha256": "e1edec1b0f0720700928ac910185068269b00e9e80a2d825755832ff966117ea"
+      },
+      "relief": {
+        "file": "claw-healing_relief.png",
+        "sha256": "8bd8dcde0c58b4702081cdb8a788fb1f0841d6bb705d33a72ee664c1d1fffed6"
+      }
+    },
+    "claw-old": {
+      "size_mm": 74,
+      "colour": {
+        "file": "claw-old_colour.png",
+        "sha256": "f2ebe2693183eb39c396341e96d141c070a49db97a9aa7ce4f236884666c4642"
+      },
+      "skin": {
+        "file": "claw-old_skin.png",
+        "sha256": "b3d9d89dbfa5d7879e3a9a87336d193555c32bf9c50cd314767212a8abbbb69f"
+      },
+      "relief": {
+        "file": "claw-old_relief.png",
+        "sha256": "359da9d03fff5b0d8ce06b6deacde7ab46d76a41872d436d30d7b7743f62be53"
+      }
+    },
+    "mole-flat": {
+      "size_mm": 20,
+      "colour": {
+        "file": "mole-flat_colour.png",
+        "sha256": "1e8e5295b1dc0a7caf2ed3c83d79de0e3e3ca3452bdd345680e557e6ae97e3a4"
+      },
+      "skin": {
+        "file": "mole-flat_skin.png",
+        "sha256": "35b06b726054e023a4f4ad5b3d3bbaa2f9026896c959ecb60cc67346c94db5ef"
+      },
+      "relief": {
+        "file": "mole-flat_relief.png",
+        "sha256": "1e83dbae9068c6edea943ebd3fec4b0c978ed284027b684d23b6e7b3c3c63ec5"
+      }
+    },
+    "mole-raised": {
+      "size_mm": 20,
+      "colour": {
+        "file": "mole-raised_colour.png",
+        "sha256": "f1df5d7fdbf38edf5e54aa65516ddff600dce7778f9ec8961f8ce1455be466e0"
+      },
+      "skin": {
+        "file": "mole-raised_skin.png",
+        "sha256": "385f2c758b1436b75109cfc634ca8ec623b45df738eb0dfa408e13468ecb3423"
+      },
+      "relief": {
+        "file": "mole-raised_relief.png",
+        "sha256": "97d7e2222724f28006623c012210bf4c1e5f5dce83db9eba392b558d7d6d4d29"
+      }
+    },
+    "pimple": {
+      "size_mm": 20,
+      "colour": {
+        "file": "pimple_colour.png",
+        "sha256": "318c8e1a5281f54c4eae367d9e1695f3be073ac1813769f292e66569d073efd5"
+      },
+      "skin": {
+        "file": "pimple_skin.png",
+        "sha256": "57b74c748377ca34c5a34e0f7f9ec5ba7ba9e3b40377c2089b7beb556e028b41"
+      },
+      "relief": {
+        "file": "pimple_relief.png",
+        "sha256": "e356ae99c4b1f43fc7c1f75e7a6ef16cf27846e03df4fc6dfbdc89a14ff4547e"
+      }
+    },
+    "scratch": {
+      "size_mm": 34,
+      "colour": {
+        "file": "scratch_colour.png",
+        "sha256": "9ee860f01cab6c853b29640273132e14d17e139ecaf2b8a25b723241c67e4fb3"
+      },
+      "skin": {
+        "file": "scratch_skin.png",
+        "sha256": "235b392d7f3044b0669742fb631195c1676653ddcae4f2afc125fbebf3e3ef85"
+      },
+      "relief": {
+        "file": "scratch_relief.png",
+        "sha256": "e2468b73fe8ed93422849f5f02f6e49c24b0895775d92d3f45290141f80cee17"
+      }
+    },
+    "bruise": {
+      "size_mm": 64,
+      "colour": {
+        "file": "bruise_colour.png",
+        "sha256": "c61afadc87805b1b3161a35ac8782afed12c29d16df16ede5c66aa693f77de6b"
+      },
+      "skin": {
+        "file": "bruise_skin.png",
+        "sha256": "807e7ecff4a04340e804b071b2404a9a252baff67fa7919510a04253e2a81fab"
+      }
+    },
+    "eye-shadow": {
+      "size_mm": 44,
+      "colour": {
+        "file": "eye-shadow_colour.png",
+        "sha256": "d14180bddb46bcfbf1efd8c9c45ace0ccfc7e7c3283f2d22abb2820d6b57a36a"
+      },
+      "skin": {
+        "file": "eye-shadow_skin.png",
+        "sha256": "def41879963b1fa08d6743e669d1771f7049f199a1cb2bf8fd0020c80d14cfa3"
+      }
+    },
+    "eye-line": {
+      "size_mm": 44,
+      "colour": {
+        "file": "eye-line_colour.png",
+        "sha256": "2acea741d5cae79d553f1fefd6894cda16949b5151537fe125f6aa8adcc75810"
+      },
+      "skin": {
+        "file": "eye-line_skin.png",
+        "sha256": "46d9784cfbaeaf251762e0ac22533554329103df62e0a4ba2fb2933cbbaaf39c"
+      },
+      "relief": {
+        "file": "eye-line_relief.png",
+        "sha256": "f830b0ced098d10bd850466d615b5ccc3a41f72defea7915a74b6515b944ec6a"
+      }
+    },
+    "lip-colour": {
+      "size_mm": 60,
+      "colour": {
+        "file": "lip-colour_colour.png",
+        "sha256": "5ebf67d46a42884e8f50224f316f6704b3f16b0e43f155a3ef381cce5da1d5c2"
+      },
+      "skin": {
+        "file": "lip-colour_skin.png",
+        "sha256": "099f24908fb06c2f3bfcab779740c268e141e301e851e8919f431295f37e460d"
+      },
+      "relief": {
+        "file": "lip-colour_relief.png",
+        "sha256": "1ea4a0a64fcbb5b7597eb1fb1df5188212b79c93b032e5393f38bc47999bf22f"
+      }
+    },
+    "blush": {
+      "size_mm": 84,
+      "colour": {
+        "file": "blush_colour.png",
+        "sha256": "337d1b76d657c7314134691656a6c74cf5c5f281c7fbd6604b262927bbd42509"
+      },
+      "skin": {
+        "file": "blush_skin.png",
+        "sha256": "5079e8017926f735f48d79e0b3fb95c04f1c0c2f178bd7e29a62a368f01f6b1f"
+      }
+    },
+    "war-paint-red": {
+      "size_mm": 84,
+      "colour": {
+        "file": "war-paint-red_colour.png",
+        "sha256": "c593e9052f4df542cc191e420c5739b5ce8dd3797c5e84adb879cc2f71c90d44"
+      },
+      "skin": {
+        "file": "war-paint-red_skin.png",
+        "sha256": "679da2d0832467ce70daa97ccfa1b922108b575584b8a7895de3948dd0120384"
+      },
+      "relief": {
+        "file": "war-paint-red_relief.png",
+        "sha256": "47055e83cc0c58aa509eaa085dbc281d1a796063ab8449240010ed3a8e398531"
+      }
+    },
+    "war-paint-white": {
+      "size_mm": 84,
+      "colour": {
+        "file": "war-paint-white_colour.png",
+        "sha256": "400c7bcec4fdc601dcc1f9ac168081101977b2a8c62df45abedf334716609c77"
+      },
+      "skin": {
+        "file": "war-paint-white_skin.png",
+        "sha256": "8375772064ad4be3368a9d01caec877fe28aa5db54565c3d732bfab082547a58"
+      },
+      "relief": {
+        "file": "war-paint-white_relief.png",
+        "sha256": "568258ff62b45758e164ceb83f93676a5f6f4c34c4ea9e0d64a3ae1623d8d105"
+      }
+    },
+    "war-paint-black": {
+      "size_mm": 84,
+      "colour": {
+        "file": "war-paint-black_colour.png",
+        "sha256": "9f31470fd58aa7a43d9db070e6a8d7a52723823ab519af1c191a176a64c32542"
+      },
+      "skin": {
+        "file": "war-paint-black_skin.png",
+        "sha256": "5aa4109bc547160189dbee2e2469f641d5c3655bd33274b261869ca04b350a8d"
+      },
+      "relief": {
+        "file": "war-paint-black_relief.png",
+        "sha256": "18f4cab823bbad3bedd568490373410ca771e244a3dffbfb6de2dcc334471131"
+      }
+    },
+    "handprint": {
+      "size_mm": 176,
+      "colour": {
+        "file": "handprint_colour.png",
+        "sha256": "c63869069fb533a46066e330ce69a3feeae2bfb3d0be0c7cd7e403e4312ba6f1"
+      },
+      "skin": {
+        "file": "handprint_skin.png",
+        "sha256": "e7925734a73301222593fe75008e2b2cdb24f1ab38b93c4ed8d3db5b34c87219"
+      },
+      "relief": {
+        "file": "handprint_relief.png",
+        "sha256": "a099c96f21926262df4642afa95869b2777352ae774589612fa3204fea2a1561"
+      }
+    },
+    "stubble": {
+      "size_mm": 60,
+      "colour": {
+        "file": "stubble_colour.png",
+        "sha256": "c79869dba1eec7aae04bdbfed21ae5bb0796c7d224795d356edca00471f7d047"
+      },
+      "skin": {
+        "file": "stubble_skin.png",
+        "sha256": "04ccaea8a3c5485be04b24b400b09d1f960c39c7d5fe97764832965f028f613a"
+      },
+      "relief": {
+        "file": "stubble_relief.png",
+        "sha256": "83855b8ab107d3077b194cd612ca0aaf7cae968bbed42af104207424a77785d5"
+      }
+    },
+    "brow": {
+      "size_mm": 62,
+      "colour": {
+        "file": "brow_colour.png",
+        "sha256": "80b8772a69d12c9c9cbc1d9fa631a92cca146d43d145ceb898ae553f64e4d216"
+      },
+      "skin": {
+        "file": "brow_skin.png",
+        "sha256": "27123507a6c027bc8210cb2cf594a763df8e6e8ff444c0849d005641970b60e2"
+      },
+      "relief": {
+        "file": "brow_relief.png",
+        "sha256": "b2c77508129a06be7cffbf22b5eaed730e940763340487661e1aea252b684f6a"
+      }
+    }
+  }
+}

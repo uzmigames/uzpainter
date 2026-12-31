@@ -675,6 +675,8 @@ const environments_dir = "assets/environments";
 const eyes_dir = "assets/eyes";
 /// The tiles of fine detail and their library (`src/detail/DETAIL.md`), installed beside the executables as `bin/assets/detail/`.
 const detail_dir = "assets/detail";
+/// The marks of skin and their library (`src/python/PAINT.md`, section 9), installed beside the executables as `bin/assets/marks/`.
+const marks_dir = "assets/marks";
 /// The mesh importers (`src/mesh/`, `docs/architecture/12-mesh-import.md`), relative to `src/`,
 /// compiled with `uzp_core_flags` into `uzp_mesh.lib`.
 const mesh_sources = [_][]const u8{
@@ -1862,6 +1864,12 @@ pub fn build(b: *std.Build) void {
         .install_subdir = "assets/detail",
     });
     painter_step.dependOn(&install_detail.step);
+    const install_marks = b.addInstallDirectory(.{
+        .source_dir = b.path(marks_dir),
+        .install_dir = .bin,
+        .install_subdir = "assets/marks",
+    });
+    painter_step.dependOn(&install_marks.step);
 
     // ── The folder users run (`docs/release-folder.md`) ───────────────────────────────────────────────
 

@@ -264,6 +264,12 @@ The files, one or more, all of one size: `<mark>_colour.png` (the change in CIEL
 only make it rougher; it needs the colour file) and `_relief.png` (16-bit grey, 32768 + micrometres). A library is
 `{"schema": "uz/mark-library/1", "marks": {"<name>": {"size_mm": 60, "colour": {"file": ..., "sha256": ...}, "skin": ..., "relief": ...}}}`.
 
+The library of the program, `assets/marks`, is drawn by our own code (`tools/images/marks_library.py`):
+`scar-fresh`, `scar-healing`, `scar-old`, `scar-raised`, `scar-sunken`, `scar-stitched-healing`, `scar-stitched-old`, `claw-healing`,
+`claw-old`, `mole-flat`, `mole-raised`, `pimple`, `scratch`, `bruise`, `eye-shadow`, `eye-line`,
+`lip-colour`, `blush`, `war-paint-red`, `war-paint-white`, `war-paint-black`, `handprint`, `stubble`, `brow`.
+On a real body none of them has been judged yet.
+
 - Only the surface that hangs together with the point, faces the same way and lies within `reach` is printed. A cut of the UV does not show.
   Parts that share their UV share the mark.
 - They become one layer, `Marks`, above the regions, and the base gets the height 0 for their relief to be added to. It holds a picture of the paint under it, so every repaint lays it again, with `--only` too.

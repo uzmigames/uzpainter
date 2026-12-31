@@ -15,6 +15,7 @@ import pytest
 from tests.supervisor.test_paint_plan import Json, codes, image, paint, painted
 
 SIDE = 256
+LIBRARY = Path(__file__).resolve().parents[2] / "assets" / "marks"
 GREY = 128
 Quad = tuple[list[tuple[float, float, float]], tuple[float, float, float, float]]
 
@@ -234,3 +235,25 @@ def test_marks_come_and_go_without_a_trace(painter: Path, tmp_path: Path, grey: 
     painted(painter, tmp_path, grey, "--maps", str(tmp_path / "after"))
     for file in (tmp_path / "before").glob("*.png"):
         assert file.read_bytes() == (tmp_path / "after" / file.name).read_bytes(), file.name
+
+
+def test_every_mark_of_the_library_is_laid(painter: Path, tmp_path: Path, grey: Json) -> None:
+    """The library beside the program, by name and at its own size, SHA-256 checked."""
+    library = json.loads((LIBRARY / "library.json").read_text(encoding="utf-8"))["marks"]
+    named = {
+        each[part]["file"]
+        for each in library.values()
+        for part in ("colour", "skin", "relief")
+        if part in each
+    }
+    assert named == {file.name for file in LIBRARY.glob("*.png")}
+    grey["marks"] = [
+        {"label": name, "mark": name, "at": [0, 0, 0], "up": [0, 0, -1]} for name in library
+    ]
+    report = painted(painter, tmp_path, grey)
+    assert len(report["marks"]) == len(library)
+    assert all(laid["texels"] > 0 for laid in report["marks"]), report["marks"]
+    grey["marks"] = [{**grey["marks"][0], "mark": "tattoo"}]
+    run = paint(painter, tmp_path, grey)
+    assert run.returncode != 0 and "no mark 'tattoo': the library has" in run.stderr
+    assert all(name in run.stderr for name in library)

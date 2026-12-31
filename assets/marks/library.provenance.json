@@ -1,0 +1,27 @@
+{
+  "schema": "uzpainter/marks-provenance/1",
+  "asset": "library",
+  "file": "library.json",
+  "version": 1,
+  "author": "UzmiGames",
+  "licence": "Apache-2.0",
+  "date": "2026-12-31",
+  "reviewer": null,
+  "sources": [
+    {
+      "kind": "own-design",
+      "page": "docs/analysis/human-paint/marks.py",
+      "section": "scar, stitched, claw, mole, pimple, scratch, bruise, eye_shadow, eye_line, lipstick, blush, finger_stripe, handprint, hair",
+      "facts": "Every picture is computed from lines, noise and cells with a fixed seed, and written by tools/images/marks_library.py. No photograph, scan, image, texture, brush or preset of another product is used."
+    }
+  ],
+  "transitive": [],
+  "privateRecords": [],
+  "parity": {
+    "role": "not-applicable",
+    "notes": "A mark has nothing to be compared with. The test holds that every file loads and is laid, not the look.",
+    "tests": [
+      "tests/supervisor/test_marks.py::test_every_mark_of_the_library_is_laid"
+    ]
+  }
+}
