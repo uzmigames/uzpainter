@@ -252,7 +252,7 @@ UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first ver
 | `look <file.uzp> --out <dir> ...`, `look <mesh> --maps <dir> --out <dir> ...` | Pictures of a painted model from many cameras ([PREVIEW.md](src/preview/PREVIEW.md)) |
 | `recolor <file.uzp> --palette <palette.json> --out <new.uzp>` | The colour variant of a finished paint ([PALETTE.md](src/python/PALETTE.md)) |
 | `update <file.uzp> --out <new.uzp> ...` | Bring a finished paint to the current smart masks ([PAINT.md](src/python/PAINT.md)) |
-| `cook-uzengine --set <name> --out <dir> ...` | Write a UzEngine texture set from finished maps |
+| `cook-uzengine --set <name> --out <dir> ...`, `cook-uzengine --out <dir> --linear <png> ...` | Write a UzEngine texture set from finished maps, or single maps of plain numbers |
 | `cache info \| clear` | Inspect or clear the render caches |
 | `--preview <file.uzp> [--gpu-backend dx12\|vulkan] [--headless]` | Open the read-only preview window |
 | `--mcp [--mcp-http <host>:<port> [--token <token>] [--allow-remote]] [--roots <kind>=<dir>;...] [--gpu-backend dx12\|vulkan] [--allow-python]` | Start the MCP server (stdio by default) |

@@ -285,6 +285,11 @@
         "mips": "linear"
       }
     ],
+    "linear": {
+      "format": "BC7",
+      "srgb": false,
+      "mips": "linear"
+    },
     "material": {
       "fileName": "$textureSet",
       "albedo": "$textureSet_albedo",

@@ -157,6 +157,7 @@ def test_shipped_preset_loads_with_its_targets(export_tests: Path, tmp_path: Pat
     assert sources("$textureSet_emissive") == [(c, "documentMap", "emissive") for c in "RGB"]
     assert sources("$textureSet_height") == [("L", "documentMap", "height")]
     assert sources("$textureSet_specularweight") == [("L", "documentMap", "specularweight")]
+    assert preset["uzengine"]["linear"] == {"format": "BC7", "srgb": False, "mips": "linear"}
     assert preset["uzengine"]["material"] == {
         "fileName": "$textureSet",
         "albedo": "$textureSet_albedo",

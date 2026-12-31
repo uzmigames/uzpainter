@@ -3,7 +3,8 @@
 // targets (binding, format, colour space, mip class, negative-Z policy, file names) are read from
 // the shipped `uzengine` preset; each texture is cooked by write.h `CookUzEngineDerivative` and the
 // material written by `WriteUzEngineMaterial`, the functions `EncodeExport` cooks the preset with.
-// What this file adds is the input side only: decoding and checking the PNGs.
+// What this file adds is the input side only: decoding and checking the PNGs. `--linear` cooks
+// pictures of plain numbers, each by itself, as the preset's `linear` target says.
 
 #include "export/cli.h"
 
@@ -12,6 +13,7 @@
 #include "export/preset_aliases.h"
 #include "export/publish.h"
 #include "export/receipt.h"
+#include "export/uzmat_writer.h"
 #include "export/write.h"
 #include "spng.h"
 #include "uzp_core/manifest/json.h"
@@ -41,7 +43,8 @@ constexpr const char* kCookUsage =
     "usage: UzPainter.exe cook-uzengine --set <name> --out <dir> --normal-convention opengl|directx\n"
     "           --albedo <png> --normal <png> (--orm <png> | --ao <png> --roughness <png> --metallic <png>)\n"
     "           [--emissive <png>] [--height <png>] [--specularweight <png>]\n"
-    "           [--negative-z fail|mirror|rgb]\n";
+    "           [--negative-z fail|mirror|rgb]\n"
+    "       UzPainter.exe cook-uzengine --out <dir> --linear <png> [--linear <png> ...]\n";
 
 constexpr std::string_view kVerb = "cook-uzengine";
 
@@ -141,8 +144,8 @@ bool OpaqueAlpha(const Rgba16Image& image) {
 
 void RequireOpaque(const std::string& flag, const InputPng& png) {
     if (!OpaqueAlpha(png.image)) {
-        throw Refusal(flag + " " + png.path + ": its alpha is not 1 everywhere; only the albedo alpha carries "
-                      "opacity, and this map has no alpha in the UzEngine preset");
+        throw Refusal(flag + " " + png.path + ": its alpha is not 1 everywhere; only the albedo (opacity) and "
+                      "the ORM (light through) have one, and this map has no alpha in the UzEngine preset");
     }
 }
 
@@ -203,6 +206,8 @@ struct Arguments {
     /// `fail` (the preset's policy), `rgb` (NegativeZPolicy) or `mirror`: Z becomes |Z| before the cook.
     std::string negativeZ;
     std::map<std::string, std::string> maps;
+    /// `--linear`: pictures of plain numbers, cooked without a set.
+    std::vector<std::string> linear;
 };
 
 /// The parsed arguments, or nullopt for a usage error.
@@ -215,6 +220,10 @@ std::optional<Arguments> Parse(const std::vector<std::string>& args) {
         if (i + 1 >= args.size() || !args[i].starts_with("--") || args[i + 1].empty()) return std::nullopt;
         const std::string key = args[i].substr(2);
         const std::string& value = args[i + 1];
+        if (key == "linear") {
+            parsed.linear.push_back(value);
+            continue;
+        }
         std::string* into = nullptr;
         if (key == "set") into = &parsed.set;
         else if (key == "out") into = &parsed.out;
@@ -223,6 +232,10 @@ std::optional<Arguments> Parse(const std::vector<std::string>& args) {
         else if (std::find(kMaps.begin(), kMaps.end(), key) != kMaps.end()) into = &parsed.maps[key];
         if (into == nullptr || !into->empty()) return std::nullopt;
         *into = value;
+    }
+    if (!parsed.linear.empty()) {
+        const bool alone = parsed.set.empty() && parsed.convention.empty() && parsed.negativeZ.empty() && parsed.maps.empty();
+        return alone && !parsed.out.empty() ? std::optional(parsed) : std::nullopt;
     }
     if (parsed.negativeZ.empty()) parsed.negativeZ = "fail";
     if (parsed.negativeZ != "fail" && parsed.negativeZ != "mirror" && parsed.negativeZ != "rgb") return std::nullopt;
@@ -236,6 +249,105 @@ std::optional<Arguments> Parse(const std::vector<std::string>& args) {
     return parsed;
 }
 
+void WriteFile(const fs::path& root, const std::string& relativePath, const std::string& bytes) {
+    const fs::path path = root / Utf8Path(relativePath);
+    std::ofstream stream(path, std::ios::binary | std::ios::trunc);
+    stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    stream.close();
+    if (!stream) throw std::runtime_error("cannot write " + Utf8String(path));
+}
+
+fs::path MakeRoot(const std::string& out) {
+    const fs::path root = Utf8Path(out);
+    std::error_code error;
+    fs::create_directories(root, error);
+    if (error) throw std::runtime_error("cannot create " + out + ": " + error.message());
+    return root;
+}
+
+/// What the receipt says of the input `png` of `map`.
+json::Object InputEntry(const std::string& map, const InputPng& png, bool colour) {
+    return {{"map", map},
+            {"path", png.path},
+            {"sha256", png.sha256},
+            {"bit_depth", static_cast<std::int64_t>(png.bitDepth)},
+            {"channels", png.channels},
+            {"colour_space", colour ? "sRGB" : "linear"},
+            {"decoded_rgba16_sha256", DecodedSha256(png.image)}};
+}
+
+/// What the receipt says of the texture `c`; `negativeZ` goes with a normal map only.
+json::Object TextureEntry(const Cooked& c, std::optional<json::Object> negativeZ = std::nullopt) {
+    json::Object meta{{"binding", c.output.binding.empty() ? json::Value(nullptr) : json::Value(c.output.binding)},
+                      {"format", c.texture.format},
+                      {"srgb", c.output.srgb},
+                      {"size", json::Array{static_cast<std::int64_t>(c.width), static_cast<std::int64_t>(c.height)}},
+                      {"mips", static_cast<std::int64_t>(c.texture.mips)},
+                      {"mip_filter", std::string(DerivativeMipsName(c.output.mips))},
+                      {"layout", std::string(FileLayoutName(c.texture.layout))},
+                      {"encoder", c.texture.encoder},
+                      {"encoder_settings", c.texture.settings}};
+    if (c.output.mips == DerivativeMips::masked_colour) meta["alpha_coverage_threshold"] = MipOptions{}.alphaThreshold;
+    if (negativeZ) meta["negative_z"] = std::move(*negativeZ);
+    return {{"path", c.output.relativePath},
+            {"format", "uztexture"},
+            {"bytes", static_cast<std::int64_t>(c.texture.bytes.size())},
+            {"sha256", core::Sha256Hex(c.texture.bytes)},
+            {"colour_space", c.output.srgb ? "sRGB" : "linear"},
+            {"uztexture", std::move(meta)},
+            {"consumer_gaps", Gaps(c.gaps)}};
+}
+
+/// `--linear`: each picture by itself, all its channels kept, to `<its stem>.uztexture`.
+int CookLinear(const Arguments& a, const ShippedPreset& preset, std::FILE* out) {
+    if (!preset.spec.uzengine->linear) throw std::runtime_error("the shipped uzengine preset has no linear target");
+    const UzEngineTexture& target = *preset.spec.uzengine->linear;
+    std::vector<Cooked> cooked;
+    json::Array inputs;
+    for (const std::string& path : a.linear) {
+        const InputPng png = ReadPng("--linear", path);
+        const std::string what = "--linear " + path;
+        Cooked c;
+        c.role = "linear";
+        c.width = png.image.width;
+        c.height = png.image.height;
+        if (!std::has_single_bit(c.width) || !std::has_single_bit(c.height)) {
+            throw Refusal(what + " is " + std::to_string(c.width) + "x" + std::to_string(c.height) +
+                          "; the UzEngine mip chain needs a power of two on both sides (mips.h)");
+        }
+        c.output.relativePath = Utf8String(Utf8Path(path).stem()) + ".uztexture";
+        c.output.path = c.output.relativePath;
+        for (const Cooked& other : cooked) {
+            if (SameDeliveryPath(other.output.relativePath, c.output.relativePath)) {
+                throw Refusal(what + ": another --linear is written to " + c.output.relativePath + " too");
+            }
+        }
+        c.output.format = target.format;
+        c.output.srgb = target.srgb;
+        c.output.mips = target.mips;
+        c.output.canonical = path;
+        render::Result<EncodedUzTexture> texture =
+            CookUzEngineDerivative(c.output, what, png.image, OpaqueAlpha(png.image) ? FileLayout::RGB : FileLayout::RGBA);
+        if (!texture) throw Refusal(texture.error().reason);
+        c.texture = std::move(*texture);
+        inputs.push_back(InputEntry("linear", png, false));
+        cooked.push_back(std::move(c));
+    }
+    const fs::path root = MakeRoot(a.out);
+    json::Array files;
+    for (const Cooked& c : cooked) {
+        WriteFile(root, c.output.relativePath, c.texture.bytes);
+        files.push_back(TextureEntry(c));
+    }
+    const std::string text = json::WriteCanonical(json::Object{{"verb", std::string(kVerb)},
+                                                               {"out", Utf8String(root)},
+                                                               {"preset", preset.id},
+                                                               {"inputs", std::move(inputs)},
+                                                               {"files", std::move(files)}});
+    std::fprintf(out, "%s\n", text.c_str());
+    return kCliOk;
+}
+
 int Cook(const Arguments& a, std::FILE* out) {
     // The set name is the stem of every file name: one path component, checked again as a delivery
     // path by WriteUzMaterial.
@@ -246,6 +358,7 @@ int Cook(const Arguments& a, std::FILE* out) {
     if (!preset.spec.uzengine || !preset.spec.uzengine->material) {
         throw std::runtime_error("the shipped uzengine preset has no UzEngine targets");
     }
+    if (!a.linear.empty()) return CookLinear(a, preset, out);
     const UzEngineTargets& targets = *preset.spec.uzengine;
     const auto target = [&](const std::string& role) -> const UzEngineTexture& {
         for (const UzEngineTexture& t : targets.textures) {
@@ -266,7 +379,7 @@ int Cook(const Arguments& a, std::FILE* out) {
                           std::to_string(png.image.height) + " and --albedo is " + std::to_string(width) + "x" +
                           std::to_string(height) + "; every map of a set has one size");
         }
-        if (role != "albedo") RequireOpaque("--" + role, png);
+        if (role != "albedo" && role != "orm") RequireOpaque("--" + role, png);
         if (role != "albedo" && role != "normal" && role != "orm" && role != "emissive") RequireGrey("--" + role, png);
     }
     if (!std::has_single_bit(width) || !std::has_single_bit(height)) {
@@ -343,13 +456,15 @@ int Cook(const Arguments& a, std::FILE* out) {
         c.output.mips = t.mips;
         c.output.canonical = inputs.contains(role) ? inputs.at(role).path : std::string("(") + role + ")";
         const std::string_view r = role;
-        const FileLayout layout = r == "albedo" ? (albedoAlpha ? FileLayout::RGBA : FileLayout::RGB)
+        const bool alpha = r == "albedo" ? albedoAlpha : r == "orm" && !OpaqueAlpha(images.at(role));
+        const FileLayout layout = alpha ? FileLayout::RGBA
                                   : (r == "height" || r == "specularweight") ? FileLayout::L
                                                                               : FileLayout::RGB;
         render::Result<EncodedUzTexture> texture =
             CookUzEngineDerivative(c.output, "--" + std::string(role), images.at(role), layout);
         if (!texture) throw Refusal(texture.error().reason);
         c.texture = std::move(*texture);
+        if (r == "orm" && alpha) c.gaps.emplace_back("LightThrough", kLightThroughGap);
         if (r == "albedo" && albedoAlpha) c.gaps.emplace_back("Opacity", kSm5OpacityGap);
         if (c.output.binding == "heightmap") c.gaps.emplace_back("Height", kHeightGap);
         if (r == "specularweight") c.gaps.emplace_back("SpecularWeight", kSpecularWeightGap);
@@ -382,19 +497,9 @@ int Cook(const Arguments& a, std::FILE* out) {
     }
 
     // 4. Written only now, textures in preset order and the material last.
-    const fs::path root = Utf8Path(a.out);
-    std::error_code error;
-    fs::create_directories(root, error);
-    if (error) throw std::runtime_error("cannot create " + a.out + ": " + error.message());
-    const auto write = [&](const std::string& relativePath, const std::string& bytes) {
-        const fs::path path = root / Utf8Path(relativePath);
-        std::ofstream stream(path, std::ios::binary | std::ios::trunc);
-        stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        stream.close();
-        if (!stream) throw std::runtime_error("cannot write " + Utf8String(path));
-    };
-    for (const Cooked& c : cooked) write(c.output.relativePath, c.texture.bytes);
-    write(planned.relativePath, material.bytes);
+    const fs::path root = MakeRoot(a.out);
+    for (const Cooked& c : cooked) WriteFile(root, c.output.relativePath, c.texture.bytes);
+    WriteFile(root, planned.relativePath, material.bytes);
 
     // 5. The receipt.
     json::Array inputList;
@@ -411,13 +516,7 @@ int Cook(const Arguments& a, std::FILE* out) {
             continue;
         }
         const InputPng& png = inputs.at(role);
-        json::Object entry{{"map", std::string(role)},
-                           {"path", png.path},
-                           {"sha256", png.sha256},
-                           {"bit_depth", static_cast<std::int64_t>(png.bitDepth)},
-                           {"channels", png.channels},
-                           {"colour_space", colour ? "sRGB" : "linear"},
-                           {"decoded_rgba16_sha256", DecodedSha256(png.image)}};
+        json::Object entry = InputEntry(role, png, colour);
         if (r == "normal") {
             entry["convention"] = a.convention;
             entry["stored_convention"] = "directx";
@@ -427,28 +526,13 @@ int Cook(const Arguments& a, std::FILE* out) {
     }
     json::Array files;
     for (const Cooked& c : cooked) {
-        json::Object meta{{"binding", c.output.binding.empty() ? json::Value(nullptr) : json::Value(c.output.binding)},
-                          {"format", c.texture.format},
-                          {"srgb", c.output.srgb},
-                          {"size", json::Array{static_cast<std::int64_t>(c.width), static_cast<std::int64_t>(c.height)}},
-                          {"mips", static_cast<std::int64_t>(c.texture.mips)},
-                          {"mip_filter", std::string(DerivativeMipsName(c.output.mips))},
-                          {"layout", std::string(FileLayoutName(c.texture.layout))},
-                          {"encoder", c.texture.encoder},
-                          {"encoder_settings", c.texture.settings}};
-        if (c.output.mips == DerivativeMips::masked_colour) meta["alpha_coverage_threshold"] = MipOptions{}.alphaThreshold;
+        std::optional<json::Object> negativeZ;
         if (c.output.mips == DerivativeMips::normal) {
-            meta["negative_z"] = json::Object{
+            negativeZ = json::Object{
                 {"policy", a.negativeZ},
                 {"texels", a.negativeZ == "mirror" ? mirrored : static_cast<std::int64_t>(c.texture.negativeTexels)}};
         }
-        files.push_back(json::Object{{"path", c.output.relativePath},
-                                     {"format", "uztexture"},
-                                     {"bytes", static_cast<std::int64_t>(c.texture.bytes.size())},
-                                     {"sha256", core::Sha256Hex(c.texture.bytes)},
-                                     {"colour_space", c.output.srgb ? "sRGB" : "linear"},
-                                     {"uztexture", std::move(meta)},
-                                     {"consumer_gaps", Gaps(c.gaps)}});
+        files.push_back(TextureEntry(c, std::move(negativeZ)));
     }
     std::vector<std::pair<std::string, std::string>> materialGaps;
     for (const std::array<std::string, 3>& g : material.gaps) materialGaps.emplace_back(g[0], g[2] + " (" + g[1] + ")");

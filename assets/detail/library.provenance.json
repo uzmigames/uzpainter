@@ -11,8 +11,8 @@
     {
       "kind": "own-design",
       "page": "docs/analysis/uz-material-format/experiment/detail_experiment.py",
-      "section": "skin_heights, horn_heights, vessel_heights",
-      "facts": "T_Detail_Skin.png, T_Detail_Horn.png and T_Detail_Vessels.png are computed from noise, cells and a branching tree with a fixed seed. No image, texture or preset of another product is used."
+      "section": "skin_heights, horn_heights, vessel_heights, muscle_heights",
+      "facts": "T_Detail_Skin.png, T_Detail_Horn.png, T_Detail_Vessels.png and T_Detail_Muscle.png are computed from noise, cells and a branching tree with a fixed seed. No image, texture or preset of another product is used."
     },
     {
       "kind": "own-asset",

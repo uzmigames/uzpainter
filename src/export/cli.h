@@ -30,6 +30,8 @@
 //       decoded_rgba16_sha256, ...}], files: [{path, format, bytes, sha256, colour_space, uztexture |
 //       uzmat, consumer_gaps}]} as canonical JSON; a refused input prints "refused: ..." and writes
 //       nothing (src/export/EXPORT.md §5, input contract).
+//   cook-uzengine --out <dir> --linear <png> [--linear <png> ...]
+//       pictures of plain numbers, each by itself with all its channels, to `<its name>.uztexture`.
 //
 // Exit status: 0 success (a damaged selected generation is reported, exit 1), 1 failure or
 // refusal (the message names it), 2 usage error.

@@ -76,6 +76,9 @@ inline constexpr std::string_view kSm5OpacityGap =
 inline constexpr std::string_view kHeightGap =
     "no .uzmat pin and no inline scene-material key binds a height map in the pinned UzEngine format "
     "(U-UZE-RUNTIME a703c95); the heightmap slot has no verified route";
+inline constexpr std::string_view kLightThroughGap =
+    "the ORM's alpha is kept in the texture; this .uzmat does not read it, the one `UzPainter.exe detail` writes does "
+    "(src/detail/DETAIL.md)";
 inline constexpr std::string_view kNoSlotGap = "the UzEngine material has no slot for this texture";
 /// The `.uzmat` blend is an authored rule (write.h `EncodedUzMaterial`), not an engine fact.
 inline constexpr std::string_view kBlendGap =

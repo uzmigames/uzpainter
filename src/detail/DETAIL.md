@@ -18,6 +18,11 @@ tile goes, how it is turned, and the material that joins them in UzEngine. The f
 Files with these names are written over, never those of the plan. A `<name>_DetailTurn.png` of an earlier run is **removed** when no tile has a
 direction. Albedo, Normal and Emissive are not copied: import each file under the name `texture` that `<name>_surface.json` gives it.
 
+**Cooked for UzEngine:** `UzPainter.exe cook-uzengine --set <name> --out <other folder> ...` cooks the four maps, with `<name>_ORM.png` of this command
+as `--orm` when there is a `thickness`: its alpha is kept. `UzPainter.exe cook-uzengine --out <dir> --linear <png> ...` cooks `<name>_Detail.png`,
+`<name>_DetailTurn.png` and the tiles of the library. Lay the textures in the folders of `engine` with the `.uzmat` of this command; the `.uzmat` of
+`cook-uzengine`, which has the same name, is not used.
+
 ## The plan (`"schema": "uz/detail-plan/1"`)
 
 Paths are relative to the plan. A file is `{"file": ..., "sha256": ...}`, and one that has changed is refused.

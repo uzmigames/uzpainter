@@ -147,6 +147,9 @@ struct UzEngineMaterial {
 struct UzEngineTargets {
     std::vector<UzEngineTexture> textures;
     std::optional<UzEngineMaterial> material;
+    /// How `cook-uzengine --linear` stores a picture of plain numbers, up to four channels: its
+    /// format, colour space and mips. It belongs to no map, so an export never writes one.
+    std::optional<UzEngineTexture> linear;
 
     friend bool operator==(const UzEngineTargets&, const UzEngineTargets&) = default;
 };

@@ -319,15 +319,17 @@ UzPainter.exe cook-uzengine --set <name> --out <dir> --normal-convention opengl|
     --albedo <png> --normal <png> (--orm <png> | --ao <png> --roughness <png> --metallic <png>)
     [--emissive <png>] [--height <png>] [--specularweight <png>]
     [--negative-z fail|mirror|rgb]
+UzPainter.exe cook-uzengine --out <dir> --linear <png> [--linear <png> ...]
 ```
 
+- **Pictures of plain numbers** (`--linear`): the weights, the angles and the tiles of `detail` ([DETAIL.md](../detail/DETAIL.md)). Each is cooked by itself to `<its name>.uztexture`, with all its channels, as the `linear` target of the preset says (BC7, not sRGB, linear mips). They need no set, may differ in size, and take no other option than `--out`. A side that is no power of two, and two pictures of one name, are refused.
 - **One code path** (`cook_uzengine.cpp`). The targets (binding, format, colour space, mip class, negative-Z policy, file names) come from the shipped `uzengine` preset. Each texture is cooked by write.h `CookUzEngineDerivative` and the `.uzmat` written by `WriteUzEngineMaterial`, the two functions `EncodeExport` cooks the preset with. The verb adds the input side only: decoding and checking the PNGs.
 - **Equality.** It is defined on the decoded input: two runs, or a run and a native export, give the same bytes when their 16-bit RGBA images (below) and options are equal, with the same encoder (etcpak 2.1, fixed settings, recorded per file). The receipt records each input's `decoded_rgba16_sha256` (little-endian samples, R, G, B, A, rows top first) so a consumer can check it.
 - **Input contract.** Refused with `refused: ...; nothing was written` (exit 1), before any file is written:
   - Every input is an 8- or 16-bit PNG, grey, grey+alpha, RGB or RGBA. Palette, 1/2/4-bit and tRNS images, and a file whose chunks do not read through IEND, are refused. An 8-bit code enters as code * 257, a grey PNG as R = G = B, a missing alpha as 1. Colour chunks (gAMA, iCCP, sRGB) are not applied: the codes are read as stored.
   - `--albedo` and `--emissive` are sRGB-encoded colour; every other map is linear.
   - Every map has the albedo's size, a power of two on both sides (the mip chain's 2x2 box).
-  - Only the albedo may carry an alpha below 1; it is the opacity, as in the preset. The blend
+  - Only the albedo and the ORM may carry an alpha below 1. That of the ORM is the light that goes through (`detail`, `thickness`): the texture keeps it, and the receipt says that this `.uzmat` does not read it. That of the albedo is the opacity, as in the preset. The blend
     follows the preset's rule on its canonical file's layout: an albedo PNG with an alpha channel is
     `Masked`, one without is opacity 1 and `Opaque` (the receipt's `uzmat.opacity` says which). The
     native export, like the reference program, drops an alpha that is 1 everywhere before writing

@@ -23,7 +23,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from tools.consumers.uzengine_show import ENGINE, Camera, Piece, look_camera, show
+from tools.consumers.uzengine_show import Camera, Piece, look_camera, show
 
 ROOT = Path(__file__).resolve().parents[4]
 PAINTER = ROOT / "zig-out/bin/UzPainter.exe"
@@ -35,11 +35,11 @@ NAME = "T_AbyssalGnawer_Body"
 REGIONS: dict[str, tuple[tuple[int, int, int], str, float]] = {
     "skin": ((255, 190, 140), "skin", 1.0),
     "carapace": ((0, 255, 255), "crust", 1.0),
-    "muscle": ((255, 0, 0), "vessels", 1.0),
+    "muscle": ((255, 0, 0), "muscle", 1.0),
     "teeth": ((255, 255, 0), "horn", 0.7),
     "horn": ((0, 255, 0), "horn", 0.8),
     "gum": ((255, 0, 255), "skin", 0.4),
-    "lining": ((0, 0, 255), "vessels", 0.8),
+    "lining": ((0, 0, 255), "skin", 0.4),
     "tailring": ((255, 128, 0), "horn", 0.5),
 }
 VIEWS = {
@@ -76,7 +76,7 @@ def one_k(out: Path) -> Path:
 
 def with_detail(out: Path, plain: Path) -> Path:
     """The same maps under the material that `detail` writes; its textures lie beside it."""
-    maps, folder, linear = out / "maps", out / "detail", out / "linear"
+    maps, folder = out / "maps", out / "detail"
     plan: dict[str, Any] = {
         "schema": "uz/detail-plan/1",
         "name": NAME,
@@ -106,16 +106,9 @@ def with_detail(out: Path, plain: Path) -> Path:
         shutil.copyfile(
             plain.parent / f"Plain_{role}.uztexture", folder / f"{NAME}_{engine_name}.uztexture"
         )
-    # `cook-uzengine` has no place for plain numbers in four channels; the engine's cooker does.
-    linear.mkdir()
-    for picture in (*folder.glob("*.png"), *TILES.glob("T_Detail_*.png")):
-        shutil.copyfile(picture, linear / picture.name)
-    formats = {path.name: {"format": "BC7", "srgb": False} for path in linear.glob("*.png")}
-    (out / "formats.json").write_text(json.dumps(formats), encoding="utf-8")
-    run(ENGINE / "uzcook.exe", "--source", linear, "--output", out / "cook",
-        "--formats", out / "formats.json", "--textures-only")  # fmt: skip
-    for texture in linear.glob("*.uztexture"):
-        shutil.copyfile(texture, folder / texture.name)
+    linear = [*folder.glob("*.png"), *TILES.glob("T_Detail_*.png")]
+    run(PAINTER, "cook-uzengine", "--out", folder,
+        *(part for picture in linear for part in ("--linear", picture)))  # fmt: skip
     return folder / f"{NAME}.uzmat"
 
 

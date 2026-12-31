@@ -94,7 +94,24 @@ UzEngineTargets ParseUzEngine(const json::Value& block, const PresetSpec& spec, 
             if (std::find(keys.begin(), keys.end(), key) == keys.end()) fail("unknown key \"" + key + "\"");
         }
     };
-    allowed(block, {"textures", "material"});
+    allowed(block, {"textures", "material", "linear"});
+    // The format, colour space and mips of `item` into `t`, called `name` when refused.
+    const auto storage = [&](const json::Value& item, const std::string& name, UzEngineTexture& t) {
+        const std::string format = string(item, "format", true);
+        if (format == "BC4") t.format = UzTextureStorage::BC4;
+        else if (format == "BC5") t.format = UzTextureStorage::BC5;
+        else if (format == "BC7") t.format = UzTextureStorage::BC7;
+        else fail(name + ": format \"" + format + "\" is not BC4, BC5 or BC7");
+        const json::Value* srgb = Member(item, "srgb");
+        if (srgb == nullptr || !srgb->IsBool()) fail(name + ": \"srgb\" must be a boolean");
+        t.srgb = std::get<bool>(srgb->data);
+        const std::string mips = string(item, "mips", true);
+        if (mips == "linear") t.mips = DerivativeMips::linear;
+        else if (mips == "colour") t.mips = DerivativeMips::colour;
+        else if (mips == "normal") t.mips = DerivativeMips::normal;
+        else if (mips == "masked_colour") t.mips = DerivativeMips::masked_colour;
+        else fail(name + ": mips \"" + mips + "\" is not linear, colour, normal or masked_colour");
+    };
     UzEngineTargets targets;
     const json::Value* textures = Member(block, "textures");
     if (textures == nullptr || !textures->IsArray()) fail("\"textures\" must be an array");
@@ -109,20 +126,7 @@ UzEngineTargets ParseUzEngine(const json::Value& block, const PresetSpec& spec, 
             fail(t.map + ": \"binding\" must be a string or null");
         }
         if (binding->IsString()) t.binding = std::get<std::string>(binding->data);
-        const std::string format = string(item, "format", true);
-        if (format == "BC4") t.format = UzTextureStorage::BC4;
-        else if (format == "BC5") t.format = UzTextureStorage::BC5;
-        else if (format == "BC7") t.format = UzTextureStorage::BC7;
-        else fail(t.map + ": format \"" + format + "\" is not BC4, BC5 or BC7");
-        const json::Value* srgb = Member(item, "srgb");
-        if (srgb == nullptr || !srgb->IsBool()) fail(t.map + ": \"srgb\" must be a boolean");
-        t.srgb = std::get<bool>(srgb->data);
-        const std::string mips = string(item, "mips", true);
-        if (mips == "linear") t.mips = DerivativeMips::linear;
-        else if (mips == "colour") t.mips = DerivativeMips::colour;
-        else if (mips == "normal") t.mips = DerivativeMips::normal;
-        else if (mips == "masked_colour") t.mips = DerivativeMips::masked_colour;
-        else fail(t.map + ": mips \"" + mips + "\" is not linear, colour, normal or masked_colour");
+        storage(item, t.map, t);
         const std::string negativeZ = string(item, "negativeZ", false);
         if (t.mips == DerivativeMips::normal) {
             if (negativeZ == "fail") t.negativeZ = NegativeZPolicy::fail;
@@ -145,6 +149,15 @@ UzEngineTargets ParseUzEngine(const json::Value& block, const PresetSpec& spec, 
             if (other.map == t.map) fail("two textures of the map \"" + t.map + "\"");
         }
         targets.textures.push_back(std::move(t));
+    }
+    if (const json::Value* linear = Member(block, "linear")) {
+        if (!linear->IsObject()) fail("\"linear\" must be an object");
+        allowed(*linear, {"format", "srgb", "mips"});
+        targets.linear.emplace();
+        storage(*linear, "linear", *targets.linear);
+        if (targets.linear->srgb || targets.linear->mips != DerivativeMips::linear) {
+            fail("linear: plain numbers are not sRGB and have linear mips");
+        }
     }
     if (const json::Value* material = Member(block, "material")) {
         if (!material->IsObject()) fail("\"material\" must be an object");

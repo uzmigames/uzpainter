@@ -48,6 +48,18 @@
         "roughness": 0.08
       },
       "shows": "branching veins on bare flesh and wing skin"
+    },
+    "muscle": {
+      "file": "T_Detail_Muscle.png",
+      "sha256": "6116f48efb3fb0da7dc39f91cfe389aa93bd333da218f90a7c27676700fdd262",
+      "size_mm": 125,
+      "directional": true,
+      "strength": {
+        "tone": 0.26,
+        "relief": 0.5,
+        "roughness": 0.15
+      },
+      "shows": "wet bundles of muscle fibres, which run down the picture"
     }
   }
 }

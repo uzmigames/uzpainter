@@ -514,7 +514,7 @@ def test_a_file_of_the_plan_is_never_written_over(case: Case) -> None:
 def test_every_tile_of_the_library_changes_nothing_from_afar() -> None:
     library = json.loads(LIBRARY.read_text(encoding="utf-8"))
     assert library["schema"] == "uz/detail-library/1"
-    assert set(library["tiles"]) == {"skin", "horn", "crust", "vessels"}
+    assert set(library["tiles"]) == {"skin", "horn", "crust", "vessels", "muscle"}
     for tile in library["tiles"].values():
         path = LIBRARY.parent / tile["file"]
         assert digest(path) == tile["sha256"]

@@ -29,6 +29,7 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 import pytest
+from PIL import Image
 
 from tests.export.test_uze_preset import (
     authored_spec,
@@ -414,6 +415,75 @@ def with_trns(data: bytes) -> bytes:
     return data[:at] + chunk(b"tRNS", b"\x00\x00\x00\x00\x00\x00") + data[at:]
 
 
+def level_0(data: bytes) -> tuple[npt.NDArray[np.int64], int, bool]:
+    """The first level of a BC7 `.uztexture` in RGBA codes, how many levels, and if it is sRGB."""
+    header = struct.unpack_from("<16I", data)
+    assert header[0] == UZTEXTURE_MAGIC and header[5] == FORMAT_CODES["BC7"]
+    offset, size, width, height = struct.unpack_from("<QQII", data, 64)
+    image = Image.frombytes("RGBA", (width, height), data[offset : offset + size], "bcn", 7)
+    return np.asarray(image, np.int64), header[4], bool(header[6] & 1)
+
+
+def ramps(width: int, height: int) -> npt.NDArray[np.int64]:
+    """Four different soft ramps, one a channel."""
+    y, x = np.mgrid[:height, :width]
+    across, down = x * 255 // (width - 1), y * 255 // (height - 1)
+    return np.stack([across, down, 255 - across, 255 - down], axis=2).astype(np.int64)
+
+
+def test_the_orm_keeps_the_light_that_goes_through(
+    export_tests: Path, painter_set: dict[str, Any], tmp_path: Path
+) -> None:
+    orm = ramps(SIZE, SIZE)
+    maps = {**painter_set["maps"], "orm": write_png(tmp_path / "orm.png", orm, 8)}
+    receipt = cooked(export_tests, tmp_path / "out", maps, "opengl")
+    [entry] = [f for f in receipt["files"] if f["path"] == "s_orm.uztexture"]
+    assert entry["uztexture"]["layout"] == "RGBA"
+    assert [g["channel"] for g in entry["consumer_gaps"]] == ["LightThrough"]
+    texture, _, srgb = level_0((tmp_path / "out/s_orm.uztexture").read_bytes())
+    assert not srgb
+    assert np.abs(texture - orm).mean() < 4
+
+
+def test_linear_pictures_keep_four_channels_and_need_no_set(
+    export_tests: Path, tmp_path: Path
+) -> None:
+    """Weights, angles and tiles of `detail`: any sizes together, each under its own name."""
+    pictures = {"T_Beast_Detail": ramps(64, 32), "T_Detail_Skin": ramps(16, 16)[::-1]}
+    args = ["--out", str(tmp_path / "out")]
+    for name, codes in pictures.items():
+        args += ["--linear", str(write_png(tmp_path / f"{name}.png", codes, 8))]
+    code, receipt, err = cook(export_tests, *args)
+    assert code == 0 and receipt is not None, err
+    files = written(tmp_path / "out")
+    assert list(files) == [f"{name}.uztexture" for name in pictures]
+    for entry, (name, codes) in zip(receipt["files"], pictures.items(), strict=True):
+        texture, levels, srgb = level_0(files[f"{name}.uztexture"])
+        height, width = codes.shape[:2]
+        assert not srgb and levels == max(width, height).bit_length()
+        assert np.abs(texture - codes).mean() < 8
+        meta = entry["uztexture"]
+        assert (meta["format"], meta["srgb"], meta["layout"]) == ("BC7", False, "RGBA")
+        assert entry["sha256"] == hashlib.sha256(files[f"{name}.uztexture"]).hexdigest()
+
+
+@pytest.mark.parametrize("case", ["power-of-two", "one name", "with a set"])
+def test_a_linear_picture_that_does_not_fit_writes_nothing(
+    export_tests: Path, tmp_path: Path, case: str
+) -> None:
+    (tmp_path / "other").mkdir()
+    a = write_png(tmp_path / "a.png", ramps(48 if case == "power-of-two" else 16, 16), 8)
+    b = write_png(tmp_path / "other/A.png", ramps(16, 16), 8)
+    args, status, reason = ["--linear", str(a)], 1, "power of two"
+    if case == "one name":
+        args, reason = [*args, "--linear", str(b)], "another --linear"
+    if case == "with a set":
+        args, status, reason = [*args, "--set", "s"], 2, "usage"
+    code, _, err = cook(export_tests, *args, "--out", str(tmp_path / "out"))
+    assert code == status and reason in err, err
+    assert not (tmp_path / "out").exists()
+
+
 def refusal_case(
     name: str, root: Path, base: dict[str, Path], set_data: dict[str, Any]
 ) -> tuple[dict[str, Path], str]:
@@ -432,10 +502,10 @@ def refusal_case(
         normal[5, 7, 2] = 100
         maps["normal"] = write_png(root / "negz.png", normal, 8)
         return maps, "negative"
-    if name == "orm-alpha":
-        orm = np.concatenate([set_data["orm"], rng_codes(10, (SIZE, SIZE, 1))], axis=2)
-        maps["orm"] = write_png(root / "orm-alpha.png", orm, 8)
-        return maps, "only the albedo alpha carries opacity"
+    if name == "normal-alpha":
+        normal = np.concatenate([set_data["normal"], rng_codes(10, (SIZE, SIZE, 1))], axis=2)
+        maps["normal"] = write_png(root / "normal-alpha.png", normal, 8)
+        return maps, "this map has no alpha"
     if name == "height-not-grey":
         maps["height"] = write_png(root / "height-rgb.png", rng_codes(11, (SIZE, SIZE, 3)), 8)
         return maps, "not a grey map"
@@ -470,7 +540,7 @@ def refusal_case(
         "size",
         "power-of-two",
         "negative-z",
-        "orm-alpha",
+        "normal-alpha",
         "height-not-grey",
         "grey-normal",
         "4-bit",

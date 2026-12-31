@@ -239,6 +239,43 @@ def horn_heights():
     return height, dark, along(-0.4 * fibre + 1.2 * split + 0.35 * flakes)
 
 
+def muscle_heights():
+    """Wet bundles of fibres that run down the sheet, uneven, joining and parting: long cells in two sizes."""
+    rng = np.random.default_rng(41)
+    y, x = np.mgrid[:TILE, :TILE].astype(float)
+    bend = noise(rng, 30, (2.5, 1)) * 5 + noise(rng, 9, (5, 1)) * 0.8
+
+    def along(a):
+        left = np.floor(x + bend).astype(int)
+        part, row = x + bend - left, y.astype(int)
+        return a[row, left % TILE] * (1 - part) + a[row, (left + 1) % TILE] * part
+
+    def bundles(across, long):
+        """How far into its bundle a texel lies (0 in the groove, 1 on the ridge), and a value for each bundle."""
+        step, rows = TILE / across, round(across / long)
+        tall = TILE / rows  # one bundle, in texels
+        at = np.indices((rows, across)).reshape(2, -1).T + rng.uniform(0, 1, (rows * across, 2))
+        # Counted in widths of a bundle both ways, so that a bundle is as near along as across.
+        size = np.array([rows, across], float)
+        seen = np.stack([y / tall, (x + bend) / step], -1).reshape(-1, 2) % size
+        far, which = cKDTree(at % size, boxsize=size).query(seen, k=6)
+        far = far - rng.uniform(0, 0.75, len(at))[which]  # some take more room than others
+        order = np.argsort(far, 1)[:, :2]
+        (first, second) = np.take_along_axis(far, order, 1).T
+        ridge = np.clip((second - first) / 0.8, 0, 1).reshape(TILE, TILE)
+        mine = np.take_along_axis(which, order[:, :1], 1).reshape(TILE, TILE)
+        return np.sqrt(ridge), rng.uniform(-1, 1, len(at))[mine]
+
+    thick, tone = bundles(56, 18)
+    fine, gloss = bundles(170, 20)
+    thread, swell = along(noise(rng, 0.9, (26, 1))), along(noise(rng, 9, (4, 1)))
+    height = 1.5 * thick + 0.5 * fine + 0.35 * tone + 0.12 * thread + 0.35 * swell
+    dark = 1.0 * thick + 0.35 * fine + 0.45 * tone + 0.15 * thread + 0.15 * noise(rng, 10)
+    # The ridges are wet: narrow lines of gloss, broken along their way.
+    wet = np.clip(along(noise(rng, 1.1, (24, 1))) - 0.7, 0, 1.5)
+    return height, dark, -0.5 * thick - 0.3 * gloss - 0.9 * wet
+
+
 def vein_heights():
     """The creature's membrane sample, laid small: its vessels darken, the taut skin between them hardly moves."""
     height, _, rough = from_swatch("membrane2")
@@ -353,6 +390,7 @@ def make_tile(name):
         "skin": skin_heights,
         "veins": vein_heights,
         "horn": horn_heights,
+        "muscle": muscle_heights,
         "crust": lambda: from_swatch("carapace"),
         "vessels": vessel_heights,
     }[name]()
@@ -363,9 +401,14 @@ def make_tile(name):
             np.roll(height, -1, 0) - np.roll(height, 1, 0),
         ]
     )
-    slope *= {"skin": 0.30, "veins": 0.24, "horn": 0.28, "crust": 0.38, "vessels": 0.16}[
-        name
-    ] / np.sqrt((slope**2).mean())
+    slope *= {
+        "skin": 0.30,
+        "veins": 0.24,
+        "horn": 0.28,
+        "muscle": 0.34,
+        "crust": 0.38,
+        "vessels": 0.16,
+    }[name] / np.sqrt((slope**2).mean())
     slope *= np.minimum(1, 1.6 / np.maximum(np.linalg.norm(slope, axis=2, keepdims=True), 1e-6))
     normal = unit(slope.astype(np.float32))
 
