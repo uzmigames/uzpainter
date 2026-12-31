@@ -49,6 +49,8 @@ axis 0.52, 0.10 with green down); the `.uzmesh` of the Toolbox agrees with green
 - UzToolbox mirrors the model into the axes of the engine and keeps the order of the corners. MikkTSpace gives the sign for a model that is not
   mirrored, so B runs up in the picture. Its preview (`cook_preview.cpp`) corrects the sign; the delivery does not.
 - `python -m tools.consumers.uzmesh_green <mesh.uzmesh>` says it: `up` for all 18 creatures, `mixed` for the three plants looked at (two-sided cards).
-- The cure: take the sign from the dot of cross(N, T) with the direction of v, for each corner, as `uzmesh.exe` does. The meshes are then cooked again;
-  the textures stay.
+- Corrected in UzToolbox on 2026-12-31 (`0847d6a`): the sign now comes from the dot of cross(N, T) with the direction of v, for each corner, as
+  `uzmesh.exe` does. The finished meshes have to be cooked again; the textures stay. The owner said yes for the 18 creatures.
+- Plants: [relief-tree.jpg](relief-tree.jpg), the apple tree with the sign corrected in a copy. The bark has the same fault. Of the leaves, two-sided
+  cards, half the corners were right already, and the crown looks almost the same.
 - Seen through the plain `mesh` component. The skinning shader (`gpu_skinning_cs.hlsl`) hands the sign on as it is, so animated creatures have it too [read].
