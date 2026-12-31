@@ -88,3 +88,18 @@ approved views are laid on the head, the lamp is divided out, the lines become r
 
 Still wrong, worst first: scraps and pale patches under the nose; black line of the mouth; the whole face 3 to 8 L too dark in the new light; bags under the eyes
 too hard; crow's feet thin beside the concept; no wet glints on the nose. Not made yet: the face with a scar and a make-up.
+
+## What made it look like rubber, begun and not finished (2026-12-31)
+
+[rubber.jpg](rubber.jpg): concept | round 2 in `look` | the same maps in UzEngine with its skin model (`engine.py`). Only the first cause was tried.
+
+| Standard deviation, 0.3 to 1 mm (L), 1 to 3 mm (a, b) | Concept | `look` | UzEngine |
+|---|---|---|---|
+| Nose | 1.23; 0.56, 0.83 | 0.65; 0.14, 0.17 | 0.38; 0.31, 0.36 |
+| Cheek | 0.82; 0.47, 0.51 | 0.66; 0.13, 0.16 | 0.47; 0.32, 0.25 |
+| Forehead | 1.00; 0.55, 0.82 | 0.73; 0.20, 0.25 | 0.49; 0.41, 0.51 |
+
+- The light inside the skin takes away the moulded edges of the relief, but a third of the fine grain too: from rubber the skin turns to wax.
+  The lamp and the film curve differ between the two pictures as well, so not all of the change is its work.
+- The colour of the maps is too even: in `look` its red and yellow vary by a fifth to a third of the concept's. [measured; the cure is not tried]
+- Weaker in the engine: yellow cheeks and temples (b 4 to 7 too high), red creases, lips 14 L too dark, bright nostrils. Causes not proved.
