@@ -85,7 +85,8 @@ UzToolbox writes it, UzPainter reads it. Paths are relative to the plan. Nothing
 
 Rules:
 
-1. **Ranges** cover every triangle of the mesh once. `piece` and `region` keep their names, so dye areas and
+1. **Ranges** cover every triangle of the mesh once. For a piece that comes from an engine kit, `piece` is the `id` of its
+   `kit.json` (UzEngine, `docs/analysis/character-wardrobe/02-kit-json.md`). `piece` and `region` keep their names, so dye areas and
    hide/show are still found after the merge. All levels use the same sheet and the same `sources`.
 2. **The old UV** lies in a layer with a name of its own. TEXCOORD_1 may already be in use by a model that did not
    come from us. The delivered mesh drops it.
@@ -99,6 +100,15 @@ Rules:
 8. **Sheet sizes:** 4096 at most. 8192 needs `"allow_8192": "<reason>"` in `sheet`, and the report repeats the reason.
    The far set is the same layout, made smaller; the gutter must still hold there.
 9. **Variants** name only the maps that differ. The UV is the same for every skin.
+10. **Dye.** Two ways, chosen in the plan by `dye`:
+    - `"applied"`, the default: each variant carries the hues of its pieces, and the colour is written into the one
+      BaseColor. Any number of areas. This is for the fixed sets of a crowd.
+    - `"mask"`: one RGBA dye mask on the new sheet, for a set that is dyed in the game. A mask has four channels, so the
+      whole set has at most four areas; the plan names the channel of each area of each piece (`dye_areas`, as in the
+      kit), and two pieces may share one. More than four is refused with the list of the areas.
+
+    The player and the characters that mix and dye each piece are not merged at all (owner, 2026-12-31, in the window of
+    UzEngine).
 
 UzPainter reads it with `UzPainter.exe merge <plan.json> --out <dir> [--variant <name>]`. It writes the set, dilates
 over the gutter, and prints a JSON report: texels per cm of each part before and after, the parts that lost detail,
