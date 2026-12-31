@@ -26,10 +26,10 @@ The model panel was not consulted. Decisions 210 and 211 fix the contents, and t
 
    - `request_fixtures.tie` takes the quad centres, and `ramp_seam` the box extent. With their defaults, `tie.obj` and the nine P-ramp meshes keep their bytes and decision 129's SHA-256s.
    - No imported image stem ends in a number from 1001 up (decision 166).
-2. **Recorded** on 2026-10-13 in Painter `12.1.5+js-api.1.1.20`:
-   - under the Assets3D Painter lock, in a Legacy session with no `OCIO` and no `PAINTER_ACE_CONFIG`, and `envelope check` reported `current`;
-   - Painter ran from 01:38:44 to 01:39:30, under a minute, and the three recordings took 14 seconds;
-   - Painter was closed and the lock released at the end.
+2. **Recorded** on 2026-10-13 in the reference program `12.1.5+js-api.1.1.20`:
+   - under the Assets3D reference lock, in a Legacy session with no `OCIO` and no `PAINTER_ACE_CONFIG`, and `envelope check` reported `current`;
+   - The reference program ran from 01:38:44 to 01:39:30, under a minute, and the three recordings took 14 seconds;
+   - The reference program was closed and the lock released at the end.
 3. **Admitted** with `python -m tools.parity.store record --run`, 10 private records each, joined to `recording_requests.ADMITTED`, with the requests deleted. `store verify` passes on all three.
    - Neither probe is void. Each template capture shows User0 RGB32F. Each r1 `passthrough` is byte-identical to the one an admitted, valid probe recorded: tie-512 for the tie, r1-p0-v2 for the other two.
    - **All three are unstable, only on the `passthrough` steps.** Their r2 (after save and reopen) `passthrough` export equals the `infinite` one, as on every earlier P-ramp and P-tie probe. The `infinite` export is byte-identical across both steps of r1 and r2.
@@ -53,7 +53,7 @@ These counts come from one quick pass over the r1 `infinite` export, run from th
    - that is the same normalised mesh as r1-p0's.
 
    So the probe does not separate the candidate from the fixed rule. What it does show:
-   - Painter's padding is invariant under a uniform world scale of 1.7;
+   - The reference program's padding is invariant under a uniform world scale of 1.7;
    - no computation on un-normalised world positions decides the sign.
 3. **The seam probe gives the second equation decision 211 asked for.** On `export-padding-seam-ramp-1024`:
    - B's three non-seam ring edges are bit-identical to `export-padding-ramp-r15-p0-v2`'s: 770 of the 1,028 ring texels around B, one right-column texel apart;
@@ -69,4 +69,4 @@ These counts come from one quick pass over the r1 `infinite` export, run from th
   - a scale-invariance control;
   - the seam pair (r15-p0 against seam-ramp), for decision 211's weights (4(a)) and tap choice (4(b)).
 - A probe that would separate the candidate rule needs a box whose normalised vertices are not dyadic while the UVs stay dyadic. An example is tie with its centre moved off the origin by a non-dyadic amount, as on the original tie. That needs no new recording: the original tie is that case.
-- No Painter recording is queued after this one.
+- No reference recording is queued after this one.

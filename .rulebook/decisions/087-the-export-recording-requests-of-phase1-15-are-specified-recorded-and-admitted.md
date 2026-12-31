@@ -6,7 +6,7 @@
 
 ## Context
 
-`phase1.15_export-plan-compiler` left items 3.5, 3.6 and 4.1 open on recordings only the agent holding the Assets3D Painter lock may make (`parity/reports/phase1/export-plan-compiler.md` §4, decisions 085 and 086):
+`phase1.15_export-plan-compiler` left items 3.5, 3.6 and 4.1 open on recordings only the agent holding the Assets3D reference lock may make (`parity/reports/phase1/export-plan-compiler.md` §4, decisions 085 and 086):
 
 - **R-085:** probes P1-P13 of export behaviour the documentation leaves open.
 - **R-086a:** an AO_Mixed opacity sweep with every export repeated in the same session, and an OpenEXR 32f twin.
@@ -49,7 +49,7 @@ The model panel was consulted under the owner's delegation on 2026-10-11. kimi/k
 1. **Recorder** (commit `e741a6e`).
    - Step keying:
      - A map that two export steps of a golden name gets the output id `<set>[/<stack>]/<stem>/step<n>`.
-     - Every other id is unchanged. A test over every recorded manifest proves that no earlier id changes. The base-values goldens repeat `defaultMap/white`, but Painter never writes it.
+     - Every other id is unchanged. A test over every recorded manifest proves that no earlier id changes. The base-values goldens repeat `defaultMap/white`, but the reference program never writes it.
    - A `/` in a map name is written `_over_` in the file name and the output id. The `map` field keeps `1/ior`.
    - Undetermined encoding:
      - A file that states no encoding and derives from no single channel is recorded `encoding: undetermined`, with basis `converted_virtual_map` or `export_probe`.
@@ -87,7 +87,7 @@ The model panel was consulted under the owner's delegation on 2026-10-11. kimi/k
    - `export-probes-channels`: P5-P8, P12; 7 probes. BaseColor is field A in Raw.
    - `export-probes-config`: P0, P10, P11; 4 probes.
    - `export-probes-aliases-coat`, `-fuzz` and `-subsurface`: P13 on the OpenPBR templates, 14 probes each. Each template channel in s0 gets a distinct uniform. There is one probe per legacy name and one direct control per channel.
-3. **Recorded and admitted.** Painter `12.1.5+js-api.1.1.20` (current envelope), one session, r1 (same session) and r2 (after save and reopen). Admitted with `store record --run`; `store verify` exits 0.
+3. **Recorded and admitted.** The reference program `12.1.5+js-api.1.1.20` (current envelope), one session, r1 (same session) and r2 (after save and reopen). Admitted with `store record --run`; `store verify` exits 0.
 
 | Golden | Maps | r1 = r2 | Private record (SHA-256) |
 |---|---|---|---|
@@ -103,10 +103,10 @@ The model panel was consulted under the owner's delegation on 2026-10-11. kimi/k
 | `export-probes-aliases-subsurface` | 16 | 16/16 | `28b0f2f44f256a6d3a8c38c5e5e012289712f1fcbf2441643c7f18d27ff8eb8a` |
 
 4. **Stability.**
-   - **Step A = step B in every recording of every golden.** Painter shows no run-to-run noise within one session.
+   - **Step A = step B in every recording of every golden.** The reference program shows no run-to-run noise within one session.
    - **AO_Mixed changes across save and reopen.** r1 and r2 differ on s0-s3, s5 and s6, by 9 to 39 values, each exactly one 8-bit step: 257 codes in PNG 16, 1/255 in EXR 32f. AO_Mixed therefore holds the 8-bit lattice before encoding.
    - **The AO channel changes too, on s3 only** (opacity 0.9): 2560 values, 1 code of 16 bits.
-   - **The divergence is deterministic.** A second, freshly started Painter process reproduced both recordings of both AO goldens output for output. r1 is the exact target (decision 032), and no exception is added.
+   - **The divergence is deterministic.** A second, freshly started reference process reproduced both recordings of both AO goldens output for output. r1 is the exact target (decision 032), and no exception is added.
    - **Equivalent stacks give equal outputs.** s1 = s5 (0.5, and 0.5 inside a group) and s2 = s6 (0.75, and two 0.5 fills) are byte-equal in every recording.
    - **`export-probes-naming` differs only on P1 `$project`.** It names the project `Untitled` in r1 and `golden` in r2, a condition-dependent value, not noise.
    - `tier0-stability.md` was regenerated with no fit re-run: 97 goldens, 82 stable.
@@ -141,7 +141,7 @@ The model panel was consulted under the owner's delegation on 2026-10-11. kimi/k
 
 - `encoding: linear` with an explanatory basis was rejected by both models. Omitting the field would need a schema change that is no smaller, and refusing would lose the observation.
 - The config as a nested step argument is impossible: the public schema forbids it so that no slot can carry a readback. A string argument is limited to 256 characters.
-- The P9 layered set through Painter's UI (decision 029) is out of this request's documented-API route. It stays open.
+- The P9 layered set through the reference program's UI (decision 029) is out of this request's documented-API route. It stays open.
 - Exporting only AO_Mixed in the twin was rejected: the AO channel's float value is needed by the fit.
 
 ## Consequences

@@ -37,7 +37,7 @@ Not adopted: a separate durable record for `project_save_as` (GPT). It commits n
 1. **Native handlers.**
    - The typed tools live in `src/supervisor/typed_tools.cpp`. The worker registers them beside its own (`ToolDefinition`, `src/supervisor/tools.h`).
    - Each mutating tool is one transaction through `SubmitAdmitted`: the client's key and original precondition.
-   - The edits the API and the tools share moved into `src/python/edits.{h,cpp}`: channel checks, fills, sources, blending, LAY-06 insertion with Painter's insert defaults, levels, bitmaps, texture sets and channels, mesh-map binding, resource import and replacement, and the mesh reload. Both callers run the same code.
+   - The edits the API and the tools share moved into `src/python/edits.{h,cpp}`: channel checks, fills, sources, blending, LAY-06 insertion with the reference program's insert defaults, levels, bitmaps, texture sets and channels, mesh-map binding, resource import and replacement, and the mesh reload. Both callers run the same code.
 2. **Arguments.**
    - Setters address nodes by `uid` (`x-uzpainter-ref: node`).
    - Stack-level calls take `texture_set` and `stack` names, the active stack when omitted.
@@ -62,7 +62,7 @@ Not adopted: a separate durable record for `project_save_as` (GPT). It commits n
 6. **`sync_stack`.**
    - `resource_prefix` and `resource_group` name the imported images `<prefix><name>` in that group (`SyncOptions`). Without them, the result is unchanged.
    - There is no `state`. The script's state file maps SHA-1 to session-scoped resource URLs. UzPainter's resource URLs carry their content hash and survive sessions (RES-02), so nothing needs that cache. A call that names `state` fails schema validation; it is never silently ignored.
-7. **`mask_set`** adds or removes a layer's mask (`present`) and sets its `background` and `enabled`. It sets no mask blending: no documented Painter operation sets one. The model keeps the field for round-trip.
+7. **`mask_set`** adds or removes a layer's mask (`present`) and sets its `background` and `enabled`. It sets no mask blending: no documented reference operation sets one. The model keeps the field for round-trip.
 
 ## Alternatives Considered
 

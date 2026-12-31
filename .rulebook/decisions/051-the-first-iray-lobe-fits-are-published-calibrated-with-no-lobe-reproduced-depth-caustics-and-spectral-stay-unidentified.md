@@ -21,7 +21,7 @@ The model panel was consulted under the owner's delegation on 2026-10-11 (cx/gpt
 | Claim | Verdicts |
 |---|---|
 | D1 Publish all ten entries `calibrated` with held-out residuals; dielectric and view-dependent residuals go to phase3.5 | AGREE x1, PARTLY x2: put "no lobe reproduced" in the file's header, keep the residuals inline, say the support is unequal and that environment or geometry errors are alternatives to lobe errors |
-| D2 The environment scale 1.0192 is a nuisance constant, not Painter's intensity; P3 re-fits | AGREE x3 |
+| D2 The environment scale 1.0192 is a nuisance constant, not the reference program's intensity; P3 re-fits | AGREE x3 |
 | D3 No evidence for spectral transport; RGB stays; reported as the prototype's sensitivity | AGREE x2, PARTLY x1: it does not prove every spectral model renders the same |
 | D4 Depth and caustics not identifiable; authored depth and a documented below-facet rule for P3 | AGREE x3 |
 | D5 Item 3.2 satisfied | PARTLY x3: the detector grades shifts against a misfit baseline; say so, and re-derive thresholds once the lobes close |
@@ -46,4 +46,4 @@ Overall: GPT "conditional Phase-0 closure, not a validated Iray match"; Kimi "ac
 
 ## Consequences
 
-Phase3.5 starts from the published entries and their residuals; phase3.4 from an authored maximum depth and the absorb rule. A change of the Assets3D standard, of an environment hash or of Painter's default shader re-opens the fits.
+Phase3.5 starts from the published entries and their residuals; phase3.4 from an authored maximum depth and the absorb rule. A change of the Assets3D standard, of an environment hash or of the reference program's default shader re-opens the fits.

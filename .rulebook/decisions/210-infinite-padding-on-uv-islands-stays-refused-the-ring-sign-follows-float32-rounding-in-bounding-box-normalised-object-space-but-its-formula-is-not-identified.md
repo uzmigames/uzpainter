@@ -21,10 +21,10 @@ This pass tested the four hypotheses the brief named, all of which place that qu
 | Mixed | tie-512 (744), tie-2048 (3,048), and r15's 384-texel island (1,146 per phase) | 7,230 | 4,513: tie 2,333 of 3,792, r15 2,180 of 3,438 |
 | Fixed | r1, r2, and r15's 256-texel island | 10,278 | 10,278 |
 
-**Scoring.** A hypothesis predicts +, − or "no sign". A prediction of no sign takes the fixed rule. To pass, a hypothesis must agree with Painter on all 7,230 mixed texels and keep 10,278 of 10,278 fixed ones.
+**Scoring.** A hypothesis predicts +, − or "no sign". A prediction of no sign takes the fixed rule. To pass, a hypothesis must agree with the reference program on all 7,230 mixed texels and keep 10,278 of 10,278 fixed ones.
 
 **Method.**
-- Everything ran on the CPU from the private store, without Painter, within the 2-hour time box.
+- Everything ran on the CPU from the private store, without the reference program, within the 2-hour time box.
 - Everything was computed in float32 (vectorised numpy, correctly rounded per operation).
 - Only counts are recorded here. The scripts stay in private scratch (`pad210/`).
 
@@ -46,7 +46,7 @@ So any computation that goes from UV to world or raster and back is exact on tie
 | H2: tangent-frame extrapolation of the ring centre from the side neighbour or vertex 0, then back-projection; rounding of the normalised T and B along the edge | 48 | 0 of 3,792 | 4,513 / 7,230 (the fixed rule's count) | 42 of 48 |
 | H4: vertex snap to 1/256 (also 1/16 and 1/4096) texel, v up or down; sign of the snapped-minus-exact edge offset, along or across the edge, at each ring texel | 18 | 0 of 3,792 (all vertices are on the grid) | 4,513 / 7,230 | 3 of 18 |
 
-**H4's phase slip.** The phase slip at power-of-two ranges does not come from the snap either. H4's offsets on r15's 384-texel island agree with Painter's sign at chance (986 of 2,674 nonzero).
+**H4's phase slip.** The phase slip at power-of-two ranges does not come from the snap either. H4's offsets on r15's 384-texel island agree with the reference program's sign at chance (986 of 2,674 nonzero).
 
 ### 2. H3: only the mesh bounding box carries the sign
 
@@ -91,10 +91,10 @@ That matches every fact of decision 206 at once:
 
 On r15 no centre or scale stands out: 1,307 to 1,840 of 3,438, all below the fixed rule.
 
-**Painter's own sequences show the same structure.**
+**The reference program's own sequences show the same structure.**
 - On tie-2048, island 1's top edge agrees on 250 of 254 texels and its bottom edge on 254 of 254.
 - On island 3's right edge, the last 149 texels match run for run. That includes an isolated "++" inside a run of more than 100 "−".
-- On r15's 384-texel bottom edge, the model's pattern changes at the same texel as Painter's: x = 256, where the normalised world x' = −0.5 crosses a power-of-two range. The patterns on either side differ, though.
+- On r15's 384-texel bottom edge, the model's pattern changes at the same texel as the reference program's: x = 256, where the normalised world x' = −0.5 crosses a power-of-two range. The patterns on either side differ, though.
 
 **The rest of the computation is not identified.** These variants were run, and none exceeds 2,876 on tie:
 - 2,016, 1,728 and 240 formulations, combining:
@@ -107,7 +107,7 @@ On r15 no centre or scale stands out: 1,307 to 1,840 of 3,438, all below the fix
 - Every pairing of both float32 roundings of each normalised tie vertex coordinate, under every interpolation order: 768 combinations, 2,851 at most.
 - Interpolating world positions first and normalising afterwards, which also breaks the fixed set: 2,201 at most.
 
-So the source of the sign is the mesh-box-normalised object space, but the comparison Painter makes there is not reproduced. Its r15 counterpart is not reproduced either: there the inexactness is in the barycentrics, not the vertices.
+So the source of the sign is the mesh-box-normalised object space, but the comparison the reference program makes there is not reproduced. Its r15 counterpart is not reproduced either: there the inexactness is in the barycentrics, not the vertices.
 
 **The magnitude stays unexplained.** No float32 rounding is as large as E·2⁻¹⁵ ≈ 7.6·10⁻⁴ texel. A rounding-level difference must therefore select between two fixed outcomes, as a branch or tie-break would.
 
@@ -122,13 +122,13 @@ So the source of the sign is the mesh-box-normalised object space, but the compa
    - H2: tangent-frame quantities, 48 variants;
    - H4: the rasteriser vertex snap, 18 variants;
    - from H3: the texel-centre constructions, the world-scale products, island-range normalisation, and normalising after interpolation.
-3. **Identified, as a lead and not as an exact rule.** The mixed sign follows float32 rounding of positions normalised by the mesh's world bounding box (centre, and half the largest extent). The evidence is the tie agreement that appears only at the true box, the fixed set kept intact, and the shared run structure. Whatever Painter computes from those positions is not identified.
+3. **Identified, as a lead and not as an exact rule.** The mixed sign follows float32 rounding of positions normalised by the mesh's world bounding box (centre, and half the largest extent). The evidence is the tie agreement that appears only at the true box, the fixed set kept intact, and the shared run structure. Whatever the reference program computes from those positions is not identified.
 4. **Still open:**
    - **(a)** The sign rule: the comparison made in normalised space, and the r15 barycentric counterpart.
    - **(b)** The seam blend (decision 176, 3(b)).
    - **(c)** The sphere poles (decision 129 (c)).
    - **(d)** Confirming the decision-197 gutter on `export-padding`, `export-padding-bevelled-cube` and `export-padding-sphere`.
-5. **Recordings that would settle finding 2 (owner: Painter, `phase1.25_pilot-wand` item 2.7).** Two cheap P-tie variants, recorded like `export-padding-tie-512`:
+5. **Recordings that would settle finding 2 (owner: the reference program, `phase1.25_pilot-wand` item 2.7).** Two cheap P-tie variants, recorded like `export-padding-tie-512`:
    - **P-tie-dyadic-box.** The same three UV islands, with the world quads moved so that the mesh's box is centred at the origin with half-extent 16. For example x ∈ [−16, −6], [−5, 5] and [6, 16], with z ∈ [−5, 5]. The bounding-box reading predicts the fixed sign (+u, +v) on every tie ring texel.
    - **P-ramp-17.** `seam-ramp-r1-p0` with its world positions scaled so that the box's largest extent is 34. The bounding-box reading predicts a mixed sign on r1, which is fixed today.
 

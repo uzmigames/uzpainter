@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 423 left Ambient Occlusion `calibrated`. Defaults and both inverts were exact. A single invert differed by one ulp on about one AO code in six, and the decision attributed this to Painter's float32 of the 16-bit code. Its held-out set (knob cube at 2048) was spent. Decision 423 offered two routes: an exception, or a UzmiGames measurement of the recording GPU's 16-bit texture conversion. The coordinator ruled out an exception and asked for the measurement, then a refit of the single-invert sets and a new held-out golden. Evidence: `docs/analysis/proc-generator-families/03-occlusion-exact-2026-11-10.md`.
+Decision 423 left Ambient Occlusion `calibrated`. Defaults and both inverts were exact. A single invert differed by one ulp on about one AO code in six, and the decision attributed this to the reference program's float32 of the 16-bit code. Its held-out set (knob cube at 2048) was spent. Decision 423 offered two routes: an exception, or a UzmiGames measurement of the recording GPU's 16-bit texture conversion. The coordinator ruled out an exception and asked for the measurement, then a refit of the single-invert sets and a new held-out golden. Evidence: `docs/analysis/proc-generator-families/03-occlusion-exact-2026-11-10.md`.
 
 ## Decision
 
@@ -19,16 +19,16 @@ Decision 423 left Ambient Occlusion `calibrated`. Defaults and both inverts were
 2. **The model, refitted on the calibration set alone.**
    - c = k when `ao_invert` equals `global_invert`, else 65535 - k: one invert inverts the 16-bit code.
    - The value is I(I(F(c))), with I(v) = float32(1 - v) and F the measured fetch.
-   - It equals Painter on all 65 534 codes present, and on every compared texel of the 36 calibration cases.
+   - It equals the reference program on all 65 534 codes present, and on every compared texel of the 36 calibration cases.
    - The candidate was committed (`ef7dafc7`) before any new held-out golden was recorded.
 3. **A new held-out set:**
    - the Tunic v10 low mesh, the recipe set's mesh, outside the calibration set;
    - at 1024 and 4096, with the four sets: 8 cases;
-   - recorded under Painter lock seq 2368 and pinned in `e59f9433`.
+   - recorded under reference lock seq 2368 and pinned in `e59f9433`.
 
    The spent knob cube set leaves the held-out list and joins the calibration list as regression cases (§5). Its hash and its failed report stay in the ledger and in history. Certification is **exact**: calibration 40 of 40 and held-out 8 of 8 (report `parity/reports/phase3/proc-cert/generator__occlusion@2/2d91b5b1c67e5698.json`).
 4. **`uzasset://generator/occlusion@2` ships as `exact`.**
-   - Its record declares the batch's domain word for word: Painter's two invert parameters, float32 Raw AO and World Space Normals, one UV tile, 1024/2048/4096, seed 0.
+   - Its record declares the batch's domain word for word: the reference program's two invert parameters, float32 Raw AO and World Space Normals, one UV tile, 1024/2048/4096, seed 0.
    - The record names both corpus ids and the report.
    - The alias `starterassets / GENERATOR / Ambient Occlusion` names it (decision 324: only an exact asset).
    - The native family (`src/procedural/generators.h` `kOcclusion2Asset`) evaluates I(I(F(c))). It builds F from integer operations (`UnormQuotient16`, equal to the correctly rounded quotient on all codes), because kernels have no division.
@@ -39,12 +39,12 @@ Decision 423 left Ambient Occlusion `calibrated`. Defaults and both inverts were
    - The candidate was not refitted or edited. Its fingerprint `3f9ca11f…` is unchanged, and its fit has no fitted constants.
    - The held-out list is byte for byte the pinned one. The harness re-certifies only the candidate the set was already spent on (`HeldOutSpent` refuses any other), and the ledger is unchanged.
    - Result: calibration 40 of 40 exact, held-out 8 of 8 exact.
-   - The native CPU lane equals Painter on all 48 cases (`test_occlusion_v2_equals_painter_on_its_batch`).
+   - The native CPU lane equals the reference program on all 48 cases (`test_occlusion_v2_equals_painter_on_its_batch`).
 
 ## Alternatives Considered
 
 - **A decision-032 exception for the single-invert sets.** Rejected by the coordinator, and no longer needed.
-- **A table of Painter's single-invert outputs.** Rejected, as in decision 423: it would ship Painter output values. The shipped table is UzmiGames' own measurement of the GPU.
+- **A table of the reference program's single-invert outputs.** Rejected, as in decision 423: it would ship reference output values. The shipped table is UzmiGames' own measurement of the GPU.
 - **Adding u16 AO bindings to the domain.** They decode to the same float32 values, but no u16 binding was certified, so they stay refused.
 
 ## Consequences
@@ -55,7 +55,7 @@ Decision 423 left Ambient Occlusion `calibrated`. Defaults and both inverts were
 
 ## Review
 
-Root review, 2026-11-10, by the model panel (`python -m tools.model_panel --deadline 180`; Codex root not active). The dossier held only the rules, precedents and counts, no Painter values, pixels or private-record hashes. Every reply completed with finish reason `stop`.
+Root review, 2026-11-10, by the model panel (`python -m tools.model_panel --deadline 180`; Codex root not active). The dossier held only the rules, precedents and counts, no reference values, pixels or private-record hashes. Every reply completed with finish reason `stop`.
 
 | Model (returned id) | Round 1 | Round 2, after §5 |
 |---|---|---|

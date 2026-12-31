@@ -1,8 +1,8 @@
 # 09 — Gaps and Risks: What UzEngine Lacks for a Texturing Tool
 
-Scope: each capability a Substance-Painter-class tool needs that UzEngine does not provide today, with evidence, an effort estimate, and the natural place in the engine to add it. Effort scale: **S** (days), **M** (1-3 weeks), **L** (1-2 months), **XL** (longer). Estimates are **Recommendation/Hypothesis**-grade, not measurements. Paths relative to `E:\UzmiGames\UzEngine\`.
+Scope: each capability a reference-class tool needs that UzEngine does not provide today, with evidence, an effort estimate, and the natural place in the engine to add it. Effort scale: **S** (days), **M** (1-3 weeks), **L** (1-2 months), **XL** (longer). Estimates are **Recommendation/Hypothesis**-grade, not measurements. Paths relative to `E:\UzmiGames\UzEngine\`.
 
-**Scope limit and baseline** (added after the Astra review, see `10-review-response.md`): this table is feature-level. It does not define the owner's acceptance bar — output parity with Substance 3D Painter (`.rulebook/decisions/001-acceptance-criterion-output-parity-with-substance-painter.md`) — nor a parity oracle; that work is forwarded to the architecture phase (review finding F01). The effort letters exclude parity discovery, testing and replacement costs. Evidence refers to UzEngine `HEAD 19ffb9b` (2026-07-27); the working tree is mid-merge with `9220973` and has unresolved C++/HLSL conflict markers.
+**Scope limit and baseline** (added after the Astra review, see `10-review-response.md`): this table is feature-level. It does not define the owner's acceptance bar — output parity with the reference program (`.rulebook/decisions/001-acceptance-criterion-output-parity-with-the-reference-program.md`) — nor a parity oracle; that work is forwarded to the architecture phase (review finding F01). The effort letters exclude parity discovery, testing and replacement costs. Evidence refers to UzEngine `HEAD 19ffb9b` (2026-07-27); the working tree is mid-merge with `9220973` and has unresolved C++/HLSL conflict markers.
 
 ## 1. Gap table
 
@@ -54,7 +54,7 @@ Scope: each capability a Substance-Painter-class tool needs that UzEngine does n
 
 1. Stand up a window-less compute+readback skeleton exactly like `RunFlip` (`uzengine.cpp` lines 361-482): device → textures → compute PSO from generated HLSL → readback → PNG. This exercises G12 early.
 2. Add G2 (UV raster) + G4 (dilation) as two small passes; validate with the pass inspector dump.
-3. Add G5 baking kernels on raw-RHI BLAS/TLAS + `RayQuery` (requires DXR Tier 1.1 + SM6.5; add the capability check); measure AO against a reference with FLIP — a measurement tool, not evidence of parity with Painter.
+3. Add G5 baking kernels on raw-RHI BLAS/TLAS + `RayQuery` (requires DXR Tier 1.1 + SM6.5; add the capability check); measure AO against a reference with FLIP — a measurement tool, not evidence of parity with the reference program.
 4. Build the G8 compositor. `HlslMaterialTranslator`/`MaterialBakerGpu` are a starting point only after adding texture bindings, parameters, surface inputs, arbitrary outputs, `RGBA16F`/`R32F` precision and asynchronous completion.
 5. Export: etcpak + `WriteUzTexture` + `PngCodec::EncodeMemory` (16-bit) + tinyexr, from canonical full-precision channel data; fix G18/G26/G27 first and verify every key through the chosen consumer (`04-…` §8).
 6. Preview: hidden-HWND `SceneRenderer` with `--cvar` stripping; later G1.

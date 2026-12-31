@@ -22,7 +22,7 @@ Model panel under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok
 
 ## Decision
 
-1. Item 3.2 stays open until the qualification sphere has its term (c): read back the template-default material of an OCIO project (empty-stack BaseColor, BaseMetalness and SpecularRoughness) as a hashed private record, then measure the prototype's (c) on the sphere as the noise-floor report's §3 does. Owner: this task, with the next Painter session.
+1. Item 3.2 stays open until the qualification sphere has its term (c): read back the template-default material of an OCIO project (empty-stack BaseColor, BaseMetalness and SpecularRoughness) as a hashed private record, then measure the prototype's (c) on the sphere as the noise-floor report's §3 does. Owner: this task, with the next reference session.
 2. The gate record `parity/reports/phase0/gate-p3-pathtracer-entry.md` is written now with result "held open": every other clause of P0-FEAS-RENDER is evidenced (procedure, admitted references with item 3.1 checked, noise floor, fixture content proposed, reproducibility probe), and it lists the owner's signature and item 3.2 as what remains.
 3. The task is not archived until both close. P3-PATHTRACER does not start before then; it also needs P1-CORE, P2-TUNIC and P3-VULKAN.
 4. Ratification of the fixture content is not a closing condition (task item 3.3 and the render-parity spec: the profile stays labelled proposed until the owner answers).

@@ -10,4 +10,4 @@ One command that reads an exported set and the ID map and writes the numbers per
 - Affected specs: none
 - Affected code: src/
 - Breaking change: no
-- User benefit: production of assets without Painter
+- User benefit: production of assets without the reference program

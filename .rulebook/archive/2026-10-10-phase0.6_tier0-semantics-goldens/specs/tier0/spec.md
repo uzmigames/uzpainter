@@ -14,7 +14,7 @@ When the corpus is recorded
 Then it contains the three-1/3-opacity-fills golden for that format
 
 ### Requirement: Recorded through the documented API at native depth
-Each golden SHALL be produced by a UzmiGames instruction sequence using only Painter's documented Python API and exported through `export_project_textures` at 16 bit or float, and MUST be recorded at least twice (same session; after save/reopen).
+Each golden SHALL be produced by a UzmiGames instruction sequence using only reference program's documented Python API and exported through `export_project_textures` at 16 bit or float, and MUST be recorded at least twice (same session; after save/reopen).
 
 #### Scenario: Two recordings per golden
 Given a blend-sweep golden

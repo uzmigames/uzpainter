@@ -1,11 +1,11 @@
 ## 1. Prerequisites
-- [x] 1.1 Prerequisites accepted: phase0.3_painter-oracle-recorder, phase0.5_private-oracle-store
+- [x] 1.1 Prerequisites accepted: phase0.3_reference-oracle-recorder, phase0.5_private-oracle-store
 
 ## 2. Implementation
 - [x] 2.1 Pin the colour LUT (none, colour profile off) and confirm the colour-management display transform of the fixed pipeline (OCIO, Default - sRGB; decision 038); record answers and private evidence
 - [x] 2.2 Apply and read back the pinned Min/Max Sample, Max Time, Caustic Sampler, Firefly Filter and resolution override values of the fixed pipeline; every capture re-applies them, persistence is not relied on (decision 038)
 - [x] 2.3 Probe a programmatic readiness check for convergence (Status, Iterations, Rendering time)
-- [x] 2.4 Apply and read back the pinned Viewer/environment and display settings of the fixed pipeline, and pin the default-MDL material parameters to Painter's defaults (decision 038)
+- [x] 2.4 Apply and read back the pinned Viewer/environment and display settings of the fixed pipeline, and pin the default-MDL material parameters to the reference program's defaults (decision 038)
 - [x] 2.5 Probe the denoiser, seed repeatability (repeated renders bit-identical or not) and height as bump or displacement under the fixed pipeline
 - [x] 2.6 Probe Save Render under the fixed pipeline: output format, bit depth, whether the display transform is baked in, stale-frame behaviour; choose Save Render or the external 1:1 observation fallback (decision 039)
 - [x] 2.7 Mark every setting that cannot be fixed or read as `uncontrolled`
@@ -27,4 +27,4 @@
 
 ## Notes
 - Scope change 2026-10-11 (owner, decision 038): the procedure covers only the fixed Assets3D render pipeline; items 2.1, 2.2, 2.4, 2.5, 2.6 and 3.3 were reworded to that scope. Decision 039: Save Render is the pixel route; panels are operated by out-of-process UI automation (decision 029).
-- Probe `20261011T094244968281Z-3051381f1470` (`probe.json` `78a155f58093c815507ca82f511e5adfcc2dadbd4e3cb573de18e325ea82bbb3`) on Painter 12.1.5: 13 rows settled, `random_seed` uncontrolled; both presets apply and verify. Qualification reference staged `s-2e84a21a97c3` (render `63f1394ada0966781e3252c1b935b4de26d7f5789d9e0db144c58d5adab74121`); live readiness refusals recorded. Details: `parity/reports/phase0/iray-capture-procedure.md`.
+- Probe `20261011T094244968281Z-3051381f1470` (`probe.json` `78a155f58093c815507ca82f511e5adfcc2dadbd4e3cb573de18e325ea82bbb3`) on the reference program 12.1.5: 13 rows settled, `random_seed` uncontrolled; both presets apply and verify. Qualification reference staged `s-2e84a21a97c3` (render `63f1394ada0966781e3252c1b935b4de26d7f5789d9e0db144c58d5adab74121`); live readiness refusals recorded. Details: `parity/reports/phase0/iray-capture-procedure.md`.

@@ -14,7 +14,7 @@ The golden's export is `painter_export.py`, a UzmiGames pipeline script run byte
 
 **A new golden, `phase1/tier1/wand-v1-float`**, recorded from the request `parity/envelopes/painter-12.1.5_js-api.1.1.20/requests/phase1/tier1/wand-v1-float.json`:
 - **Steps 1 to 3, every Assets3D input and every applied setting are the Wand v1 golden's, byte for byte.** That covers the create, sync and export scripts, their arguments files, the stack, the 14 bitmaps, the mesh, the material library, and the Normal and AO mesh maps. They run under the same two recorder adaptations.
-- **Step 4 is `substance_painter.export.export_project_textures` with `config`.** `config` is the authored repository file `parity/fixtures/tier1/wand-v1-float/export-config.json` (sha256 `3ac5935ce4d8f5c7358bdc60c4635dc946899a23572c4225b0e3c4c3911d57dd`), handled like a migration golden's export configuration (decision 194).
+- **Step 4 is `uzpainter.export.export_project_textures` with `config`.** `config` is the authored repository file `parity/fixtures/tier1/wand-v1-float/export-config.json` (sha256 `3ac5935ce4d8f5c7358bdc60c4635dc946899a23572c4225b0e3c4c3911d57dd`), handled like a migration golden's export configuration (decision 194).
   - It exports BaseColor (RGB), Roughness, Metallic and Height (L) from the same document maps and channels as `painter_export.py`.
   - The format is OpenEXR 32f. Every other parameter is the script's: sizeLog2 11, `infinite` padding, no dithering, no shader parameters.
   - Each file name is the script's with the suffix `_f32`.
@@ -32,9 +32,9 @@ The golden's export is `painter_export.py`, a UzmiGames pipeline script run byte
 
 ## Recording
 
-**Pending.** The Assets3D Painter lock was held by another session (`Claude/horse-bake`) on every check from 14:38 to 15:28 (eleven checks, about 5 minutes apart). The request was therefore committed unrecorded.
+**Pending.** The Assets3D reference lock was held by another session (`Claude/horse-bake`) on every check from 14:38 to 15:28 (eleven checks, about 5 minutes apart). The request was therefore committed unrecorded.
 
-To record it, under OCIO with Painter's substance configuration, with the lock held:
+To record it, under OCIO with the reference program's shipped configuration, with the lock held:
 
 ```powershell
 python -m tools.parity.recorder record-script parity/envelopes/painter-12.1.5_js-api.1.1.20/requests/phase1/tier1/wand-v1-float.json --assets-root E:\UzmiGames\Assets3D --launch
@@ -47,5 +47,5 @@ Then:
 
 ## Consequences
 
-- Once admitted, the Wand's Height ring and gutter can be scored exactly against the L16F values Painter exported, and so can BaseColor, Roughness and Metallic at float precision. The PNG 16 Wand golden stays the acceptance target of the Tier 1 comparison.
-- No Painter pixels enter the repository. The request and the configuration are authored, and the outputs go only to the private store.
+- Once admitted, the Wand's Height ring and gutter can be scored exactly against the L16F values the reference program exported, and so can BaseColor, Roughness and Metallic at float precision. The PNG 16 Wand golden stays the acceptance target of the Tier 1 comparison.
+- No reference pixels enter the repository. The request and the configuration are authored, and the outputs go only to the private store.

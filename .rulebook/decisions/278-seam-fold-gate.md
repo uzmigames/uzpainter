@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **Decision 277** found that a seam edge folded concave by about 15° or more gives the padding ring no far taps. Its open item (a) was the threshold and its form:
 - on the Wand the threshold lies between 7.23° and 14.84° of dihedral angle, or between 6.00° and 14.53° of the far triangle's apex elevation above the own plane;
@@ -39,9 +39,9 @@ Decision 277 requested a concave-fold sweep of decision 266's seam item, with a 
 
 ### 2. Recording
 
-**The sessions.** Both were Legacy sessions under the Assets3D Painter lock (owner Claude) on 2026-10-19, and the lock was released after each.
-- **Session 1** (`fold`, `shape`): Painter was open from 12:41:51 to 12:42:33, about 42 s, and closed normally. The two recordings took 12 s.
-- **Session 2** (`fine`): Painter was open from 12:51:57 to 12:52:20, about 23 s, and closed normally. The recording took 6 s.
+**The sessions.** Both were Legacy sessions under the Assets3D reference lock (owner Claude) on 2026-10-19, and the lock was released after each.
+- **Session 1** (`fold`, `shape`): the reference program was open from 12:41:51 to 12:42:33, about 42 s, and closed normally. The two recordings took 12 s.
+- **Session 2** (`fine`): the reference program was open from 12:51:57 to 12:52:20, about 23 s, and closed normally. The recording took 6 s.
 
 **Admission.** Each run was admitted with `python -m tools.parity.store record`, 66 private records each. The goldens joined `recording_requests.ADMITTED`, and the requests were deleted. `python -m tools.parity.store verify` passes on tier0.
 

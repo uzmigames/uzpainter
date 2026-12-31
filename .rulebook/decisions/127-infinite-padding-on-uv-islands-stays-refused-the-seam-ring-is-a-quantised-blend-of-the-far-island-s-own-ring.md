@@ -39,7 +39,7 @@ Only numbers are given here.
    - **The pole wedges.** The sphere's pole-wedge texels under the copy dilation (32 to 44 per normal map).
 3. What would settle the seam rule:
    - **Recorded data first.** The seam goldens at 1024 (`export-padding-seam-1024`, `-field-256/-1024`, already recorded) are the first input: the same geometry at four times the density shows whether the weights follow texel or UV positions.
-   - **A new probe, if those are not enough.** A probe whose islands have a scale ratio of 1 (no periodicity) and one with a ratio of 2. This is a new recording for the owner's Painter session.
+   - **A new probe, if those are not enough.** A probe whose islands have a scale ratio of 1 (no periodicity) and one with a ratio of 2. This is a new recording for the owner's reference session.
 4. Owner: `phase1.25_pilot-wand` item 2.7. Wand v1's five-map export (`painter_export.py`: PNG 16, `infinite`, on a real UV layout) stays refused until then. `tests/adapters/assets3d/test_pipeline_adapter.py` waits on `padding-islands` as well as on `srgb8-material-channels`.
 
 ## Consequences

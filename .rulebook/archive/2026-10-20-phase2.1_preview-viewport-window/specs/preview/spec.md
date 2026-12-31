@@ -17,7 +17,7 @@ When the preview thread is stalled by a test hook during an export
 Then the export completes with the same bytes as without a preview
 
 ### Requirement: Unsupported Display Configuration Fails Explicitly
-The only supported display configuration SHALL be OCIO with Painter's substance config and the view `Default - sRGB` (decision 038). Any other configuration, including Legacy `Linear` and `ACES`, MUST fail with an explicit error before rendering.
+The only supported display configuration SHALL be OCIO with the reference program's shipped config and the view `Default - sRGB` (decision 038). Any other configuration, including Legacy `Linear` and `ACES`, MUST fail with an explicit error before rendering.
 
 #### Scenario: ACE-mode project
 Given a project created in ACE colour-management mode

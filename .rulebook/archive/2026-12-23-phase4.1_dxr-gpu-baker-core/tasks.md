@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 17 of 17 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - The rays take 13 to 27 s of a bake of 24 to 53 s (`src/evaluator/PRODUCTION.md` section 4), so a GPU baker would save less than the steps after the rays, which `phase6_creature-bake` shortens.
 
 ## 1. Prerequisites

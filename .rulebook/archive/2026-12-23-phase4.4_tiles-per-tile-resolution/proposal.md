@@ -9,7 +9,7 @@ P4-TILES (`docs/dag.md`) delivers per-tile resolution as part of the UV-tile wor
 - **Evaluation at the tile's resolution**: UV raster, evaluator chunks and mesh-map sampling at the effective tile resolution; a mesh map whose resolution differs from the tile's is resampled with the filter fitted in Tier 0 (`04-layer-stack-and-compositing.md` §4).
 - **Planes on a resolution change**: paint-layer planes of the tile are resampled into new copy-on-write plane versions with the rule fitted from the Tier 0 golden; procedural content re-evaluates at the new resolution.
 - **Export**: the default output size of each tile follows its effective resolution unless `sizeLog2` overrides it (`08-…` §3).
-- **API**: the documented per-tile resolution symbols of Painter's public `textureset` API page mirrored in `uzpainter` and the facade, with set→get readback; capability-manifest entries with their evidence.
+- **API**: the documented per-tile resolution symbols of the reference program's public `textureset` API page mirrored in `uzpainter` and the facade, with set→get readback; capability-manifest entries with their evidence.
 
 ## Dependencies
 - DAG input (through the parent): `phase4.2_remaining-nodes`.
@@ -20,6 +20,6 @@ Part of the P4-TILES gate (Tier 0/1 on a UDIM fixture). This child is accepted w
 
 ## Impact
 - Affected specs: `uv-tiles` (per-tile resolution)
-- Affected code: document model (`uv_tiles[].resolution`), VRAM admission, UV raster and compositor sizing, project store plane versions, exporter default sizing, `uzpainter`/`substance_painter` packages, capability manifest
+- Affected code: document model (`uv_tiles[].resolution`), VRAM admission, UV raster and compositor sizing, project store plane versions, exporter default sizing, `uzpainter`/`uzpainter` packages, capability manifest
 - Breaking change: NO
-- User benefit: tiles can carry the resolution their content needs, as in Painter, without silent memory failures
+- User benefit: tiles can carry the resolution their content needs, as in the reference program, without silent memory failures

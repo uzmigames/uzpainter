@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bracer r9 Tier 1 Equality Through Certified Procedurals
-Bracer r9 rebuilt in UzPainter MUST export maps equal to the private Painter goldens at native depth, with every procedural evaluated by a certified `HlslBackend` family; a difference passes only through an owner-approved exception.
+Bracer r9 rebuilt in UzPainter MUST export maps equal to the private reference goldens at native depth, with every procedural evaluated by a certified `HlslBackend` family; a difference passes only through an owner-approved exception.
 
 #### Scenario: Equal maps without snapshots
 Given bracer r9 rebuilt from its stack JSON and resources with identical external mesh maps and `SnapshotBackend` disabled
@@ -25,15 +25,15 @@ When the acceptance item is evaluated with no owner scope decision recorded
 Then this task and G3 stay blocked even if bracer r9 passes
 
 ### Requirement: Fixture Native-Bake Leg
-The fixtures' mesh maps baked by `EmbreeBaker` MUST be compared with Painter's CPU bakes per map under Tier 2b, hit and coverage evidence first.
+The fixtures' mesh maps baked by `EmbreeBaker` MUST be compared with the reference program's CPU bakes per map under Tier 2b, hit and coverage evidence first.
 
 #### Scenario: Baked AO compared per map
 Given the hat v5 low/high pair
-When `EmbreeBaker` bakes AO and the result is compared with the private Painter bake
+When `EmbreeBaker` bakes AO and the result is compared with the private reference bake
 Then the report lists hit/coverage agreement and the map comparison, and a difference fails unless an approved exception covers it
 
 ### Requirement: Separate Stability, Repeatability And Equality Reports
-Each fixture report SHALL state oracle stability, UzPainter repeatability and equality to Painter separately, with max error and affected-texel counts next to any mean or percentile.
+Each fixture report SHALL state oracle stability, UzPainter repeatability and equality to the reference program separately, with max error and affected-texel counts next to any mean or percentile.
 
 #### Scenario: Report shows all three results
 Given a completed bracer r9 run

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Procedural residuals published
-The procedural feasibility study MUST publish, as numbers only, the residuals of two mesh-map generator prototypes and the Leather Damaged prototype against private Painter oracles on the sphere and bevelled-cube fixtures, with max, mean and p99 absolute difference and affected-texel counts.
+The procedural feasibility study MUST publish, as numbers only, the residuals of two mesh-map generator prototypes and the Leather Damaged prototype against private reference oracles on the sphere and bevelled-cube fixtures, with max, mean and p99 absolute difference and affected-texel counts.
 
 #### Scenario: Residual report lists every case
 Given prototype outputs and twice-recorded oracles for each asset and fixture
@@ -22,7 +22,7 @@ When the feasibility report is reviewed
 Then each evaluated family carries a go or no-go with its supporting numbers
 
 ### Requirement: Clean-room provenance of procedural prototypes
-Each prototype formula MUST cite a public source, and observed Painter preset structures and outputs MUST stay in the private store.
+Each prototype formula MUST cite a public source, and observed reference preset structures and outputs MUST stay in the private store.
 
 #### Scenario: Observed structure is not committed
 Given the readback of the Leather Damaged preset structure

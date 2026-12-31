@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: Normal convention settled by fixture
-The normal-convention fixture MUST settle, with recorded evidence, the OpenGL (+Y) convention and which MikkTSpace frame mode (`PerVertex` or `PerFragment`) equals Painter's baked tangent-space normal.
+The normal-convention fixture MUST settle, with recorded evidence, the OpenGL (+Y) convention and which MikkTSpace frame mode (`PerVertex` or `PerFragment`) equals the reference program's baked tangent-space normal.
 
 #### Scenario: Frame mode verdict
-Given the hemisphere fixture baked in Painter and computed by the UzPainter prototype in both frame modes
-When both maps are compared with the Painter oracle in tangent space at native depth
-Then `parity/semantics/tangent-frame.json` records the frame mode that equals Painter, or the residual of each mode if neither does
+Given the hemisphere fixture baked in the reference program and computed by the UzPainter prototype in both frame modes
+When both maps are compared with the reference oracle in tangent space at native depth
+Then `parity/semantics/tangent-frame.json` records the frame mode that equals the reference program, or the residual of each mode if neither does
 
 #### Scenario: Green channel direction
 Given a fixture region tilted toward +Y in tangent space

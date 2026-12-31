@@ -22,13 +22,13 @@ Answer to the dossier of `01-dossier.md`, unedited.
 
 ## 2. Missed risks, ranked
 
-1. **Oracle self-instability.** Painter differs from itself on 6/59 goldens (257 codes). Byte-exact parity against a nondeterministic oracle is definitionally impossible; acceptance criterion already broken at Tier 0/1, not just Iray. Cheap test: record each Tier-0 golden 5× across save/reopen, diff; publish self-variance as the parity floor.
+1. **Oracle self-instability.** The reference program differs from itself on 6/59 goldens (257 codes). Byte-exact parity against a nondeterministic oracle is definitionally impossible; acceptance criterion already broken at Tier 0/1, not just Iray. Cheap test: record each Tier-0 golden 5× across save/reopen, diff; publish self-variance as the parity floor.
 2. **GPU/driver byte-nondeterminism.** FloatEnv fixed on CPU, but DX12 execution order, driver shader JIT, and hardware scheduling vary across GPU/driver combos. Byte-exact textures may hold only on one machine. Cheap test: run identical instruction sequence on two GPUs (or two driver versions), byte-diff outputs.
-3. **Clean-room contamination via calibration.** Fitting residuals to 61 measured behaviors goes beyond the documented API into behavioral reverse engineering; Adobe EULA/anti-reverse-engineering risk, and "calibrated" constants are arguably derived from Adobe output. Cheap test: legal review of probing methodology + written contamination policy before more calibration.
+3. **Clean-room contamination via calibration.** Fitting residuals to 61 measured behaviors goes beyond the documented API into behavioral reverse engineering; vendor EULA/anti-reverse-engineering risk, and "calibrated" constants are arguably derived from vendor output. Cheap test: legal review of probing methodology + written contamination policy before more calibration.
 
 ## 3. Acceptance criterion sound?
 
-No. Byte-exact parity with a closed-source, partly stochastic, self-unstable GPU app, with an empty exception register, is not an engineering target — it is a veto on shipping. Owner's own data refutes it: the oracle fails byte-equality against itself. Change it: parity bound = Painter's measured self-variance per tier. Tier 1 deterministic paths: bit-exact, hard requirement. Tier 2 GPU paths: equality within measured oracle noise floor, per-map, in 16-bit codes. Tier 3 Iray: statistical (SSIM/histogram + seed-matched variance bound). Exception register becomes the specification, seeded from measurement — not an admission of failure.
+No. Byte-exact parity with a closed-source, partly stochastic, self-unstable GPU app, with an empty exception register, is not an engineering target — it is a veto on shipping. Owner's own data refutes it: the oracle fails byte-equality against itself. Change it: parity bound = the reference program's measured self-variance per tier. Tier 1 deterministic paths: bit-exact, hard requirement. Tier 2 GPU paths: equality within measured oracle noise floor, per-map, in 16-bit codes. Tier 3 Iray: statistical (SSIM/histogram + seed-matched variance bound). Exception register becomes the specification, seeded from measurement — not an admission of failure.
 
 ## 4. Top-5 next actions
 

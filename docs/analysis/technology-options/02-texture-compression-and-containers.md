@@ -57,7 +57,7 @@ Sources: [UE 5.6 textures](https://dev.epicgames.com/documentation/en-us/unreal-
 
 **Fact**: `KHR_texture_basisu` allows only ETC1S with BasisLZ (`supercompressionScheme` 1) or UASTC with no or Zstandard supercompression (0 or 2) — not arbitrary native-BC KTX2. A PNG/JPEG fallback can be kept in `source` unless the extension is listed in `extensionsRequired`.
 
-**Caveat**: The extension recommends ETC1S for color data and UASTC for non-color data such as roughness-metallic and normal maps; fidelity still requires testing. Neither glTF nor GLB standardizes a Painter layer/effect project or BC7 Unreal pass-through.
+**Caveat**: The extension recommends ETC1S for color data and UASTC for non-color data such as roughness-metallic and normal maps; fidelity still requires testing. Neither glTF nor GLB standardizes a reference layer/effect project or BC7 Unreal pass-through.
 
 [Source](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html); [KHR_texture_basisu](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_texture_basisu)
 

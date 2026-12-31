@@ -19,7 +19,7 @@ When the Tier 2a report is produced
 Then the asset MUST be reported as failed with its max/mean/p99 |Δ| and affected-texel count, and the parent MUST NOT pass
 
 ### Requirement: Procedural Gaps Visible
-The capability manifest MUST list every uncertified Painter procedural and arbitrary `.sbsar` execution as release gaps, and `uzpainter assets list --parity` MUST agree with the published report.
+The capability manifest MUST list every uncertified reference procedural and arbitrary `.sbsar` execution as release gaps, and `uzpainter assets list --parity` MUST agree with the published report.
 
 #### Scenario: Manifest consistency
 Given the Tier 2a report and the regenerated capability manifest

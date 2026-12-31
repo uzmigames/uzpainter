@@ -86,7 +86,7 @@ to the A6 freeze (`parity/reports/phase1/padding-turn-exact-freeze.md`).
 - **Stop rule.** H1 is bit-indistinguishable from a frozen recipe when no primary texel differs
   on either twin: the line stops. An `invalid` proof stops it too.
 - **Reading.** Zero predicted primary twin differences reject only this complete, fixed H1
-  candidate against Painter's 31 observed (`parity/reports/phase1/padding-turn-exact-score.md`),
+  candidate against the reference program's 31 observed (`parity/reports/phase1/padding-turn-exact-score.md`),
   not the double-development family. No A6 score is computed.
 
 ## 4. Assumptions
@@ -105,7 +105,7 @@ to the A6 freeze (`parity/reports/phase1/padding-turn-exact-freeze.md`).
 One run, exit code 0:
 `python -m tools.parity.fit.padding_develop_preflight --jobs 5 --out tmp/scratch/develop-preflight.json`.
 The output JSON stays as written (SHA-256 `5ee8141a47a5c3e0bd9a10ef3d1f364786d0c9802776e3042fc5e0f8a3662900`).
-It holds authored counts only: no Painter data, no oracle read, no score.
+It holds authored counts only: no reference data, no oracle read, no score.
 
 **Receipt.** Taken before and after the CPU work; nothing changed. SHA-256 of the receipt
 (canonical JSON) `0391e1b8402335a054257755a202666416d52be177aed9e0ab8d1d168cd57726`.
@@ -168,14 +168,14 @@ and H1 is bit-indistinguishable from no frozen recipe. It approves nothing. The 
 This conclusion was not declared before the run. It was reasoned afterwards by Codex root and
 confirmed by an independent maths review. It uses no oracle read and computes no score.
 
-- **Same universe and metric.** Painter's 31 observed primary twin differences
+- **Same universe and metric.** The reference program's 31 observed primary twin differences
   (`parity/reports/phase1/padding-turn-exact-score.md`) are counted on the same frozen
   1,722-texel primary mask (predictions `2b6e2f25…88e0`, compact `e1e2617e…82f1`). They use the
   same equality predicate on all 24 float32 components: the scorer's four repeated `infinite`
   exports are validated identical, and a match needs all four equal to the predicted bits.
-- **The argument.** Let A be the 31 texels where Painter's twins differ and B the 7 where H1
+- **The argument.** Let A be the 31 texels where the reference program's twins differ and B the 7 where H1
   predicts they differ. Then |A \ B| >= 24. On each texel of A \ B, H1 predicts the same bits
-  in both twins while Painter's differ, so at least one twin's prediction is wrong.
+  in both twins while the reference program's differ, so at least one twin's prediction is wrong.
 - **Conclusion.** At least 24 paired primary texels hold at least one output mismatch. The
   complete fixed H1 (`dev32n+own32`, in this pipeline) is refuted.
 - **What stays unknown:** which texels these are, how far off they are, and the total number of

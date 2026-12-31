@@ -8,7 +8,7 @@
 
 Task `phase1.17_export-publication-receipts` implements `docs/architecture/08-export.md` §5 (EXP-06, EXP-09, ARC-11, INT-21, QG-03). Measured facts:
 
-- `WriteExport` (phase1.16) writes the flat layout Painter writes, `exportPath/<relativePath>`. The Tier 0 parity tests compare that layout byte for byte with Painter's files.
+- `WriteExport` (phase1.16) writes the flat layout the reference program writes, `exportPath/<relativePath>`. The Tier 0 parity tests compare that layout byte for byte with the reference program's files.
 - The architecture doc and the task name the manifest block `exportacao`, with the keys of Assets3D manifest schema v1 (`fontes`, `saidas`, `momento`, `preset`, `mapas`, `comparacao`, `evidencias`, `pendencias`). On 2026-10-11, Assets3D commit `b14511b` replaced v1 with `Pipeline/manifest/manifest-schema-v2.json`. Its `$defs/export` uses English keys (`sources`, `outputs`, `moment`, `preset`, `maps`, `comparison`, `evidence`, `open_items`). `sources` and `outputs` are keys of the manifest's `files`, and the comparison results are now `identical-bytes`, `identical-pixels`, `visual-equivalence`, `different` and `pending`. v1 is no longer in the Assets3D tree.
 - No application version or build id exists in the code base. A project records the `app_version` of the app that wrote it.
 - The evaluator names every bitmap, mesh map and the texturing mesh by SHA-256. `ReceiptInvalidated` (phase1.10) marks a receipt stale when one of its `resource_hashes` is a replaced mesh or an invalidated mesh-map binding.
@@ -76,4 +76,4 @@ The model panel was consulted once under the owner's delegation (cx/gpt-6-astra,
 - `08-export.md` §5 and `src/export/EXPORT.md` §6 describe the publication. The PRD's INT-21 row still names `exportacao`, and this decision maps it to the v2 block.
 - `phase1.23_pyapi-pipeline-adapter` chooses each consumer's route (pinned directory or locked fixed names), rebases `manifest_files` paths under the Assets3D root, and supplies the app version and build.
 - Complete generations accumulate, because no retention policy is specified. Pruning old generations is not part of this task.
-- No Painter recording is needed: publication and receipts are UzPainter's own behaviour.
+- No reference recording is needed: publication and receipts are UzPainter's own behaviour.

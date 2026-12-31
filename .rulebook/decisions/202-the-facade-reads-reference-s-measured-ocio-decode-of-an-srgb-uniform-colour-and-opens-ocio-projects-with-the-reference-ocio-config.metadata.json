@@ -1,0 +1,12 @@
+{
+  "id": 202,
+  "slug": "the-facade-reads-reference-s-measured-ocio-decode-of-an-srgb-uniform-colour-and-opens-ocio-projects-with-the-reference-ocio-config",
+  "title": "The facade reads the reference program's measured OCIO decode of an sRGB uniform colour and opens OCIO projects with the reference program's shipped config",
+  "status": "accepted",
+  "date": "2026-10-13",
+  "relatedTasks": [
+    "phase1.15_compositor-colour-fits",
+    "phase1.25_pilot-wand"
+  ],
+  "supersededBy": null
+}

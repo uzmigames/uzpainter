@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 17 of 18 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites

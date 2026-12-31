@@ -6,7 +6,7 @@
 
 ## Context
 
-phase2.9 is the Belt v5 pilot (Skeletal Mage `23-Cinto` v5). It follows the Wand's pattern: a request manifest pins every input by SHA-256 (decisions 099 and 144), the owner records the Tier 1 golden in Painter, UzPainter rebuilds through the same pipeline scripts, and the maps are compared. Its second half is the Belt round through typed MCP tools with `--allow-python` off.
+phase2.9 is the Belt v5 pilot (Skeletal Mage `23-Cinto` v5). It follows the Wand's pattern: a request manifest pins every input by SHA-256 (decisions 099 and 144), the owner records the Tier 1 golden in the reference program, UzPainter rebuilds through the same pipeline scripts, and the maps are compared. Its second half is the Belt round through typed MCP tools with `--allow-python` off.
 
 Measured facts:
 
@@ -26,7 +26,7 @@ Measured facts:
   The mask hashes were never recorded. The swatches are recorded by path only.
 - **Still committed:** the waist-v5 scripts, `stack-belt.json` (2 groups and 19 fills, two of them `base_tex: T_belt`), the normal bake, the `.blend` and `.spp`, and the delivered maps.
 - **The pipeline moved.** Assets3D c6b74c2 committed the `locate` move. The layer-stack route guard now imports `Pipeline/production/run.py`, and `Pipeline/qa/route_check.py` is gone.
-- **No other way to recover the resources.** Painter's documented API has no export of an embedded resource, and the project forbids an `.spp` reader.
+- **No other way to recover the resources.** The reference program's documented API has no export of an embedded resource, and the project forbids an `.spp` reader.
 - **The MCP export mislabels a release gap.** Over MCP, an export UzPainter refuses before writing came back as `call_failed {type: RuntimeError}`. `Worker::Execute` has no handler for `core::NotYetSupported`, so the long job's rethrown error fell into the generic one. A typed tool reports the same gap as `capability_gap` (typed_tools.cpp `Translated`).
 - **No pilot export can complete yet.** UzPainter refuses `infinite` padding on UV-islanded sets before writing (phase1.25 item 2.7), and both the Wand and the Belt export with it.
 
@@ -87,19 +87,19 @@ Every condition is adopted below.
    - the export is refused as `capability_gap` (infinite padding), and the Tier 1 adapter run refuses it too.
 
    This is not Belt evidence. Item 2.5 stays open until the Belt's own report exists and its round completes.
-8. **Approved sources.** New rows U-A3D-STACK-4, U-A3D-PRODRUN, U-A3D-WAIST-CREATE, U-A3D-WAIST-EXPORT and U-A3D-WAIST-STACK, each audited. None contains Adobe content.
+8. **Approved sources.** New rows U-A3D-STACK-4, U-A3D-PRODRUN, U-A3D-WAIST-CREATE, U-A3D-WAIST-EXPORT and U-A3D-WAIST-STACK, each audited. None contains vendor content.
 
 ## Blockers, tracked apart (no item is checked on stand-in evidence)
 
 - **Lost inputs (owner):** restore both folders, then run `script_run manifest --pilot belt --store` and commit the request. This blocks 2.1, and through it 2.2-2.4, 3.1-3.4 and 4.1.
-- **Recording (owner's Painter session):** record the Belt request (r1, r1-repeat, r2) and admit it. This blocks 2.2, 3.1 and 4.1.
+- **Recording (owner's reference session):** record the Belt request (r1, r1-repeat, r2) and admit it. This blocks 2.2, 3.1 and 4.1.
 - **`infinite` padding (phase1.25 item 2.7):** independent of the inputs. Until it lands, every pilot export is refused, so 2.3-2.5, 3.1-3.3 and 4.1 cannot pass even with the inputs restored.
 - **Prerequisites (1.1):** phase1.25 and phase2.8 are not accepted.
 
 ## Alternatives Considered
 
 - **Regenerate the inputs from the committed waist-v5 chain in Blender.** Rejected (C1). The swatches are gone, and the result would not be Belt v5.
-- **Extract the resources from the `.spp` or from the delivered maps.** Rejected. Painter's API cannot do it, an `.spp` reader is forbidden, and the delivered maps are Painter outputs.
+- **Extract the resources from the `.spp` or from the delivered maps.** Rejected. The reference program's API cannot do it, an `.spp` reader is forbidden, and the delivered maps are reference outputs.
 - **Check 2.5 on the Wand stand-in.** Rejected (C4). The task names the Belt's report.
 
 ## Consequences

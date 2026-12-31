@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 10 of 11 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - What production needs of it is `phase6_creature-bake`.
 
 ## 1. Prerequisites
@@ -26,4 +26,4 @@
 - [ ] 5.3 Run tests and confirm they pass
 
 ## 6. Recording requests (2026-11-02, decision 384)
-- No Painter request: BentNormals has no documented export map name (`docs/analysis/painter-recording-backlog/03-bake-and-iray-requests.md` §3).
+- No reference request: BentNormals has no documented export map name (`docs/analysis/reference-recording-backlog/03-bake-and-iray-requests.md` §3).

@@ -44,7 +44,7 @@ What the panel changed:
 
 ### Inputs the panel asked about
 
-- **OCIO configuration.** The evaluator reads no OCIO file: OCIO means Painter's substance config pinned by hash in the project (`kPainterOcioConfigSha256`, never read), the decode table is compiled in (fingerprint), and each bitmap's OCIO use is in its source hash (97f8302).
+- **OCIO configuration.** The evaluator reads no OCIO file: OCIO means the reference program's shipped config pinned by hash in the project (`kPainterOcioConfigSha256`, never read), the decode table is compiled in (fingerprint), and each bitmap's OCIO use is in its source hash (97f8302).
 - **Thread count and reduction order.** The CPU evaluator on main is single-threaded; B19's threaded store gives the single-threaded result bit for bit and gives every worker the caller's MXCSR, which is in the key.
 - **x87.** No `long double` in the evaluator or the preview; x64 code computes in SSE under MXCSR.
 - **Other libraries.** Everything but the UCRT is linked into the executable, whose bytes are hashed.

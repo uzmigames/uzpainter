@@ -7,7 +7,7 @@
 
 ## Context
 
-Item 2.7 of `phase1.25_pilot-wand` measured the `infinite` padding by feeding Painter's own exported maps into `uzp-export-tests process`. That isolates the padding, but it never showed that UzPainter's own evaluated texels plus UzPainter's padding equal Painter's file. Production cannot show it either: `UzPainter.exe` refuses the Wand's five-map export before writing.
+Item 2.7 of `phase1.25_pilot-wand` measured the `infinite` padding by feeding the reference program's own exported maps into `uzp-export-tests process`. That isolates the padding, but it never showed that UzPainter's own evaluated texels plus UzPainter's padding equal the reference program's file. Production cannot show it either: `UzPainter.exe` refuses the Wand's five-map export before writing.
 - Decision 245 refuses the combined virtual Normal on UV islands (`CheckIslandNormal`).
 - Decision 259 refuses `infinite` padding on UV islands (`CheckPadding`).
 
@@ -34,7 +34,7 @@ The coordinator asked for an explicit diagnostic mode on the Tier 1 path. It mus
    - Step 2 encodes with `InexactPadding::measure`.
 4. **The Normal: the current best implemented path.**
    - The combined virtual Normal is written as `EvaluateFileOn` gives it (the height-to-normal stencil over the whole tile), then padded as its stored values by the measured kernel.
-   - This is the best path implemented in `src/`. Its island-edge texels are known to differ (decision 245, decision 263: Painter's stencil reads its float32 padded Height). Its ring and gutter are known to differ wherever a mesh map is bound (decision 276).
+   - This is the best path implemented in `src/`. Its island-edge texels are known to differ (decision 245, decision 263: the reference program's stencil reads its float32 padded Height). Its ring and gutter are known to differ wherever a mesh map is bound (decision 276).
    - Decision 287 records the Normal's padding rule (ring copy of the nearest covered 8-neighbour of the mesh-free normal, flood, then the mesh map combined per texel). It is not implemented. Its mesh-map combination is pinned only to within 1 code, so implementing it here would add an inexact path to measure an inexact path. It belongs to item 2.7's integration (decision 287 §5), not to this mode.
 5. **Marking.**
    - The generation's receipt gets `non_conformant: {mode: "diagnostic-measure", decision: "286", bypassed: [{path, refusal}]}`. This is an optional property of `receipt.schema.json`; a conformant receipt never has it.
@@ -60,8 +60,8 @@ The coordinator asked for an explicit diagnostic mode on the Tier 1 path. It mus
 | Roughness | **0** | 0 | 23 | 7,768 | 0 / 1,542 / 1,542 |
 | Normal | **1,071** | 1,071 | 6,334 (all) | 3,679,663 (all) | 537 / 34,343 / 37,135 |
 
-- **The four material maps.** The interior is 0 on every one. UzPainter's own evaluation of the Wand equals Painter's on every covered texel, so every remaining difference is padding. The union of their misses is 130 ring texels (6,204 of 6,334 ring texels match all four) and 34,535 gutter texels.
-- **The Normal.** Its 1,071 covered misses are all island-edge texels: none is an interior texel whose 8 neighbours are all covered. This is exactly decision 245's 1,071. Every one has its left or upper Sharp tap uncovered (1,071 of 1,071, out of 3,022 covered texels with such a tap). That is decision 263's root cause: Painter's stencil reads its own float32 `infinite`-padded Height at those taps, and UzPainter reads the whole-tile evaluated Height. Every ring and gutter texel differs, as decision 276 predicts for stored-value padding over a bound mesh map. Decision 287's rule, not implemented, is what closes them.
+- **The four material maps.** The interior is 0 on every one. UzPainter's own evaluation of the Wand equals the reference program's on every covered texel, so every remaining difference is padding. The union of their misses is 130 ring texels (6,204 of 6,334 ring texels match all four) and 34,535 gutter texels.
+- **The Normal.** Its 1,071 covered misses are all island-edge texels: none is an interior texel whose 8 neighbours are all covered. This is exactly decision 245's 1,071. Every one has its left or upper Sharp tap uncovered (1,071 of 1,071, out of 3,022 covered texels with such a tap). That is decision 263's root cause: the reference program's stencil reads its own float32 `infinite`-padded Height at those taps, and UzPainter reads the whole-tile evaluated Height. Every ring and gutter texel differs, as decision 276 predicts for stored-value padding over a bound mesh map. Decision 287's rule, not implemented, is what closes them.
 - So the interior is 0 wherever the interior does not read outside the islands. The only covered misses are decision 263's Height ring, still item 2.7's open ring.
 
 ## Model panel
@@ -76,7 +76,7 @@ The design was put to `cx/gpt-5.6-sol` and `kimi/kimi-k3` through 9router; `xai/
 
 - **An environment variable read by `UzPainter.exe`.** Rejected. It would reach every process that inherits it, the MCP worker included. The variable that exists is read only by the adapter client, which turns it into the command-line flag.
 - **A Python API argument (`export_project_textures(..., diagnostic=True)`).** Rejected. Any script or MCP `execute_python` call could pass it, and the pinned pipeline scripts cannot.
-- **Feeding Painter's own files into `uzp-export-tests process`.** That is what was done until now. It does not test UzPainter's evaluated texels.
+- **Feeding the reference program's own files into `uzp-export-tests process`.** That is what was done until now. It does not test UzPainter's evaluated texels.
 - **Implementing decision 287's Normal padding in this mode.** Rejected (Decision 4).
 
 ## Consequences

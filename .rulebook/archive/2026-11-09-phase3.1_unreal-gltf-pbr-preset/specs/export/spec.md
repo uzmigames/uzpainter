@@ -9,7 +9,7 @@ When the glTF consumer fixture assembles and loads the test asset
 Then base colour, metallic-roughness, normal, occlusion and emissive textures bind to their glTF slots with the specified channels and colour spaces
 
 ### Requirement: glTF Preset Output Parity
-The preset's files SHALL equal Painter's export of its `glTF PBR Metal Roughness` preset on the same project in decoded values, unless an owner-approved exception covers the difference.
+The preset's files SHALL equal the reference program's export of its `glTF PBR Metal Roughness` preset on the same project in decoded values, unless an owner-approved exception covers the difference.
 
 #### Scenario: Equal to the private observation
 Given belt v5 rebuilt in both tools

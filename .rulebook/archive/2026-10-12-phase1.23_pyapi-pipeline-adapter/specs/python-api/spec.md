@@ -9,11 +9,11 @@ When the adapter runs create, sync and export
 Then each script completes and returns its `result` as JSON with captured stdout and stderr
 
 ### Requirement: Private Call Served Outside The Facade
-The pipeline's private call `_substance_painter.display.save_viewport` SHALL be served only by an adapter shim, visible only to adapter-run scripts and listed as a migration, and the facade MUST NOT expose it.
+The pipeline's private call `_uzpainter.display.save_viewport` SHALL be served only by an adapter shim, visible only to adapter-run scripts and listed as a migration, and the facade MUST NOT expose it.
 
 #### Scenario: Plain script looks for the private module
 Given a script run with `UzPainter.exe run` outside the adapter
-When it imports `_substance_painter`
+When it imports `_uzpainter`
 Then the import fails
 
 ### Requirement: Missing Capability Fails Explicitly

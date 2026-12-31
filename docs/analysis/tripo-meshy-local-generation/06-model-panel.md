@@ -22,7 +22,7 @@ All four models agreed on these points, which match the analysis:
 - A dense 2048³ grid does not fit in 24 GB, so evaluation must be sparse or chunked.
 - One 4090 can produce useful high-poly bake sources, but consistent parity with the services is not assured.
 - Assemble existing models. Do not train from scratch, and fine-tune only for a narrow domain.
-- Run the CUDA projects under Linux (WSL2 or containers) and keep the DCC tools (Blender, Painter) on Windows.
+- Run the CUDA projects under Linux (WSL2 or containers) and keep the DCC tools (Blender, the reference program) on Windows.
 - Judge geometry with textures off: clay material, grazing light, wireframe.
 
 ## Round 1: disagreements and how they were settled

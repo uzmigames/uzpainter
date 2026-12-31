@@ -4,7 +4,7 @@
 ## 2. Implementation
 - [x] 2.1 pybind11 `uzpainter` module statically linked into `UzPainter.exe` on the embedded CPython 3.13 with a private vendored site-packages
 - [x] 2.2 Handle base with `__slots__`, uid-based re-resolution, `AttributeError` on unknown attributes and `ValueError` on stale handles
-- [x] 2.3 Error hierarchy: Painter-documented exceptions plus `UnsupportedInUzPainter`, `NotYetSupported`, `UnsupportedProcedural`, `BusyError(job_id)`, `StaleRevisionError(expected, current)`
+- [x] 2.3 Error hierarchy: reference-documented exceptions plus `UnsupportedInUzPainter`, `NotYetSupported`, `UnsupportedProcedural`, `BusyError(job_id)`, `StaleRevisionError(expected, current)`
 - [x] 2.4 `uzpainter.project`: create, open, close, `save` modes, `save_as`, `save_as_copy`, revert, `revision()`, `needs_saving()` over the project store
 - [x] 2.5 `uzpainter.textureset`, `.layerstack`, `.source`, `.levels`, `.properties` for the Phase 1 compositor subset, each setter paired with a getter and an explicit `(texture_set, stack)` address
 - [x] 2.6 `uzpainter.resource`: import, resource URLs, in-place replacement of a mask/bitmap resource on a node instance (LAY-08)
@@ -18,7 +18,7 @@
 
 ## 3. Tests
 - [x] 3.1 Set → get → save → reopen → get through a freshly resolved handle for every Phase 1 setter
-- [x] 3.2 Tier 0 API-probe readbacks owned by the native API (set→get, LAY-01 values unchanged across active-channel toggles) compared exactly with `phase0.6_tier0-api-probes` goldens in a local run on the owner's machine (decision 028; the local run report is the evidence) — native-owned readbacks of `fill-layer-readback` and `textureset-project-readback` exact in both recordings (`tests/python/test_pyapi_tier0.py`, `parity/reports/phase1/pyapi-native-module.md`); facade-shaped readbacks are a scope split to `phase1.20_pyapi-facade` item 3.7 and Painter's default "Layer 1" to `phase4.1_nodes-paint-layers` item 2.8 (decisions 105, 106)
+- [x] 3.2 Tier 0 API-probe readbacks owned by the native API (set→get, LAY-01 values unchanged across active-channel toggles) compared exactly with `phase0.6_tier0-api-probes` goldens in a local run on the owner's machine (decision 028; the local run report is the evidence) — native-owned readbacks of `fill-layer-readback` and `textureset-project-readback` exact in both recordings (`tests/python/test_pyapi_tier0.py`, `parity/reports/phase1/pyapi-native-module.md`); facade-shaped readbacks are a scope split to `phase1.20_pyapi-facade` item 3.7 and the reference program's default "Layer 1" to `phase4.1_nodes-paint-layers` item 2.8 (decisions 105, 106)
 - [x] 3.3 `AttributeError` on an unknown attribute assignment; `ValueError` on a deleted node's handle; `NotYetSupported` raised before mutation by each later-phase call
 - [x] 3.4 Transaction tests: failed call leaves no mutation; script raising after two calls keeps both and its error receipt names the last committed revision; a raising `Transaction` block commits nothing; results list created/modified/hidden ids
 - [x] 3.5 LAY-06: ambiguous name fails before mutation with candidate ids; repeating a named operation creates no duplicate; ids survive save/reopen

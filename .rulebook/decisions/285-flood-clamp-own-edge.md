@@ -6,10 +6,10 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What decision 281 left open, and this pass took:**
-1. **The gutter (281, item 4(b)).** Given Painter's own ring values, 83 Wand gutter texels differ: 81 exact flood-seed ties and 2 non-equidistant seeds. No offset order, comparison, step sequence or distance precision beat decision 197's flood.
+1. **The gutter (281, item 4(b)).** Given the reference program's own ring values, 83 Wand gutter texels differ: 81 exact flood-seed ties and 2 non-equidistant seeds. No offset order, comparison, step sequence or distance precision beat decision 197's flood.
 2. **The curved same-island multi-triangle texels (281, item 4(c)):** 42 all-four ring misses.
 3. **The reach cap.** Decision 279 put the seam reach D in (1.7, 1.8] from the probes, while the Wand prefers 1.5. Decision 281 has 6 all-four misses with a seam edge 1.5 to 2 texels away.
 4. **"Other" (281, item 4(c)):** 96 all-four ring misses.
@@ -21,21 +21,21 @@ Out of scope: multi-facet distances (decision 284), the concave hinge distance (
 - **Decision 280's tap-count fix** was added first: a kept list with no own tap is not a copy. Decision 281 had not combined it. Main has since integrated both (6fa7fd9). The probe counts here also use it.
 - **Scoring.**
   - The Wand is scored as in decision 281: all four maps, plus BaseColor, Roughness and Metallic exact with Height LP-consistent.
-  - A flood variant is scored as in decision 281: the gutter texels whose Painter value differs from Painter's value at our flood seed.
+  - A flood variant is scored as in decision 281: the gutter texels whose reference value differs from the reference program's value at our flood seed.
   - Probe ring texels must be bit-exact on all 24 channels.
 - **The probes:**
   - the `export-padding-kernel-*` probes: atlas 512, 1024, 2048 and 1024-moved; tie-512 and tie-2048; the five ramps; `sphere-256`; `bevelled-cube-256`;
   - decision 272's three sweep seams probes;
   - decision 278's three concave-fold probes.
-- **Setting.** CPU only (numpy and scipy): no Painter and no GPU. The scripts read oracle values, so they stay in private scratch (`pad285/`).
+- **Setting.** CPU only (numpy and scipy): no reference program and no GPU. The scripts read oracle values, so they stay in private scratch (`pad285/`).
 
 ## Findings
 
 ### 1. The gutter flood reads clamped to the image edge
 
-Decision 197's flood skips a neighbour offset that falls outside the image. Painter clamps the read to the nearest edge texel instead, and takes the seed stored there as a candidate.
+Decision 197's flood skips a neighbour offset that falls outside the image. The reference program clamps the read to the nearest edge texel instead, and takes the seed stored there as a candidate.
 
-**The Wand.** These are gutter texels that differ given Painter's ring values, with 281's snapped coverage:
+**The Wand.** These are gutter texels that differ given the reference program's ring values, with 281's snapped coverage:
 
 | Out-of-image read | Differing gutter texels |
 |---|---|
@@ -52,7 +52,7 @@ Decision 197's flood skips a neighbour offset that falls outside the image. Pain
 - **Why the ties clustered.** The 81 ties sit near the bottom rows (y ≥ 1,922) and around the middle row (y ≈ 1,026 to 1,054). At those rows a step of k = 1,024 or less reads past the bottom edge. The clamped read returns a seed from row 2,047, and that seed carries the tie.
 - **The 2 non-equidistant texels.** (1040, 21) and (2047, 9) lie near column 0. There the clamped x read brings in a seed that the skipped read never sees.
 
-**The probes.** These are gutter texels that differ given Painter's ring values. Our coverage is used, with the ring as its uncovered 8-neighbours:
+**The probes.** These are gutter texels that differ given the reference program's ring values. Our coverage is used, with the ring as its uncovered 8-neighbours:
 
 | Probe | Skipped | **Clamped** |
 |---|---|---|
@@ -62,7 +62,7 @@ Decision 197's flood skips a neighbour offset that falls outside the image. Pain
 | tie-512, tie-2048, the atlas at 1024, 2048 and 1024-moved, the five ramps, `concave-fine`, `bevelled-cube-256` | 0 | **0** |
 | `sphere-256` | 54 | 54 |
 
-- **The sphere's 54 are not the flood.** They lie at the tile corners. Painter's value there matches no seed at all, which points at the coverage or the ring near the tile border.
+- **The sphere's 54 are not the flood.** They lie at the tile corners. The reference program's value there matches no seed at all, which points at the coverage or the ring near the tile border.
 - **This corrects decision 197.** Decision 197 rejected clamped addressing, but that run used the default 3 × 3 order. With 197's own offset order, clamping keeps every one of its probes at 0.
 
 ### 2. An own tap across a UV edge is measured through its own triangle
@@ -167,7 +167,7 @@ Decision 281's residual classes after these rules (all-four exact, of the class)
 | Reach cap | 3 of 6 |
 | Multi-facet | 11 of 122 |
 
-Every remaining gutter miss is inherited from a ring miss: given Painter's ring, the clamped flood misses 0.
+Every remaining gutter miss is inherited from a ring miss: given the reference program's ring, the clamped flood misses 0.
 
 ## Decision
 
@@ -175,7 +175,7 @@ Every remaining gutter miss is inherited from a ring miss: given Painter's ring,
    - Item 2.7 stays open, and EXC-007 stays withdrawn (decision 259).
    - `src/export/` and `tests/export/padding_reference.py` are unchanged. The integration pass takes these rules.
 2. **Identified, for the integration:**
-   - **(a) The gutter flood.** It is decision 197's flood with every neighbour read clamped to the image edge, in x and in y. A clamped read is not skipped: it returns the seed stored at the edge texel. On the Wand this matches Painter on every gutter texel given Painter's ring, and on every probe except the sphere's 54 corner texels, which are not flood texels.
+   - **(a) The gutter flood.** It is decision 197's flood with every neighbour read clamped to the image edge, in x and in y. A clamped read is not skipped: it returns the seed stored at the edge texel. On the Wand this matches the reference program on every gutter texel given the reference program's ring, and on every probe except the sphere's 54 corner texels, which are not flood texels.
    - **(b) Own taps across a UV edge.** An own neighbour in a triangle K ≠ τ of τ's island, where K shares a UV edge with τ, takes |q_K − P|, measured through K. Other own neighbours keep decisions 279 and 281: V-gaps sharing a single corner are unfolded into τ's plane.
    - **(c) The seam reach.** It stays the UV segment distance from the ring texel's centre, with D in [1.772004, 1.787242). D = 1.78 is used for the counts, replacing decision 279's 1.8.
 3. **Rejected, with the counts above:**

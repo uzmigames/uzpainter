@@ -42,7 +42,7 @@ The model panel was consulted under the owner's delegation (cx/gpt-6-astra, kimi
 | C1 Adopt the float32 hue; report the four modes exact; lift their release-gap notes | AGREE x1, PARTLY x2: state the result as equality with every recorded map within the recording profile, not as a proof over all inputs. The held-out golden validates the float32 refinement; the double-precision law was fitted on it earlier |
 | C2 Keep (max - min) + e; record the ambiguity; no new recording now | AGREE x1, PARTLY x2: state precisely where the two forms can differ. One model asks for a cheap distinguishing recording |
 | C3 Scope to the recording profile; no new evaluator profile | AGREE x1, PARTLY x2: pin the GPU, driver and Vulkan path in the scope, and give regression evidence that the modes already exact are unchanged |
-| C4 "Centred on the primaries" with measured provenance is clean-room compliant | AGREE x3: describe it as a model equivalent on the observations, not as Painter's source |
+| C4 "Centred on the primaries" with measured provenance is clean-room compliant | AGREE x3: describe it as a model equivalent on the observations, not as the reference program's source |
 
 ## Decision
 
@@ -56,7 +56,7 @@ The model panel was consulted under the owner's delegation (cx/gpt-6-astra, kimi
    - `parity/semantics/blend-kernels.json` is re-derived with both goldens: every entry is `exact`.
    - The four release-gap notes leave the capability inventory.
    - `test_compositor_blend_kernels.py` has no release gaps left.
-3. **Scope.** Like the other hardware-dependent fits (decisions 053 and 056), the result describes the recording profile: Painter 12.1.5 on the RTX 4090, driver 617.14, through Vulkan.
+3. **Scope.** Like the other hardware-dependent fits (decisions 053 and 056), the result describes the recording profile: the reference program 12.1.5 on the RTX 4090, driver 617.14, through Vulkan.
    - The modes already exact are unchanged: `blend-kernels.json` re-derived with every other entry still exact, `kernel-sweep` and `gpu-vs-cpu`.
    - No new evaluator profile is registered. The change makes kernels exact that were not, and the meaning of no mode already reported exact changes.
 4. **The open point.** No recording distinguishes (max - min) + e from max - (min - e).
@@ -64,7 +64,7 @@ The model panel was consulted under the owner's delegation (cx/gpt-6-astra, kimi
    - An exhaustive scan of the 16-bit sources finds 9 946 of the 2^31 (min, max) code pairs where the two forms differ: min codes 1 to 4 047, max codes 1 014 to 36 735. The hue grid holds none of them.
    - The evaluator keeps (max - min) + e, the form of the earlier fit.
    - compositor-blend-gaps.md §3.5 specifies an optional recording that would settle it.
-5. The form is documented as a model equal to every observation, with its measurement provenance. It is not a claim about Painter's source.
+5. The form is documented as a model equal to every observation, with its measurement provenance. It is not a claim about the reference program's source.
 
 ## Alternatives Considered
 

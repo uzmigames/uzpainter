@@ -20,7 +20,7 @@ The brief's hypothesis was that the ring shift and the seam weight error are one
 - B's share at r2-p0 is 0.3695015.
 - B's ring at r2-p25 is (0.351196, 0.649719).
 
-The data are the decision-206 P-ramp and P-tie probes and the three decision-216 records, all r1 `infinite` (User0 RGB32F). Everything ran on the CPU from the private store, without Painter, within the 2-hour time box. Only counts are recorded here, and the scripts stay in private scratch (`pad217/`).
+The data are the decision-206 P-ramp and P-tie probes and the three decision-216 records, all r1 `infinite` (User0 RGB32F). Everything ran on the CPU from the private store, without the reference program, within the 2-hour time box. Only counts are recorded here, and the scripts stay in private scratch (`pad217/`).
 
 ## Findings
 
@@ -40,13 +40,13 @@ Only the sign changed between the two probes (decision 216). So the size of the 
 
 | Weights | B share at r2-p0 | Corner fraction f |
 |---|---|---|
-| Painter | **0.3695015** | **[0.4142230, 0.4142260]** (decision 206) |
+| The reference program | **0.3695015** | **[0.4142230, 0.4142260]** (decision 206) |
 | 1/d, exact float32 | 0.3693981 | 0.4142136 |
 | 1/d with fp16 weights (texel or normalised units) | 0.369386 to 0.369388 | below 0.41421 |
 | SSE `rsqrtss` on this machine's AMD Ryzen 9 7950X3D (any power-of-two unit) | 0.3693996 | 0.4142173 |
 
 - The SSE estimate's error depends only on the mantissa, so every power-of-two unit gives the same result.
-- None of these reaches Painter's values. On exact geometry the only error left is in the kernel itself, at most 1.2·10⁻⁴ relative for these estimates. Painter's B weight is 4.5·10⁻⁴ relative above √2.
+- None of these reaches the reference program's values. On exact geometry the only error left is in the kernel itself, at most 1.2·10⁻⁴ relative for these estimates. The reference program's B weight is 4.5·10⁻⁴ relative above √2.
 
 **Rejected:** the brief's hypothesis that the shift and the seam weights are the float32 error of an object-space computation, including approximate rsqrt, fp16 intermediates and the normalisation choices. The shift has a fixed size. The seam deviation exists without any rounding.
 
@@ -67,7 +67,7 @@ This adds to decision 216's box test: the sign is a function of the 3D geometry 
 
 The shift and the seam deviations were each converted into an equivalent displacement of the sampling point q, in own-island texels.
 
-| Ring | Displacement that reproduces Painter (1/d) |
+| Ring | Displacement that reproduces the reference program (1/d) |
 |---|---|
 | Straight edges | 0.00258 to 0.00260 along the edge. Equivalently, one diagonal's weight divided by 1 + e with e in [1/387.1, 1/383.2]. |
 | r2-p0, A ring | 0.00026 ± 0.00014 across the seam, and 0 ± 0.00023 along it. No ±0.0026 along-shift, though A's two diagonals are tied as on a straight edge. |

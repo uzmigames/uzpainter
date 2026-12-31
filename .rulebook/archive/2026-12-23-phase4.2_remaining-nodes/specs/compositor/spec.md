@@ -11,10 +11,10 @@ Then the parent task stays open whatever the other children's results are
 ### Requirement: Tier 0 Extended to the New Kinds
 The Tier 0 corpus SHALL contain exact goldens for instances, anchors and anchor references, compare mask, colour selection, warp and UV-set projections, vector and font sources, and paint layers and paint effects receiving bitmaps and projections, and every one SHALL pass exactly or through an owner-approved exception.
 
-#### Scenario: Mixed recipe equal to Painter
+#### Scenario: Mixed recipe equal to the reference program
 Given a recipe combining an instance, an anchor reference, a compare mask, a warp projection, a font source and a paint layer with a projected bitmap
 When it is rebuilt in UzPainter and exported at 16 bit
-Then every exported channel equals the private Painter golden exactly
+Then every exported channel equals the private reference golden exactly
 
 ### Requirement: Capability Manifest Updated for the New Kinds
 The capability manifest MUST list each new kind as `supported` with its tier evidence or as an explicit `release-gap`, and an unsupported kind SHALL raise `NotYetSupported` before any mutation.

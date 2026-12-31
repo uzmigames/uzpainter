@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: DX12 GPU Baker Qualification
-The `dx12_rt` backend MUST produce outputs equal to `embree` and to the private Painter goldens on the whole Tier 2b corpus, or each divergence SHALL be covered by an owner-approved exception before the backend is marked `supported`.
+The `dx12_rt` backend MUST produce outputs equal to `embree` and to the private reference goldens on the whole Tier 2b corpus, or each divergence SHALL be covered by an owner-approved exception before the backend is marked `supported`.
 
 #### Scenario: Curvature differs without exception
 Given `dx12_rt` curvature on the wand pair differs from `embree` in some texels and no approved exception exists

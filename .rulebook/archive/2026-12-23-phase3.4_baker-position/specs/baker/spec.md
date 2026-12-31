@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Position Tier 2b Equality
-Position maps MUST equal the Painter CPU goldens on the analytic fixtures and the wand and hat pairs for each exercised `Mode`, `Axis` and `Normalization`, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
+Position maps MUST equal the reference CPU goldens on the analytic fixtures and the wand and hat pairs for each exercised `Mode`, `Axis` and `Normalization`, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
 
 #### Scenario: Single-axis mode
 Given the bevelled cube with highs and a private golden baked with a single-axis `Mode`

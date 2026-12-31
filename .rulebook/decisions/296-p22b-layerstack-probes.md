@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 189 split P22-B, the pending-evidence Painter symbols that no request exercises, to `phase1.24_python-api-facade` item 3.4, by module. This decision covers four modules. Decision 295 covers textureset, project, export, baking and source. Decision 297 covers the other modules.
+Decision 189 split P22-B, the pending-evidence reference symbols that no request exercises, to `phase1.24_python-api-facade` item 3.4, by module. This decision covers four modules. Decision 295 covers textureset, project, export, baking and source. Decision 297 covers the other modules.
 
 On main (39d8d7b), the capability manifest (`tools/capabilities/painter-api-inventory.json`) lists 86 pending-evidence symbols in these four modules that decision 188's requests do not reach:
 
@@ -46,7 +46,7 @@ The model panel was not consulted. Each route follows the text of decisions 112 
      - `EffectNode` (`isinstance`)
      - `get_selected_nodes` (of the active stack) and `get_selection_type`
      - `Color.sRGB` and `Color.value`, either of a uniform source's colour or of a colour built from `color` and an optional `color_space`
-   - The fake Painter (`tests/parity/recorder/fake_probe_painter.py`, `extend_layerstack_p22b`; `fake_painter.py`'s `BlendingMode` members) supports each call, under its own stated rules. `tests/parity/recorder/test_api_probes_p22b_layerstack.py` tests each behaviour, and checks that every pending symbol of the four modules is requested here, routed by §2, or covered by decision 188.
+   - The fake reference program (`tests/parity/recorder/fake_probe_painter.py`, `extend_layerstack_p22b`; `fake_painter.py`'s `BlendingMode` members) supports each call, under its own stated rules. `tests/parity/recorder/test_api_probes_p22b_layerstack.py` tests each behaviour, and checks that every pending symbol of the four modules is requested here, routed by §2, or covered by decision 188.
 2. **Requests** (`parity/envelopes/painter-12.1.5_js-api.1.1.20/requests/tier0/api-probes/`). All are Tier 0 observed probes on the plane in a Legacy session. Every edit is a `probe: true` step followed by its readback, in `r1` and after save and reopen in `r2`, and every enum member is passed where its owner call takes it. Each validates against `golden-public.json` and records `r1` and `r2` against the fake (`test_api_probes_phase1.py`). They are not recorded yet, so the manifest is unchanged and every symbol stays `pending-evidence` until its request is admitted and replayed (decision 112 §1).
 
    | Request | Steps | Symbols it exercises |
@@ -55,14 +55,14 @@ The model panel was not consulted. Each route follows the text of decisions 112 
    | `phase1-blending-modes-mask` | 72 | The same 32 members on a mask fill effect, with no channel (the mask-stack context). |
    | `phase1-layer-navigation` | 106 | `Node.get_parent`, `get_next_sibling`, `get_previous_sibling`, `get_texture_set`; `EffectNode`; `LayerNode.instances`; `GroupLayerNode.is_collapsed`, `set_collapsed`; `FillLayerNode.is_symmetry_enabled`, `get_material_source`; `FillEffectNode.is_symmetry_enabled`, `set_symmetry_enabled`, `get_material_source`, `reset_source`; `ProjectionMode.Fill`; `FilteringMode.BilinearSharp` (with BilinearHQ and Nearest); `get_selected_nodes`, `set_selected_nodes`, `get_selection_type`, `set_selection_type`; `SelectionType` and its four members; `ScopedModification`. |
    | `phase1-layer-node-kinds` | 24 | `NodeType.PaintEffect`, `FilterEffect`, `GeneratorEffect`, `InstanceLayer`; `InstanceLayerNode.instance_source`; `LayerNode.instances` after `instantiate`; `EffectNode`; `SelectionType.Properties` on an instance and on a fill. See §3 (c). |
-   | `phase1-levels-params` | 28 | The `substance_painter.levels` module; `LevelsParamsRGB` and `LevelsParamsMono` with all six fields (`input_min`, `input_max`, `gamma`, `output_min`, `output_max`, `clamp`), on RGB and mono channels, on mismatched channels and in a mask; `LevelsEffectNode.get_parameters`. |
+   | `phase1-levels-params` | 28 | The `uzpainter.levels` module; `LevelsParamsRGB` and `LevelsParamsMono` with all six fields (`input_min`, `input_max`, `gamma`, `output_min`, `output_max`, `clamp`), on RGB and mono channels, on mismatched channels and in a mask; `LevelsEffectNode.get_parameters`. |
    | `phase1-color-srgb-value` | 31 | `Color.sRGB` (getter and setter) and `Color.value`, on BaseColor and Height source colours and on colours built with no colour space and with GenericColorSpace sRGB, Working and Raw. |
 
    The 76 symbols settled by these requests: the 59 of `layerstack`, the 15 of `levels` and the 2 of `colormanagement`.
 3. **Amendments to decision 112.**
    - (a) **`properties` (10 symbols: the module, `Property` and its eight members) has another evidence route.** No P22-B request exercises it. These symbols are settled by the compared replay of the recorded `tier0/defaults-templates/baking-defaults`, once `BakingParameters` is implemented (phase3.5_embree-bakers), or by a procedural golden's replay through `SourceSubstance.get_properties` (phase3.3_procedural-families), whichever comes first. A Property request now would duplicate that recording, and its replay would be refused anyway.
    - (b) **`layerstack.EffectNode` is a documented alias.** It is settled by the exact compared readbacks `s47` to `s53/EffectNode` of `phase1-layer-navigation`, the `isinstance` checks on every node kind. The trace cannot attribute an `isinstance` check, so when that golden is admitted, its manifest entry cites the golden by hand. The conformance check then takes this one entry from the compared output instead of the trace (decision 112 §1 and §2 apply to every other symbol).
-   - (c) **Pending symbols reachable only through release gaps** are `NodeType.PaintEffect`, `FilterEffect`, `GeneratorEffect` and `InstanceLayer`, and `InstanceLayerNode.instance_source`. `phase1-layer-node-kinds` records Painter's behaviour for them. UzPainter's replay refuses the calls that create their nodes, so the replay does not settle them. They stay `pending-evidence` until the release gaps of `insert_paint`, `instantiate`, `insert_filter_effect` and `insert_generator_effect` close and that golden's replay passes. Release G5 treats them as open, as decision 112 §3 already says.
+   - (c) **Pending symbols reachable only through release gaps** are `NodeType.PaintEffect`, `FilterEffect`, `GeneratorEffect` and `InstanceLayer`, and `InstanceLayerNode.instance_source`. `phase1-layer-node-kinds` records the reference program's behaviour for them. UzPainter's replay refuses the calls that create their nodes, so the replay does not settle them. They stay `pending-evidence` until the release gaps of `insert_paint`, `instantiate`, `insert_filter_effect` and `insert_generator_effect` close and that golden's replay passes. Release G5 treats them as open, as decision 112 §3 already says.
 
 4. **Amendment (SUP-013, 2026-10-19): `phase1-layer-node-kinds` changes the saved project on purpose.** Step 17 (`instantiate`) is a probe step, so it runs in both recordings, and r1's instance is saved with the project. The instances accumulate. That is the creation and persistence this request measures:
    - `LayerNode.instances` of the fill reads 0 at s16 and 1 at s20 in r1. In r2 it reads 1 at s16 and 2 at s20. r2's s16 is the saved instance found again right after reopen, before the second instantiate can hide a loss.
@@ -73,11 +73,11 @@ The model panel was not consulted. Each route follows the text of decisions 112 
 ## Alternatives Considered
 
 - **A Property probe through `BakingParameters.common()`.** Rejected. It repeats the recorded baking defaults, and the UzPainter replay refuses it.
-- **Routing the node kinds of §3 (c) to their release gaps with no request.** Rejected. The calls are safe and deterministic in Painter. Decision 188 already recorded `insert_paint` in P21-E the same way, and the recording is the oracle those gaps will need.
+- **Routing the node kinds of §3 (c) to their release gaps with no request.** Rejected. The calls are safe and deterministic in the reference program. Decision 188 already recorded `insert_paint` in P21-E the same way, and the recording is the oracle those gaps will need.
 - **Extending the trace to count `isinstance` checks.** Rejected for this task. An `isinstance` check is a builtin call on an argument, and counting it would also count the recorder's own type tests.
 
 ## Consequences
 
-- The next Painter batch records the six requests in a Legacy session: `python -m tools.parity.recorder.probes record "$req/tier0/api-probes/<stem>.json"` (RECORDER.md §11.4).
+- The next reference batch records the six requests in a Legacy session: `python -m tools.parity.recorder.probes record "$req/tier0/api-probes/<stem>.json"` (RECORDER.md §11.4).
 - On admission: delete the request, then add the replay to the traced Tier 0 tests. Update the manifest entries that the conformance test names, with §3 (b) for `EffectNode`. The node kinds of §3 (c) stay pending.
-- The fake's rules are not Painter's (for example, its lack of `BlendingMode.PassThrough`). Only the recording gives Painter's behaviour.
+- The fake's rules are not the reference program's (for example, its lack of `BlendingMode.PassThrough`). Only the recording gives the reference program's behaviour.

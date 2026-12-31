@@ -2,24 +2,24 @@
 
 Source-cited analyses written before the architecture (2026-10-09/10), the independent technical reviews by Astra (GPT-based, run through Codex), the responses that corrected the analyses, and the architecture discussion that produced the final `docs/` set. These files are historical evidence: the build contract is `docs/`.
 
-Clean-room note (decision 002, `docs/licensing-and-clean-room.md`): some of these files cite Adobe's shipped shader library, shader sources or `.py` sources as evidence. Those citations identify files that are off-limits for implementation. The sanitisation pass that removed descriptions of their internals is complete and itemised in `clean-room-redactions.md` (102 redactions by file and category, plus the borderline passages kept and why; its scope is every file here except `architecture-discussion/05-resolution.md`). These files are still not implementation inputs until an itemised clean-room provenance audit approves their exact revision in the approved-source index (`docs/approved-sources.md`, work package `P0-SOURCES`). Do not use descriptions derived from off-limits implementation files, including descriptions repeated by an intermediary. Do not open the cited Adobe files; use the public API documentation and Painter's observable outputs instead.
+Clean-room note (decision 002, `docs/licensing-and-clean-room.md`): some of these files cite the vendor's shipped shader library, shader sources or `.py` sources as evidence. Those citations identify files that are off-limits for implementation. The sanitisation pass that removed descriptions of their internals is complete and itemised in `clean-room-redactions.md` (102 redactions by file and category, plus the borderline passages kept and why; its scope is every file here except `architecture-discussion/05-resolution.md`). These files are still not implementation inputs until an itemised clean-room provenance audit approves their exact revision in the approved-source index (`docs/approved-sources.md`, work package `P0-SOURCES`). Do not use descriptions derived from off-limits implementation files, including descriptions repeated by an intermediary. Do not open the cited vendor files; use the public API documentation and the reference program's observable outputs instead.
 
 ## Analyses
 
 | Folder | Files | Topic |
 |---|---|---|
-| `substance-parity/` | `01-python-api-inventory.md` (API symbol inventory from the public docs), `02-layer-stack-model.md`, `03-baking.md`, `04-export.md`, `05-project-and-spp.md`, `06-mcp-tools-inventory.md` (community bridge, incl. §9 known defects), `07-parity-matrix.md` (147 rows), `08-review-response.md` | What Painter 12.1.0 exposes and how the community bridge used it |
-| `assets3d-pipeline/` | `01-pipeline-overview.md` … `07-lessons-and-pitfalls.md`, `08-requirements-for-uzpainter.md` (the requirement source of `docs/prd.md`), `09-review-response.md` | How Painter is used today in Assets3D and the derived requirements |
+| `reference-parity/` | `01-python-api-inventory.md` (API symbol inventory from the public docs), `02-layer-stack-model.md`, `03-baking.md`, `04-export.md`, `05-project-and-spp.md`, `06-mcp-tools-inventory.md` (community bridge, incl. §9 known defects), `07-parity-matrix.md` (147 rows), `08-review-response.md` | What the reference program 12.1.0 exposes and how the community bridge used it |
+| `assets3d-pipeline/` | `01-pipeline-overview.md` … `07-lessons-and-pitfalls.md`, `08-requirements-for-uzpainter.md` (the requirement source of `docs/prd.md`), `09-review-response.md` | How the reference program is used today in Assets3D and the derived requirements |
 | `uzengine-renderer/` | `01-module-map.md` … `09-gaps-and-risks.md`, `10-review-response.md` | What UzEngine provides and lacks for a texturing tool |
 | `technology-options/` | `01-python-embedding-and-packaging.md`, `02-texture-compression-and-containers.md`, `03-project-container-format.md`, `04-mcp-server-options.md`, `05-review-response.md` | Python embedding, compression, containers, MCP |
 | `proc-grunge-families/` | `01-asset-inventory.md` | The grunge and noise assets the UzmiGames recipes reference, their UzPainter assets and the recorded parameter sets (phase3.2_proc-grunge-families item 2.1, 2026-10-20) |
-| `painter-recordings-lessons/` | `01-lessons.md` | What went wrong while recording from Painter and what its leftovers taught: read it before recording again, before a clean-up, or after a Painter update (2026-12-24) |
-| `painter-recording-backlog/` | `01-inventory.md`, `02-batch-plan.json` (snapshot of `python -m tools.parity.recorder.batch plan`) | What the next Painter slot records, and the open rulebook items that wait on a recording with no request yet (decision 367 front C, 2026-11-02) |
+| `reference-recordings-lessons/` | `01-lessons.md` | What went wrong while recording from the reference program and what its leftovers taught: read it before recording again, before a clean-up, or after a reference update (2026-12-24) |
+| `reference-recording-backlog/` | `01-inventory.md`, `02-batch-plan.json` (snapshot of `python -m tools.parity.recorder.batch plan`) | What the next reference slot records, and the open rulebook items that wait on a recording with no request yet (decision 367 front C, 2026-11-02) |
 | `sash-v5-current-round/` | `01-input-contract.md` | What the Sash v5 current round (`phase2/tier1/sash-v5-current`) can take from the admitted migration golden and what is still missing; detail stays private (decision 300 section 7, 2026-11-02) |
 | `tunic-v10-current-round/` | `01-input-contract.md` | The Tunic v10 current round (`phase2/tier1/tunic-v10-current`): its route, its pins, the 8 preserved masks and the Normal against the 9 substitutes, and the refusal rules; detail stays private (decision 300 sections 7-8, 2026-11-02) |
 | `assets3d-cutover/` | `01-amendment-draft.md` (**unsigned draft** for the owner), `02-amended-scope.json` (generated by `python -m tools.capabilities.amended_scope`) | The scoped amendment of the Assets3D painting rule after G2: what G2 proved, the scope derived from the G2 capability manifest, the proposed text and what the owner must do (`phase3.1_assets3d-cutover` items 2.1-2.2, 2026-11-08) |
 | `padding-world-offset-residuals/` | `01-residual-diagnosis.md`, `02-develop-preflight.md` (the H1 corner-turn preflight; the complete fixed H1 is refuted post hoc) | Why no frozen far-distance model fits the world-offset padding probe, what partly explains its residuals, and the next general hypothesis; counts only, no production change (`phase1.25_pilot-wand` item 2.7, decision 367 front A4, 2026-11-02) |
-| `proc-material-families/` | `01-parameter-discovery.md` (generated by `python -m tools.parity.proc_materials.discovery`); `02-material-channel-survey-2026-11-11.md`; `03-material-channels-2026-11-11.md` | The four materials' Substance sources, parameters, outputs and default material-fill channels, discovered through the documented `Property` API; smart-material structures stay private (phase3.2_proc-material-families item 2.1, decision 432, 2026-11-11). The colour parameters' readback and the candidate composition of each default fill's channels, with the physical-size modes left refused (phase3.3_procedural-families item 2.16, 2026-11-11). The colour codec, the `MATERIAL` destination capture and the channel rules, their cross-session diagnostic, and the missing same-session golden (Painter stopped starting cleanly; item 2.16, 2026-11-11) |
+| `proc-material-families/` | `01-parameter-discovery.md` (generated by `python -m tools.parity.proc_materials.discovery`); `02-material-channel-survey-2026-11-11.md`; `03-material-channels-2026-11-11.md` | The four materials' graph sources, parameters, outputs and default material-fill channels, discovered through the documented `Property` API; smart-material structures stay private (phase3.2_proc-material-families item 2.1, decision 432, 2026-11-11). The colour parameters' readback and the candidate composition of each default fill's channels, with the physical-size modes left refused (phase3.3_procedural-families item 2.16, 2026-11-11). The colour codec, the `MATERIAL` destination capture and the channel rules, their cross-session diagnostic, and the missing same-session golden (the reference program stopped starting cleanly; item 2.16, 2026-11-11) |
 
 ## Clean-room record
 
@@ -31,7 +31,7 @@ Clean-room note (decision 002, `docs/licensing-and-clean-room.md`): some of thes
 
 | File | Scope |
 |---|---|
-| `reviews/substance-parity-astra-review.md` | 20 findings, 81 fact validations, 140 matrix dispositions |
+| `reviews/reference-parity-astra-review.md` | 20 findings, 81 fact validations, 140 matrix dispositions |
 | `reviews/assets3d-pipeline-astra-review.md` | 15 findings, 67 sample claims, requirement re-classification, 20 questions |
 | `reviews/uzengine-renderer-astra-review.md` | 20 findings, 48 ledger claims (3 blockers: parity contract, baseline, stride defect) |
 | `reviews/technology-options-astra-review.md` | 32 findings, 10 missing options |
@@ -42,7 +42,7 @@ Clean-room note (decision 002, `docs/licensing-and-clean-room.md`): some of thes
 
 | File | Answers |
 |---|---|
-| `substance-parity/08-review-response.md` | `reviews/substance-parity-astra-review.md` |
+| `reference-parity/08-review-response.md` | `reviews/reference-parity-astra-review.md` |
 | `assets3d-pipeline/09-review-response.md` | `reviews/assets3d-pipeline-astra-review.md` |
 | `uzengine-renderer/10-review-response.md` | `reviews/uzengine-renderer-astra-review.md` |
 | `technology-options/05-review-response.md` | `reviews/technology-options-astra-review.md` |

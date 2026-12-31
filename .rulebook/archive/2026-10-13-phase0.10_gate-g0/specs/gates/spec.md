@@ -22,6 +22,6 @@ When the gate record is evaluated
 Then the WARP clause is satisfied by the completed report
 
 #### Scenario: Oracle blob in the repository blocks G0
-Given a recorded Painter output committed to the repository
+Given a recorded reference output committed to the repository
 When the guard runs on the gate commit
 Then G0 does not close

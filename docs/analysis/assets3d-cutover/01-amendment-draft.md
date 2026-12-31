@@ -3,7 +3,7 @@
 > **DRAFT. Not signed, not approved, not applied.** Written 2026-11-08 by an agent for task
 > `phase3.1_assets3d-cutover` items 2.1 and 2.2. Only the owner signs it (task proposal, "Owner
 > signature"; decisions 026 and 259 §6). Nothing in the Assets3D repository has been edited. Until
-> the owner signs, the Assets3D rule "painting is ALWAYS in Substance Painter" stays in force as
+> the owner signs, the Assets3D rule "painting is ALWAYS in the reference program" stays in force as
 > written, and the adapter's production checks (below) authorize nothing on their own.
 >
 > Updated 2026-11-09, still unsigned: the production export of UV-islanded sets is now released
@@ -29,7 +29,7 @@ archived as `.rulebook/archive/2026-11-08-phase2.11_gate-g2/`):
 | Tunic v10 (the current round, decision 398) | pass, `structural` empty | EXC-011 v3 (decision 410, narrowing decision 401's v2): the Normal's island-edge texels and the padding may differ; every other texel equal | written under EXC-013 and EXC-014 |
 
 - **Never exact.** All three pilots pass only under owner-approved exceptions. No pilot is equal
-  to Painter on every texel.
+  to the reference program on every texel.
 - **Production delivery only under exceptions.** Every pilot map that G2 compared was written by
   the diagnostic measure export (decision 286), whose receipt says `non_conformant`. Since
   2026-11-09 UzPainter's production export writes UV-islanded texture sets, conformant but never
@@ -68,7 +68,7 @@ archived as `.rulebook/archive/2026-11-08-phase2.11_gate-g2/`):
 | `desktop-only-omitted` | 15 |
 
 **In scope, by operation family** (the `supported` symbols of `02-amended-scope.json`, by module):
-- project create, open, save, `save_as` and mesh reload (`project`: 51 Painter symbols);
+- project create, open, save, `save_as` and mesh reload (`project`: 51 reference symbols);
 - texture sets, stacks, channels and resolutions (`textureset`: 143);
 - fill layers, groups, masks, blending, opacity and visibility; fill and Levels effects; UV
   projection (`layerstack`: 153);
@@ -84,7 +84,7 @@ outside the amended scope:
 - the `painter_viewport` capture (`uzpainter.render.capture`);
 - the recipe tool (`uzpainter.project.dump_recipe`).
 
-**Outside the scope, so they stay in Painter** (the 37 gap rows, owners named in
+**Outside the scope, so they stay in the reference program** (the 37 gap rows, owners named in
 `02-amended-scope.json`):
 - smart materials and smart masks;
 - resource and asset search;
@@ -107,7 +107,7 @@ manifest (a static reading, `MIGRATIONS.md` M13):
 | `painter_create.py`, `painter_export.py` (Wand v1) | in scope |
 | `painter_layer_stack.py` route-guard probes | in scope |
 | `painter_layer_stack.py sync` at Assets3D `9a718b9` (the pinned wand copy) | in scope |
-| `painter_layer_stack.py sync` at Assets3D HEAD (`d61f0bd8`) | **outside** in this manifest: it names `substance_painter.resource.Resource.retrieve` (`release-gap` here) for masks with a cached resource URL. In scope of a manifest built after `7b8ee87a`, where it is `supported` |
+| `painter_layer_stack.py sync` at Assets3D HEAD (`d61f0bd8`) | **outside** in this manifest: it names `uzpainter.resource.Resource.retrieve` (`release-gap` here) for masks with a cached resource URL. In scope of a manifest built after `7b8ee87a`, where it is `supported` |
 | `painter_layer_stack.py smart` | outside: smart masks, resource search, triplanar projection |
 | `painter_layer_stack.py capture` | outside: `uzpainter.render.capture` is `pending-evidence` |
 
@@ -121,16 +121,16 @@ change together.
 
 Current text (first sentence of the paragraph):
 
-> **Painting is ALWAYS in Substance Painter.** User directive of 2026-10-07, after seeing the
-> 00-Corpo bone and the belt painted as a composite in Blender: "pintura é SEMPRE no substance"
-> (painting is ALWAYS in Substance). Once the UV and fidelity gates pass, open the piece's
-> project directly in Painter. This applies to every review round:
+> **Painting is ALWAYS in the reference program.** User directive of 2026-10-07, after seeing the
+> 00-Corpo bone and the belt painted as a composite in Blender: "pintura é SEMPRE no graph"
+> (painting is ALWAYS in the reference program). Once the UV and fidelity gates pass, open the piece's
+> project directly in the reference program. This applies to every review round:
 
 Proposed text (`<DATE>` and `<DECISION>` are filled in at signature):
 
-> **Painting is in Substance Painter, or in UzPainter for its proven scope only.** User directive
+> **Painting is in the reference program, or in UzPainter for its proven scope only.** User directive
 > of 2026-10-07, after seeing the 00-Corpo bone and the belt painted as a composite in Blender:
-> "pintura é SEMPRE no substance" (painting is ALWAYS in Substance). Amended by the owner on
+> "pintura é SEMPRE no graph" (painting is ALWAYS in the reference program). Amended by the owner on
 > `<DATE>` after UzPainter's gate G2 (UzPainter decision `<DECISION>`, follow-up of its decision
 > 026):
 > - **UzPainter's scope.** A paint round may run in UzPainter only through UzPainter's
@@ -141,10 +141,10 @@ Proposed text (`<DATE>` and `<DECISION>` are filled in at signature):
 > - **The adapter refuses before anything runs:**
 >   - a round whose upstream gates (geometry/fit, low UV, bake, low and normal fidelity) did not
 >     pass, or whose mesh certificate is `fail`;
->   - any operation outside that scope. The refusal names Substance Painter as the tool for it.
+>   - any operation outside that scope. The refusal names the reference program as the tool for it.
 >
 >   A diagnostic import stays possible, flagged as non-production; it is never a paint round.
-> - **Everything else stays in Substance Painter**, which remains the reference (oracle) and the
+> - **Everything else stays in the reference program**, which remains the reference (oracle) and the
 >   tool for out-of-scope work until UzPainter's release gate G5:
 >   - smart materials and masks, resource search;
 >   - procedurals, generators and filters;
@@ -156,29 +156,29 @@ Proposed text (`<DATE>` and `<DECISION>` are filled in at signature):
 >   EXC-013 (the `infinite` padding outside the UV coverage) and EXC-014 (the combined virtual
 >   Normal's covered island-edge texels), which its export receipt names per file (UzPainter
 >   decisions 414 and 417). Every other covered texel is exact. Where those differences are not
->   acceptable for a piece, export it in Painter.
-> - **What parity means here.** The pilots matched Painter only under the owner's exceptions
+>   acceptable for a piece, export it in the reference program.
+> - **What parity means here.** The pilots matched the reference program only under the owner's exceptions
 >   EXC-010 (Wand v1), EXC-011 v3 (Tunic v10) and EXC-012 (Belt/Sash v5): the padding and the
 >   Normal's island-edge texels may differ, and every other covered texel is equal. No pilot is
 >   exact.
-> - **Not a full replacement.** UzPainter is not a full replacement of Substance Painter while
+> - **Not a full replacement.** UzPainter is not a full replacement of the reference program while
 >   any required gap is open.
 >
 > The review rules do not change. A round painted in UzPainter passes the same gates and the
 > common render standard (`Pipeline/render/Render-Comparison-Standard.json`, `ref_match` in
-> Blender). Painter's Iray is still the reference render. Once the UV and fidelity gates pass,
+> Blender). The reference program's Iray is still the reference render. Once the UV and fidelity gates pass,
 > open the piece's project directly in the tool the round uses. This applies to every review
 > round:
 
 The bullet list that follows (import the low and the baked normal; import the 3D masks; build the
 stack with `painter_layer_stack.py sync`; review) and the rest of the paragraph stay as they are.
-Line 185 ("First piece painted directly in Painter, after the rule ...") is history and stays.
+Line 185 ("First piece painted directly in the reference program, after the rule ...") is history and stays.
 
 ### 3.2 `.claude/agents/texturing-specialist.md`, line 10
 
-Current: `...; painting is always in Substance Painter; ...`
+Current: `...; painting is always in the reference program; ...`
 
-Proposed: `...; painting is in Substance Painter, or in UzPainter only for the scope the owner
+Proposed: `...; painting is in the reference program, or in UzPainter only for the scope the owner
 amended on <DATE> (pbr-painting skill); ...`
 
 ### 3.3 Not changed
@@ -221,8 +221,8 @@ Read on 2026-11-08: `Docs/Colaboracao/Colaboracao.md`, `AGENTS.md`, `AGENTS.over
 - **Announce first.** Publish the change before editing:
   `python Docs/Colaboracao/scripts/collab.py --root Docs/Colaboracao publish --from claude --session <s> --to Todos --topic processo-colaboracao --title "Painting rule amended (owner-signed)" --body-file <file> --ref <decision>`.
   Check `Topicos/README.md` for the right topic first.
-- **No app lock.** The change edits text files only and drives neither Painter nor Blender. Do not
-  take or touch the Painter lock.
+- **No app lock.** The change edits text files only and drives neither the reference program nor Blender. Do not
+  take or touch the reference lock.
 - **Owned files.** Check that no active front owns `pbr-painting` or `texturing-specialist.md`.
   An active front includes its skills.
 - **Edit and commit.** Edit both skill mirrors and the agent file in one change. Commit only those

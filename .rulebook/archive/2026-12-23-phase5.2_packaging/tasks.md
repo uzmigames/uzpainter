@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 18 of 18 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - What production needs of it is `phase6_release-folder`.
 
 ## 1. Prerequisites
@@ -13,14 +13,14 @@
 - [ ] 2.4 Dependency lock for the release closure with licence, notices, package hash, selected features and distribution role per dependency; Agility SDK, `dxil.dll`, Visual C++ runtime files and every MCP wheel confirmed, no "not confirmed" entry left
 - [ ] 2.5 `NOTICE` and `LICENSES\` assembled from the lock, including the UzEngine attribution (copyright line, selected commit) and every third-party notice; vendoring records complete
 - [ ] 2.6 Provenance record beside every shipped preset and asset, validated against its schema
-- [ ] 2.7 Release content scan: Adobe file signatures and Adobe-derived content (LIC-03), hashes from the private store index, files outside the allowlist
+- [ ] 2.7 Release content scan: vendor file signatures and vendor-derived content (LIC-03), hashes from the private store index, files outside the allowlist
 - [ ] 2.8 Verification record `parity/reports/phase5/package-verification.json` with build hash, dependency lock hash, DLL closure and clean-machine results
 
 ## 3. Tests
-- [ ] 3.1 Clean-machine run on an offline Windows 10/11 x64 machine without Python, Painter, Blender, the Vulkan SDK or the Windows SDK: `UzPainter.exe selftest` hardware slice green on DX12, an MCP session starts with `--mcp`, and a wand v1 export through `UzPainter.exe run` matches the frozen build's export bytes
+- [ ] 3.1 Clean-machine run on an offline Windows 10/11 x64 machine without Python, the reference program, Blender, the Vulkan SDK or the Windows SDK: `UzPainter.exe selftest` hardware slice green on DX12, an MCP session starts with `--mcp`, and a wand v1 export through `UzPainter.exe run` matches the frozen build's export bytes
 - [ ] 3.2 Vulkan loader absent or too old on the clean machine: the Vulkan backend reports unavailable and DX12 operation is unaffected
 - [ ] 3.3 Vendoring check green on the release tree; DLL closure equals the allowlist; no file outside the allowlist in the release folder
-- [ ] 3.4 Release scan finds no Adobe content and no oracle blob; every shipped preset and asset has a valid provenance record
+- [ ] 3.4 Release scan finds no vendor content and no oracle blob; every shipped preset and asset has a valid provenance record
 - [ ] 3.5 Build identity: the verification record's build hash and lock equal those of `phase5.4_parity-report`
 
 ## 4. Acceptance

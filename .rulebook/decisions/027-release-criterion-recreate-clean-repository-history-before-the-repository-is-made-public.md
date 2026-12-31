@@ -6,7 +6,7 @@
 
 ## Context
 
-The private repository uzmigames/uzpainter has initial commit 6d7c297, which contains analysis text written before the clean-room sanitisation recorded in docs/analysis/clean-room-redactions.md. Decision 002 forbids publishing descriptions of Adobe implementation internals. Owner instruction of 2026-10-10.
+The private repository uzmigames/uzpainter has initial commit 6d7c297, which contains analysis text written before the clean-room sanitisation recorded in docs/analysis/clean-room-redactions.md. Decision 002 forbids publishing descriptions of vendor implementation internals. Owner instruction of 2026-10-10.
 
 ## Decision
 

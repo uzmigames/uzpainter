@@ -8,7 +8,7 @@
 
 Item 2.8 of phase1.14 asks that every Phase 1 node kind, source, projection and blend mode be in the capability manifest: `supported` with its Tier 0 evidence, or `release-gap`.
 
-- The manifest has one entry per documented Painter symbol and operation context. All 769 Painter entries were `release-gap`, plus 15 desktop-only entries.
+- The manifest has one entry per documented reference symbol and operation context. All 769 reference entries were `release-gap`, plus 15 desktop-only entries.
 - The architecture (`10-python-api.md` §3) asks more of a `supported` entry than a golden comparison: set → get readback through a freshly resolved handle, and persistence after save and reopen. The Python API that would provide those does not exist yet (phase1.19-1.24).
 - The generator checked `tier_evidence` against `parity/manifests/tier0`, the manifest root of the superseded 12.1.0 envelope (59 golden ids). Decision 037 makes the goldens those of the current envelope. Its root holds 87 ids, among them `group-coverage-order`, `semantics-ui/group-passthrough-masks`, `blend-component-hue`, and the `height-normal-*` and `resample-uv-*` goldens.
 
@@ -28,7 +28,7 @@ Both PARTLY verdicts ask for the same thing: state that a compositor entry's evi
 
 ## Decision
 
-1. `tools/capabilities/compositor-capabilities.json` is a third generator input. It follows the inventory's rules for Painter symbols, including the symbol's documentation anchor.
+1. `tools/capabilities/compositor-capabilities.json` is a third generator input. It follows the inventory's rules for reference symbols, including the symbol's documentation anchor.
    - Its entries use only the context `compositor` or a narrower `compositor:<case>`: `compositor:minification`, `compositor:mask-stack`, `compositor:content-stack`, `compositor:height`, `compositor:normal-directx`, `compositor:material`, `compositor:ocio`.
    - A (symbol, context) pair repeated across the inputs fails generation.
 2. A compositor entry says whether the compositor reproduces the symbol's effect on the channel maps. Its evidence bar is the golden comparison only.

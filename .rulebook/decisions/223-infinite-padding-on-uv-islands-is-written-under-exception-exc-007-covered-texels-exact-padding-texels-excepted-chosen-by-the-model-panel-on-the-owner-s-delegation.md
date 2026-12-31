@@ -8,7 +8,7 @@
 
 ## Context
 
-Decision 220 measured the best-known `infinite` padding rule: covered texels are exact on all 39 padding maps and the Wand's 5, but padding texels miss Painter by up to 59,150 PNG 16 codes, 90 PNG 8 codes and 1.18 in OpenEXR. The owner's ±1-code exception could therefore not be registered, and the Wand (gate G1) stayed blocked on item 2.7.
+Decision 220 measured the best-known `infinite` padding rule: covered texels are exact on all 39 padding maps and the Wand's 5, but padding texels miss the reference program by up to 59,150 PNG 16 codes, 90 PNG 8 codes and 1.18 in OpenEXR. The owner's ±1-code exception could therefore not be registered, and the Wand (gate G1) stayed blocked on item 2.7.
 
 **The owner's delegation.** On 2026-10-13 the coordinator asked the owner (André) to choose between:
 1. keep hunting the exact rule with no exception;
@@ -19,7 +19,7 @@ He answered, verbatim: "n sei oq quer dizer isso, fale com outros modelos dispon
 
 ## Measurements
 
-All of them come from the decision-220 prototype (private scratch `pad220/`), run on the CPU from the private store. They compare against Painter's r1 `infinite` exports.
+All of them come from the decision-220 prototype (private scratch `pad220/`), run on the CPU from the private store. They compare against the reference program's r1 `infinite` exports.
 
 **Option 3 needs the error by distance from coverage.** The table gives the maximum difference over padding texels within N texels of coverage (chessboard distance; N = 1 is the ring). Values are 16-bit codes; * marks a hypothetical encode, for probes that were exported to OpenEXR only.
 
@@ -38,7 +38,7 @@ All of them come from the decision-220 prototype (private scratch `pad220/`), ru
 
 The OpenEXR and PNG 8 maxima behave the same way: every golden reaches its decision-220 maximum already at N = 1. The only exception is the Wand's Normal, which reaches 34,872 of its 36,756 there. **No band N ≥ 1 is exact today.** Option 3 at any N blocks exactly like option 1.
 
-**Painter's padding is stable.** On the Wand, r1, r1-repeat and r2 are byte-identical on all 3,685,999 padding texels of all 5 maps. The divergence is ours, not oracle noise.
+**The reference program's padding is stable.** On the Wand, r1, r1-repeat and r2 are byte-identical on all 3,685,999 padding texels of all 5 maps. The divergence is ours, not oracle noise.
 
 **A coverage-only rule.** This rule computes every ring texel with the straight-edge rule: the 8-neighbour weighted mean of decisions 176 and 206, x wrapping. It ignores seams, so it needs nothing but the coverage mask. The table compares it with the full prototype, which needs the 3D mesh, seam partners and unfolding. Values are the mean |Δ| over padding texels in 16-bit codes, then the max.
 
@@ -56,7 +56,7 @@ The OpenEXR and PNG 8 maxima behave the same way: every golden reaches its decis
 On the Wand, whose island borders are all seams, the coverage-only rule is closer on 4 of 5 maps. On the synthetic seam goldens the full prototype is closer.
 
 **Where padding texels are read.**
-- Tier 3 render parity compares UzPainter's own path tracer with Painter's Iray on the document. It never reads the exported files (CONTRACT §4.1).
+- Tier 3 render parity compares UzPainter's own path tracer with the reference program's Iray on the document. It never reads the exported files (CONTRACT §4.1).
 - The fixed Assets3D render standard (decision 038) names no texture filtering or mipmap setting.
 - Downstream, exported files are read by Blender (bilinear sampling reaches the N = 1 ring at island edges) and by engines that build mip chains (level k mixes padding up to about 2^k texels out).
 
@@ -93,7 +93,7 @@ The dossier (measurements above plus nine claims) went to `cx/gpt-6-astra`, `kim
    - **Domain.** The Wand v1 Tier 1 golden's domain only, `tier1/pilot/wand-v1` (GPT's narrowing, taken). Any other golden or asset needs a new version of the entry, with its own measurements, or its own entry.
    - **Covered texels.** They must be exactly equal. The entry's only bound is `max_abs_diff` over the covered texels, max 0. A comparison without a coverage mask is not covered by the entry.
    - **Uncovered texels.** They may differ. They are still measured and published in every report, per map: max, mean and count of differing values, overall and within 1, 2, 4 and 8 texels of coverage.
-   - **Basis.** A new evidence basis, `owner_scope_split`: Painter is stable, the rule is ours and unfitted, and the scope was decided by the panel on the owner's delegation, recorded here. It is not oracle instability.
+   - **Basis.** A new evidence basis, `owner_scope_split`: the reference program is stable, the rule is ours and unfitted, and the scope was decided by the panel on the owner's delegation, recorded here. It is not oracle instability.
 3. **No numeric bound on padding texels** (majority on C8).
    - A bound measured on a guessed rule and one mesh would not carry to the next asset.
    - Published residuals and versioned narrowing are the guard instead: the entry is narrowed, by a new version, as each part of the rule becomes exact, straight edges first.
@@ -102,12 +102,12 @@ The dossier (measurements above plus nine claims) went to `cx/gpt-6-astra`, `kim
    - Ring texels take the straight-edge 8-neighbour mean of decisions 176 and 206, with x wrap.
    - The gutter is decision 197's jump flood from the covered and ring texels.
    - Covered texels are never touched.
-   - It acts on the values the file stores: OpenEXR floats, and PNG codes as UNORM operands, with each filled code written back by the write rule. The reason is OCIO: a PNG 16 sRGB channel under OCIO stores only Painter's recorded codes (decision 190), and a mean of linear values has no recorded code. The first Wand export proved it, refusing BaseColor with "an unrecorded OCIO sRGB value". Decision 223's Wand measurements were made on the same PNG 16 codes.
+   - It acts on the values the file stores: OpenEXR floats, and PNG codes as UNORM operands, with each filled code written back by the write rule. The reason is OCIO: a PNG 16 sRGB channel under OCIO stores only reference program's recorded codes (decision 190), and a mean of linear values has no recorded code. The first Wand export proved it, refusing BaseColor with "an unrecorded OCIO sRGB value". Decision 223's Wand measurements were made on the same PNG 16 codes.
    - It needs only the coverage mask, so no 3D mesh reaches the export path. The full prototype stays in private scratch for the exact hunt.
 5. **Defect detection.**
    - One code on one covered texel fails, whatever the register holds.
    - An injected padding error passes under EXC-007 and shows in the published padding residuals.
-   - The coverage mask's equality to Painter's is tested on the position-encoded probes.
+   - The coverage mask's equality to the reference program's is tested on the position-encoded probes.
 6. **The R-090 refusal is lifted only for `infinite` padding on incompletely covered sets.** `passthrough` keeps its own rules (decision 090). The `color`, `transparent` and `diffusion` paddings stay refused.
 7. **Item 2.7 stays open** for the exact rule, owned by `phase1.25_pilot-wand`, in decision 220 §5's order. G1's gate record lists EXC-007 as relied on. A Wand pass is reported as "pass under EXC-007 (padding texels excepted)", never as exact.
 8. **For the owner** (owner-only: an exception's terms):
@@ -130,17 +130,17 @@ The run used `tests/parity/tier1/wand_v1`, with UzPainter built ReleaseFast. In 
 
 **The Normal failure is a covered-texel divergence, not padding.**
 - All 1,071 differing covered texels lie on the island edge: each has an uncovered 8-neighbour. No texel farther inside differs.
-- The Normal is the `Normal_OpenGL` virtual map, computed from Height. At the island edge, Painter's normal reads Height values outside the island, so it depends on Painter's Height padding there. The exception cannot cover it, and it must not: covered texels stay exact.
+- The Normal is the `Normal_OpenGL` virtual map, computed from Height. At the island edge, the reference program's normal reads Height values outside the island, so it depends on the reference program's Height padding there. The exception cannot cover it, and it must not: covered texels stay exact.
 - This makes the exact rule (item 2.7) a covered-texel requirement for a virtual normal near island edges, not only a padding one.
 - The Wand's 3.1 stays open on that.
-- Next, in the exact hunt: test whether Painter derives the edge normals from its padded Height, and which ring that needs.
+- Next, in the exact hunt: test whether the reference program derives the edge normals from its padded Height, and which ring that needs.
 
 ## Alternatives Considered
 
 - **Option 1** (keep hunting, the Wand blocked): rejected 0 of 3. Eight passes have not found the seam-corner, pole and sign rules.
 - **Option 3** (exact within N texels): rejected. It is measured impossible for every N ≥ 1 today.
 - **Option 2 without guards:** rejected. It would freeze a divergence silently.
-- **The full prototype as the shipped rule:** rejected. It is farther from Painter on 4 of the Wand's 5 maps, and it needs the 3D mesh and seam unfolding in the export path.
+- **The full prototype as the shipped rule:** rejected. It is farther from the reference program on 4 of the Wand's 5 maps, and it needs the 3D mesh and seam unfolding in the export path.
 
 ## Consequences
 

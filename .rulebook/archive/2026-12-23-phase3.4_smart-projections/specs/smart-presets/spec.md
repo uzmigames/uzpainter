@@ -8,7 +8,7 @@ The `Triplanar` projection SHALL blend its three planar samples by the fitted no
 #### Scenario: Hardness sweep on the bevelled cube
 Given the bevelled cube fixture and a bitmap fill with `Triplanar` projection at a recorded hardness and scale
 When UzPainter evaluates and exports the channel at 16 bit
-Then the decoded map MUST equal the private Painter golden, or the comparison MUST fail unless an owner-approved exception names it
+Then the decoded map MUST equal the private reference golden, or the comparison MUST fail unless an owner-approved exception names it
 
 ### Requirement: Projection Planar Spherical Cylindrical
 The `Planar`, `Spherical` and `Cylindrical` projections SHALL honour culling, crop and the 3D transform as documented, and MUST equal their Tier 0 goldens.
@@ -30,7 +30,7 @@ Then the output MUST equal the golden
 The effective projection scale and the mesh units it used SHALL be written into every evaluation and export receipt, and the semantics of `projection_3d.scale` MUST come from the fitted Tier 0 result recorded in `parity/semantics/projections.json`, not from an assumed unit.
 
 #### Scenario: Mesh authored in metres
-Given a mesh whose source unit differs from Painter's centimetre unit and a `CustomPhysicalSize` triplanar fill
+Given a mesh whose source unit differs from the reference program's centimetre unit and a `CustomPhysicalSize` triplanar fill
 When the project is exported
 Then the receipt MUST state the source unit, the scale to internal units and the effective projection scale, and the map MUST equal the golden
 

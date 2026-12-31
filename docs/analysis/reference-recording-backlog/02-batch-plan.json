@@ -1,0 +1,2990 @@
+{
+ "schema": "uzpainter/parity/recording-batch/1",
+ "envelope_id": "painter-12.2.0+js-api.1.1.20-env-a981b586eae7",
+ "painter_build": "12.2.0+js-api.1.1.20",
+ "requests_root": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests",
+ "summary": {
+  "requests": 147,
+  "admitted": 105,
+  "scheduled": 32,
+  "scheduled_by_priority": {
+   "other": 32
+  },
+  "blocked": 0,
+  "not_scheduled": 10,
+  "sessions": 1,
+  "estimated_seconds": 0,
+  "unestimated_items": 32,
+  "estimate_note": "session overhead 105 s (decision 266 session: the reference program open 197 s for 92 s of recording (start, checks, stop)); unestimated items are not counted"
+ },
+ "sessions": [
+  {
+   "session": 1,
+   "colour_management": "ocio",
+   "ocio_configuration": "<reference install>\\resources\\ocio\\<config>\\config.ocio",
+   "owned_process": true,
+   "preamble": [
+    "close any other reference program: the series starts and stops one fresh reference program per reference",
+    "$env:OCIO = \"<reference install>\\resources\\ocio\\<config>\\config.ocio\"",
+    "run each command of an item's iray_conditions `runs` times, one reference program each (a series skips a condition already staged); the operator applies the settings sheet"
+   ],
+   "items": [
+    {
+     "order": 1,
+     "golden_id": "phase0/iray-references/base-light-grey",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/base-light-grey.json",
+     "request_sha256": "8d161458fe1da51e55d9267e57e7aed2a5b606911ed09c0a81991a57609b144f",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/base-light-grey.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/base-light-grey.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/base-light-grey.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/base-light-grey.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/base-light-grey.json",
+      "inbox_dir": "phase0__iray-references__base-light-grey"
+     }
+    },
+    {
+     "order": 2,
+     "golden_id": "phase0/iray-references/base-saturated",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/base-saturated.json",
+     "request_sha256": "5ad4370a990921e0cc767a6b799880dd2b725e4b123a597c625bc32dd76e7b1e",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/base-saturated.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/base-saturated.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/base-saturated.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/base-saturated.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/base-saturated.json",
+      "inbox_dir": "phase0__iray-references__base-saturated"
+     }
+    },
+    {
+     "order": 3,
+     "golden_id": "phase0/iray-references/cube-mid-grey",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-mid-grey.json",
+     "request_sha256": "f6c32b33731ead2b7ff3af104b9b54ba3f0886597b365c5872a79c73d9189c18",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-mid-grey.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/cube-mid-grey.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-mid-grey.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-mid-grey.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/cube-mid-grey.json",
+      "inbox_dir": "phase0__iray-references__cube-mid-grey"
+     }
+    },
+    {
+     "order": 4,
+     "golden_id": "phase0/iray-references/cube-saturated--ref-match-000",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-saturated--ref-match-000.json",
+     "request_sha256": "254072a52f4b40347f7363929d3de73c780afdc51fe064e8f24c91ca203875ee",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-saturated--ref-match-000.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/cube-saturated--ref-match-000.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-saturated--ref-match-000.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-saturated--ref-match-000.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/cube-saturated--ref-match-000.json",
+      "inbox_dir": "phase0__iray-references__cube-saturated--ref-match-000"
+     }
+    },
+    {
+     "order": 5,
+     "golden_id": "phase0/iray-references/cube-saturated--ref-match-180",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-saturated--ref-match-180.json",
+     "request_sha256": "d3f393decab763ea45d38a3cede650b94217874747f41c3fb0415806d2917236",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-saturated--ref-match-180.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/cube-saturated--ref-match-180.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-saturated--ref-match-180.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/cube-saturated--ref-match-180.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/cube-saturated--ref-match-180.json",
+      "inbox_dir": "phase0__iray-references__cube-saturated--ref-match-180"
+     }
+    },
+    {
+     "order": 6,
+     "golden_id": "phase0/iray-references/emission",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/emission.json",
+     "request_sha256": "05a879fda58a48fcb91c9ba53ae2687058fbabfc449203de145cd0ee5e7692a5",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/emission.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/emission.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/emission.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/emission.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/emission.json",
+      "inbox_dir": "phase0__iray-references__emission"
+     }
+    },
+    {
+     "order": 7,
+     "golden_id": "phase0/iray-references/height-stripes",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/height-stripes.json",
+     "request_sha256": "076022cc82b12e2e712b48711aced363b7118d85506468543a92440a4b21f3e6",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/height-stripes.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/height-stripes.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/height-stripes.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/height-stripes.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/height-stripes.json",
+      "inbox_dir": "phase0__iray-references__height-stripes"
+     }
+    },
+    {
+     "order": 8,
+     "golden_id": "phase0/iray-references/metal0-rough010",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough010.json",
+     "request_sha256": "309394bf3d44b73bd8975c64fd7fa24dedfe2d4b850750c50c8a06fa9c3d8aac",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough010.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal0-rough010.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough010.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough010.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal0-rough010.json",
+      "inbox_dir": "phase0__iray-references__metal0-rough010"
+     }
+    },
+    {
+     "order": 9,
+     "golden_id": "phase0/iray-references/metal0-rough050",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough050.json",
+     "request_sha256": "31388356ec9fa7df88b64a6a3707357cfe562c16e37616c03c6819d40b6793b7",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough050.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal0-rough050.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough050.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough050.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal0-rough050.json",
+      "inbox_dir": "phase0__iray-references__metal0-rough050"
+     }
+    },
+    {
+     "order": 10,
+     "golden_id": "phase0/iray-references/metal0-rough090",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough090.json",
+     "request_sha256": "4efd5cf3c5bf1caaf54313bdef80f100236c81ec4b9c250ca3f429f46f5eb3bc",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough090.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal0-rough090.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough090.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal0-rough090.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal0-rough090.json",
+      "inbox_dir": "phase0__iray-references__metal0-rough090"
+     }
+    },
+    {
+     "order": 11,
+     "golden_id": "phase0/iray-references/metal1-rough010",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough010.json",
+     "request_sha256": "566eb624fef338ce9f74d19a5f7a44dcad48a81612b2cb133020dbb9256e87b4",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough010.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal1-rough010.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough010.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough010.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal1-rough010.json",
+      "inbox_dir": "phase0__iray-references__metal1-rough010"
+     }
+    },
+    {
+     "order": 12,
+     "golden_id": "phase0/iray-references/metal1-rough050",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough050.json",
+     "request_sha256": "2286f8e7b3ac2b51a55d1575c2b1e912762a58f693896fd30c5695d753c16a65",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough050.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal1-rough050.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough050.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough050.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal1-rough050.json",
+      "inbox_dir": "phase0__iray-references__metal1-rough050"
+     }
+    },
+    {
+     "order": 13,
+     "golden_id": "phase0/iray-references/metal1-rough090",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough090.json",
+     "request_sha256": "41d1fb61e0ae6aeba7ec6c2363a2b701becb0ac852cd0c485ef91fc4709cdc59",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough090.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal1-rough090.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough090.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/metal1-rough090.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/metal1-rough090.json",
+      "inbox_dir": "phase0__iray-references__metal1-rough090"
+     }
+    },
+    {
+     "order": 14,
+     "golden_id": "phase0/iray-references/neutral-grey-diffuse--ref-match-000",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse--ref-match-000.json",
+     "request_sha256": "c713412d207f39420251d1d0bac669628b5227b892c35a3d62fedcd9878bbac6",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse--ref-match-000.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-grey-diffuse--ref-match-000.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse--ref-match-000.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse--ref-match-000.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-grey-diffuse--ref-match-000.json",
+      "inbox_dir": "phase0__iray-references__neutral-grey-diffuse--ref-match-000"
+     }
+    },
+    {
+     "order": 15,
+     "golden_id": "phase0/iray-references/neutral-grey-diffuse--ref-match-180",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse--ref-match-180.json",
+     "request_sha256": "38e6c951c1ecd44de99084c97e6ae6313a503543d78225e99002dc85cb31bf6f",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse--ref-match-180.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-grey-diffuse--ref-match-180.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse--ref-match-180.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse--ref-match-180.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-grey-diffuse--ref-match-180.json",
+      "inbox_dir": "phase0__iray-references__neutral-grey-diffuse--ref-match-180"
+     }
+    },
+    {
+     "order": 16,
+     "golden_id": "phase0/iray-references/neutral-grey-diffuse",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse.json",
+     "request_sha256": "40273c85ba9d443bf47952e4797313b9282eb2f316abab590cd8fd1ab52b3c6a",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-grey-diffuse.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-grey-diffuse.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-grey-diffuse.json",
+      "inbox_dir": "phase0__iray-references__neutral-grey-diffuse"
+     }
+    },
+    {
+     "order": 17,
+     "golden_id": "phase0/iray-references/neutral-reflective--ref-match-000",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective--ref-match-000.json",
+     "request_sha256": "6cb5e7e35453afbb5d00dc293c9165486ec30933dc130b98263fba69d2a99707",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective--ref-match-000.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-reflective--ref-match-000.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective--ref-match-000.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective--ref-match-000.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-reflective--ref-match-000.json",
+      "inbox_dir": "phase0__iray-references__neutral-reflective--ref-match-000"
+     }
+    },
+    {
+     "order": 18,
+     "golden_id": "phase0/iray-references/neutral-reflective--ref-match-180",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective--ref-match-180.json",
+     "request_sha256": "82035c1f5f51c4f59e8d871e6eead1a5dfd03e1b14c00dbd98d42065518544a0",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective--ref-match-180.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-reflective--ref-match-180.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective--ref-match-180.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective--ref-match-180.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-reflective--ref-match-180.json",
+      "inbox_dir": "phase0__iray-references__neutral-reflective--ref-match-180"
+     }
+    },
+    {
+     "order": 19,
+     "golden_id": "phase0/iray-references/neutral-reflective",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective.json",
+     "request_sha256": "5d79f3d6fdc4d83de907e4a28f60ad68135d09a31bf13c5a3c25b7858f3c6baa",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-reflective.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/neutral-reflective.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/neutral-reflective.json",
+      "inbox_dir": "phase0__iray-references__neutral-reflective"
+     }
+    },
+    {
+     "order": 20,
+     "golden_id": "phase0/iray-references/normal-ridges",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/normal-ridges.json",
+     "request_sha256": "91d471c53e9ebe98adcfc8c0b18d8d8c9fad1a2c354639296ca7c1d2514ddab1",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/normal-ridges.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/normal-ridges.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/normal-ridges.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/normal-ridges.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/normal-ridges.json",
+      "inbox_dir": "phase0__iray-references__normal-ridges"
+     }
+    },
+    {
+     "order": 21,
+     "golden_id": "phase0/iray-references/opacity-stripes",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/opacity-stripes.json",
+     "request_sha256": "23759a3786495445872bff90368b6fc0b9a7f36e56c00d087b697ba18b4e97fb",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/opacity-stripes.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/opacity-stripes.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/opacity-stripes.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/opacity-stripes.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/opacity-stripes.json",
+      "inbox_dir": "phase0__iray-references__opacity-stripes"
+     }
+    },
+    {
+     "order": 22,
+     "golden_id": "phase0/iray-references/plane-mid-grey",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/plane-mid-grey.json",
+     "request_sha256": "bc8938bebd98d955a6a5c41827a4fb4c2abce1cbb5f639f19e7f82e637aa77ce",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.7_render-reference-captures"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/plane-mid-grey.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/plane-mid-grey.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/plane-mid-grey.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-references/plane-mid-grey.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-references/plane-mid-grey.json",
+      "inbox_dir": "phase0__iray-references__plane-mid-grey"
+     }
+    },
+    {
+     "order": 23,
+     "golden_id": "phase0/iray-stability/cube-mid-grey--yaw-m1",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-mid-grey--yaw-m1.json",
+     "request_sha256": "ad38f5a8d80826803f96d4f2e0a15a0eb23b5fed08ea5e3529f74c9f0d170317",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-mid-grey--yaw-m1.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/cube-mid-grey--yaw-m1.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-mid-grey--yaw-m1.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/cube-mid-grey--yaw-m1.json",
+      "inbox_dir": "phase0__iray-stability__cube-mid-grey--yaw-m1"
+     }
+    },
+    {
+     "order": 24,
+     "golden_id": "phase0/iray-stability/cube-mid-grey--yaw-p1",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-mid-grey--yaw-p1.json",
+     "request_sha256": "834770c3b9ea70b5f066a35ddf2616a658a2bd2f5cd24bb584bb547a85aadf43",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-mid-grey--yaw-p1.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/cube-mid-grey--yaw-p1.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-mid-grey--yaw-p1.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/cube-mid-grey--yaw-p1.json",
+      "inbox_dir": "phase0__iray-stability__cube-mid-grey--yaw-p1"
+     }
+    },
+    {
+     "order": 25,
+     "golden_id": "phase0/iray-stability/cube-saturated--ref-match-180--repeat",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-saturated--ref-match-180--repeat.json",
+     "request_sha256": "e2c1899ecc869b89358f2079ec3f7a78a5d66863ebb5dc1baae3d0e5d5f86657",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-saturated--ref-match-180--repeat.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/cube-saturated--ref-match-180--repeat.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/cube-saturated--ref-match-180--repeat.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/cube-saturated--ref-match-180--repeat.json",
+      "inbox_dir": "phase0__iray-stability__cube-saturated--ref-match-180--repeat"
+     }
+    },
+    {
+     "order": 26,
+     "golden_id": "phase0/iray-stability/plane-mid-grey--ref-match-000",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--ref-match-000.json",
+     "request_sha256": "c6de584ffce482a9205545b32fc08546c9603ca8c6f9bb2c0443761d681ef624",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--ref-match-000.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--ref-match-000.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--ref-match-000.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--ref-match-000.json",
+      "inbox_dir": "phase0__iray-stability__plane-mid-grey--ref-match-000"
+     }
+    },
+    {
+     "order": 27,
+     "golden_id": "phase0/iray-stability/plane-mid-grey--ref-match-180",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--ref-match-180.json",
+     "request_sha256": "8899477fb4af9496728cbf2d9ed91c27d93596d76efd1d1ebc644bea40c4739a",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--ref-match-180.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>",
+      "--session-file",
+      "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--ref-match-180.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--ref-match-180.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>",
+         "--session-file",
+         "$assets\\Pipeline\\render\\HDRI\\TOS-RefMatch-Skeletal-Mage.exr"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--ref-match-180.json",
+      "inbox_dir": "phase0__iray-stability__plane-mid-grey--ref-match-180"
+     }
+    },
+    {
+     "order": 28,
+     "golden_id": "phase0/iray-stability/plane-mid-grey--repeat",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--repeat.json",
+     "request_sha256": "aa4cb324d230cf5c192c9dc8fa9f58bc346e9346cc72a41ebc7f4decd978d8ff",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--repeat.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--repeat.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--repeat.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--repeat.json",
+      "inbox_dir": "phase0__iray-stability__plane-mid-grey--repeat"
+     }
+    },
+    {
+     "order": 29,
+     "golden_id": "phase0/iray-stability/plane-mid-grey--same-session",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--same-session.json",
+     "request_sha256": "a420c0c4867f42b92df1853bf166c18d0c399936ea8248b9ca6bd2651a8142eb",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--same-session.json",
+      "--condition",
+      "same_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--same-session.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "same_session",
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--same-session.json",
+         "--condition",
+         "same_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--same-session.json",
+      "inbox_dir": "phase0__iray-stability__plane-mid-grey--same-session"
+     }
+    },
+    {
+     "order": 30,
+     "golden_id": "phase0/iray-stability/plane-mid-grey--yaw-m1",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--yaw-m1.json",
+     "request_sha256": "cc6a574fca16c7dd56b70c14ec5efdae8294afeab46ecf3474c1418f8b07f594",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--yaw-m1.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--yaw-m1.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--yaw-m1.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--yaw-m1.json",
+      "inbox_dir": "phase0__iray-stability__plane-mid-grey--yaw-m1"
+     }
+    },
+    {
+     "order": 31,
+     "golden_id": "phase0/iray-stability/plane-mid-grey--yaw-p1",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--yaw-p1.json",
+     "request_sha256": "f14aa7e7b2a43f65db8b4a522792e74e316a0dbc10b2f1055e860cd8f0e36002",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.9_render-reference-capture"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--yaw-p1.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--yaw-p1.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase0/iray-stability/plane-mid-grey--yaw-p1.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase0/iray-stability/plane-mid-grey--yaw-p1.json",
+      "inbox_dir": "phase0__iray-stability__plane-mid-grey--yaw-p1"
+     }
+    },
+    {
+     "order": 32,
+     "golden_id": "tier3/render-procedure/qualification-sphere",
+     "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier3/render-procedure/qualification-sphere.json",
+     "request_sha256": "3f4271c27a01f2318d7b3d2ee270c7b5851f4a76c521e1bf2c921f14c2c91c50",
+     "kind": "iray-reference",
+     "priority": {
+      "class": "other",
+      "cited_tasks": [
+       "phase0.6_render-reference-procedure"
+      ],
+      "open_items": 0
+     },
+     "command": [
+      "python",
+      "-m",
+      "tools.parity.recorder",
+      "iray",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier3/render-procedure/qualification-sphere.json",
+      "--condition",
+      "separate_session",
+      "--launch",
+      "--operator",
+      "ui",
+      "--operator-id",
+      "<operator id>"
+     ],
+     "admit": [
+      "python",
+      "-m",
+      "tools.parity.store",
+      "record",
+      "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/tier3/render-procedure/qualification-sphere.json",
+      "--run",
+      "<run>"
+     ],
+     "expected_artifacts": {
+      "inbox_run": [
+       "record.json",
+       "manifest.json",
+       "blobs/",
+       "READY"
+      ],
+      "recordings": [],
+      "export_steps": 0,
+      "exported_maps_per_recording": 0,
+      "iray_conditions": [
+       {
+        "condition": "separate_session",
+        "runs": 2,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier3/render-procedure/qualification-sphere.json",
+         "--condition",
+         "separate_session",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       },
+       {
+        "condition": "k_times_samples",
+        "k": 4,
+        "runs": 1,
+        "command": [
+         "python",
+         "-m",
+         "tools.parity.recorder",
+         "iray",
+         "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier3/render-procedure/qualification-sphere.json",
+         "--condition",
+         "k_times_samples",
+         "--k",
+         "4",
+         "--launch",
+         "--operator",
+         "ui",
+         "--operator-id",
+         "<operator id>"
+        ]
+       }
+      ]
+     },
+     "estimated_seconds": null,
+     "estimate_basis": "no documented timing for this family; the recorder keeps none",
+     "checkpoint": {
+      "admitted_manifest": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/tier3/render-procedure/qualification-sphere.json",
+      "inbox_dir": "tier3__render-procedure__qualification-sphere"
+     }
+    }
+   ],
+   "estimated_seconds": 0,
+   "unestimated_items": 32
+  }
+ ],
+ "blocked": [],
+ "not_scheduled": [
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-calibration-float-export-v2.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-calibration-float-export-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-calibration-float-export.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-calibration-float-export-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-normalization-float-capability-v2.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-normalization-float-capability-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-normalization-float-capability.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-normalization-float-capability-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-normalization-float-export-v2.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-normalization-float-export-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-normalization-float-export.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-normalization-float-export-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-normalization-png16-capability-v2.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-normalization-png16-capability-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-normalization-png16-capability.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-normalization-png16-capability-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-normalization-png16-export-v2.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-normalization-png16-export-v3 replaces it"
+  },
+  {
+   "request": "parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/tier0/api-probes/ocio16-raw-readout-normalization-png16-export.json",
+   "status": "superseded",
+   "reason": "tier0/api-probes/ocio16-raw-readout-normalization-png16-export-v3 replaces it"
+  }
+ ],
+ "needs_request": []
+}

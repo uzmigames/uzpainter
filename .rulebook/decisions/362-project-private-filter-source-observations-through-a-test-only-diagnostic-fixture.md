@@ -18,7 +18,7 @@ Accepted by the coordinator after control and Claude review. Item 2.6f is comple
 
 3. Identity and immutability: hash the canonical closed entry body (excluding its own key), preserving parameter JSON types and signed zero. The destination UUID prevents foreign reuse. An internal pin is an observation identity, not an executable asset-library alias; its reserved URI namespace is specified below. Complete observed URL and parts are captured, never reconstructed. Bind the diagnostic effect to the entry key plus complete procedural reference/context; getter lookup validates current state each time. Same context with conflicting observations is refused, never enriched in place. A new capture creates a new private fixture. Corrupt, missing, foreign, stale, or mismatched observations refuse explicitly; no borrowing or legacy fallback that fabricates an observed value.
 
-4. Capture independence: a bounded own-Painter capture uses only documented public APIs, an explicitly versioned Filter resource and an authored recipe/content. Read actual parameters, identity and image_outputs in paired observations, including save/close/reopen. Capture and importer never read the existing replay expected values. Keep captures/receipts/identities/values private under the existing ownership/lock protocol. Publish only permitted hashes/counts. No source pixels or fake content hash are needed for observation storage; authored input identities describe the observed context and are not an evaluation result.
+4. Capture independence: a bounded own-reference capture uses only documented public APIs, an explicitly versioned Filter resource and an authored recipe/content. Read actual parameters, identity and image_outputs in paired observations, including save/close/reopen. Capture and importer never read the existing replay expected values. Keep captures/receipts/identities/values private under the existing ownership/lock protocol. Publish only permitted hashes/counts. No source pixels or fake content hash are needed for observation storage; authored input identities describe the observed context and are not an evaluation result.
 
 5. Diagnostic import: test tooling validates the complete receipt, authored inputs, pair equality, destination identity and context before creating a private diagnostic fixture in one transaction. It may create the Filter reference from the validated fresh capture as migration data, never from the old golden. Do not route through SetEffectProcedural with fake Admit/CanEvaluate, relax RequireSupported, or make this observation satisfy evaluator admission. The fixture remains explicitly non-executable; normal product operations and unsupported mutations retain their existing refusals. Save/reopen preserves observations and validates structural integrity; getters revalidate current references and context, which may be stale. Any later product importer or executable effect route requires a separate reviewed design.
 
@@ -142,7 +142,7 @@ only; implementation, capture and compared replay remain open.
 ### Operational Contract: Reserved References
 
 `core::Validate` checks `ProceduralRef.asset` through `CheckAsset` and `ParseAssetUrl`,
-which accepts only `uzasset://family/id@version`. An original Painter `resource://`
+which accepts only `uzasset://family/id@version`. An original the reference program `resource://`
 identity or a proposed `uzobs` URI cannot occupy that field under the current model.
 A test-only builder accepting a syntactically valid UzPainter pin does not establish
 that it represents the original observed identity. The selected representation uses
@@ -174,7 +174,7 @@ boundaries rather than treating successful observation getters as render support
 This replaces the earlier `DECISION_362_SCHEMA_DRAFT` proposal's incompatible
 `uzobs` pin and original-URL-in-`ProceduralRef.asset` assumptions. Names below are
 the accepted closed fields; unknown members or wrong types refuse. All example
-identities, hashes and values are placeholders, not Painter records.
+identities, hashes and values are placeholders, not the reference program records.
 
 - Top-level namespace `filter_source_observations` has exactly `schema`,
   `descriptors`, `entries`, `host_bindings`, `bindings`; schema is

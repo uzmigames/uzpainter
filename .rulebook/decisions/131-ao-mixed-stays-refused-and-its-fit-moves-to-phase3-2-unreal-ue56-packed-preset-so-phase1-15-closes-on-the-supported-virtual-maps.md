@@ -13,7 +13,7 @@ Items 3.6 and 4.1 of `phase1.15_export-plan-compiler` are the last open items be
 - `AO_Mixed` is a release gap (decisions 086 and 092).
   - The plan refuses it before writing, naming recording R-092 (`src/export/virtual_maps.cpp`).
   - Its best model misses r1 at 31 values of R-086a.
-  - R-092's isolation goldens were recorded and admitted (decision 093: `ao-mixed-isolation`, its float and 8-bit twins). They show that the misses depend on the operand values (mesh map code, channel code, opacity), not on the texel position, and that Painter's AO_Mixed is its own 8-bit write.
+  - R-092's isolation goldens were recorded and admitted (decision 093: `ao-mixed-isolation`, its float and 8-bit twins). They show that the misses depend on the operand values (mesh map code, channel code, opacity), not on the texel position, and that the reference program's AO_Mixed is its own 8-bit write.
   - No exact model is known yet.
 - The converted maps and View_2D are also release gaps. They are not marked supported, so they do not count toward 3.6 (decision 092 §4).
 - Speed rule 4 of the agent brief (2026-10-12): an item blocked only by a recording or a later phase is checked as a recorded scope split with an owner (the decision-069 pattern), as long as nothing claimed is untrue.
@@ -33,7 +33,7 @@ The coordinator directed this split. Under speed rule 3, the owner choice is not
 2. **The AO_Mixed fit moves to `phase3.2_unreal-ue56-packed-preset` item 2.10**, a later task, so no blocker moves down:
    - fit AO_Mixed exactly against R-086a (`ao-mixed`, `ao-mixed-opacity` and its OpenEXR 32f twin) and the R-092 isolation goldens (`ao-mixed-isolation`, `-float`, `-8bit`);
    - implement it in the plan (`src/export/virtual_maps.cpp`) and lift the refusal only when every texel of r1 is exact at PNG 8, PNG 16 and OpenEXR 32f;
-   - if the isolation goldens do not identify the operator, the settling recording is R-131: the full grid of mesh-map codes 0-255 against channel codes 0-255, at the opacities of the missed R-086a sets and at opacity 1, as PNG 8 and OpenEXR 32f, with r1, r2 and a same-session repeat. Only the agent that owns Painter records it.
+   - if the isolation goldens do not identify the operator, the settling recording is R-131: the full grid of mesh-map codes 0-255 against channel codes 0-255, at the opacities of the missed R-086a sets and at opacity 1, as PNG 8 and OpenEXR 32f, with r1, r2 and a same-session repeat. Only the agent that owns the reference program records it.
    - `phase3.2_uze-uzmat-preset` (`<set>_orm`) uses the same operator. Until item 2.10 lands, its AO_Mixed output is refused before writing.
 3. **The gap stays visible.**
    - The refusal keeps naming R-092 and decision 092.

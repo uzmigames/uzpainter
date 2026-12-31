@@ -9,7 +9,7 @@ One executable, two roles. In stdio MCP the AI client launches the server proces
 | Role | Command | Owns | Must never |
 |---|---|---|---|
 | **Supervisor** | `UzPainter.exe --mcp [--mcp-http 127.0.0.1:<port>] [--roots …] [--allow-python] [--gpu-backend dx12\|vulkan]` (`--mcp-http` for a resident instance) | MCP transport and session; embedded CPython running the official Python MCP SDK (UzPainter's own code, never user scripts); command admission; per-project mutation lease; durable job ledger (SQLite file in the user's app-data folder); worker process lifecycle, including the backend choice and the Python policy passed to every worker; relaunch and reconciliation | Initialise a GPU device; hold an editable copy of the document; execute user Python |
-| **Worker** | `UzPainter.exe --worker --pipe \\.\pipe\uzpainter-<supervisor-pid>-<n> --gpu-backend dx12\|vulkan [--allow-python]` | One open document, the project store connection, the engine thread and the RHI device of the selected backend, evaluator, bakers, exporter, renderers; embedded CPython for the `substance_painter` facade, `run` scripts and, only under `--allow-python`, `run_python` | Accept connections from anything but its supervisor; execute `run_python` when launched without `--allow-python` |
+| **Worker** | `UzPainter.exe --worker --pipe \\.\pipe\uzpainter-<supervisor-pid>-<n> --gpu-backend dx12\|vulkan [--allow-python]` | One open document, the project store connection, the engine thread and the RHI device of the selected backend, evaluator, bakers, exporter, renderers; embedded CPython for the `uzpainter` facade, `run` scripts and, only under `--allow-python`, `run_python` | Accept connections from anything but its supervisor; execute `run_python` when launched without `--allow-python` |
 | **Single process** | `UzPainter.exe run <script.py>`, CLI verbs, `--preview` (each accepts `--gpu-backend`) | Worker role hosting the caller directly; running a script file is the operator's explicit act, so `run` needs no flag | — |
 
 **No window (NFR-01, decision 252).** No role opens a window unless `--preview` asks for one; captures render offscreen. `UZP_HEADLESS=1`, which a `--headless` option sets for the process and its children, refuses `--preview` in all three roles as a usage error before anything is opened. No process gets a console window either. `UzPainter.exe`'s manifest (`src/UzPainter.manifest`, `consoleAllocationPolicy` `detached`, Windows 11 24H2 and later) gives it no console when its host has none. The supervisor adds `CREATE_NO_WINDOW` to the worker's flags when it has no console itself, and the Assets3D adapter always starts `UzPainter.exe` that way. Every role turns the Windows error dialogs off at start, and its children inherit the setting.
@@ -40,7 +40,7 @@ Why a boundary: the vendored DX12 command list aborts the process after repeated
 | Thread | Role |
 |---|---|
 | Python command thread | Interpreter main thread. Runs scripts (`run`; `run_python` only when allowed) and typed command handlers. Takes the document lock for the duration of a mutation (CPU-side, short) and releases the GIL (`py::gil_scoped_release`) around any engine or job wait. |
-| Python dispatcher thread | Delivers `substance_painter.event` events and facade callbacks after committed transitions; never holds the document lock while calling Python; survives the originating script's return (`10-python-api.md` §4). |
+| Python dispatcher thread | Delivers `uzpainter.event` events and facade callbacks after committed transitions; never holds the document lock while calling Python; survives the originating script's return (`10-python-api.md` §4). |
 | Engine thread | Sole owner of the RHI device of the selected backend (DX12 or Vulkan). Executes evaluation, capture and readback requests against revision snapshots from a queue; every GPU wait carries a deadline; signals completion through futures. |
 | Job pool | CPU jobs (Embree, encoders, parsers, zstd). Cancellation checked at tile or file boundaries. |
 | Preview thread | Optional; reads the double-buffered last evaluation; cannot block the engine thread. |
@@ -63,7 +63,7 @@ Recovery is never a silent replay. A key with an `operation` row returns its sto
 
 ## 6. Autosave and checkpoints
 
-- Every committed mutation is written to the project store as a new revision within the same transaction (cheap: manifest row, new blobs and the `operation` row). "Save" in the Painter sense names a **checkpoint** revision; `save_as` writes a new file (`09-project-file-format.md` §4).
+- Every committed mutation is written to the project store as a new revision within the same transaction (cheap: manifest row, new blobs and the `operation` row). "Save" in the reference program sense names a **checkpoint** revision; `save_as` writes a new file (`09-project-file-format.md` §4).
 - The worker therefore has no separate autosave timer; the file at rest always holds the last committed revision.
 
 ## 7. Settling evidence (Phase 2, node P2-SUPERVISOR)

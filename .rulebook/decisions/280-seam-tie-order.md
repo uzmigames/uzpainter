@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What was known:**
 - A ring texel is an FMA lerp chain over at most 4 taps, weighted by quantised 1/d shares (decisions 267, 268, 270). Given the order of exactly equal shares, it is bit-exact.
@@ -23,10 +23,10 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 
 **How the order was read.**
 - Every ring texel of the reference ring (commit 22acbc8) was taken with its candidates in tap order.
-- Every permutation of the exactly equal distances among its chain's taps was run through decision 268's chain. The permutations that give Painter's 24 channels bit for bit are Painter's possible orders.
+- Every permutation of the exactly equal distances among its chain's taps was run through decision 268's chain. The permutations that give the reference program's 24 channels bit for bit are the reference program's possible orders.
 - A tied pair is **visible** when those permutations all put one tap first while some other permutation puts the other first. It is **invisible** when both orders give the same bits.
 
-**How it ran.** On the CPU with numpy and scipy: no Painter, no GPU, no writes to Assets3D. Every comparator is float32, each operation correctly rounded, with the recording GPU's reciprocal and square root (`tools/parity/fit/hwmath.py`). Each probe's mesh is its fixture OBJ. The scripts stay in private scratch (`pad280/`), because they read oracle values. Clean room: black-box fits of our own recordings only.
+**How it ran.** On the CPU with numpy and scipy: no reference program, no GPU, no writes to Assets3D. Every comparator is float32, each operation correctly rounded, with the recording GPU's reciprocal and square root (`tools/parity/fit/hwmath.py`). Each probe's mesh is its fixture OBJ. The scripts stay in private scratch (`pad280/`), because they read oracle values. Clean room: black-box fits of our own recordings only.
 
 ## Findings
 
@@ -82,7 +82,7 @@ A total order consistent with every visible pair is (+1, 0), (−1, 0), (0, −1
 
 These pairs never tie visibly.
 
-**Where the 22acbc8 order goes wrong.** It breaks ties by +u then +v. At a corner ring texel, where two sides tie, Painter takes the side along u first whichever way it points. Examples are the sweep V-gap copies and the atlas's `diamond-4`. On sheared UVs (`pole-8`), a side can tie a diagonal in 3D, and Painter takes the side.
+**Where the 22acbc8 order goes wrong.** It breaks ties by +u then +v. At a corner ring texel, where two sides tie, the reference program takes the side along u first whichever way it points. Examples are the sweep V-gap copies and the atlas's `diamond-4`. On sheared UVs (`pole-8`), a side can tie a diagonal in 3D, and the reference program takes the side.
 
 **Counts.** Over the 8! fixed orders, the best explain 15,919 of 15,921 float-tied own pairs. The two exceptions are one (+1, +1) / (+1, −1) pair and one (−1, +1) / (−1, −1) pair.
 
@@ -101,9 +101,9 @@ These pairs never tie visibly.
 A total order consistent with every visible pair is (0, 0), (+1, 0), (0, +1), (+1, +1), (0, −1), (+1, −1), (−1, 0), (−1, +1), (−1, −1).
 
 **What it means.** The 22acbc8 order (+u, then +v in the image) is the reverse on most far pairs.
-- On the exact sweep G1 copies, in every 3D turn, Painter leads with the −u texel of a horizontal pair (120 of 120).
+- On the exact sweep G1 copies, in every 3D turn, the reference program leads with the −u texel of a horizontal pair (120 of 120).
 - On r2-p25, it leads with the texel whose row comes first in the window.
-- At the poles, the tied far taps sit diagonally across the window. Painter leads with the earlier window position, whatever their image direction.
+- At the poles, the tied far taps sit diagonally across the window. The reference program leads with the earlier window position, whatever their image direction.
 
 **Counts.** Over the 9! fixed window orders, the best explain 2,976 of 2,976 float-tied far pairs. Here the comparator is the raw 3D distance, without the fold.
 
@@ -123,7 +123,7 @@ A total order consistent with every visible pair is (0, 0), (+1, 0), (0, +1), (+
 
 **The bug.** `TapCount` in `padding.cpp` and `tap_count` in the reference make the chain a copy when the nearest tap lies at distance 0 relative to the nearest own candidate. When the 8 kept candidates are all far taps, the nearest own distance is infinite, so the ring texel becomes a 1-tap copy.
 
-**Where it bites.** Ring B of r2-p0 and r2-p25: 4 far texels at 0.0276 and 4 at 0.0618 fill the 8 kept slots there, and Painter takes 4 taps.
+**Where it bites.** Ring B of r2-p0 and r2-p25: 4 far texels at 0.0276 and 4 at 0.0618 fill the 8 kept slots there, and the reference program takes 4 taps.
 
 **The fix used here.** Such a list is never a copy (the scratch scale is the farthest kept distance). It fixes 127 texels of each of r2-p0 and r2-p25, and 37 Wand texels, of which 28 become exact in all four maps.
 
@@ -193,8 +193,8 @@ The new order changes no Wand chain. Its UVs give no exactly equal distances.
     - the double unfold, rounded;
     - no unfold.
 - **Own exceptions** (5 pairs):
-  - `diamond-4` (439, 28), a multi-triangle texel, at each of 512, 1024 and 2048. There Painter takes the side along u although decision 273's comparator puts the other side 1 ulp nearer.
-  - The moved-atlas texel (326, 162), decision 273's open item (a), and its seam neighbour (321, 162). On both, the two diagonals' d² differ by 1 ulp, the GPU square root merges them, and Painter takes the d² order.
+  - `diamond-4` (439, 28), a multi-triangle texel, at each of 512, 1024 and 2048. There the reference program takes the side along u although decision 273's comparator puts the other side 1 ulp nearer.
+  - The moved-atlas texel (326, 162), decision 273's open item (a), and its seam neighbour (321, 162). On both, the two diagonals' d² differ by 1 ulp, the GPU square root merges them, and the reference program takes the d² order.
 
 ## Decision
 

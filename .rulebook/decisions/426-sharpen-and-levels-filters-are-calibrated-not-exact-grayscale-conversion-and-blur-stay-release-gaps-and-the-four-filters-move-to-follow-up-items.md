@@ -8,7 +8,7 @@
 
 `phase3.2_proc-filter-families` certifies Sharpen, Grayscale Conversion and the Levels filter over the §6 matrix, and reproduces the starter-asset Blur. Each must be exact, or covered by an owner-approved exception; otherwise it is listed as a release gap.
 
-Painter 12.2.0 was recorded on 2026-11-10 (Legacy, Painter lock seq 2370 to 2371):
+The reference program 12.2.0 was recorded on 2026-11-10 (Legacy, reference lock seq 2370 to 2371):
 
 - a survey of all 62 starter filters through the documented `Property` API (item 2.1);
 - 22 Tier 2a goldens;
@@ -24,15 +24,15 @@ The Sharpen and Levels batches were pinned in `e7a4df91`, before certification. 
    - Each candidate reads every content texel back to its code, and refuses content off that grid.
 
 2. **Sharpen (`filter/sharpen@2`) is `calibrated`.**
-   - The model is the four-neighbour Laplacian of Gonzalez and Woods with Painter's `intensity`, computed on the 16-bit codes with texture wrap and written as a 16-bit code.
+   - The model is the four-neighbour Laplacian of Gonzalez and Woods with the reference program's `intensity`, computed on the 16-bit codes with texture wrap and written as a 16-bit code.
    - Calibration: 45 of 54 cases exact. Held-out: 2 of 8 exact, and the set is spent (report `parity/reports/phase3/proc-cert/filter__sharpen@2/727f63f70a79abab.json`).
-   - Every residual texel is one code off, at an exact midpoint between two codes. These occur at intensity 0.25, which is the hat v8 recipe set, and at 0.63 and 2.71. Painter rounds most midpoints down. No tried arithmetic order or float-to-UNORM16 conversion reproduces which midpoints it rounds up.
+   - Every residual texel is one code off, at an exact midpoint between two codes. These occur at intensity 0.25, which is the hat v8 recipe set, and at 0.63 and 2.71. Reference rounds most midpoints down. No tried arithmetic order or float-to-UNORM16 conversion reproduces which midpoints it rounds up.
    - Candidate exception for the owner: one 16-bit code on midpoint texels. It is not a pass.
 
 3. **The Levels filter (`filter/levels@2`) is `calibrated`.**
    - The model is the native levels effect of `masks-levels.json` on F(k), stored as I(I(.)).
    - Calibration: 36 of 36 cases exact. Held-out: 6 of 8 exact (report `parity/reports/phase3/proc-cert/filter__levels@2/a278c3bef66e745b.json`).
-   - The two residual cases share one interior point: gamma 1.7, output 0.05 to 0.9, no clamp. Painter lies up to 32 float32 ULP below the candidate, by a near-constant relative factor.
+   - The two residual cases share one interior point: gamma 1.7, output 0.05 to 0.9, no clamp. The reference program lies up to 32 float32 ULP below the candidate, by a near-constant relative factor.
    - Those two cases were examined in order to refit, so they are spent. Under decision 222 §2 they join the calibration set as regression cases, and the next candidate needs a new held-out set.
    - Candidate exception for the owner. It is not a pass.
 
@@ -61,8 +61,8 @@ The Sharpen and Levels batches were pinned in `e7a4df91`, before certification. 
   - Their next step needs a new measurement (Sharpen) or a new held-out recording (Levels), and the parent item holds that as well as this task does.
 - **Shrinking the Sharpen domain to intensities that never produce a midpoint.**
   - Rejected: it would drop the hat v8 recipe set 0.25, which the §6 matrix requires.
-- **A table of Painter's midpoint directions.**
-  - Rejected: it would ship Painter output values (decision 423).
+- **A table of the reference program's midpoint directions.**
+  - Rejected: it would ship reference output values (decision 423).
 
 ## Consequences
 

@@ -1,5 +1,5 @@
 ## 1. Prerequisites
-- [x] 1.1 Prerequisites accepted: phase0.3_painter-oracle-recorder, phase0.5_private-oracle-store
+- [x] 1.1 Prerequisites accepted: phase0.3_reference-oracle-recorder, phase0.5_private-oracle-store
 
 ## 2. Implementation
 - [x] 2.1 Author the unit sphere and bevelled cube fixtures with their mesh maps and the public manifest `parity/manifests/phase0/procedural-feasibility.json`
@@ -24,7 +24,7 @@
 - [x] 5.3 Run tests and confirm they pass
 
 ## Evidence (2026-10-10, owner's machine)
-- Painter 12.1.0 (`12.1.0+js-api.1.1.20`) under the Assets3D Painter lock, one session: 16 goldens (Position 6, Metal Edge Wear 8, Leather Damaged 2) recorded twice each (same session; after save/reopen) with `python -m tools.parity.recorder record`, admitted with `python -m tools.parity.store record --run`; `python -m tools.parity.store verify parity/manifests/phase0/procedural-feasibility` all available.
+- The reference program 12.1.0 (`12.1.0+js-api.1.1.20`) under the Assets3D reference lock, one session: 16 goldens (Position 6, Metal Edge Wear 8, Leather Damaged 2) recorded twice each (same session; after save/reopen) with `python -m tools.parity.recorder record`, admitted with `python -m tools.parity.store record --run`; `python -m tools.parity.store verify parity/manifests/phase0/procedural-feasibility` all available.
 - Oracle stability over the comparison domain (UV-covered texels eroded by one): max |Δ| 0 for every golden and map (r1/r2 differ only in `passthrough` padding texels).
 - `python -m tools.parity.feasibility run` wrote `parity/semantics/procedural-feasibility.json` and `parity/reports/phase0/procedural-feasibility.md`; `python -m tools.parity.feasibility check` reproduces every published number (also `tests/parity/feasibility/test_publication.py`, local).
 - Verdicts: Position go (6/6 equal); Metal Edge Wear no-go (1/8 equal); Leather Damaged no-go (0/2 equal; metalness and normal equal, base colour/roughness/height not).

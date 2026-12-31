@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Documented Symbols Only
-The `substance_painter` facade SHALL expose only symbols documented in Painter's public API documentation, each traceable to its documentation anchor, and MUST NOT expose private Painter names.
+The `uzpainter` facade SHALL expose only symbols documented in the reference program's public API documentation, each traceable to its documentation anchor, and MUST NOT expose private reference program names.
 
 #### Scenario: Script probes a private symbol
 Given a script running against the facade
-When it accesses `substance_painter._private_helper`
+When it accesses `uzpainter._private_helper`
 Then `AttributeError` is raised as for any unknown attribute
 
 ### Requirement: Output-Changing Quirks Reproduced
-The facade SHALL reproduce Painter's observable quirks that change output, each matching its Tier 0 API-probe golden exactly.
+The facade SHALL reproduce the reference program's observable quirks that change output, each matching its Tier 0 API-probe golden exactly.
 
 #### Scenario: Active channels assigned after set_source
 Given a fill layer whose base-colour source was set through the facade
@@ -26,11 +26,11 @@ Each desktop-only symbol MUST raise `UnsupportedInUzPainter` naming the symbol, 
 
 #### Scenario: Main window requested
 Given a script running headless
-When it calls `substance_painter.ui.get_main_window()`
+When it calls `uzpainter.ui.get_main_window()`
 Then `UnsupportedInUzPainter` is raised with the reason that the call changes no texture, render or script-visible state
 
 ### Requirement: Inert Context Kept As State
-Selection, selection type, collapsed state, active stack, UI mode and application menu SHALL be stored as state whose readback returns what was set, and MUST NOT affect evaluation or export except where Painter reads them.
+Selection, selection type, collapsed state, active stack, UI mode and application menu SHALL be stored as state whose readback returns what was set, and MUST NOT affect evaluation or export except where the reference program reads them.
 
 #### Scenario: Selection round trip
 Given two layers

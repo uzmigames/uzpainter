@@ -21,7 +21,7 @@ Items 2.5 and 3.2 port the UV raster, jump-flood dilation, resampling and mip ge
 4. **Entry points.** On Vulkan a kernel whose entry point is not `main` gets the define `<entry>=main` and entry point `main` (`VulkanEntryPoint`).
 5. **Copies.** `CopyMip`: `CopyTextureRegion` on DX12; on Vulkan, `CopyTexture` for mip 0 and a staging buffer (`CopyTextureToBuffer`, `CopyBufferToTexture`) for another mip.
 6. **Remainders and cross products.** `Wrap` takes the floored remainder from non-negative operands only. The UV raster's bitangent uses `Cross`, separate IEEE products and differences. Both are integer or IEEE identities of the previous code, so DX12 results stay the same.
-7. **Not lifted.** `render::CreateDevice(Vulkan)` still refuses every product path (decision 310). The tests use the native-test seam `EngineOptions::createDevice`, and none of this is parity evidence for a Painter-visible output.
+7. **Not lifted.** `render::CreateDevice(Vulkan)` still refuses every product path (decision 310). The tests use the native-test seam `EngineOptions::createDevice`, and none of this is parity evidence for a reference-visible output.
 
 ## Consequences
 

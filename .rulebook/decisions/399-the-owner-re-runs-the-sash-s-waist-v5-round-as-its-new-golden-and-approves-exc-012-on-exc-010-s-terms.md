@@ -18,7 +18,7 @@ Question 1:
 
 He chose "Refazer a rodada (Recomendado)". The option read:
 
-> "Rodar de novo a rodada waist-v5 como golden novo: gera os 2 swatches com o gerador de imagem, pinta pelos scripts e grava no Painter. Precisa do Painter livre."
+> "Rodar de novo a rodada waist-v5 como golden novo: gera os 2 swatches com o gerador de imagem, pinta pelos scripts e grava no programa de referência. Precisa do programa de referência livre."
 
 Question 2 (asked once for the Tunic and the Sash, recorded verbatim in decision 398):
 
@@ -38,7 +38,7 @@ These are his own yes to a changed baseline (decision 300 item 8), to the image 
    - The historic inputs stay missing and are listed by name and known hash in the inventory. Every input of the re-run is a named substitute made now, never a recovered original.
    - The admitted manifest is not edited: its description, written by the request generator, still says the round is not an approved baseline. This decision is the record of that yes.
 2. **The two swatches**, generated under this authorization and nothing else.
-   - **Route.** One Astra session (`Assets3D Pipeline/mcp/astra_run.py --image-gen`, Codex CLI 0.162.0, provider openai, session `01a1a02d…`). The prompt is the committed `Pipeline/retopology/waist-v5/swatch-prompts.txt`, both blocks unchanged except the save path, with the stored crops `ref-sash-cloth.png` and `ref-hem-tabs.png` attached. No Painter data went to the generator.
+   - **Route.** One Astra session (`Assets3D Pipeline/mcp/astra_run.py --image-gen`, Codex CLI 0.162.0, provider openai, session `01a1a02d…`). The prompt is the committed `Pipeline/retopology/waist-v5/swatch-prompts.txt`, both blocks unchanged except the save path, with the stored crops `ref-sash-cloth.png` and `ref-hem-tabs.png` attached. No reference data went to the generator.
    - **Results.** Both are 1,254 px square 8-bit RGB, as the lost originals were. Cloth `ab5168c6…` (median 50/36/29), hem `2d69035f…` (median 76/62/45).
    - **Where they are.** The sandbox refused the save, so each image was copied byte for byte (SHA-256 checked) from the tool's output to the piece's `Textures/Swatches/` as `sash-cloth-BaseColor-v2.png` and `hem-leather-BaseColor-v2.png`. The `v1` names stay the lost originals'; v5.json still pins those.
    - **Provenance.** Each has a private `uzpainter/parity/sash-swatch-provenance/1` record, a generated current-round substitute with its prompt and references by hash. Front W made `T_sash` from them (`c58e8578…`), and an independent repeat is byte-identical.
@@ -46,10 +46,10 @@ These are his own yes to a changed baseline (decision 300 item 8), to the image 
    - **Not needed.** `Assembly/Skeletal-Mage-TunicCoverage-v1.blend` is used by `drive.py` (geometry generation) in `sashchain.sh` and by `paintrender.py` (the review render after the export) in `round.sh`. The re-run takes its geometry from the preserved piece `.blend` (fronts N and P) and the derived centre. `waist_masks.py sash` reads only the Field and the two swatches.
    - **Not regenerable.** Its committed builder `Assembly/Review/TunicCoverage-v1/Evidence/build_coverage_latest.py` asserts its input `Skeletal-Mage-Assembly-v9-RestoredApprovedTunic.blend` is `896ee8c9…`. The file is now `25842ed8…`, so the script refuses. Its saver's input, `_tmp/astra/tunic-waist-correction-20261008/`, is gone, and the two recorded hashes of the output disagree (`38bed369…` in v5.json, `710f2b40…` in report.json).
    - Because nothing in the golden depends on it, this needs no owner question.
-4. **The recording** (Painter lock held, then released). The request was recorded by `record-script` under OCIO on `12.2.0+js-api.1.1.20`, and `envelope check --request` gave `ocio_reference`. It was recorded twice, each time in its own Painter process.
+4. **The recording** (reference lock held, then released). The request was recorded by `record-script` under OCIO on `12.2.0+js-api.1.1.20`, and `envelope check --request` gave `ocio_reference`. It was recorded twice, each time in its own reference process.
    - In each process, r1, r1-repeat and r2 are byte-identical on all five maps, and the two processes gave the same 15 map blobs.
    - The first run is admitted. The second process's record (`668fbeee…`) is kept in the private store as evidence and is not admitted.
-   - Painter's Metallic is byte-identical to the delivered `Metallic_v5` (`537c59bf…`).
+   - The reference program's Metallic is byte-identical to the delivered `Metallic_v5` (`537c59bf…`).
 5. **EXC-012 version 1** (`parity/exceptions.json`), EXC-010's terms for the Sash.
    - **Tier and domain.** Tier 1, `asset_map` `tier1/pilot/sash-v5-current`, golden `phase2/tier1/sash-v5-current` only. The migration golden and the unrecordable `phase2/tier1/sash-v5` are not covered.
    - **Bound 1.** `max_abs_diff` 0 over `covered_interior`, on every map, the Normal included.
@@ -97,7 +97,7 @@ Counts are of differing values (components). There are 1,810,502 covered texels,
 ## Result: the cause of the 196 values, and the round through the measure export (2026-11-03)
 
 - **The 196 values on 126 covered interior texels** are exactly the covered interior texels whose Normal mesh map has z ≤ 0 (16-bit code ≤ 32767). Every such edge texel differs too (115), and no other interior texel does.
-- Painter decodes the Normal mesh map as normalise(2c − 1) with z floored at 0.001 before the normalise. UzPainter floors it at 0 (`arith::DecodeNormal`, decision 079). With the 0.001 floor, the model in `tools/parity/fit/normal.py` (it reproduces UzPainter's export on every covered texel from UzPainter's float32 Height) matches Painter on all 126 texels and on 114 of the 115 edge ones, and changes no other interior texel.
+- The reference program decodes the Normal mesh map as normalise(2c − 1) with z floored at 0.001 before the normalise. UzPainter floors it at 0 (`arith::DecodeNormal`, decision 079). With the 0.001 floor, the model in `tools/parity/fit/normal.py` (it reproduces UzPainter's export on every covered texel from UzPainter's float32 Height) matches the reference program on all 126 texels and on 114 of the 115 edge ones, and changes no other interior texel.
 - So EXC-012 is not widened. The fix is native and is queued, not made here. 3.1 stays a fail until then. The Wand's mesh map has no covered texel with z ≤ 0.
 - **The MCP-only round** closes through the diagnostic measure export, as decision 398 §4 closed the Tunic's. The typed round sends no `export`, and its saved project is exported in its own `run --diagnostic-measure-export` process. A script job's round now creates its project under the manifest's `OCIO`: without `ocio_config_hash`, the typed tool made a Legacy project and its BaseColor differed. The round completed with every map byte-identical to the Tier 1 run's (`parity/reports/phase2/sash-v5-mcp-round.json`, `export_mode: diagnostic_measure`). It is not conformant, as those Tier 1 maps are not.
 

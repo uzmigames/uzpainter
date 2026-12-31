@@ -17,7 +17,7 @@ Revised on 2026-11-02 (Codex root REV418): the export route is decided, the sync
 | Record inputs | `sash-v5-project` `0691cc120714…`, `sash-v5-export-config` `983c4d30c889…` |
 | Environment record | `4cd95449e169…` |
 | Input inventory | `parity/reports/phase2/sash-v5-input-inventory.md`, SHA-256 `40de41b9c5ad…` |
-| Painter | `12.2.0+js-api.1.1.20`, OCIO (Painter's substance configuration) |
+| The reference program | `12.2.0+js-api.1.1.20`, OCIO (the reference program's shipped configuration) |
 
 ## What the saved state shows
 
@@ -72,7 +72,7 @@ The round has three steps and no fourth. Step 3 runs the unchanged committed `pa
 | `defaultExportPreset` | the names differ (`v5` against `sash-v5-png16`), and each names its sole preset |
 | `exportList` | equal when the project holds exactly one texture set, `25-Faixa-Cintura`. The script lists the texture sets at run time, and the texture-set check enforces this |
 | `exportParameters` | equal: one unfiltered rule, PNG, `bitDepth` 16, `sizeLog2` 11, `infinite` padding, no dithering; neither has a dilation distance |
-| Colour space | neither configuration states one; the JSON comparison does not verify Painter's colour handling at run time |
+| Colour space | neither configuration states one; the JSON comparison does not verify the reference program's colour handling at run time |
 | `exportPath` | in the script only. Adaptation 1 points it at a fresh directory; §9b leaves it out of the migration configuration |
 
 **Verdict.** They are equivalent as configurations: the two are equal once `exportPath` is dropped and the preset names are made the same. Outside the configuration, one behaviour differs. `painter_export.py` saves the project in full before every export, while the migration step only exports.

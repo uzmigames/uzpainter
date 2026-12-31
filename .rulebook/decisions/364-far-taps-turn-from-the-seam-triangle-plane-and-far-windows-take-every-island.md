@@ -13,8 +13,8 @@ left 1,438 residuals with one new coordinate, against the per-hinge baseline's 2
 through a unique shortest face path with one chart crossing, so most far taps never qualified.
 
 `tools/parity/fit/padding_corpus.py` now scores policies on all 29 kernel probes (the 27, plus
-`plane-control` and `tau-prism`) and decodes Painter's actual taps from the kernel maps. On
-hinge-vary's gapped-seam copies, Painter takes far taps from the island hinged behind J, a thin
+`plane-control` and `tau-prism`) and decodes the reference program's actual taps from the kernel maps. On
+hinge-vary's gapped-seam copies, the reference program takes far taps from the island hinged behind J, a thin
 strip that covers no texel of the window. Decision 356's window filter, which keeps only J's and
 tau's islands, drops those taps.
 
@@ -47,7 +47,7 @@ No tolerance, exception, per-coordinate table or refusal lift.
 | New | — | 1 |
 
 The new coordinate is decision 358's hinge-far slender-triangle texel. It already differs under
-every J/tau-family policy, and its support and order are Painter's; the remaining difference is one
+every J/tau-family policy, and its support and order are the reference program's; the remaining difference is one
 quantization bin.
 
 Per probe (previous -> now):
@@ -74,11 +74,11 @@ Rejected, with counts in `parity/reports/phase1/padding-window-frame-diagnostic.
 | Window-boundary snapping | 22 new |
 | A UV-similarity far point | 541 new on five probes |
 
-The window-boundary side needs Painter's GPU float32 strip interpolation, which is not modelled.
+The window-boundary side needs the reference program's GPU float32 strip interpolation, which is not modelled.
 
 The compiled `uzp-export-tests ring` equals the reference on every ring texel of every kernel
 probe: taps, then values bit for bit. `test_far_window_takes_every_island_and_turns_j_into_taus_plane`
-pins hinge-vary texel (20, 17), whose four taps equal the ones decoded from Painter's recording.
+pins hinge-vary texel (20, 17), whose four taps equal the ones decoded from the reference program's recording.
 
 The frozen CPU diagnostics that pin the previous reference by hash, `padding_plane_control.py` and
 `plane_transform_diagnostic.py`, refuse this reference by design. Their recorded results stand.

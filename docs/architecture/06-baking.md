@@ -1,6 +1,6 @@
 # 06 — Baking
 
-Implements D5 (`05-resolution.md`) and owner answer Q9 (decision 022: CPU baking needs no GPU; the GPU path runs on DX12 and Vulkan). Requirements: BAK-01…08, INT-13, PRJ-04 (`docs/prd.md`). Painter facts: the public `baking` API documentation and Adobe's public mesh-map settings pages (`docs/analysis/substance-parity/03-baking.md` is quarantined, historical context only); pipeline practice: `docs/analysis/assets3d-pipeline/03-bake-settings.md`.
+Implements D5 (`05-resolution.md`) and owner answer Q9 (decision 022: CPU baking needs no GPU; the GPU path runs on DX12 and Vulkan). Requirements: BAK-01…08, INT-13, PRJ-04 (`docs/prd.md`). Reference facts: the public `baking` API documentation and the vendor's public mesh-map settings pages (`docs/analysis/reference-parity/03-baking.md` is quarantined, historical context only); pipeline practice: `docs/analysis/assets3d-pipeline/03-bake-settings.md`.
 
 ## 1. Backends
 
@@ -9,17 +9,17 @@ struct IBaker { virtual Capabilities caps() = 0;              // which usages, m
                 virtual JobHandle bake(const BakeRequest&) = 0; };   // one texture set, enabled usages, settings, input revision
 ```
 
-- **`EmbreeBaker` (v1 reference).** Embree 4.x from upstream (Apache-2.0), pinned version and build configuration (ISA set, internal tasking or TBB, no fast-math), vendored with its notices. Needs no GPU: CPU baking runs on the Windows/CPU/ISA configurations qualified for the pinned Embree build; unsupported configurations receive an explicit capability error; cross-machine repeatability is measured separately (below). No Adobe binary is used or consulted.
+- **`EmbreeBaker` (v1 reference).** Embree 4.x from upstream (Apache-2.0), pinned version and build configuration (ISA set, internal tasking or TBB, no fast-math), vendored with its notices. Needs no GPU: CPU baking runs on the Windows/CPU/ISA configurations qualified for the pinned Embree build; unsupported configurations receive an explicit capability error; cross-machine repeatability is measured separately (below). No vendor binary is used or consulted.
 - **The card's rays (production bakes, §3.4).** `src/bake/ray_caster.h` lets the Embree baker hand its rays to another caster, and `src/bake/gpu_rays.*` is the one there is: DX12 inline ray queries. Only a production bake asks for it; an exact bake casts on the processor.
-- **`GpuBaker` (later, optional; DAG node P4-DXR).** Same `BakeRequest`, same sample sequences, two backends on the vendored render core (`13-engine-integration.md` §2): **DX12** with DXR Tier 1.1 and SM6.5 `RayQuery` kernels (the vendored capability check tests only Tier 1.0 — `docs/analysis/uzengine-renderer/10-review-response.md` F04 — and is extended in UzPainter's copy, `13-…` §3.4) and **Vulkan** with `VK_KHR_ray_query` and `VK_KHR_acceleration_structure` (added by UzPainter; the vendored code has no Vulkan ray tracing). UzPainter builds the acceleration structures from the high-poly streams with explicit vertex strides (`12-mesh-import.md` §2). Each backend is qualified separately against the Embree outputs and the Painter goldens; the GPU path is never a requirement for importing maps or stack operations.
+- **`GpuBaker` (later, optional; DAG node P4-DXR).** Same `BakeRequest`, same sample sequences, two backends on the vendored render core (`13-engine-integration.md` §2): **DX12** with DXR Tier 1.1 and SM6.5 `RayQuery` kernels (the vendored capability check tests only Tier 1.0 — `docs/analysis/uzengine-renderer/10-review-response.md` F04 — and is extended in UzPainter's copy, `13-…` §3.4) and **Vulkan** with `VK_KHR_ray_query` and `VK_KHR_acceleration_structure` (added by UzPainter; the vendored code has no Vulkan ray tracing). UzPainter builds the acceleration structures from the high-poly streams with explicit vertex strides (`12-mesh-import.md` §2). Each backend is qualified separately against the Embree outputs and the reference goldens; the GPU path is never a requirement for importing maps or stack operations.
 
 Determinism: fixed per-texel sample addressing (Hammersley by texel index and sample id), fixed reduction order, tile-based work partitioning independent of thread count → repeatable on one build and configuration. Cross-machine bit identity is measured on the qualified CPU/ISA matrix, not promised.
 
 ## 2. Bakers and parameters
 
-Ten `MeshMapUsage` bakers: `Normal`, `WorldSpaceNormal`, `ID`, `AO`, `Curvature`, `Position`, `Thickness`, `Height`, `BentNormals`, `Opacity`. Parameters mirror Painter's dynamic `Property` model: `BakingParameters.common()` (common + detail), `baker(usage)`, `set({Property: value})`, `Property.{value,name,short_name,label,widget_type,enum_values,enum_value,properties}`.
+Ten `MeshMapUsage` bakers: `Normal`, `WorldSpaceNormal`, `ID`, `AO`, `Curvature`, `Position`, `Thickness`, `Height`, `BentNormals`, `Opacity`. Parameters mirror the reference program's dynamic `Property` model: `BakingParameters.common()` (common + detail), `baker(usage)`, `set({Property: value})`, `Property.{value,name,short_name,label,widget_type,enum_values,enum_value,properties}`.
 
-| Group | Keys (Painter short names) |
+| Group | Keys (reference short names) |
 |---|---|
 | Common | `OutputSize` (log2 pair), `DilationWidth`, `ApplyDiffusion` |
 | Detail (high-poly) | `HipolyMesh` (pipe-joined `file:///` URLs), `LowAsHigh`, `CageMode` (Distance-based / Automatic / Custom file), `CageMesh`, `MaxHeight`, `MaxDepth`, `RelativeScale`, `SmoothNormals`, `IgnoreBackface`, `FilterMethod` (Always / By mesh name), `LowpolySuffix` `_low`, `HipolySuffix` `_high`, `BackfaceCullingSuffix` `_ignorebf`, `SubSampling` (None / 2×2 / 4×4 / 8×8), `SkewFaceBehavior`, `OffsetMap` |
@@ -29,26 +29,26 @@ Ten `MeshMapUsage` bakers: `Normal`, `WorldSpaceNormal`, `ID`, `AO`, `Curvature`
 | Thickness / Height | `NbSecondary`, distances, `Spread`, `Distribution`, `MaximizeRange`; Height also `Divisor` |
 | ID | `ColorSource` (Vertex Color, Material Color, File ID, Mesh ID/Polygroup), `ColorGenerator` (Random, Hue shift, Grayscale) |
 
-All key names, labels, widget types, enum labels and ranges are taken from the documented discovery API (`BakingParameters.common().keys()`, `baker(usage).keys()`, `Property.label()/widget_type()/enum_values()/properties()` — `PAINTER\resources\python-doc\substance_painter\baking.html`, `properties.html`) run on a fresh Painter project in Phase 0, and from Adobe's public mesh-map settings pages; the historical catalogue in `03-baking.md` §3 is historical context, not an implementation input (`docs/licensing-and-clean-room.md`). Baker algorithms are UzPainter's own, written from public ray-casting literature and calibrated black-box. **Defaults** are captured in Phase 0 through the documented API (`Property.value()` for every key of `common()` and `baker(usage)` on a fresh Painter 12.1.0 project, recorded again with each oracle envelope, decision 037); that capture is a private oracle record, kept in the private store with only its hash in the repository (`14-parity-testing.md` §6). The default table UzPainter ships (`assets/defaults/baking.json`) is authored by UzmiGames, never generated from the capture: each entry records its provenance (the public page that states the value, or the hash of the private observation it must equal) and is checked against the capture in a local run on the owner's machine (decision 028). Enum integers are taken from Painter's `enum_values()` labels, never guessed.
+All key names, labels, widget types, enum labels and ranges are taken from the documented discovery API (`BakingParameters.common().keys()`, `baker(usage).keys()`, `Property.label()/widget_type()/enum_values()/properties()` — `REFERENCE\resources\python-doc\uzpainter\baking.html`, `properties.html`) run on a fresh reference project in Phase 0, and from the vendor's public mesh-map settings pages; the historical catalogue in `03-baking.md` §3 is historical context, not an implementation input (`docs/licensing-and-clean-room.md`). Baker algorithms are UzPainter's own, written from public ray-casting literature and calibrated black-box. **Defaults** are captured in Phase 0 through the documented API (`Property.value()` for every key of `common()` and `baker(usage)` on a fresh reference program 12.1.0 project, recorded again with each oracle envelope, decision 037); that capture is a private oracle record, kept in the private store with only its hash in the repository (`14-parity-testing.md` §6). The default table UzPainter ships (`assets/defaults/baking.json`) is authored by UzmiGames, never generated from the capture: each entry records its provenance (the public page that states the value, or the hash of the private observation it must equal) and is checked against the capture in a local run on the owner's machine (decision 028). Enum integers are taken from the reference program's `enum_values()` labels, never guessed.
 
 The table is `assets/defaults/baking.json` (decision 323).
-- **What it holds.** For `common()` and every baker, each key with its name, short name, label, widget type, value type, enum values, range and default. Each entry cites the Painter 12.1.5 record by SHA-256.
+- **What it holds.** For `common()` and every baker, each key with its name, short name, label, widget type, value type, enum values, range and default. Each entry cites the reference program 12.1.5 record by SHA-256.
 - **How the model reads it.** `src/bake/baking_parameters.*` embeds the table and builds `Property` from it.
-- **Observed initialization.** Painter 12.2.0 declares no `defaultValue` for `OutputSize` or `TonemappingBounds`; the authored table keeps those defaults null. Nine controlled captures establish a separate initial Curvature range `(-1.0, 1.0)` and initial `OutputSize` at square project-creation resolutions 256, 512, 1024 and 2048: `(8, 8)`, `(9, 9)`, `(10, 10)` and `(11, 11)`. The project stores that initial size once; later square or rectangular texture-set resizing and save/reopen retain it. Explicit values override initialization. Each rule cites the private baseline and control records in `initial_observations`.
-- **What the model refuses.** `Property.properties()` raises `NotYetSupported`: Painter's meta properties carry its descriptive text, which is not reproduced. Unset `OutputSize` at unobserved creation resolutions (or a standalone model with no creation context) and values outside a key's range also raise `NotYetSupported`. No initialization rule is extrapolated to other resolutions or post-bake Curvature bounds.
+- **Observed initialization.** The reference program 12.2.0 declares no `defaultValue` for `OutputSize` or `TonemappingBounds`; the authored table keeps those defaults null. Nine controlled captures establish a separate initial Curvature range `(-1.0, 1.0)` and initial `OutputSize` at square project-creation resolutions 256, 512, 1024 and 2048: `(8, 8)`, `(9, 9)`, `(10, 10)` and `(11, 11)`. The project stores that initial size once; later square or rectangular texture-set resizing and save/reopen retain it. Explicit values override initialization. Each rule cites the private baseline and control records in `initial_observations`.
+- **What the model refuses.** `Property.properties()` raises `NotYetSupported`: the reference program's meta properties carry its descriptive text, which is not reproduced. Unset `OutputSize` at unobserved creation resolutions (or a standalone model with no creation context) and values outside a key's range also raise `NotYetSupported`. No initialization rule is extrapolated to other resolutions or post-bake Curvature bounds.
 - **The local check.** `python -m tools.bake.bake_defaults check [--model <dump>]` compares the table with the record in the private store, read only. With `--model`, it also compares the native model's dump (`uzp-baking-project-tests catalog`) with the table. `tests/bake/test_bake_defaults.py` and `tests/bake/test_baking_project.py` run both.
-- **The Python surface.** `substance_painter.baking.BakingParameters` and `properties.Property` bind the model (`src/python/bind_baking.cpp`, `python/uzpainter_facade/baking.py`): `from_texture_set`, `common()`, `baker(usage)`, `set()`, the `Property` getters and the texture set's stored baking state (enabled bakers, whether the set is baked; decision 433). The refusals above hold there too, and the bake and the link groups stay release gaps (phase3.5_embree-bakers). `tests/python/test_pyapi_baking.py` replays the Tier 0 golden through the recorder's own Painter-side code and compares every captured field exactly, the refused ones named (item 3.1).
+- **The Python surface.** `uzpainter.baking.BakingParameters` and `properties.Property` bind the model (`src/python/bind_baking.cpp`, `python/uzpainter_facade/baking.py`): `from_texture_set`, `common()`, `baker(usage)`, `set()`, the `Property` getters and the texture set's stored baking state (enabled bakers, whether the set is baked; decision 433). The refusals above hold there too, and the bake and the link groups stay release gaps (phase3.5_embree-bakers). `tests/python/test_pyapi_baking.py` replays the Tier 0 golden through the recorder's own reference-side code and compares every captured field exactly, the refused ones named (item 3.1).
 
 ## 3. Semantics
 
-- Cage: custom cage mesh, or distance-based frontal/rear distances (absolute or relative to the bounding box); `Automatic` cage is a release gap until its behaviour is established against Painter (capability manifest `bake_async` @ `cage-mode:automatic`). The box size a relative distance is a fraction of is not recorded, so a relative bake is refused unless the request names it (`relative-to-bounding-box`; decisions 311 and 323).
+- Cage: custom cage mesh, or distance-based frontal/rear distances (absolute or relative to the bounding box); `Automatic` cage is a release gap until its behaviour is established against the reference program (capability manifest `bake_async` @ `cage-mode:automatic`). The box size a relative distance is a fraction of is not recorded, so a relative bake is refused unless the request names it (`relative-to-bounding-box`; decisions 311 and 323).
 - Match by name with the three suffixes; `LowAsHigh` bakes the low onto itself.
 - Antialiasing: `SubSampling` supersamples per texel and averages — explicit coverage accumulation, not MSAA.
 - Dilation: `DilationWidth` texels with optional diffusion, applied to the baked map only (the RAW map is kept); diffusion is refused until a recording settles it (`apply-diffusion`; decision 323).
 - Curvature normalisation: `AutoMinMax` computes bounds over the set; the **effective** bounds are recorded in the binding so a re-bake or a linked set can reuse them (lesson `A3D\...\00-Corpo\report.json → painting_v6.rebake_mesh_maps.curvatura_membros`).
 - Units: distances follow the project's unit rule (`12-mesh-import.md` §3) and are recorded with the map.
 - Normal baker: tangent space from the texturing mesh's MikkTSpace frame with the project's `TangentSpace` mode; output convention per `NormalMapFormat`; the convention fixture of `14-parity-testing.md` §2 is a prerequisite.
-- Linked groups: `set_linked_group`, `set_linked_group_common_parameters`, `unlink_all*`, `get_link_group*`, `get_linked_texture_sets*` as Painter; a settings change is one transaction across every linked set.
+- Linked groups: `set_linked_group`, `set_linked_group_common_parameters`, `unlink_all*`, `get_link_group*`, `get_linked_texture_sets*` as the reference program; a settings change is one transaction across every linked set.
 
 ### 3.1 Project persistence of linked parameters
 
@@ -77,7 +77,7 @@ set lacks the extension, the legacy common-group default applies, provided the
 common/detail values agree. Partial presence is invalid. Explicitly unlinked
 projects stay unlinked after save and reopen.
 
-This persistence contract does not establish Painter's unrecorded property types,
+This persistence contract does not establish the reference program's unrecorded property types,
 defaults, enum integers or regrouping rules. Those refusals and each remaining
 baker's ownership continue to apply.
 
@@ -101,15 +101,15 @@ including the neutral value `32768 -> 32767`. Negative Z remains negative;
 misses, hidden texels and back-face hits keep zero codes and their separate
 classification. No neutral fill or repair is implicit.
 
-Texel samples follow decision 408's rasterisation of the low UV triangles, as Painter's Normal
+Texel samples follow decision 408's rasterisation of the low UV triangles, as the reference program's Normal
 bakes do (phase3.2_baker-normal, the hemisphere goldens): each UV vertex goes through float32
 device coordinates and is rounded to the nearest 1/256 texel, a sample on a shared edge belongs to
 the triangle whose edge is a top-left edge, and the sample's barycentric weights are those of the
 snapped texel-space triangle; overlapping islands keep the lowest (part, triangle). With
-`SmoothNormals` ("Average normals", Painter's default on), the distance-based primary ray starts
+`SmoothNormals` ("Average normals", the reference program's default on), the distance-based primary ray starts
 and runs along the interpolated averaged normal: at each low vertex, the normalised sum of the
 distinct normals of the part's vertices at that position. The frame still uses the authored
-normals. On the bevelled cube's hard-edged faces this reaches the chamfers exactly where Painter's
+normals. On the bevelled cube's hard-edged faces this reaches the chamfers exactly where the reference program's
 bake does; a custom cage's rays are unchanged.
 
 This native domain requires `SubSampling = 1`, `DilationWidth = 0` and identity
@@ -125,7 +125,7 @@ AO-only canonical results retain `UZPBAKE3`; results containing Normal use
 outside the canonical bytes. Both usages remain `pending-evidence`, owned by
 `phase3.4_baker-ao` and `phase3.2_baker-normal` respectively. This native calculation
 does not expose baking through Python/MCP, establish unrecorded defaults or
-certify Painter equality. Phase 0's calibrated residual of up to one RGB16 code
+certify reference equality. Phase 0's calibrated residual of up to one RGB16 code
 does not satisfy the Tier 2b equality gate.
 
 ### 3.3 Native geometry maps
@@ -145,13 +145,13 @@ Each map has its own file in `src/bake/` and its own owner task. The rules they 
 **WorldSpaceNormal** (`world_normal_baker.*`, phase3.4_baker-world-space-normal). The map holds the
 high mesh's interpolated corner normal at the hit, normalised in double. The frame is the meshes'
 scene frame (object transforms applied, normals through the inverse transpose). With `LowAsHigh`,
-the normal is the low mesh's own. `world_normal` stores float32 xyz, signed and unencoded: Painter's
+the normal is the low mesh's own. `world_normal` stores float32 xyz, signed and unencoded: the reference program's
 channel format and value mapping wait on the Tier 2b goldens. Block tag: `WSN1`.
 
 **Position** (`position_baker.*`, phase3.4_baker-position). The map holds the high surface point at
 the hit, in the same frame. All axis writes xyz; One axis writes the coordinate on `Axis`.
 `Normalization` None writes centimetres (mesh units times `scale_to_internal`); with no bounds,
-`NormalizationScale` has no effect. BBox and BSphere, Painter's default, are refused: their bounds
+`NormalizationScale` has no effect. BBox and BSphere, the reference program's default, are refused: their bounds
 and mapping are not recorded. `position` is float32 and unclamped. `PositionNormalizationRecord`
 holds the applied normalisation, and `PositionNormalizationJson` gives it as the binding's
 `baked.effective_normalization`. Block tag: `POS1`. Position's parameter values are stored per
@@ -160,27 +160,27 @@ texture set (`StoresBakerValues`) in `bake_settings.per_baker.Position`, with no
 **ID** (`id_baker.*`, phase3.4_baker-id). With `ColorSource` Mesh ID / Polygroup, a hit texel's
 label is the index of the high mesh it hit plus one, in request order (`LowAsHigh`: the low part).
 `id_labels` is uint16, 0 off hits, and `id_label_meshes` names the meshes in label order. Block tag:
-`IDM1`. Vertex color, Material color (Painter's default), File ID and Submesh are refused: the bake
+`IDM1`. Vertex color, Material color (the reference program's default), File ID and Submesh are refused: the bake
 mesh carries no such input, or nothing recorded describes it. Every `ColorGenerator` is refused too,
-because the colour Painter gives a label is not recorded. So no colour map exists yet: a request
+because the colour the reference program gives a label is not recorded. So no colour map exists yet: a request
 without a generator bakes the labels only, and a request made from parameters always names one. ID's
 values are stored per texture set in `bake_settings.per_baker.ID`, with no link group.
 
 **Opacity** (`opacity_baker.*`, phase3.4_baker-opacity, decision 341). The map holds the opacity of
 the high surface at the hit. A bake mesh carries no transparency input, so a hit is 1 and every
-other texel 0 with its class. `opacity` is float32 in [0, 1], unencoded: Painter's channel format
+other texel 0 with its class. `opacity` is float32 in [0, 1], unencoded: the reference program's channel format
 waits on the Tier 2b goldens. Opacity has no parameters. Block tag: `OPA1`.
 
 **Height** (`height_baker.*`, phase3.4_baker-height, decision 341). The map holds the signed distance
 from the low surface to the high surface along the primary ray, positive where the high surface lies
 in front of the low one (towards the ray's origin), in centimetres (mesh units times
-`scale_to_internal`). Every `MaximizeRange` value is refused, Painter's default "Relative to low
+`scale_to_internal`). Every `MaximizeRange` value is refused, the reference program's default "Relative to low
 mesh (per UV tile)" included: how each maps a signed distance to a value, and how `Divisor` composes
 with it, are not recorded. So only a request without a normalisation bakes, an evidence request no
 parameter makes; `Divisor` is recorded and not applied. `height_map` is float32 and unclamped.
 `HeightNormalizationRecord` holds what was applied, and `HeightNormalizationJson` gives it as the
 binding's `baked.effective_normalization`. Block tag: `HGT1`. Height's values are stored per texture
-set in `bake_settings.per_baker.Height`, with no link group. Painter's Height has no secondary-ray
+set in `bake_settings.per_baker.Height`, with no link group. The reference program's Height has no secondary-ray
 keys (decision 323's record), so none is read.
 
 **Thickness** (`thickness_baker.*`, phase3.4_baker-thickness, decision 341). At each hit, `NbSecondary`
@@ -189,7 +189,7 @@ rays are cast inward from the high point, over the hemisphere opposite the high 
 decision 311's rule). The samples are decision 302's. The baker keeps the per-ray evidence: each ray's
 class (escaped, front, back face, its own triangle; `NotCast` off hits) in `thickness_ray_class` and
 its hit distance in centimetres in `thickness_ray_distance`. No per-texel thickness is computed: how
-the ray distances combine is not recorded. So every `MaximizeRange` value is refused, Painter's
+the ray distances combine is not recorded. So every `MaximizeRange` value is refused, the reference program's
 default "Relative to min/max (per UV tile)" included, and only a request without a normalisation
 bakes. `Spread` other than 180 and `FilterMethodSecondary` other than Always are refused as for AO.
 The evidence is bounded at 2^26 rays. `ThicknessRecord` holds the settings, the effective distances
@@ -204,7 +204,7 @@ published.
 
 A project of the production profile (`uzp-production-1`, decision 433; `src/evaluator/PRODUCTION.md`)
 bakes the seven maps a creature needs with rules of UzPainter's own (`src/bake/production_maps.*`),
-because no recording says what Painter's bakers do there. The rays, the samples and the matching are
+because no recording says what the reference program's bakers do there. The rays, the samples and the matching are
 those of §3.3; an exact project never reaches the rules and keeps every refusal. The conventions are
 the ones UzPainter's masks and generators read (`src/procedural/generators.h`), and the ones of
 `bake.maps`, UzmiGames' own Toolbox operation, which the pipeline's accepted creatures were painted with.
@@ -230,7 +230,7 @@ the ones UzPainter's masks and generators read (`src/procedural/generators.h`), 
   valued neighbours, the normals as unit vectors (`dilation.*`).
 - **Centimetres.** With `RelativeScale` or `MaxDistanceRelativeScale` False a distance is in
   centimetres, whatever the unit of the mesh file: the import records how many centimetres one mesh
-  unit is. Painter's ranges are fractions of the box, so a production project accepts a distance
+  unit is. The reference program's ranges are fractions of the box, so a production project accepts a distance
   above them (MaxHeight, MaxDepth, MinDistance, MaxDistance, SamplingRadius); the bake then refuses
   such a number (`ValueError`) while its switch is still True.
   AO's `MinDistance` keeps its stored default, 1e-5, which then means 0.1 micrometre: some rays meet the
@@ -283,7 +283,7 @@ the ones UzPainter's masks and generators read (`src/procedural/generators.h`), 
 
 ## 4. Outputs and evidence
 
-Per bake and usage: the **compatible map** (what Painter would produce) plus evidence maps that never alter it: `raw` (before dilation), `hit` (straight / cage hit), `coverage` (texel centre, conservative used surface), `miss` (used-surface texels without a hit), `extension` (dilated texels), per-class counts and the per-part Z<0 statistics the pipeline asks for (`docs/analysis/assets3d-pipeline/07-lessons-and-pitfalls.md` §3). AO reports misses from hit evidence, distinct from real holes, hidden surfaces and low AO (BAK-04); a second pass with wider distances applied only to missed texels is a documented option.
+Per bake and usage: the **compatible map** (what the reference program would produce) plus evidence maps that never alter it: `raw` (before dilation), `hit` (straight / cage hit), `coverage` (texel centre, conservative used surface), `miss` (used-surface texels without a hit), `extension` (dilated texels), per-class counts and the per-part Z<0 statistics the pipeline asks for (`docs/analysis/assets3d-pipeline/07-lessons-and-pitfalls.md` §3). AO reports misses from hit evidence, distinct from real holes, hidden surfaces and low AO (BAK-04); a second pass with wider distances applied only to missed texels is a documented option.
 
 **Bake receipt (BAK-07).** Every bake writes a `BakeReceipt`; its accounting is a tested contract, not only a schema:
 
@@ -299,7 +299,7 @@ BakeReceipt { job_id, texture_set, input_revision, status, settings_hash,
     parts[] {name, hits, misses, z_negative_texels}, effective_normalization } }
 ```
 
-The used surface is the conservative coverage. Its seven classes are disjoint and sum to `coverage.conservative_texels` — the conservation rule of the pipeline's `used_surface_summary` (`A3D\Pipeline\painting\bake_normal_pair.py`): straight and cage hits, centre misses, hidden texels (only with a hidden mask), ring texels filled from neighbouring hits, ring texels without a hit neighbour, and repaired texels. `fallback_texels` counts used texels set to a neutral value, which happens only when the request enables a fallback; the compatible map otherwise keeps Painter's behaviour. `padding_texels` lie outside the used surface; `changed_used_texels` counts used texels that differ from RAW. UzPainter never repairs on its own; a low normal Z is reported as an inspection signal, never used to replace values. Tests: analytic fixtures (plane, sphere, bevelled cube with highs, a part with a buried face) with known expected counts per class; the test asserts the exact counts and the conservation identity, not only JSON validity.
+The used surface is the conservative coverage. Its seven classes are disjoint and sum to `coverage.conservative_texels` — the conservation rule of the pipeline's `used_surface_summary` (`A3D\Pipeline\painting\bake_normal_pair.py`): straight and cage hits, centre misses, hidden texels (only with a hidden mask), ring texels filled from neighbouring hits, ring texels without a hit neighbour, and repaired texels. `fallback_texels` counts used texels set to a neutral value, which happens only when the request enables a fallback; the compatible map otherwise keeps the reference program's behaviour. `padding_texels` lie outside the used surface; `changed_used_texels` counts used texels that differ from RAW. UzPainter never repairs on its own; a low normal Z is reported as an inspection signal, never used to replace values. Tests: analytic fixtures (plane, sphere, bevelled cube with highs, a part with a buried face) with known expected counts per class; the test asserts the exact counts and the conservation identity, not only JSON validity.
 
 Publication is atomic per `(texture set, input revision)`: either all enabled usages are bound with provenance (`03-project-model.md` §4) and the receipt is stored with them, or the job fails/cancels with no partial authoritative bake; evidence maps are stored under `cache/` and are regenerable.
 
@@ -359,4 +359,4 @@ Then the transaction stages the maps and the receipt and adds their resource ent
 
 ## 7. Parity (Tier 2b)
 
-Reference: Painter's CPU bakers (Adobe records CPU/GPU AO differences, Painter 12.0 release notes cited in `docs/analysis/reviews/technology-options-astra-review.md` finding 1); the backend used is recorded in every golden. Fixtures: analytic (plane, sphere, bevelled cube with highs), the wand and hat low/high/cage pairs; compare `hit`/coverage first, then maps; repeat across thread counts and ISAs. Equality is the gate; an unreachable channel is a release gap or an owner exception.
+Reference: the reference program's CPU bakers (the vendor records CPU/GPU AO differences, the reference program 12.0 release notes cited in `docs/analysis/reviews/technology-options-astra-review.md` finding 1); the backend used is recorded in every golden. Fixtures: analytic (plane, sphere, bevelled cube with highs), the wand and hat low/high/cage pairs; compare `hit`/coverage first, then maps; repeat across thread counts and ISAs. Equality is the gate; an unreachable channel is a release gap or an owner exception.

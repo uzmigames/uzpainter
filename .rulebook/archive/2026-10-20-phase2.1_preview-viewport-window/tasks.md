@@ -4,7 +4,7 @@
 ## 2. Implementation
 - [x] 2.1 Environment precomputation for split-sum IBL (prefiltered radiance, BRDF lookup) and SH irradiance from the project environment
 - [x] 2.2 Forward `painter_viewport` pass with GGX/Smith/Schlick/Burley lobes, the project's material parameters and MikkTSpace normal mapping
-- [x] 2.3 Display transform shared with captures: OCIO with Painter's substance config pinned by hash and the view `Default - sRGB`; Legacy `Linear` and Legacy `ACES` pinned out by decision 038 (decision 042); explicit error for unsupported configurations
+- [x] 2.3 Display transform shared with captures: OCIO with the reference program's shipped config pinned by hash and the view `Default - sRGB`; Legacy `Linear` and Legacy `ACES` pinned out by decision 038 (decision 042); explicit error for unsupported configurations
 - [x] 2.4 Preview thread reading the double-buffered last evaluation without blocking the engine thread
 - [x] 2.5 Preview window (`--preview <file.uzp>` and attached mode): read-only, orbit camera only, low frame rate, `painter_iray` panel stating the mode is unavailable until a capture exists
 - [x] 2.6 Viewport regression goldens on UzmiGames-authored sphere, plane and bevelled-cube fixtures, keyed by build, adapter and driver

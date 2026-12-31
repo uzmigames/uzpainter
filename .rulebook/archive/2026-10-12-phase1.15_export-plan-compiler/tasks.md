@@ -3,7 +3,7 @@
   - phase1.14_compositor-core and its children phase1.12 and phase1.13 are archived (2026-10-11, 2026-10-12; decision 130 moved phase1.14's colour gaps to `phase1.15_compositor-colour-fits`, a separate task). The plan defers the combined normal's evaluator limits to the evaluator, so its lifts need no change here (decision 085).
 
 ## 2. Implementation
-- [x] 2.1 Implement the verbatim parser of Painter's export configuration dictionary
+- [x] 2.1 Implement the verbatim parser of the reference program's export configuration dictionary
 - [x] 2.2 Implement wildcard expansion with optional groups, `srcMapType` resolution, filter semantics and the parameter resolution order
 - [x] 2.3 Compile the typed plan (files, sources, parameters, sizes, names, target formats) with collision checks and a plan hash
 - [x] 2.4 Reject unknown identifiers with valid alternatives and refuse unsupported or later-package formats before any write
@@ -18,7 +18,7 @@
 - [x] 3.3 Resolution-order test: `exportParameters` rules override preset parameters in list order; an unresolved parameter makes the config invalid
 - [x] 3.4 `Mixed_AO` is rejected with `AO_Mixed` among the alternatives; requesting TIFF or TGA raises before any file exists
 - [x] 3.5 Dry run lists exactly the files a real export then writes
-  - Painter's side proven: dry run = Painter's written files on 165 Tier 0 export steps, and every R-085 probe compiles as Painter behaved (90 compilations, 6 refused as unrecorded, R-091; decision 091). UzPainter's side (decision 085): `WriteExport` writes exactly the dry run's files, with the sizes and SHA-256 it reports, in two processes (`tests/export/test_export_encoders.py::test_written_files_equal_the_dry_run_in_two_processes`, CPU, 1 passed 2026-10-12) and on the 40 export steps of phase1.16's Tier 0 goldens (`test_written_goldens_equal_painter_files`, phase1.16's local run); phase1.17's receipt lists the published files with their sizes and SHA-256 (`tests/export/test_export_publication.py::test_receipt_schema_and_fields`).
+  - The reference program's side proven: dry run = the reference program's written files on 165 Tier 0 export steps, and every R-085 probe compiles as the reference program behaved (90 compilations, 6 refused as unrecorded, R-091; decision 091). UzPainter's side (decision 085): `WriteExport` writes exactly the dry run's files, with the sizes and SHA-256 it reports, in two processes (`tests/export/test_export_encoders.py::test_written_files_equal_the_dry_run_in_two_processes`, CPU, 1 passed 2026-10-12) and on the 40 export steps of phase1.16's Tier 0 goldens (`test_written_goldens_equal_painter_files`, phase1.16's local run); phase1.17's receipt lists the published files with their sizes and SHA-256 (`tests/export/test_export_publication.py::test_receipt_schema_and_fields`).
 - [x] 3.6 Tier 0 virtual-map goldens (`AO_Mixed`, `Normal_OpenGL`, `Normal_DirectX` and every other virtual map marked `supported`) exact
   - Scope split (decision 131): Normal_OpenGL/DirectX, the maps marked supported, are exact (40 maps, 72 comparisons). AO_Mixed stays a release gap refused before writing (its best model misses r1 at 31 values of R-086a, decision 092); its exact fit moves to `phase3.2_unreal-ue56-packed-preset` item 2.10. Converted maps fitted but not marked supported (decision 092).
 

@@ -6,7 +6,7 @@
 The procedural seam SHALL try `SnapshotBackend` then `HlslBackend` per asset and MUST raise `UnsupportedProcedural{asset, reason}` before any mutation when no backend can serve the request; it MUST NOT substitute a visually similar asset.
 
 #### Scenario: Uncertified asset
-Given a fill effect referencing a Painter generator that has no snapshot and no certified family
+Given a fill effect referencing a reference generator that has no snapshot and no certified family
 When the effect is inserted
 Then `UnsupportedProcedural` MUST be raised, the revision MUST NOT advance and no other asset MUST be evaluated in its place
 
@@ -24,10 +24,10 @@ When it is reopened and exported
 Then the export MUST be byte-identical to the export before saving
 
 ### Requirement: Internal Compatibility Aliases
-Painter asset names SHALL exist only in an internal alias table used by `resource.search`; shipped assets MUST carry UzPainter names and provenance records.
+Reference asset names SHALL exist only in an internal alias table used by `resource.search`; shipped assets MUST carry UzPainter names and provenance records.
 
 #### Scenario: Alias lookup
-Given a script calling `resource.search` with a Painter asset name that maps to a certified family
+Given a script calling `resource.search` with a reference asset name that maps to a certified family
 When the search runs
 Then the result MUST be the UzPainter asset with its UzPainter name and provenance, resolved through the alias table
 

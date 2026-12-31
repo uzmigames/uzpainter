@@ -22,7 +22,7 @@ The test set is every interior seam-ring texel: A's ring column and B's ring row
 | 2 | 380 (A 254, B 126) | 3 |
 | 1.5 | 636 (A 382, B 254) | 3 |
 
-Everything ran on the CPU from the private store, without Painter, within a 2-hour time box. Only counts are recorded here, and the scripts stay in private scratch (`pad211/`).
+Everything ran on the CPU from the private store, without the reference program, within a 2-hour time box. Only counts are recorded here, and the scripts stay in private scratch (`pad211/`).
 
 Terms:
 - **Unfolded plane.** Both quads lie in one 3D plane. The world (x, z) of a texel centre is therefore one common frame for both islands, and a ring texel's world position is its own island's UV map extended past the edge.
@@ -76,7 +76,7 @@ The cleanest case is r2-p0, A ring. Its value is (1 − β) times A's own 3-tap 
 - Plain 1/d gives 0.3693981, so the B weight is 1.000455 times √2.
 
 On B's ring at r2-p25 the unfolded point has fraction (0.25, 0.75) in A's 2×2:
-- Painter's value is (0.351196, 0.649719);
+- The reference program's value is (0.351196, 0.649719);
 - four-tap 1/d gives (0.350373, 0.649627).
 
 The residuals are 1 to 2·10⁻³ texel, of either sign. They are the same order as decision 206's offset reading in 1/d terms, where E·2⁻¹⁵ along corresponds to a sample point moved about 2.6·10⁻³ texel. That points to the same unexplained quantity, but this is not shown.

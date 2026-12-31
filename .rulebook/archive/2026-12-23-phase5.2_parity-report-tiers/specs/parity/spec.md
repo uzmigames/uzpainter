@@ -9,7 +9,7 @@ When the comparison runs locally on the owner's machine (decision 028)
 Then `parity/reports/phase5/tiers.json` lists every tier on both backends and records build hash H and the same lock as the packaging verification
 
 ### Requirement: Exact Equality For Tiers 0 To 2
-Tier 0, 1, 2a and 2b outputs MUST equal the Painter goldens, and Vulkan outputs MUST equal DX12 outputs byte for byte; a non-zero difference SHALL pass only when an owner-approved exception entry covers its domain and metric.
+Tier 0, 1, 2a and 2b outputs MUST equal the reference goldens, and Vulkan outputs MUST equal DX12 outputs byte for byte; a non-zero difference SHALL pass only when an owner-approved exception entry covers its domain and metric.
 
 #### Scenario: Unexplained texel difference
 Given a hat v8 Roughness map that differs from its golden in one texel and no exception entry for that domain
@@ -30,7 +30,7 @@ When the render uses a wrong material binding
 Then the comparison fails regardless of the entry's metric bounds
 
 ### Requirement: Separate Results And Public Numbers Only
-Every comparison SHALL report oracle stability, UzPainter repeatability and equality to Painter separately, with max, mean and p99 |Δ| and differing counts, and the public report MUST contain numbers and hashes only; difference maps and crops MUST stay in the private store.
+Every comparison SHALL report oracle stability, UzPainter repeatability and equality to the reference program separately, with max, mean and p99 |Δ| and differing counts, and the public report MUST contain numbers and hashes only; difference maps and crops MUST stay in the private store.
 
 #### Scenario: Guard over the published report
 Given the generated report and exception register

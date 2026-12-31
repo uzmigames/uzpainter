@@ -17,7 +17,7 @@ What is asked is measurable: one island per part, no overlap, no flipped or empt
 3. **Limits are a condition for saving.** The result is measured after it is written to texels, with the checker that `uv check` uses. If a limit is missed the report says which, no mesh is saved and the command ends with code 1. The limits are the ones above and can be changed in the parts file, where the change is on record.
 4. **The mesh is otherwise the same mesh.** Positions, triangles and their order, materials and corner normals are kept. Tangents and binormals stored in the FBX are dropped, because they belong to the UV that was replaced. The input's folder is refused as output, so an accepted file is never overwritten.
 5. **Methods from public literature, written here.** Tree-cotree cuts, Tutte's embedding, projected Newton on the symmetric Dirichlet energy and packing on bitmasks. `src/uv/UV.md` states each and its source. No third-party unwrapper is vendored.
-6. **Painter's own unwrap stays refused.** `AutoUnwrapSettings` still raises `NotYetSupported`: this command does not reproduce Painter's result and does not claim to.
+6. **The reference program's own unwrap stays refused.** `AutoUnwrapSettings` still raises `NotYetSupported`: this command does not reproduce the reference program's result and does not claim to.
 
 ## Alternatives Considered
 

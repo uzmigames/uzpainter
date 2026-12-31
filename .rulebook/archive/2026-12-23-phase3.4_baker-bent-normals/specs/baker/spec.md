@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bent Normals Tier 2b Equality
-Bent-normal maps MUST equal the Painter CPU goldens on the analytic fixtures and the wand and hat pairs, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
+Bent-normal maps MUST equal the reference CPU goldens on the analytic fixtures and the wand and hat pairs, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
 
 #### Scenario: Bevelled cube with highs
 Given the bevelled cube with highs and its private `BentNormals` golden

@@ -8,14 +8,14 @@ Related: `phase3.2_uze-uzmat-preset` (items 2.2, 2.6, 2.8, 3.6, landed in 3760ad
 The 08-export §4 table lists the UzEngine preset's outputs, but it leaves four points open:
 - the file depth of the normal and SpecularWeight maps ("PNG8/16");
 - what the height "sidecar" is;
-- how a preset that is not a Painter preset is told apart from one that is;
+- how a preset that is not a reference preset is told apart from one that is;
 - where the canonical 16-bit maps of EXP-10 live.
 
 The receipt also reported `linear` for every file, whatever encoding the file actually stored.
 
 ## Decision
 
-1. **Consumer layout.** The provenance record `assets/export-presets/uzengine.provenance.json` declares the layout `consumer`. That is a new value of `src/export/preset-provenance.schema.json`. The preset `assets/export-presets/uzengine.json` is not a Painter preset and has no Painter alias, so it makes no claim about Painter behaviour. The record validates on the CPU lane (decision 200). Its parity stays pending R-131 (decision 131).
+1. **Consumer layout.** The provenance record `assets/export-presets/uzengine.provenance.json` declares the layout `consumer`. That is a new value of `src/export/preset-provenance.schema.json`. The preset `assets/export-presets/uzengine.json` is not a reference preset and has no reference alias, so it makes no claim about reference behaviour. The record validates on the CPU lane (decision 200). Its parity stays pending R-131 (decision 131).
 2. **`uzengine` block.** Only shipped presets may carry this block. An inline preset that carries it is refused as an undocumented key. Per texture, the block states:
    - the binding;
    - the `.uztexture` format (BC4, BC5 or BC7);

@@ -33,7 +33,7 @@
 
 ## 6. Notes (feasibility slice, decision 302; 2026-10-19, branch `wt/bake-feas`)
 - A permitted early-feasibility slice (SUP-014, `docs/roadmap.md` rule 1), not acceptance of any item above: no box is ticked, and prerequisite 1.1 still gates the task.
-- Built: `src/bake/` (`EmbreeBaker` on the vendored Embree 4.4.1, its `BakeRequest`/`Capabilities`/`BakeResult`, the distance-based cage's primary ray, the AO usage), `tests/bake/` (authored fixtures generated in code, no Painter or Assets3D data) and the `bake-feasibility-tests` build step.
+- Built: `src/bake/` (`EmbreeBaker` on the vendored Embree 4.4.1, its `BakeRequest`/`Capabilities`/`BakeResult`, the distance-based cage's primary ray, the AO usage), `tests/bake/` (authored fixtures generated in code, no reference program or Assets3D data) and the `bake-feasibility-tests` build step.
   - Toward 2.2: a synchronous `bake`, plus the capability error for an unqualified CPU, ISA or Embree build. `IBaker` and `JobHandle` are still open.
   - Toward 2.3: Hammersley addressing by texel index and sample id, a fixed reduction order and fixed 16 x 16 tiles.
   - Toward 2.6: the texel classes uncovered / straight hit / back-face hit / centre miss, and the ray classes escaped / front / back-face / self. Cage hit, hidden and `SubSampling` are still open.
@@ -47,7 +47,7 @@
 - Toward 2.5: a custom cage given in memory (one per low part, same topology); loading it from a file stays `NotYetSupported`. Relative-to-bounding-box distances are still open.
 - Toward 2.6: the `CageHit` and `Hidden` (request mask) texel classes; `SubSampling` 1/2/4/8 as per-texel coverage and hit counts.
 - Toward 2.7: `DilationWidth` into uncovered texels only, RAW kept; `ApplyDiffusion` is refused (`NotYetSupported`). Units are still open.
-- Toward 2.8: `BakingParameters`/`Property` with the keys of `06-baking.md` §2, labels and option labels from the public pages, value types only where a page widget or the task states them (others `Pending`), typed `set()` in one transaction; Painter's `name()`, `widget_type()`, enum integers, ranges, `properties()` and every default but the three suffixes raise `NotYetSupported` until the Tier 0 capture (2.8, 2.9, 3.1). Linked groups (2.10) are not started.
+- Toward 2.8: `BakingParameters`/`Property` with the keys of `06-baking.md` §2, labels and option labels from the public pages, value types only where a page widget or the task states them (others `Pending`), typed `set()` in one transaction; the reference program's `name()`, `widget_type()`, enum integers, ranges, `properties()` and every default but the three suffixes raise `NotYetSupported` until the Tier 0 capture (2.8, 2.9, 3.1). Linked groups (2.10) are not started.
 - Toward 3.3 and 3.4: the bevelled cube with highs (a chamfered cube, a knob with an `_ignorebf` cover, a decoy) with analytic per-texel classes. Its bytes are identical at 1, 4 and 32 threads (SHA-256 `0034cd97…2f3ed`); the sphere scene's RAW AO, class and ray maps are byte-identical to slice 1's. `python -m pytest tests/bake/test_bake_feasibility.py`: exit 0, 31 passed.
 
 ## 8. Reconciliation and slice 3 (decision 311; 2026-10-19, branch `wt/bake3`)
@@ -67,7 +67,7 @@
   - toward 2.8: `RequestFromParameters`.
   - toward 2.10: `BakingSession` link groups as one transaction, and `ToBakeSettings`/`LoadBakeSettings`.
 - Still open:
-  - 2.5: the box size metric is not established, so a relative distance from the Painter parameters is refused.
+  - 2.5: the box size metric is not established, so a relative distance from the reference parameters is refused.
   - 2.7: `ApplyDiffusion` stays `NotYetSupported`, by the panel's majority.
   - 2.8, 2.9, 3.1 and 3.2: the Tier 0 capture on the owner's machine.
   - 2.10 was open at this slice: project persistence is completed in section 9.
@@ -77,7 +77,7 @@
 ## 9. Project persistence (2026-10-20, branch `fix/baking-project-persistence`)
 - Item 2.10 now includes `src/bake/baking_project.{h,cpp}`: independent loading, validated all-set storage, and `EditBakingSession`/`ExecuteBakingSession` through the real document and project-store transactions. Common/Detail and AO groups persist by texture-set ID in `bake_settings.linked_groups`; explicit empty groups survive reopening. Unrelated extension fields remain intact. The legacy common-group default applies only to consistent member values.
 - `tests/bake/test_baking_project.py`: 3 passed, 0 skipped on Debug (29.53 s). The three native cases (`roundtrip`, `transactions`, `invalid`) also passed on each of ReleaseSafe, ReleaseFast and ReleaseSmall. Real `.uzp` save/reopen covers values, groups, rename/reorder and unlink; transaction checks cover no-op, replay, stale revision, idempotency conflict, invalid values and commit-sink failure. Malformed metadata and unsupported original settings are rejected before replacement. Evidence: `tmp/scratch/baking-project/evidence.json`.
-- Documentation: `docs/architecture/06-baking.md` section 3.1 and this task's baker spec. Source citation/revision audit, Python lint/type checks, Zig formatting and Rulebook validation passed. No GPU or Painter session was used.
+- Documentation: `docs/architecture/06-baking.md` section 3.1 and this task's baker spec. Source citation/revision audit, Python lint/type checks, Zig formatting and Rulebook validation passed. No GPU or reference session was used.
 - Other baker usages, unrecorded property metadata/defaults and unsupported regrouping retain decision 311's refusals and their existing owners. Items 2.8, 2.9, 3.1, 3.2 and acceptance 4.1 remain open; this persistence result does not accept the parent task or any parity gate.
 
 ## 10. Closing items (decision 323; 2026-10-20, branch `wt/bake-model`)
@@ -87,7 +87,7 @@
 
   What stays refused, each refusal now naming `phase3.5_embree-bakers`:
   - the relative box-size metric: `NotYetSupported` unless the request names it;
-  - `CageMode` Automatic: `CapabilityError`. It is the capability manifest's release gap `substance_painter.baking.bake_async` @ `cage-mode:automatic`, seeded in `RELEASE_GAPS` and listed in `10-python-api.md` §3.
+  - `CageMode` Automatic: `CapabilityError`. It is the capability manifest's release gap `uzpainter.baking.bake_async` @ `cage-mode:automatic`, seeded in `RELEASE_GAPS` and listed in `10-python-api.md` §3.
 
   Evidence:
   - `uzp-bake-feasibility-tests run capability_errors` and `run relative_distances` (built with `zig build bake-feasibility-tests -j2`): exit 0, PASS each;
@@ -100,13 +100,13 @@
 
   Evidence: `uzp-bake-feasibility-tests run dilation`, `run units` and `run capability_errors` (exit 0, PASS each), plus the capabilities tests named under 2.5.
 - 2.9 and 3.2 ticked.
-  - The table: `assets/defaults/baking.json`, authored by UzmiGames, 60 keys plus the texture set's baking state. Each entry cites the Tier 0 record `tier0/defaults-templates/baking-defaults` on Painter 12.1.5 (`53d9cfc9...`, recordings r1 to r3 equal).
+  - The table: `assets/defaults/baking.json`, authored by UzmiGames, 60 keys plus the texture set's baking state. Each entry cites the Tier 0 record `tier0/defaults-templates/baking-defaults` on the reference program 12.1.5 (`53d9cfc9...`, recordings r1 to r3 equal).
   - The local check: `tools/bake/bake_defaults.py`, decision 323 §4.
   - Evidence: `python -m tools.bake.bake_defaults check --model <catalog dump>` run on the owner's machine against the private store, read only. Exit 0, status `pass`, 0 problems; table SHA-256 `cb5c925d...` in the working tree, after the check moved to `tools/bake/` (the paths of `tools/parity/` were held for Codex). `python -m pytest tests/bake/test_bake_defaults.py`: exit 0, 11 passed, with `test_the_private_capture_equals_the_table` run, not skipped.
 - 2.8 ticked (decision 323 §3).
   - The model: `BakingParameters`/`Property` are built from the authored table, embedded through `EmbedInputs`. `common()` gives 19 keys and `baker(usage)` gives every usage's observed keys. `name()`, `label()`, `widget_type()`, `enum_values()` and `enum_value()` answer from the table; enum integers come only from `enum_values()`. `set()` is typed and range-checked, in one transaction.
   - What stays refused with `NotYetSupported`:
-    - `properties()`, since Painter's meta properties carry its descriptive text and the clean room does not copy it;
+    - `properties()`, since the reference program's meta properties carry its descriptive text and the clean room does not copy it;
     - a value outside a key's range;
     - storing a value for a baker other than AO (its owner task);
     - the unestablished defaults of `OutputSize` and `TonemappingBounds`.
@@ -114,7 +114,7 @@
     - `python -m pytest tests/bake/test_baking_project.py`: exit 0, 4 passed, including `test_model_equals_the_authored_table` (the `catalog` dump equals the table).
     - `python -m pytest tests/bake/test_bake_feasibility.py -k "parameters or linked_groups or bake_settings or capability_errors or dilation or units or relative_distances"`: exit 0, 8 passed.
     - `tools.bake.bake_defaults check --model`: model equals table equals capture, exit 0.
-  - Item 3.1 stays open. Its Tier 0 API probe compares the Python `substance_painter.baking` surface, and `uzpainter.baking` is still gapped: binding the parameter API to Python (this task's Impact) is not done yet. The native model's metadata is already compared exactly through the `catalog` dump.
+  - Item 3.1 stays open. Its Tier 0 API probe compares the Python `uzpainter.baking` surface, and `uzpainter.baking` is still gapped: binding the parameter API to Python (this task's Impact) is not done yet. The native model's metadata is already compared exactly through the `catalog` dump.
 - 2.11 ticked (decision 323 §5).
   - The tools: `bake_inspect`, `bake_configure`, `bake_set_mesh_inputs`, `bake_capture_preset` and `bake_apply_preset` are served by the worker over the parameter model, each change one transaction.
   - The gates: the texture set's baking state arguments are gated release gaps, and `bake_start` stays a gap.
@@ -126,20 +126,20 @@
     - `tests/supervisor/test_registry.py -k "prompt or capabilities"`: exit 0, 4 passed.
 
 ## 11. The Python surface and item 3.1 (2026-10-20, branch `wt/bake-py`, commit 628513d7)
-- Bound: `substance_painter.baking.BakingParameters` (`BakingParameters(material_id)`, `from_texture_set`, `from_texture_set_name`, `texture_set`, `common()`, `baker(usage)`, `set()`, `get_curvature_method`, `get_enabled_bakers`, `is_textureset_enabled`), `baking.CurvatureMethod` and `properties.Property` (`value`, `name`, `short_name`, `label`, `widget_type`, `enum_values`, `enum_value`), over the native model (`src/python/bind_baking.cpp`, `python/uzpainter_facade/baking.py`).
-  - Each handle resolves through `bake::LoadBakingSession` on every call. `set()` is one transaction over `bake::EditBakingSession`. An `Enum` value is its integer; a pair is a tuple, as Painter documents `value()`.
+- Bound: `uzpainter.baking.BakingParameters` (`BakingParameters(material_id)`, `from_texture_set`, `from_texture_set_name`, `texture_set`, `common()`, `baker(usage)`, `set()`, `get_curvature_method`, `get_enabled_bakers`, `is_textureset_enabled`), `baking.CurvatureMethod` and `properties.Property` (`value`, `name`, `short_name`, `label`, `widget_type`, `enum_values`, `enum_value`), over the native model (`src/python/bind_baking.cpp`, `python/uzpainter_facade/baking.py`).
+  - Each handle resolves through `bake::LoadBakingSession` on every call. `set()` is one transaction over `bake::EditBakingSession`. An `Enum` value is its integer; a pair is a tuple, as the reference program documents `value()`.
   - Decision 323's refusals are kept, each `NotYetSupported` before any change: `Property.properties()`, the unestablished defaults of `OutputSize` and `TonemappingBounds`, out-of-range values, and values for a baker other than AO. The baking-state setters, `is_baker_enabled` and the UV-tile members name `phase3.5_embree-bakers`. `bake_async`, `bake_selected_textures_async` and the link-group functions stay gaps.
   - The manifest keeps the three `bake_async` release gaps. It adds `Property.value` @ `default-unestablished` and `BakingParameters.set` @ `out-of-range` and @ `baker-other-than-ao`. The replay's trace (`facade/baking-defaults` in `tools/capabilities/tier0-trace.json`) makes the exercised symbols `supported` with `tier0/defaults-templates/baking-defaults` (decision 112). `set`, `from_texture_set_name`, `texture_set` and `CurvatureMethod.FromNormalMap` are `pending-evidence`.
 - Item 3.1 stays open. `tests/python/test_pyapi_baking.py::test_baking_defaults_equal_painter` runs the recorder's own `painter_side.baking_capture` inside the embedded interpreter against the facade. It replays the golden as `record-defaults` recorded it: r1 fresh, r2 after save and reopen, r3 on a second fresh project. It compares every captured field with the private record (`53d9cfc9...`, read from the store, read only) by type-strict equality, on all 60 keys and the three state outputs.
   - Exact on all three recordings: `common().keys()` and every `baker(usage).keys()`, `name`, `short_name`, `label`, `widget_type`, `enum_values`, `enum_value` of every label, the `value()` of 58 of the 60 keys, `get_curvature_method`, `get_enabled_bakers` and `is_textureset_enabled`.
   - Not exact (refused with `NotYetSupported`, named in the test's `REFUSED`; the test asserts this exact set):
-    - the `value()` of `OutputSize` and of Curvature's `TonemappingBounds`: Painter returns a value on a fresh project, and UzPainter refuses it as an unestablished default (decision 323);
+    - the `value()` of `OutputSize` and of Curvature's `TonemappingBounds`: the reference program returns a value on a fresh project, and UzPainter refuses it as an unestablished default (decision 323);
     - `properties()` of every key: the clean-room refusal (decision 323).
   - So the metadata the item names is exact, but two current defaults are refused, not equal. 3.1 closes when those two values are established by a recording (for example `OutputSize` at a second texture-set resolution) or the owner accepts the refusal.
 - Tail 5.1 to 5.3 ticked (this section with sections 6 to 10):
   - Docs: `src/python/PYAPI.md` (`baking` and `properties`), `python/FACADE.md` §1 and §2, `docs/architecture/06-baking.md` §2.
   - Tests: `tests/python/test_pyapi_baking.py` (table readback, set, save and reopen; refusals before any change; the Tier 0 replay), and the baking recipes added to `tests/python/test_capability_conformance.py`.
-- Evidence (no GPU, no Painter). Logs are in `tmp/scratch/bake-py/`:
+- Evidence (no GPU, no reference program). Logs are in `tmp/scratch/bake-py/`:
   - `zig build pyapi-tests -j2` and `zig build painter -j2`: exit 0.
   - `python -m pytest tests/python/test_pyapi_baking.py tests/python/test_capability_conformance.py tests/python/test_pyapi_native.py::test_later_phase_calls_raise_not_yet_supported_before_mutation tests/python/test_pyapi_facade.py::test_every_facade_symbol_is_documented_and_no_private_symbol_exists`: 9 passed, 1 failed (`pytest-python.log`). The failure was `test_supported_entries_equal_the_tier0_trace`: `uzpainter.exception` still cited the golden after `NotYetSupported` was dropped from the evidence. After the fix, that node id alone passed: exit 0, 1 passed (`pytest-rerun.log`). `test_baking_defaults_equal_painter` ran against the store, not skipped.
   - `python -m pytest tests/capabilities/test_capabilities.py`: exit 0, 28 passed (`pytest-capabilities.log`).
@@ -148,7 +148,7 @@
 
 ## 12. Promoted catalog and initialization controls (2026-10-23)
 - Supersedes the candidate-only observation under 3.1 and the two value refusals in section 11. The promoted envelope is `painter-12.2.0+js-api.1.1.20-env-a981b586eae7`. The authored table cites the current baseline and all eight controls in `initial_observations`; the private captures themselves stay outside the repository.
-- The catalog now has 59 properties: `OffsetMap` is absent; `MaxDepth` and `MaxHeight` use the observed current range. Explicit legacy catalogs retain their own shape, empty legacy `OffsetMap` round-trips, and nonempty/malformed legacy inputs still refuse before request construction. No descriptive Painter metadata is reproduced.
+- The catalog now has 59 properties: `OffsetMap` is absent; `MaxDepth` and `MaxHeight` use the observed current range. Explicit legacy catalogs retain their own shape, empty legacy `OffsetMap` round-trips, and nonempty/malformed legacy inputs still refuse before request construction. No descriptive reference metadata is reproduced.
 - All nine cases have identical r1/r2/r3 observations within the case. Fresh plane resolutions 256, 512, 1024 and 2048 establish initial `OutputSize` pairs `(8, 8)`, `(9, 9)`, `(10, 10)` and `(11, 11)`; the bevelled cube at 256 agrees. A 256 project resized to 1024 or to 256x1024 retains `(8, 8)`; a 1024 project resized to 256 retains `(10, 10)`, including save/reopen and recreation. Initial Curvature `TonemappingBounds` is `(-1.0, 1.0)` in all 27 recordings. Both declared defaults remain null.
 - Implementation stores the observed initial bake size once during project creation, before later resolution edits; explicit values override it. Creation sizes outside the observed map and standalone models without context retain an unset-value refusal. Initial Curvature bounds are a separate catalog field; Curvature setters and post-bake behavior are not newly supported.
 - `tests/python/test_pyapi_baking.py` compares the recorder's own code against every field of all nine admitted captures, with only the existing descriptive `properties()` refusal. Each successful replay has its own actual capability trace; evidence lists and the generated manifest match those traces. No trace or acceptance is manufactured from the authored table.
@@ -161,7 +161,7 @@
   - Repeatable across thread counts: `tests/bake/test_bake_feasibility.py` passed 110 of 110, including `test_bytes_equal_across_thread_counts[*]` (10 fixtures at 1, 4 and every hardware thread) and `test_native_case[threads_in_process]`, `[bevel_threads_in_process]` and `[cage_file_threads_in_process]`.
   - Linked-set changes atomic: `test_native_case[linked_groups]` and `[bake_settings]` passed, as did `tests/bake/test_baking_project.py` (4 of 4, including `test_baking_project[transactions]`).
   - Defaults: `tests/bake/test_bake_defaults.py` passed 17 of 17, with `test_the_private_capture_equals_the_table` run, not skipped. It was run again on its own with Ruff and mypy clean on the five baking test and tool files.
-  - Property metadata and values against the Tier 0 goldens: `tests/python/test_pyapi_baking.py::test_baking_defaults_equal_painter[*]` failed 9 of 9. In each case `differences == []` and the refused-set assertion pass first, so every compared value and named metadata field is exact on all nine captures. The test then fails in `check_trace`: the replay exercises `substance_painter.project.get_uuid` and `uzpainter.project.get_uuid`, which `tools/capabilities/tier0-trace.json` does not record for `facade/baking-defaults*`. The cause is 2daad902 (2026-10-25), which made `painter_side.create_project` call `project.get_uuid()` for the own-project guard after the traces were last written (ae45b4bc). The same drift fails 71 Tier 0 replay tests across `tests/python/`, so this is not specific to baking.
+  - Property metadata and values against the Tier 0 goldens: `tests/python/test_pyapi_baking.py::test_baking_defaults_equal_painter[*]` failed 9 of 9. In each case `differences == []` and the refused-set assertion pass first, so every compared value and named metadata field is exact on all nine captures. The test then fails in `check_trace`: the replay exercises `uzpainter.project.get_uuid` and `uzpainter.project.get_uuid`, which `tools/capabilities/tier0-trace.json` does not record for `facade/baking-defaults*`. The cause is 2daad902 (2026-10-25), which made `painter_side.create_project` call `project.get_uuid()` for the own-project guard after the traces were last written (ae45b4bc). The same drift fails 71 Tier 0 replay tests across `tests/python/`, so this is not specific to baking.
   - To close 4.1, the coordinator or Codex root decides whether the guard's `get_uuid` belongs in replay traces, which would mean regenerating them with `UZP_UPDATE_TIER0_TRACE=1`, or should be excluded from them. Then `test_baking_defaults_equal_painter` must pass. Adding the symbol here would claim `get_uuid` evidence from goldens that never compared its value, so this attempt does not do it.
 
 ## 14. Acceptance (2026-11-08)

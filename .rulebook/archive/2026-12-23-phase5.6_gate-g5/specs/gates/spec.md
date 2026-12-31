@@ -25,7 +25,7 @@ When G5 is evaluated
 Then the gate fails and names the gap
 
 ### Requirement: No Full-Replacement Claim With An Open Gap
-The gate record and the release documents MUST NOT call UzPainter a full replacement of Substance Painter while a required gap is open.
+The gate record and the release documents MUST NOT call UzPainter a full replacement of the reference program while a required gap is open.
 
 #### Scenario: Release notes claim full replacement
 Given an open required gap covered only by a scope decision that narrows v1

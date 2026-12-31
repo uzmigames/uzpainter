@@ -10,7 +10,7 @@ Owner question Q9 asked for the deployment matrix (minimum Windows/CPU/GPU, mand
 
 ## Decision
 
-UzPainter targets Windows 10/11 x64 only for now; no Linux or macOS. DX12 is the primary GPU backend and Vulkan the second backend on Windows. A GPU is required for compositing, preview and path tracing. CPU baking needs no GPU and runs on the Windows/CPU/ISA configurations qualified for the pinned Embree build, with an explicit capability error elsewhere; cross-machine repeatability is measured separately. Distribution is one folder. WARP is probed and reported, never mandatory. CI: the owner's machine (GPU plus a licensed Painter) is the self-hosted GPU runner and holds the private oracle store; hosted runners run the CPU-only lanes without oracle blobs. See docs/architecture/13-engine-integration.md §5 and docs/architecture/14-parity-testing.md §6-7.
+UzPainter targets Windows 10/11 x64 only for now; no Linux or macOS. DX12 is the primary GPU backend and Vulkan the second backend on Windows. A GPU is required for compositing, preview and path tracing. CPU baking needs no GPU and runs on the Windows/CPU/ISA configurations qualified for the pinned Embree build, with an explicit capability error elsewhere; cross-machine repeatability is measured separately. Distribution is one folder. WARP is probed and reported, never mandatory. CI: the owner's machine (GPU plus a licensed reference program) is the self-hosted GPU runner and holds the private oracle store; hosted runners run the CPU-only lanes without oracle blobs. See docs/architecture/13-engine-integration.md §5 and docs/architecture/14-parity-testing.md §6-7.
 
 ## Alternatives Considered
 

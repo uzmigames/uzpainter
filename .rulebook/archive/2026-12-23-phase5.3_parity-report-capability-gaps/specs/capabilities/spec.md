@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Release Manifest Shows Every Gap
-The capability manifest generated from the frozen release build SHALL list every Painter Python symbol and every UzPainter operation with one of the statuses `supported`, `desktop-only-omitted` or `release-gap`, and MUST show every remaining output-affecting gap explicitly.
+The capability manifest generated from the frozen release build SHALL list every reference Python symbol and every UzPainter operation with one of the statuses `supported`, `desktop-only-omitted` or `release-gap`, and MUST show every remaining output-affecting gap explicitly.
 
 #### Scenario: Unimplemented feature present
 Given material layering is not implemented in the frozen build
@@ -38,7 +38,7 @@ When a script calls a symbol whose status is `release-gap`
 Then `NotYetSupported` is raised and the project stays at revision R
 
 ### Requirement: No Full-Replacement Claim While A Gap Is Open
-The manifest, release notes and `README.md` MUST NOT call UzPainter a full replacement of Substance Painter while any required gap is open.
+The manifest, release notes and `README.md` MUST NOT call UzPainter a full replacement of the reference program while any required gap is open.
 
 #### Scenario: Wording check
 Given one in-scope gap still `blocking`

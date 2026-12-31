@@ -21,7 +21,7 @@ DAG gate: rebuild-from-dump equality on wand — the wand v1 project dumped, reb
 
 ## Parent harness (decision 142)
 - Scenario `tests/parity/recipe/wand_v1/runner.py`, tests `test_wand_recipe.py`. Report `tools/parity/recipe_rebuild.py` with schema `parity/schema/recipe-rebuild-report.json` and its guard rule.
-- The gate compares UzPainter with itself, so it reads no Painter golden. It skips a comparison only on UzPainter's explicit refusal, and the skip names that refusal.
+- The gate compares UzPainter with itself, so it reads no reference golden. It skips a comparison only on UzPainter's explicit refusal, and the skip names that refusal.
 - Measured on 2026-10-12 with the R9-pinned scripts:
   - the rebuilt wand has the original's digest;
   - `isolate` restores state;

@@ -6,10 +6,10 @@
 
 ## Context
 
-Item 2.3 of `phase1.11_compositor-blend-gaps` asks to record PassThrough through Painter's documented API and fit it. Otherwise it asks to record PassThrough `not_migratable` with the reason, and to ask the owner.
+Item 2.3 of `phase1.11_compositor-blend-gaps` asks to record PassThrough through the reference program's documented API and fit it. Otherwise it asks to record PassThrough `not_migratable` with the reason, and to ask the owner.
 
-- **The API cannot set it.** Painter 12.1.0's python-doc lists `BlendingMode.PassThrough`, but the runtime has no such member, and a new group defaults to `Normal` (phase0.6 finding). No existing golden records the mode, so it cannot be fitted now.
-- **The UI can.** Decision 029 lets an agent that holds the Painter lock set UI-only values through UI automation, with a settings sheet. `phase0.7_tier0-semantics-ui-cases` item 2.4 already scopes the PassThrough goldens, with and without masks.
+- **The API cannot set it.** The reference program 12.1.0's python-doc lists `BlendingMode.PassThrough`, but the runtime has no such member, and a new group defaults to `Normal` (phase0.6 finding). No existing golden records the mode, so it cannot be fitted now.
+- **The UI can.** Decision 029 lets an agent that holds the reference lock set UI-only values through UI automation, with a settings sheet. `phase0.7_tier0-semantics-ui-cases` item 2.4 already scopes the PassThrough goldens, with and without masks.
 - **The evaluator has a hypothesis.** The children composite into the enclosing list with their opacities scaled by the group's.
 - **No current asset uses it.** No Assets3D stack in `Pipeline/` uses a PassThrough group or a `blend` key: Wand v1, Belt v5 (`retopology/waist-v5/stack-belt.json` and `stack-sash.json`), hat and staff. Tunic v10 has no stack file in `Pipeline/` yet.
 
@@ -43,7 +43,7 @@ The owner delegated decisions. The model panel was consulted (cx/gpt-6-astra, ki
 
 ## Outcome (same day)
 
-phase0.7 ui-cases recorded `tier0/semantics-ui/group-passthrough-masks` (decision 047), with r1 = r2 on 24 of 24 maps. Its stack is the `group-masks` stack: fields A, then a group at 0.75 holding fields B in Multiply under a uniform fill in Screen at 0.5. It has four mask placements, three channels (RGB16, sRGB8, RGB32F) and Normal-mode controls. At runtime Painter 12.1.5's member is `Passthrough`, not the documented `PassThrough`.
+phase0.7 ui-cases recorded `tier0/semantics-ui/group-passthrough-masks` (decision 047), with r1 = r2 on 24 of 24 maps. Its stack is the `group-masks` stack: fields A, then a group at 0.75 holding fields B in Multiply under a uniform fill in Screen at 0.5. It has four mask placements, three channels (RGB16, sRGB8, RGB32F) and Normal-mode controls. At runtime the reference program 12.1.5's member is `Passthrough`, not the documented `PassThrough`.
 
 **The golden refutes the hypothesis.** The scaled-children model was off on almost every value, by up to 5 530 RGB16 codes.
 

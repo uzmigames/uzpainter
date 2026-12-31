@@ -9,12 +9,12 @@ When it is serialised, loaded into a new project and serialised again
 Then both serialisations are identical and match the pipeline standard's values
 
 ### Requirement: Display State Limited To The Fixed Pipeline
-Display state SHALL support only the fixed render pipeline of decision 038: the display configuration MUST be OCIO with Painter's substance config and the view `Default - sRGB`, the colour LUT MUST be none, shader parameters MUST be those of the default `open-pbr` instance, and a value outside the pipeline MUST fail with an explicit unsupported-value error naming decision 038, never be stored or ignored silently. The documented `substance_painter.display` symbols SHALL remain available (decision 042).
+Display state SHALL support only the fixed render pipeline of decision 038: the display configuration MUST be OCIO with the reference program's shipped config and the view `Default - sRGB`, the colour LUT MUST be none, shader parameters MUST be those of the default `open-pbr` instance, and a value outside the pipeline MUST fail with an explicit unsupported-value error naming decision 038, never be stored or ignored silently. The documented `uzpainter.display` symbols SHALL remain available (decision 042).
 
 #### Scenario: Tone mapping on a colour-managed project
 Given a project created with OCIO colour management
-When `substance_painter.display.set_tone_mapping` is called
-Then it raises `RuntimeError` as Painter documents and the display state is unchanged
+When `uzpainter.display.set_tone_mapping` is called
+Then it raises `RuntimeError` as the reference program documents and the display state is unchanged
 
 #### Scenario: Value outside the fixed pipeline
 Given a project under the common comparison standard

@@ -63,6 +63,6 @@ Every PARTLY point is adopted below. GPT's DISAGREE on C4 concerns the side effe
 ## Consequences
 
 - The diagnostics run on the CPU, like the export. No GPU code changes. The GPU equals the CPU on the diagnostics already (`diagnostics-gpu-vs-cpu`, decision 075 §6).
-- Painter has no equivalent, so no Painter recording is needed.
+- The reference program has no equivalent, so no reference recording is needed.
 - `uzpainter.diagnostics.{isolate, contribution, material_views, region_stats, snapshot_layer_tree, diff_snapshots}` move from release gap to `pending-evidence` (UzPainter-only; gate G5 decides on their contract tests).
 - phase2.6 owns the final MCP contract of these tools (schemas, omission rule, registry). This decision fixes their behaviour.

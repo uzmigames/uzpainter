@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 21 of 21 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites
@@ -21,7 +21,7 @@
 - [ ] 3.1 Tier 0 goldens on the UDIM mesh: per-tile uniform and bitmap fills exact in a local run on the owner's machine (decision 028)
 - [ ] 3.2 Tier 0 golden: `UVTile` geometry mask including one tile and excluding the others
 - [ ] 3.3 Tier 0 golden: `Fill` projection per-tile matching and a UV projection crossing a tile boundary
-- [ ] 3.4 Tier 0 golden: a triangle spanning two tiles evaluates as in Painter and is flagged in the certificate
+- [ ] 3.4 Tier 0 golden: a triangle spanning two tiles evaluates as in the reference program and is flagged in the certificate
 - [ ] 3.5 API probes: workflow and tile-list readback after set, save and reopen
 - [ ] 3.6 Regression: the `Default` workflow still rejects UVs outside 0–1 and the Phase 1–3 Tier 0 corpus is unchanged
 - [ ] 3.7 Store test: two paint layers on the same channel in two different UV tiles keep separate planes after save/reopen and compaction

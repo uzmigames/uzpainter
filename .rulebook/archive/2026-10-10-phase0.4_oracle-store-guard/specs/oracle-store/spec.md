@@ -4,7 +4,7 @@
 The repository guard MUST reject any file whose SHA-256 is in the private store index and any JSON data file under `parity/` that fails its public schema, checking content rather than only file signatures, as a pre-commit hook and as a CI check.
 
 #### Scenario: Recorded PNG is blocked
-Given a recorded Painter export PNG whose hash is in the store index
+Given a recorded the reference program export PNG whose hash is in the store index
 When it is staged and the pre-commit guard runs
 Then the commit is rejected
 

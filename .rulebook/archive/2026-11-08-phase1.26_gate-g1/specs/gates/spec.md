@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Gate G1 Foundation green
-Gate G1 SHALL close only when G0 and every joined item (P1-WAND, P1-STORE, P1-MESH) are accepted and the gate record evidences each G1 clause of `docs/roadmap.md`: Wand v1 maps equal to the private Painter goldens and byte-stable across two runs; the three pipeline scripts running unchanged through the adapter; save/reopen/revert verified with fault injection including commit-then-die retry; certificate and reload fixtures passing.
+Gate G1 SHALL close only when G0 and every joined item (P1-WAND, P1-STORE, P1-MESH) are accepted and the gate record evidences each G1 clause of `docs/roadmap.md`: Wand v1 maps equal to the private reference goldens and byte-stable across two runs; the three pipeline scripts running unchanged through the adapter; save/reopen/revert verified with fault injection including commit-then-die retry; certificate and reload fixtures passing.
 
 #### Scenario: All clauses evidenced
 Given G0 accepted and P1-WAND, P1-STORE and P1-MESH accepted
@@ -22,4 +22,4 @@ The G1 gate record MUST contain numbers and hashes only and SHALL be published i
 #### Scenario: Gate commit
 Given the gate record and regenerated capability manifest
 When the repository guard and `uzpainter parity verify` run
-Then both pass and no Painter output is present in the repository
+Then both pass and no reference output is present in the repository

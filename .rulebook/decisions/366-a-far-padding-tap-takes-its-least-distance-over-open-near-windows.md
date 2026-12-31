@@ -6,7 +6,7 @@
 
 ## Context
 
-After decision 365, the Wand's first diagnostic measure (`test_wand_measure.py`, decision 286) differs from Painter only around the islands. Counts per map, on the ring:
+After decision 365, the Wand's first diagnostic measure (`test_wand_measure.py`, decision 286) differs from the reference program only around the islands. Counts per map, on the ring:
 
 | Map | Ring texels differing (of 6,334) |
 | --- | ---: |
@@ -18,7 +18,7 @@ After decision 365, the Wand's first diagnostic measure (`test_wand_measure.py`,
 
 The Normal also differs on 45 covered edge texels. The interior of the other four maps is exact, and their gutter differences are copies of the ring.
 
-Almost all of those ring texels are 4-tap far chains flagged multi-facet, the bevelled-cube family; only one is a window-side case. On kernel-bevelled-cube-256, ring texels whose far taps are held by two open windows show Painter's implied distances taking, tap by tap, the least over the windows' far triangles J. A window whose edge lies 1.182 texels away does not count.
+Almost all of those ring texels are 4-tap far chains flagged multi-facet, the bevelled-cube family; only one is a window-side case. On kernel-bevelled-cube-256, ring texels whose far taps are held by two open windows show the reference program's implied distances taking, tap by tap, the least over the windows' far triangles J. A window whose edge lies 1.182 texels away does not count.
 
 The variants measured on all 29 kernel probes:
 
@@ -46,6 +46,6 @@ No tolerance, exception or refusal lift.
 
 ## Consequences
 
-On the 29 kernel probes, the ring misses fall from 984 to 915 (cube 309 -> 240) with zero new coordinates. The compiled ring equals the reference on all 168,275 ring texels, taps and values. `test_far_tap_takes_the_least_distance_over_its_open_windows` pins cube texel (71, 4), whose taps equal the ones decoded from Painter's recording.
+On the 29 kernel probes, the ring misses fall from 984 to 915 (cube 309 -> 240) with zero new coordinates. The compiled ring equals the reference on all 168,275 ring texels, taps and values. `test_far_tap_takes_the_least_distance_over_its_open_windows` pins cube texel (71, 4), whose taps equal the ones decoded from the reference program's recording.
 
 `tests/parity/tier1/wand_v1/test_wand_measure.py` runs the Wand diagnostic measure on demand (`UZP_WAND_MEASURE=1`); the Wand is re-measured after this decision. Item 2.7 and refusals 245/259 stay open.

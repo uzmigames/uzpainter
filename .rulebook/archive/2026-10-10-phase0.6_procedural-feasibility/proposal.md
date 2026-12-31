@@ -1,7 +1,7 @@
 # Proposal: phase0.6_procedural-feasibility
 
 ## Why
-Painter's generators, grunges and smart materials are `.sbsar` graphs run by Adobe's engine; UzPainter cannot execute them and ships no Adobe runtime or content (decision 002; D4 decision 006). Recorded recipes (locked bracers, hat, body) depend on them, so UzPainter must reimplement certified families from public literature and calibrate them black-box against private Painter oracles (`docs/architecture/05-procedural-content.md` §1–§3, §6). Under Q1 (decision 017) a non-zero residual passes only through an owner-approved exception, so Phase 3's procedural scope must be decided on measured residuals, not hopes (PRD MAT-03, ARC-05, CLR-01, CLR-06, OWN-01; `docs/roadmap.md` rule 1: feasibility starts in Phase 0; `docs/dag.md` P0-FEAS-PROC, implements D4).
+The reference program's generators, grunges and smart materials are `.sbsar` graphs run by the vendor's engine; UzPainter cannot execute them and ships no vendor runtime or content (decision 002; D4 decision 006). Recorded recipes (locked bracers, hat, body) depend on them, so UzPainter must reimplement certified families from public literature and calibrate them black-box against private reference oracles (`docs/architecture/05-procedural-content.md` §1–§3, §6). Under Q1 (decision 017) a non-zero residual passes only through an owner-approved exception, so Phase 3's procedural scope must be decided on measured residuals, not hopes (PRD MAT-03, ARC-05, CLR-01, CLR-06, OWN-01; `docs/roadmap.md` rule 1: feasibility starts in Phase 0; `docs/dag.md` P0-FEAS-PROC, implements D4).
 
 ## What Changes
 - Feasibility prototypes of two mesh-map generators from the `05-…` §3 family list (chosen among those the recorded recipes use and named in the report) and of Leather Damaged expanded into the families it references, written from the public sources of `05-…` §3 (procedural noise, edge/cavity detection from curvature and AO maps, morphological and blur operators) and the parameter semantics discovered through the documented `Property` and `SourceSubstance` API.
@@ -11,7 +11,7 @@ Painter's generators, grunges and smart materials are `.sbsar` graphs run by Ado
 - Fitted parameters with public source and residual in `parity/semantics/procedural-feasibility.json`.
 
 ## Dependencies
-- Prerequisites: `phase0.3_painter-oracle-recorder` (P0-RECORDER), `phase0.5_private-oracle-store` (P0-STORE).
+- Prerequisites: `phase0.3_reference-oracle-recorder` (P0-RECORDER), `phase0.5_private-oracle-store` (P0-STORE).
 - Successors: `phase3.3_procedural-families` (P3-PROC) and gate `phase0.10_gate-g0` (G0).
 
 ## Acceptance

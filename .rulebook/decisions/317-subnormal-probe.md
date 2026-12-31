@@ -1,4 +1,4 @@
-# 317. Painter's handling of subnormal float32 values is measured as a black box by one Tier 0 request, `blend-subnormal-f32`, before the CPU reference or the GPU paths change; designed, recording pending
+# 317. The reference program's handling of subnormal float32 values is measured as a black box by one Tier 0 request, `blend-subnormal-f32`, before the CPU reference or the GPU paths change; designed, recording pending
 
 **Status**: accepted (the request); recording pending
 **Date**: 2026-10-20
@@ -11,14 +11,14 @@ Decision 313's Vulkan sweep found that the GPU flushes subnormal float32 operand
 - **(a)** the CPU reference flushes subnormals (FTZ, flush to zero, on results; DAZ, denormals are zero, on operands);
 - **(b)** the CPU reference stays as it is, and GPU evaluation is refused wherever subnormal operands occur.
 
-Acceptance is equality with Painter (decision 001), so the choice depends on what Painter itself does with subnormal float32 values. No golden contains a subnormal value. Painter is a GPU application: it renders with Vulkan (`src/evaluator/hwmath.h`), and the recording GPU's reciprocal, square root and arcsine, which the evaluator reproduces from measured tables, treat subnormal inputs as zero. That makes flushing a likely outcome, but it is not evidence about Painter's blend path, its bitmap read or its export.
+Acceptance is equality with the reference program (decision 001), so the choice depends on what the reference program itself does with subnormal float32 values. No golden contains a subnormal value. The reference program is a GPU application: it renders with Vulkan (`src/evaluator/hwmath.h`), and the recording GPU's reciprocal, square root and arcsine, which the evaluator reproduces from measured tables, treat subnormal inputs as zero. That makes flushing a likely outcome, but it is not evidence about the reference program's blend path, its bitmap read or its export.
 
 Two facts limit how far decision 313's numbers reach:
 
 - Its subnormal operands are all non-negative. In `SubnormalImage` (`tests/evaluator/evaluator_test.cpp`), the sign `(k >> 7) & 0x80000000u` of a 32-bit `k` is always 0. Fixed afterwards to `(k << 7) & 0x80000000u` (bit 24 of `k`), so both signs occur; the re-run sweep still reports 172 of 240 and names the modes: Color, ColorBurn, ColorDodge, Darken, Difference, Exclusion, HardLight, InverseSubtract, Lighten, LinearDodge, LinearLight, Multiply, Normal, NormalMapCombine, NormalMapDetail, NormalMapInverseDetail, Overlay, PinLight, Replace, Saturation, Screen, SoftLight, Subtract, Tint, Value, VividLight.
 - Its 240 combinations are L32F and RGB32F, each with and without coverage, over 30 modes at opacities 1 and 0.7. Decision 313 does not say which modes the 172 are.
 
-The coordinator's brief asked for one small Tier 0 semantics request: at most 256 px, under 1 minute of Painter time, reusing the tier0 semantics machinery and its EXR fixture writer.
+The coordinator's brief asked for one small Tier 0 semantics request: at most 256 px, under 1 minute of reference time, reusing the tier0 semantics machinery and its EXR fixture writer.
 
 ## Decision
 
@@ -74,11 +74,11 @@ The negative entries also show the sign of a flushed zero.
 
 - One export step: User0-User7 and `meshMap/normal_base`, as OpenEXR 32f with `passthrough` padding and no dithering. That is 72 files of 256 px.
 - The step is not repeated within the session: the recorder's r1 and r2 already record the request twice.
-- The expected Painter time is well under 1 minute. This is an estimate, not a measurement: the request has 433 API steps and 144 files of 256 px over r1 and r2. Decision 272's six 512 px probes took 30 s of recording in total.
+- The expected reference time is well under 1 minute. This is an estimate, not a measurement: the request has 433 API steps and 144 files of 256 px over r1 and r2. Decision 272's six 512 px probes took 30 s of recording in total.
 
 ### 5. Reading the record (CPU only, after the recording)
 
-- Per slot and per component, compare Painter's bits with the CPU reference (`CpuTileStore`) under four flush models:
+- Per slot and per component, compare the reference program's bits with the CPU reference (`CpuTileStore`) under four flush models:
   - **IEEE**: the reference as it is, with gradual underflow;
   - **DAZ**: subnormal float32 operands read as zero of their sign;
   - **FTZ**: subnormal float32 results flushed to zero of their sign;
@@ -89,7 +89,7 @@ The negative entries also show the sign of a flushed zero.
   - a step is refused;
   - an R block or a B block is not uniform inside its 16 x 16 texels;
   - a texel whose operands and IEEE result are all normal differs from the IEEE reference (those are decision 313's established parity, so a difference there means the path or the reading is wrong, not the flush).
-- The no-stack control alone is void, and the rest stands, if `normal_base` is not exact on the B values, for example because Painter stores mesh maps at 16 bits.
+- The no-stack control alone is void, and the rest stands, if `normal_base` is not exact on the B values, for example because the reference program stores mesh maps at 16 bits.
 
 ### 6. What each outcome implies
 
@@ -101,15 +101,15 @@ The negative entries also show the sign of a flushed zero.
 | **O: flushed at output** | every subnormal output is zero, normal_base included | operand seen | flushed | flush subnormal results where the channel is stored or exported, never in the arithmetic | The final store must flush the same way. Whether the GPU's per-operation FTZ matches that is checked against the record; where it does not, the remedy is as in P. |
 | **M: mixed** | per mode or per opacity (for example, Normal at 1 kept as a copy while 0.7 flushes) | per mode | per mode | the flags of each mode, as measured | Equal per mode only where the GPU's flags match; other modes are refused on the GPU by name. |
 
-- The sign of a flushed zero is part of every outcome. NVIDIA's FTZ keeps the sign (−2^-149 becomes −0). If Painter gives +0, the GPU differs on the negative entries even under outcome A.
+- The sign of a flushed zero is part of every outcome. NVIDIA's FTZ keeps the sign (−2^-149 becomes −0). If the reference program gives +0, the GPU differs on the negative entries even under outcome A.
 - **Scope.**
   - The request measures RGB32F without coverage. Decision 313's L32F and coverage combinations are not recorded. An L channel would need a grey reading of the colour EXR, whose own arithmetic would confound the read (decision 048), and coverage needs masks.
-  - The outcome carries over to them on the assumption that Painter's flush is a property of its float32 arithmetic, not of the channel count or the coverage.
+  - The outcome carries over to them on the assumption that the reference program's flush is a property of its float32 arithmetic, not of the channel count or the coverage.
   - After the fix, decision 313's sweep is re-run with the evaluator's new flags. It must then equal the CPU on all 240 combinations, or the remaining differences must be refused by name.
 
 ## Alternatives Considered
 
-- **Choosing fix (a) or (b) now**, on the expectation that a Vulkan application flushes: rejected. Acceptance is Painter's output, and the read, the arithmetic and the export can each flush or keep subnormals independently.
+- **Choosing fix (a) or (b) now**, on the expectation that a Vulkan application flushes: rejected. Acceptance is the reference program's output, and the read, the arithmetic and the export can each flush or keep subnormals independently.
 - **One texture set per mode on a larger grid:** rejected. Per-channel modes on the upper fill give 64 slots on eight sets in one request.
 - **Default (bilinear) filtering:** rejected. Its weights add a multiply on every sample, which would mix up the read and the arithmetic.
 - **A mask for opacity 0.7:** rejected. Mask precision (`tier0/mask/precision`) would add quantisation. The layer's opacity is an exact control.

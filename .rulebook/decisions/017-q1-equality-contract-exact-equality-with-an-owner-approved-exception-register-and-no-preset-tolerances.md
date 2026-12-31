@@ -10,7 +10,7 @@ Owner question Q1 (docs/analysis/architecture-discussion/05-resolution.md §4) a
 
 ## Decision
 
-Exact equality is the rule in every comparison domain: native decoded texture values, API readbacks, encoded bytes where a contract names them, and reference renders. A divergence passes only through an owner-approved, versioned exception backed by evidence (domain, metric and bound; proof that the oracle itself is unstable or the difference irreducible; a defect-detection test showing the bound still catches intentional errors), recorded in the exception register (.rulebook/decisions/ plus parity/exceptions.json; docs/architecture/14-parity-testing.md §5). There are no preset tolerances: the round-1 numbers are proposals only, and diagnostic metrics (FLIP, mean, p99) never grant an exception. Oracle stability, UzPainter repeatability and equality to Painter are reported separately. The reference machine is the owner's machine (decision 022). This refines decision 001, which stays accepted, and closes its deferred-tolerance alternative.
+Exact equality is the rule in every comparison domain: native decoded texture values, API readbacks, encoded bytes where a contract names them, and reference renders. A divergence passes only through an owner-approved, versioned exception backed by evidence (domain, metric and bound; proof that the oracle itself is unstable or the difference irreducible; a defect-detection test showing the bound still catches intentional errors), recorded in the exception register (.rulebook/decisions/ plus parity/exceptions.json; docs/architecture/14-parity-testing.md §5). There are no preset tolerances: the round-1 numbers are proposals only, and diagnostic metrics (FLIP, mean, p99) never grant an exception. Oracle stability, UzPainter repeatability and equality to the reference program are reported separately. The reference machine is the owner's machine (decision 022). This refines decision 001, which stays accepted, and closes its deferred-tolerance alternative.
 
 ## Alternatives Considered
 
@@ -20,4 +20,4 @@ Exact equality is the rule in every comparison domain: native decoded texture va
 
 ## Consequences
 
-A comparison without exact equality or a covering exception fails; it is reported blocked when the oracle is unavailable or unstable, never passed. Tier 3 renders against Painter's stochastic Iray (decision 018) can pass only through an exception derived from the measured noise floor. Every parity report lists the exceptions it relied on.
+A comparison without exact equality or a covering exception fails; it is reported blocked when the oracle is unavailable or unstable, never passed. Tier 3 renders against the reference program's stochastic Iray (decision 018) can pass only through an exception derived from the measured noise floor. Every parity report lists the exceptions it relied on.

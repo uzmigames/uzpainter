@@ -1,12 +1,12 @@
 # Proposal: phase0.7_tier0-semantics-ui-cases
 
 ## Why
-`phase0.6_tier0-semantics-goldens` recorded every `docs/architecture/04-layer-stack-and-compositing.md` §9 item that Painter 12.1.0's documented API can reach. Three cases remain that it cannot set:
+`phase0.6_tier0-semantics-goldens` recorded every `docs/architecture/04-layer-stack-and-compositing.md` §9 item that the reference program 12.1.0's documented API can reach. Three cases remain that it cannot set:
 - the second height→normal method, a project setting with no documented Python or JavaScript setter or getter;
 - the height→normal strength, which has no documented setter;
 - the group `PassThrough` blend mode: the python-doc lists `BlendingMode.PassThrough`, but the 12.1.0 runtime has no such member and a new group defaults to `Normal`.
 
-The owner chose a follow-up child task for them (answer to q1 of `phase0.6_tier0-semantics-goldens`, 2026-10-10). Decision 029 allows an agent to set Painter settings that are reachable only in the UI through Windows UI automation. The agent must hold the Painter lock and record every UI-operated value in the operator-recorded settings sheet. PRD LAY-04, LAY-05, ARC-04.
+The owner chose a follow-up child task for them (answer to q1 of `phase0.6_tier0-semantics-goldens`, 2026-10-10). Decision 029 allows an agent to set reference settings that are reachable only in the UI through Windows UI automation. The agent must hold the reference lock and record every UI-operated value in the operator-recorded settings sheet. PRD LAY-04, LAY-05, ARC-04.
 
 ## What Changes
 - An operator step for texture goldens in the recorder (`tools/parity/recorder/`), like the Iray settings sheet (`parity/RECORDER.md` §4). Each UI-set value is named `<panel>/<setting>` with `applied_by: operator_settings_sheet`. How it was set and how it was verified is recorded privately as `operator_recorded_settings` and `settings_panel_evidence`. UI automation follows decision 029 and is a dev-only dependency.
@@ -27,4 +27,4 @@ Both height→normal methods with a strength sweep, and the group `PassThrough` 
 - Affected specs: tier0
 - Affected code: `tools/parity/recorder/` (operator step for texture goldens), `tools/parity/tier0_semantics/`, `parity/manifests/tier0/semantics-ui/`
 - Breaking change: NO
-- User benefit: the last three Tier 0 compositing cases are observed on Painter's own outputs
+- User benefit: the last three Tier 0 compositing cases are observed on the reference program's own outputs

@@ -8,8 +8,8 @@ Given the OpenPBR Surface specification is cited by `docs/architecture/07-previe
 When the index is published
 Then it contains an entry for that specification with its identifier, category and cleared scope
 
-#### Scenario: Off-limits Adobe file is quarantined
-Given `docs/licensing-and-clean-room.md` §2 forbids Painter's shipped shader library and `.py` sources
+#### Scenario: Off-limits vendor file is quarantined
+Given `docs/licensing-and-clean-room.md` §2 forbids the reference program's shipped shader library and `.py` sources
 When the index is published
 Then its quarantine list names those sources and no approved entry covers them
 

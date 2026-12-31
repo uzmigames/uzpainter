@@ -14,15 +14,15 @@ The Tier 0 tile-semantics goldens recorded on the UDIM fixture (per-tile evaluat
 #### Scenario: Geometry mask restricted to one tile
 Given the UDIM fixture with a fill layer whose `UVTile` geometry mask includes only tile 1002
 When both tools export BaseColor for every tile at 16 bit
-Then the decoded values of every tile equal the private Painter goldens exactly
+Then the decoded values of every tile equal the private reference goldens exactly
 
 ### Requirement: Tier 1 Recipe Equality on the UDIM Fixture
-Every map exported for every tile of the UDIM fixture recipe MUST equal the private Painter goldens and MUST be byte-stable across two runs of the same build.
+Every map exported for every tile of the UDIM fixture recipe MUST equal the private reference goldens and MUST be byte-stable across two runs of the same build.
 
 #### Scenario: Two runs, equal maps per tile
 Given the UDIM fixture recipe rebuilt in UzPainter
 When it is exported twice with the same configuration
-Then each tile's maps equal the Painter goldens and the two runs have identical SHA-256 per file
+Then each tile's maps equal the reference goldens and the two runs have identical SHA-256 per file
 
 ### Requirement: UV-Tile Capability Reported With Evidence
 The capability manifest SHALL list the UV-tile workflow as `supported` only with Tier 0/1 evidence from the UDIM fixture and SHALL keep any unproven part as an explicit `release-gap`.

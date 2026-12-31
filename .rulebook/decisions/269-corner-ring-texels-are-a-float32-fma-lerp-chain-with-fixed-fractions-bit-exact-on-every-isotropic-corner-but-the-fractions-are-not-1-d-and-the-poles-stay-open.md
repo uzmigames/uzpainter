@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 Decision 266's 13 kernel-code probes were recorded and admitted on 2026-10-19. Each ring texel's one-hot slots (User0–User2) give each tap's normalised weight directly, and the codes (User4–User7) show any tap outside the 3×3 window.
 
@@ -15,7 +15,7 @@ Decision 266's 13 kernel-code probes were recorded and admitted on 2026-10-19. E
 - **Out of scope:** straight edges (decision 267) and seams (decision 268) belong to other passes. A straight-edge sample was used here only to check the arithmetic.
 
 **How it ran:**
-- On the CPU, from the private store: no Painter, no GPU, no writes to Assets3D, within the 2-hour box.
+- On the CPU, from the private store: no reference program, no GPU, no writes to Assets3D, within the 2-hour box.
 - The r1 `infinite` (step 45) and `passthrough` (step 47) exports of all 13 probes were read.
 - **Coverage.** A covered texel is one where `infinite` equals `passthrough` on all 24 channels. `passthrough` equals the source bitmap on every texel.
 - **Tile wrap.** Neighbours wrap at the tile border (decision 265).
@@ -108,7 +108,7 @@ The isotropic corners are every 3×3-only corner ring texel outside the fans: th
 
 Against inverse-distance weights, with each fraction read as the new tap's share of a running mean:
 
-| Step | 1/d running mean | Painter | Difference |
+| Step | 1/d running mean | The reference program | Difference |
 |---|---|---|---|
 | Side + diagonal | 0.41421356 (√2 − 1) | 0.41422290 | +9.34·10⁻⁶ |
 | L: diagonal into the first side | 0.41421356 | 0.41307187 | −1.14·10⁻³ |
@@ -128,13 +128,13 @@ Against inverse-distance weights, with each fraction read as the new tap's share
 ### 5. Fans and cube corners: object-space distance, with the ring texel's 3D position unresolved
 
 **In-plane taps.** Where a 2-tap fan or cube-corner texel extrapolates to one unique 3D point:
-- **At a 3D distance ratio of √2,** Painter's fraction differs from 1/d by +9.33·10⁻⁶ ± 3·10⁻⁸ on 33 texels. That is the corner constant of finding 2, now in object space.
+- **At a 3D distance ratio of √2,** the reference program's fraction differs from 1/d by +9.33·10⁻⁶ ± 3·10⁻⁸ on 33 texels. That is the corner constant of finding 2, now in object space.
 - **At ratio 1.18585** (`pole-4`, isometric), it differs by −9.1·10⁻⁶ on 4 texels.
 - **Equal 3D distances** give exactly 0.5 on 16 texels.
 
 **Elsewhere.** The deviations from 1/d are 7·10⁻⁵ to 3·10⁻⁴ on the remaining 2-tap fan texels, and up to 0.18 on 3 cube-corner texels whose taps cross a seam.
 
-**Ambiguous positions.** At the V-gap between two fan triangles, the two own triangles extrapolate the ring texel to different 3D points: 23 of the 2-tap fan texels. Where Painter's weights are 0.5 and 0.5, neither extrapolation is equidistant. So Painter's ring position at a V-gap is neither one.
+**Ambiguous positions.** At the V-gap between two fan triangles, the two own triangles extrapolate the ring texel to different 3D points: 23 of the 2-tap fan texels. Where the reference program's weights are 0.5 and 0.5, neither extrapolation is equidistant. So the reference program's ring position at a V-gap is neither one.
 
 **The other two meshes.**
 - **`sphere-256`:** 29 ring texels lie inside the 3×3 window, with 7 taps each, and none is reproduced. Its other pole-ring texels need a 3D map of `sphere.obj`, which this pass did not build.

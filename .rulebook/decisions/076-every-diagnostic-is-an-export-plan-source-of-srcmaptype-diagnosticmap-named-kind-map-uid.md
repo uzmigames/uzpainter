@@ -6,13 +6,13 @@
 
 ## Context
 
-EXP-04 requires that any channel, mesh map, mask, isolated layer, difference map or unlit BaseColor be exportable through the general export API (`08-export.md` §6, "with the appropriate `srcMapType`/diagnostic source"). Painter's export dictionary has `srcMapType ∈ {documentMap, meshMap, virtualMap, defaultMap}`, each with its documented `srcMapName`s. Item 2.5 of phase1.13 asks that every diagnostic be a source the export plan can name. The export-plan compiler (phase1.15) has not started.
+EXP-04 requires that any channel, mesh map, mask, isolated layer, difference map or unlit BaseColor be exportable through the general export API (`08-export.md` §6, "with the appropriate `srcMapType`/diagnostic source"). The reference program's export dictionary has `srcMapType ∈ {documentMap, meshMap, virtualMap, defaultMap}`, each with its documented `srcMapName`s. Item 2.5 of phase1.13 asks that every diagnostic be a source the export plan can name. The export-plan compiler (phase1.15) has not started.
 
 The model panel was consulted (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5).
 
 | Claim | Verdicts |
 |---|---|
-| C7 A new `srcMapType` value `diagnosticMap` (a UzPainter extension; Painter's values keep their meaning) with `srcMapName` `isolated/<map>/<uid>`, `contribution/<map>/<uid>`, `materialMask/<uid>`, `materialView/<view>/<uid>`, `materialLeaks/<view>/<uid>` and `regionStats/<map>/<uid>` as a statistics (JSON) source; one parser/formatter and one entry point on both stores | AGREE x2, PARTLY x2 |
+| C7 A new `srcMapType` value `diagnosticMap` (a UzPainter extension; the reference program's values keep their meaning) with `srcMapName` `isolated/<map>/<uid>`, `contribution/<map>/<uid>`, `materialMask/<uid>`, `materialView/<view>/<uid>`, `materialLeaks/<view>/<uid>` and `regionStats/<map>/<uid>` as a statistics (JSON) source; one parser/formatter and one entry point on both stores | AGREE x2, PARTLY x2 |
 
 The panel's points:
 
@@ -36,5 +36,5 @@ The panel's points:
 
 ## Consequences
 
-- Painter's own `srcMapType` values and names are unchanged. A config that uses only them exports the same files.
+- The reference program's own `srcMapType` values and names are unchanged. A config that uses only them exports the same files.
 - Phase1.19 exposes the same names through `uzpainter.diagnostics`.

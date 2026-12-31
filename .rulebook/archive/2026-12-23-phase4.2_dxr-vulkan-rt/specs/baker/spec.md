@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Vulkan GPU Baker Qualification
-The `vulkan_rt` backend MUST produce outputs equal to `embree` and to the private Painter goldens on the whole Tier 2b corpus, or each divergence SHALL be covered by an owner-approved exception before the backend is marked `supported`.
+The `vulkan_rt` backend MUST produce outputs equal to `embree` and to the private reference goldens on the whole Tier 2b corpus, or each divergence SHALL be covered by an owner-approved exception before the backend is marked `supported`.
 
 #### Scenario: Equal AO on the hat pair
 Given the hat low/high/cage pair

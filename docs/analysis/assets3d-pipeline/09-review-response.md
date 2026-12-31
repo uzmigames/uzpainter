@@ -13,7 +13,7 @@ Verdicts: **accepted** = the source confirms it and the analysis was corrected (
 | ID / short title | Severity | Verdict | Evidence path | What changed and where |
 |---|---|---|---|---|
 | V-01 — 01 overview: accept as historical with qualifications | File verdict | accepted | A/AGENTS.override.md; A/Pipeline/retopology/hat-v6/deliver_v8.py | 01 conventions (snapshot date, Owner), §1 (observed route ≠ product boundary), §6, §8 (hat v8 row), §9 |
-| V-02 — 02 Painter usage: revise | File verdict | accepted | A/Pipeline/painting/painter_layer_stack.py; A/SM/10-Chapeu/report.json → v8 | 02 §5 (tangent, SpecularWeight), §6 (hat v8 row), §7 step 9, §8 (scope, cache, `op`, Height blend) |
+| V-02 — 02 reference usage: revise | File verdict | accepted | A/Pipeline/painting/painter_layer_stack.py; A/SM/10-Chapeu/report.json → v8 | 02 §5 (tangent, SpecularWeight), §6 (hat v8 row), §7 step 9, §8 (scope, cache, `op`, Height blend) |
 | V-03 — 03 bake: revise scope and QA | File verdict | accepted | A/Pipeline/painting/bake_normal_pair.py; A/SM/10-Chapeu/report.json → v8.ao | 03 §1, §2, §3, §4, §5, §7, §8 |
 | V-04 — 04 painting: revise migration/parity claims | File verdict | accepted | A/SM/18-Tunica/report.json → painting_v10.source_recovery; A/SM/22-Bracal-Direito/report.json → leather_family_recipe_r9 | 04 §1, §2, §5, §6, §7 |
 | V-05 — 05 export: revise current contract and adoption | File verdict | accepted | A/Pipeline/retopology/hat-v6/deliver_v8.py; A/SM/10-Chapeu/report.json → v8 | 05 §1, §2, §4, new §4.1, §5, §6 |
@@ -87,7 +87,7 @@ All 67 sample claims were accepted: the sources confirm the review's reading. "N
 | B05 — hat v6 parts | Confirmed | accepted | hat-v6/hat-parts.json | No change |
 | B06 — wand bake | Confirmed as recorded | accepted | wand11-v1/bake/report.json | No change |
 | B07 — body v3 bake | Confirmed as recorded | accepted | A/SM/00-Corpo/report.json → normal_bake_v3 | No change |
-| B08 — tunic bake | Confirmed as recorded | accepted | A/SM/18-Tunica/report.json → painting.bake.normal | No change (03 §1C separates the Painter auxiliary job) |
+| B08 — tunic bake | Confirmed as recorded | accepted | A/SM/18-Tunica/report.json → painting.bake.normal | No change (03 §1C separates the reference auxiliary job) |
 | B09 — geometry-only RGB16 contract | Confirmed | accepted | bake_normal_pair.py | 03 §3 sentence |
 | B10 — RAW kept | Confirmed with qualification | accepted | bake_normal_pair.py lines 688–693 | 03 §4 RAW row |
 | B11 — coverage channels | Confirmed | accepted | bake_normal_pair.py lines 698–703 | 03 §4 coverage row |
@@ -108,7 +108,7 @@ All 67 sample claims were accepted: the sources confirm the review's reading. "N
 | R02 — `diag(1,1,−1)` mapping | Confirmed | accepted | Render-Comparison-Standard.json → coordinate_contract | 06 §3 |
 | R03 — texture contract | Confirmed | accepted | texture_contract | No change (06 §3 provenance row) |
 | R04 — `ref_match` calibrated once | Confirmed | accepted | presets.ref_match | No change |
-| R05 — Painter not live-verified | Confirmed | accepted | presets.ref_match.painter.status, per_view_rotation | 06 §5 (side-view sign) |
+| R05 — the reference program not live-verified | Confirmed | accepted | presets.ref_match.painter.status, per_view_rotation | 06 §5 (side-view sign) |
 | R06 — OCIO transform test | Confirmed as recorded | accepted | Render-Comparison.md; Render-Standard-Validation.json | 06 §6 note |
 | R07 — sphere / grey-card residuals | Confirmed as recorded | accepted | validation.lighting_parity | 06 §1, §6 |
 | R08 — visible differences block | Confirmed | accepted | A/AGENTS.override.md → "At each gate" | No change |
@@ -155,30 +155,30 @@ All 67 sample claims were accepted: the sources confirm the review's reading. "N
 | ID | Before | After | Reason | Source |
 |---|---|---|---|---|
 | G-01 | MUST (user must amend the rule first) | SHOULD (align governance text) | The owner already requires full replacement; no new permission. The review proposed COULD; SHOULD kept because `AGENTS.override.md` is still the binding text Assets3D agents read | Owner; A/AGENTS.override.md → "Working agreements" |
-| PRJ-06 | MUST (five channels) / SHOULD (SpecularWeight, double-sided) | MUST (all) | SpecularWeight is in the current hat v8 delivery; double-sided is a Painter shader parameter on the approved tunic | Owner (rendering parity); A/SM/10-Chapeu/report.json → v8.specular; A/SM/18-Tunica/report.json |
+| PRJ-06 | MUST (five channels) / SHOULD (SpecularWeight, double-sided) | MUST (all) | SpecularWeight is in the current hat v8 delivery; double-sided is a reference shader parameter on the approved tunic | Owner (rendering parity); A/SM/10-Chapeu/report.json → v8.specular; A/SM/18-Tunica/report.json |
 | BAK-03 | SHOULD (if UzPainter bakes) | MUST | Native high-poly bake is an owner requirement; the Blender route stays accepted | Owner; P/README.md → "Baking" |
 | BAK-04 | SHOULD | MUST (miss evidence) / SHOULD (second pass) | Binding directive requires checking AO misses; native AO bake is owner scope | A/AGENTS.override.md → "Definition independent of the lighting"; Owner |
 | BAK-05 | MUST (if BAK-03) | MUST | Condition removed with BAK-03 | Owner; operation-reload-job-id.md |
 | LAY-11 | SHOULD | MUST | Smart materials are owner scope and exercised on the bracers | Owner; A/SM/21-Bracal-Esquerdo/report.json → painting_p1.smart_materials |
-| LAY-12 | COULD | MUST | Painter functionality includes paint layers; hat v5 has a Paint effect and a paint layer (parity corpus) | Owner; A/SM/10-Chapeu/report.json → layer_tree |
+| LAY-12 | COULD | MUST | Reference functionality includes paint layers; hat v5 has a Paint effect and a paint layer (parity corpus) | Owner; A/SM/10-Chapeu/report.json → layer_tree |
 | MAT-02 | SHOULD | MUST | Used generators must evaluate identically for output parity | Owner; A/SM/10-Chapeu/report.json → painter_recipe |
 | MAT-03 | SHOULD | MUST (used procedurals) / SHOULD (generic library) | Generic noise does not reproduce recorded instructions | Owner; A/SM/00-Corpo/report.json → painting_v3 |
-| MAT-04 | SHOULD | MUST | Locked and delivered recipes depend on Painter starter assets; art migration is not parity | Owner; leather_family_recipe_r9 (LOCKED) |
+| MAT-04 | SHOULD | MUST | Locked and delivered recipes depend on reference starter assets; art migration is not parity | Owner; leather_family_recipe_r9 (LOCKED) |
 | MAT-05 | SHOULD | MUST | Height units and Height → Normal conversion determine exported normals | Owner; pbr-painting/SKILL.md → "Relevo medido" |
 | RES-03 | SHOULD | MUST | A missing HDRI broke a preset; equal render needs the same environment bytes | Owner; render-hdri-as-project-resource.md |
 | EXP-04 | SHOULD | MUST | Gate QA uses mesh-map, isolated-layer and unlit outputs | A/Docs/Gates/painting.md; painter_layer_isolate.py |
 | EXP-05 | MUST (byte-identical across sessions/machines) | MUST (same build) / SHOULD (cross-session, cross-machine) | Sources show consecutive equality and cross-session drift; cross-machine identity is not demonstrated | A/SM/00-Corpo/report.json → painting_v6.validacao.reproducao |
-| EXP-07 | SHOULD | MUST (capability) / SHOULD (asset adoption) | Painter export functionality includes alpha; cloth adoption is a production gate | Owner; painter_recipe.export.preset_details (`_Alpha_Raw`) |
-| EXP-08 | COULD | MUST (Unreal ORM, UzEngine, Painter-equivalent PBR) / SHOULD (glTF metallic-roughness) | Owner names these targets; Blender GLB packing is a handoff, not grounds for COULD | Owner; P/README.md → "Output" |
-| VIS-04 | SHOULD | MUST | One `ref_match` preset in Blender and Painter is a binding rule; equal render needs the same display state | A/AGENTS.override.md → "Document as you go"; Owner |
+| EXP-07 | SHOULD | MUST (capability) / SHOULD (asset adoption) | The reference program export functionality includes alpha; cloth adoption is a production gate | Owner; painter_recipe.export.preset_details (`_Alpha_Raw`) |
+| EXP-08 | COULD | MUST (Unreal ORM, UzEngine, reference-equivalent PBR) / SHOULD (glTF metallic-roughness) | Owner names these targets; Blender GLB packing is a handoff, not grounds for COULD | Owner; P/README.md → "Output" |
+| VIS-04 | SHOULD | MUST | One `ref_match` preset in Blender and the reference program is a binding rule; equal render needs the same display state | A/AGENTS.override.md → "Document as you go"; Owner |
 | VIS-05 | SHOULD | MUST | Recorded cameras must convert exactly for comparisons | Owner; Render-Comparison-Standard.json → coordinate_contract |
-| VIS-06 | COULD (path-traced preview comparable to Cycles) | MUST (render equal to Painter's) | Acceptance is equal render; the method is architecture | Owner; P/.rulebook/decisions/001-…md |
+| VIS-06 | COULD (path-traced preview comparable to Cycles) | MUST (render equal to the reference program's) | Acceptance is equal render; the method is architecture | Owner; P/.rulebook/decisions/001-…md |
 | DIA-01 | SHOULD | MUST (evidence access) / SHOULD (native statistics) | Region tone/saturation evidence is a paint-gate requirement | A/AGENTS.override.md → "Stage quality gates" §4 |
 | DIA-02 | COULD | MUST | Measured relief is binding practice; access to geometry-only/combined normals is enough | pbr-painting/SKILL.md line 41; v8.relief_painted_deg_p50_p90 |
-| INT-13 | SHOULD | MUST | The LOCKED leather recipe consumes exported Painter Curvature with fixed bounds | leather_family_recipe_r9.masks |
+| INT-13 | SHOULD | MUST | The LOCKED leather recipe consumes exported reference Curvature with fixed bounds | leather_family_recipe_r9.masks |
 | INT-23 | SHOULD | MUST | Durable recipes are migration inputs; replay via adapters, tested | hammered-iron-v9.json; tunic source_recovery |
 | QG-02 | SHOULD (warn, switchable) | MUST | Failed/pending upstream gates block painting | pbr-painting/SKILL.md → "Pré-requisitos obrigatórios"; Gates/painting.md |
-| NFR-04 | SHOULD (no larger than Painter) | MUST (compact; target not confirmed) | Compact saving is an owner requirement; the numeric criterion is still open | Owner; P/README.md → "Compact project file" |
+| NFR-04 | SHOULD (no larger than the reference program) | MUST (compact; target not confirmed) | Compact saving is an owner requirement; the numeric criterion is still open | Owner; P/README.md → "Compact project file" |
 | G-04 | — | MUST (new) | Output-parity protocol (ADD-01) | Owner; decision 001 |
 | PRJ-10 | — | MUST (new) | Per-set UV certificate (ADD-06) | professional-uv/SKILL.md |
 | BAK-07 | — | MUST (new) | Bake accounting and lineage (ADD-07) | bake_normal_pair.py |
@@ -198,12 +198,12 @@ Wording corrected, priority unchanged: G-02, G-03, PRJ-01…05, PRJ-07…09, BAK
 
 | Q | Review answer (short) | Response |
 |---|---|---|
-| Q1 | The Painter-only rule is historical; replacement is authorized; remove G-01 as a blocker; pilot is architecture | Partially accepted: the rule is still current text in A/AGENTS.override.md (moved there 2026-10-09), not historical; but the owner's requirement supersedes it for UzPainter, so G-01 is now alignment (SHOULD) |
-| Q2 | Rebuild acceptable only with full approved state, exact per-layer bytes and proven equal maps/render; Painter may be a temporary oracle | Accepted → 08 G-03, LAY-13; mechanism (SPP reader, pinned extraction or rebuild) stays open |
+| Q1 | The reference-only rule is historical; replacement is authorized; remove G-01 as a blocker; pilot is architecture | Partially accepted: the rule is still current text in A/AGENTS.override.md (moved there 2026-10-09), not historical; but the owner's requirement supersedes it for UzPainter, so G-01 is now alignment (SHOULD) |
+| Q2 | Rebuild acceptable only with full approved state, exact per-layer bytes and proven equal maps/render; the reference program may be a temporary oracle | Accepted → 08 G-03, LAY-13; mechanism (SPP reader, pinned extraction or rebuild) stays open |
 | Q3 | Every parity-corpus dependency must evaluate identically; names/settings do not reconstruct algorithms | Accepted → 08 MAT-04; availability not confirmed |
 | Q4 | Proven consumers are Blender and the GLB panel; Unreal ORM and UzEngine are mandatory targets; define full adapters | Accepted → 08 EXP-08, EXP-10; 05 §4, §4.1 |
 | Q5 | Support both routes; native bake is product scope; low-derived ≠ high-derived | Accepted → 08 BAK-01…03, §5 |
-| Q6 | Target Painter's actual versioned shader/render; Cycles stays pipeline QA | Accepted → 08 G-04, VIS-06 |
+| Q6 | Target the reference program's actual versioned shader/render; Cycles stays pipeline QA | Accepted → 08 G-04, VIS-06 |
 | Q7 | Yes: optional read-only preview; capture/camera via API | Accepted → 08 VIS-01, VIS-02 |
 | Q8 | Alpha belongs to full parity; using it on cloth is a separate gate | Accepted → 08 EXP-07 |
 | Q9 | Only the 54 s batch is recorded; measure after equal outputs | Accepted → 08 NFR-05 |
@@ -212,13 +212,13 @@ Wording corrected, priority unchanged: G-02, G-03, PRJ-01…05, PRJ-07…09, BAK
 
 | # | Question (short) | Related requirement |
 |---|---|---|
-| 1 | Which pinned Painter build, shader, resource versions and recorded instruction sequences form the first parity corpus (tunic v10, locked leather/bronze, hat v8)? | G-04, MAT-04 |
+| 1 | Which pinned reference build, shader, resource versions and recorded instruction sequences form the first parity corpus (tunic v10, locked leather/bronze, hat v8)? | G-04, MAT-04 |
 | 2 | What exactly is "the same render": viewport or Iray, resolution, convergence, samples, seed, camera, lights/HDRI basis, post, display, encoding? | G-04, VIS-06 |
 | 3 | How are decoded textures, rendered pixels and encoded bytes compared separately, with no tolerance unless the owner accepts one? | G-04, EXP-05 |
-| 4 | How is exact Painter procedural/material evaluation obtained, and which dependencies are not confirmed? | MAT-02…04 |
+| 4 | How is exact reference procedural/material evaluation obtained, and which dependencies are not confirmed? | MAT-02…04 |
 | 5 | Native SPP reader, pinned extraction/oracle or recipe rebuild; how is completeness proven (hidden nodes, aliases, effects, embedded masks, display state)? | G-03, SAV-04 |
 | 6 | How are the tunic C07/F03 bindings represented, and how does a resource refresh avoid changing an approved consumer? | LAY-13, QG-05 |
-| 7 | Which native bake algorithms/settings must match Painter vs the Blender reference route, with both traceable? | BAK-03 |
+| 7 | Which native bake algorithms/settings must match the reference program vs the Blender reference route, with both traceable? | BAK-03 |
 | 8 | How are per-set highs, parts/cages, physical vs relative distances, backface rules, subsampling/dilation and normalisation captured? | BAK-02, BAK-03 |
 | 9 | How are misses, cage hits, SAT/ring extensions, hidden-flat exceptions and fallbacks surfaced without hiding used-surface changes? | BAK-07 |
 | 10 | Which per-set UV/corner-basis certificate and gate chain does the production adapter require, while allowing flagged diagnostics? | PRJ-09, PRJ-10, QG-02 |
@@ -236,9 +236,9 @@ Wording corrected, priority unchanged: G-02, G-03, PRJ-01…05, PRJ-07…09, BAK
 ### 3.3 Not verified in this response
 
 - How the recorded AO remainder 77,588 was counted (03 §5 keeps a **Hypothesis** only).
-- Painter's default Height blend for fills created by `sync` (needs a live Painter read-back; not run).
+- The reference program's default Height blend for fills created by `sync` (needs a live reference read-back; not run).
 - Whether Assets3D OpenGL (+Y) normal maps shade correctly in UzEngine, and the alpha value a BC4 opacity texture yields in the fixed-PBR shader (no fixture or render run).
-- The tangent algorithm behind Painter's "PerFragment" setting; 8K project evaluation (PRJ-03 **H**).
+- The tangent algorithm behind the reference program's "PerFragment" setting; 8K project evaluation (PRJ-03 **H**).
 - Unreal's ORM channel order against an Unreal source (only UzEngine's shader order was read).
 - Historical numbers re-quoted by the review and not recomputed here (B04–B08 bake parameters, R06/R07 render residuals, P30 GLB bit depth); they stay "as recorded".
 - Decision 001's status: the `.md` says "proposed", its `.metadata.json` says "accepted"; the owner's statements are taken as the binding premise.

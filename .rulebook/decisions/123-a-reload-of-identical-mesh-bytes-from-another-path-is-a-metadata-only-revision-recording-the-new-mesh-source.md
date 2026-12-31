@@ -23,7 +23,7 @@ Options:
 | Claim | GPT | Kimi | Grok |
 |---|---|---|---|
 | D1. (a) is correct. Under (b), later exports name a path the user no longer imports from, a silent provenance error. | AGREE | AGREE | AGREE |
-| D2. (a) keeps phase1.6's substance, so only the "no-op" wording is amended. | PARTLY: the transaction semantics change too, so amend explicitly and test the source-only commit and the same-path `no_op` | AGREE: test both cases | AGREE |
+| D2. (a) keeps phase1.6's graph, so only the "no-op" wording is amended. | PARTLY: the transaction semantics change too, so amend explicitly and test the source-only commit and the same-path `no_op` | AGREE: test both cases | AGREE |
 | D3. A metadata-only revision is an acceptable cost, and `needs_saving()` turning true is correct. | PARTLY: the existing metadata-only commits should be verified | AGREE: document the extra revision | AGREE |
 
 On D3, `Metadata.set` and `GroupLayerNode.set_collapsed` already commit through `Mutate` (`src/python/bind_project.cpp`, `bind_layerstack.cpp`).

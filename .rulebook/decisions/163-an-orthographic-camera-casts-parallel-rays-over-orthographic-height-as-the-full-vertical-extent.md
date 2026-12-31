@@ -8,7 +8,7 @@
 
 Decision 148 left an orthographic camera in a `painter_viewport` capture as a release gap owned by phase2.3_realtime-preview, because the pass cast perspective rays only (`NotYetSupported`). The Assets3D render standard frames its reference renders with an orthographic camera.
 
-Painter's documented camera has `orthographic_height` (documented as the camera's height in orthographic projection). How Painter maps it to the frame has not been recorded. The viewport is a preview, never parity evidence (decision 018), and `field_of_view` is already taken as the vertical angle by UzPainter's convention (decision 148).
+The reference program's documented camera has `orthographic_height` (documented as the camera's height in orthographic projection). How the reference program maps it to the frame has not been recorded. The viewport is a preview, never parity evidence (decision 018), and `field_of_view` is already taken as the vertical angle by UzPainter's convention (decision 148).
 
 The pass bins triangles on the CPU by their projected screen bounds into 16 × 16 tiles. Each pixel casts one ray against its tile and keeps the nearest hit with t > 0. Its regression goldens are keyed by the kernel source's hash, the adapter and the driver.
 
@@ -20,15 +20,15 @@ The pass bins triangles on the CPU by their projected screen bounds into 16 × 1
 | B2. Only hits in front of the eye plane; no near or far plane; the lens fields do not apply | AGREE: show that the lens fields leave the pixels unchanged | AGREE | AGREE |
 | B3. Affine binning; triangles crossing the eye plane keep their bounds; triangles wholly behind are dropped | AGREE | AGREE | AGREE |
 | B4. Perspective unchanged: digest keys only for orthographic captures; goldens re-keyed with the same image hashes | PARTLY: compare against the preserved old hashes | AGREE | AGREE |
-| B5. No Painter recording | AGREE: geometric tests for framing, aspect, eye-plane crossing | AGREE | AGREE |
+| B5. No reference recording | AGREE: geometric tests for framing, aspect, eye-plane crossing | AGREE | AGREE |
 
 ## Decision
 
 1. **Projection.** An `Orthographic` camera record renders with parallel rays.
    - Every pixel's ray starts at its point on the plane through the camera's position, at `right·sx + up·sy`, and runs along the forward axis.
    - `orthographic_height` is the view's full vertical extent in scene units. The width is that height times the aspect.
-   - This is UzPainter's convention, like the vertical field of view, and not a measured Painter fact. Square captures are the same under any reading of it.
-2. **Visibility.** Only hits in front of that plane count (t > 0), as for perspective rays. No near or far plane is added, since Painter's are unrecorded. `field_of_view` and `focal_length` stay in the receipt's camera record but do not change an orthographic image.
+   - This is UzPainter's convention, like the vertical field of view, and not a measured reference fact. Square captures are the same under any reading of it.
+2. **Visibility.** Only hits in front of that plane count (t > 0), as for perspective rays. No near or far plane is added, since the reference program's are unrecorded. `field_of_view` and `focal_length` stay in the receipt's camera record but do not change an orthographic image.
 3. **Binning.** The orthographic projection is affine, so a triangle crossing the camera's plane keeps its projected bounds. A triangle wholly behind it is dropped.
 4. **Perspective unchanged.**
    - The frame buffer gains one word (projection). The receipt's resolved pose gains `projection` and `orthographic_height` for orthographic captures only, so perspective render-state digests are unchanged.

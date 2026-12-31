@@ -7,9 +7,9 @@
 
 ## Context
 
-`export-padding`'s User1 (L32F, filled from the 8-bit bitmap `grey-a`) was the last map of that golden whose `infinite` OpenEXR 32f ring differed from the reference: 83 of 1,387 ring texels (task notes 2026-11-05). The kernel probe `export-padding-kernel-islands-256` (admitted 2026-11-08) showed the reference's taps and fractions are Painter's on that mesh (0 of 1,387 ring texels differ), so the misses came from the values.
+`export-padding`'s User1 (L32F, filled from the 8-bit bitmap `grey-a`) was the last map of that golden whose `infinite` OpenEXR 32f ring differed from the reference: 83 of 1,387 ring texels (task notes 2026-11-05). The kernel probe `export-padding-kernel-islands-256` (admitted 2026-11-08) showed the reference's taps and fractions are the reference program's on that mesh (0 of 1,387 ring texels differ), so the misses came from the values.
 
-Black-box readings of Painter's r1 and r2 files (`tools/parity/fit/padding_goldens.py`, counts only):
+Black-box readings of the reference program's r1 and r2 files (`tools/parity/fit/padding_goldens.py`, counts only):
 
 - Every User1 covered value is float32(1 + float32(float32(k / 255) - 1)) for the 8-bit code k at that texel (230 of 230 distinct values): the read-out of a 32-bit float channel over the white base (`arith::Float32Readout`, "1 + (v - 1)"), which equals 1 - (1 - v). Only 103 of them equal float32(k / 255) itself.
 - Every ring value is a fixed point of that read-out (1,387 of 1,387).
@@ -30,9 +30,9 @@ This is the measured padding only: `CheckPadding` (decision 259) still refuses `
 ## Scores after this decision
 
 - `padding_goldens.py` on the listed goldens: `export-padding` is exact on every texel of every `infinite` OpenEXR 32f map, r1 and r2, User1 included. The cube and the sphere keep their kernel-class ring misses (decision 368's open classes); the seam goldens stay exact.
-- Natively, end to end (`tests/export/test_export_padding_tier0.py`): `export-padding`'s `uzp_islands` rebuilt from its manifest and written by the diagnostic measure export at its `infinite` OpenEXR 32f steps; BaseColor, SpecularRoughness, Height, User0 and User1 equal Painter's r1 and r2 files on every texel. The Opacity channel is left out (its bitmap's colour space and its base on Opacity are not recorded), and the virtual Normal's covered island edge is item 2.2's.
+- Natively, end to end (`tests/export/test_export_padding_tier0.py`): `export-padding`'s `uzp_islands` rebuilt from its manifest and written by the diagnostic measure export at its `infinite` OpenEXR 32f steps; BaseColor, SpecularRoughness, Height, User0 and User1 equal the reference program's r1 and r2 files on every texel. The Opacity channel is left out (its bitmap's colour space and its base on Opacity are not recorded), and the virtual Normal's covered island edge is item 2.2's.
 
 ## Not covered
 
-- A covered texel that the stack covers only partly (coverage below 1 before the read-out): its operand is the root's premultiplied value, and Painter's operand there is not recorded.
+- A covered texel that the stack covers only partly (coverage below 1 before the read-out): its operand is the root's premultiplied value, and the reference program's operand there is not recorded.
 - A 32-bit float channel over a base other than white: the read-out over another base would not be 1 - (1 - m); the ring keeps decision 206's step there, unrecorded.

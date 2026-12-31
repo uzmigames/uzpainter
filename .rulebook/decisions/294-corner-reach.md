@@ -6,7 +6,7 @@
 
 ## Context
 
-The Wand v1 is gate G1's pilot. The owner ruled that its maps must be identical to Painter's everywhere, padding included. Exact `infinite` padding on UV islands is item 2.7 of `phase1.25_pilot-wand`.
+The Wand v1 is gate G1's pilot. The owner ruled that its maps must be identical to the reference program's everywhere, padding included. Exact `infinite` padding on UV islands is item 2.7 of `phase1.25_pilot-wand`.
 
 **What was open.** Decision 292 left 437 all-four ring misses on the Wand under the full model, which main 39d8d7b now implements (C++ and the Python reference agree). Two classes wait on other work:
 - 293 Height-operand texels wait on decision 283's float recording;
@@ -34,7 +34,7 @@ Decision 292's open item (c) also says that 19 Wand texels are exact under some 
   - **No loss on the Wand.** A rule may not lose any texel on any map, nor any LP-consistent Height texel. This is checked texel by texel, not only on the all-four count.
   - **On the 18 probes**, all 24 channels must be bit-exact per ring texel, compared texel by texel with main.
   - **On the 3 Tier 0 goldens** (`export-padding`, `-sphere`, `-bevelled-cube`), decision 288's Height-consistent and exact columns are compared texel by texel.
-- **Setting.** On the CPU with numpy and scipy, in about two hours. No Painter, no GPU, no `src/` change. The scripts stay in private scratch because they read oracle values. Clean room: black-box fits of our own recordings only.
+- **Setting.** On the CPU with numpy and scipy, in about two hours. No reference program, no GPU, no `src/` change. The scripts stay in private scratch because they read oracle values. Clean room: black-box fits of our own recordings only.
 
 **How the rules were found.**
 - **First, per texel.** For each target texel the search scored every gate assignment of its reaching seam edges, every subset of dropped far taps among its first 10 candidates, and swaps of near-tied candidates.
@@ -114,7 +114,7 @@ On those flat islands the endpoint edges of the quad's other triangle need decis
 **(a) An own-far tie is ordered by the float32 distances.**
 - **The texel.** (204, 1614): the own tap (205, 1614) at 0.000171020630 and the far tap (338, 1613) at 0.000171020702 fall in one tie band of 10⁻⁵ relative.
 - **What the model does.** Decision 280's order puts the own tap first, as its tie key's first element. That is the `own-far-tie` flag.
-- **What Painter does.** It takes the far tap first.
+- **What the reference program does.** It takes the far tap first.
 - **The rule.** Within a tie group, sort by the float32 distance of decision 280's keys first: the own tap's decision 273 comparator distance, the far tap's float32 |fold(q_E) − P|. Then own before far, then the neighbour or window order.
   - The own tap here is 0.0010060023; the far tap's key is smaller.
   - The Wand gains 1. No probe chain changes: every own-far tie on the probes, such as `ramp-r1-p0`'s 8, already agrees.
@@ -122,7 +122,7 @@ On those flat islands the endpoint edges of the quad's other triangle need decis
 **(b) Own taps within 10⁻⁴ relative are ordered by decision 273's comparator.**
 - **The texel.** (345, 1479): the own taps (344, 1480) and (344, 1478) are 4.2025·10⁻⁵ apart in float64 distance, outside decision 288's tie band of 10⁻⁵.
 - **What the model does.** It orders them by float64, so (344, 1480) comes first.
-- **What Painter does.** It takes (344, 1478), the nearer under decision 273's float32 comparator: 0.0014216336 against 0.001421645.
+- **What the reference program does.** It takes (344, 1478), the nearer under decision 273's float32 comparator: 0.0014216336 against 0.001421645.
 - **The rule.** Adjacent own taps whose float64 distances lie within ε_own relative are ordered by the comparator.
   - The Wand gains 2: (345, 1479), and the multi-facet texel (348, 1420), which a band of 2·10⁻⁵ already gains.
   - The bracket for ε_own is [4.21·10⁻⁵, at least 10⁻²]. Bands up to 10⁻² gain the same 2 and lose nothing on the Wand. 10⁻⁴ is used.
@@ -141,7 +141,7 @@ On those flat islands the endpoint edges of the quad's other triangle need decis
 | **All four** | 5,897 | **5,917** | 3,575,535 | **3,580,689** |
 
 - **No losses, texel by texel.** There are +20 −0 all four and no per-map loss. No LP-consistent Height texel is lost.
-- **The gutter still follows the ring.** Given Painter's ring, the clamped flood still matches all 3,679,663 gutter texels.
+- **The gutter still follows the ring.** Given the reference program's ring, the clamped flood still matches all 3,679,663 gutter texels.
 
 **Probes and Tier 0, texel by texel against main:**
 
@@ -172,7 +172,7 @@ So of the 25 targets, 17 are exact; the 11 left are listed above.
 
 **The window-side texel.** (633, 1570) is exact under main and under 294, and it seeds 2 gutter texels.
 - **Why it is refused.** Its one seam edge has f_u − ½ = 632.0000737, which is 7.37·10⁻⁵ from a window boundary. That is inside decision 291's ε = 10⁻⁴, and the other side changes its chain. So decision 291 (b) refuses it.
-- **Painter's side here** is the float64 floor.
+- **The reference program's side here** is the float64 floor.
 - **The offset** is 3.3 times decision 291's largest observed flip offset (2.24·10⁻⁵).
 - **A narrower ε**, such as 5·10⁻⁵, would admit it. This pass does not narrow ε. Decision 291's flip offsets were measured on the probes, not on curved islands.
 

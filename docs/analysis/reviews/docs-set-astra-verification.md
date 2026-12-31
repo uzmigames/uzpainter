@@ -8,7 +8,7 @@ Date: 2026-10-10.
 There are **2 residual major issues**, plus **3 new major issues and 1 new minor issue**; no new blocker was identified.
 The owner's main direction changes are reflected consistently. The remaining issues concern retry safety, delivery atomicity, raster revision identity, and acceptance conditions.
 “Closed” means the documentation now supplies the required correction; it does not certify an implementation or an unperformed experiment.
-This was a focused, read-only verification of the round-4 changes, not a repeat of the complete architecture or dependency-license audit. No git command, build, application, or MCP bridge was run; no confidential Adobe source was consulted.
+This was a focused, read-only verification of the round-4 changes, not a repeat of the complete architecture or dependency-license audit. No git command, build, application, or MCP bridge was run; no confidential vendor source was consulted.
 
 Binding input, read first: `C:\Users\Bolado\AppData\Local\Temp\claude\e--UzmiGames-UzPainter\cccef20b-d07a-4705-9871-0e62a15cc979\scratchpad\round4-context.md`. The owner's answers supersede the earlier discussion wherever they change it. Finding IDs below refer to [the previous review](docs-set-astra-review.md).
 
@@ -37,7 +37,7 @@ Architecture references `A01`–`A14` mean the corresponding numbered document u
 | F17 | Major | Closed | QUEST introduction and DAG P0-OWNER: answered decisions are recorded without blanket reapproval; only changes to those decisions need a new decision. |
 | F18 | Major | Closed | DAG Task decomposition rule and Critical path; README task guidance: large nodes are parent packages with mandatory child acceptance, and the provisional dependency chain includes the procedural/smart-material leg. |
 | F19 | Minor | Closed | ROAD Pilot order and Phases 1–2; DAG P1-WAND/P2-BELT/P2-TUNIC: Wand is Phase 1, then Belt and Tunic in Phase 2. |
-| F20 | Minor | Closed | README procedural-content row and A01 component table: the rejected Adobe runtime route is no longer an implementation option. |
+| F20 | Minor | Closed | README procedural-content row and A01 component table: the rejected vendor runtime route is no longer an implementation option. |
 | F21 | Minor | Closed | A07 §2.3: the analytic fixture is explicitly proposed, not ratified; production-project reference profiles remain distinct. |
 | F22 | Minor | Closed | A06 §1, PRD §17, QUEST Q9: CPU baking is qualified by Windows/CPU/ISA configuration; cross-machine repeatability is measured separately. |
 | F23 | Minor | Closed | PRD NFR-03: the recorded capacity workloads are separate, and the combined worst case is labeled a proposed stress fixture. |
@@ -148,7 +148,7 @@ Rename A11 §7 to `Settling evidence by milestone` and divide its checks under t
 
 ## Clean-room findings
 
-No new prohibited Adobe implementation description was found in the final documents during this focused verification. The corrections to F01–F04/F06 preserve the separation between permitted public documentation, independently authored implementation inputs and private recorded outputs. MDL references distinguish permitted public specification/SDK inputs from forbidden Painter-shipped implementation material.
+No new prohibited vendor implementation description was found in the final documents during this focused verification. The corrections to F01–F04/F06 preserve the separation between permitted public documentation, independently authored implementation inputs and private recorded outputs. MDL references distinguish permitted public specification/SDK inputs from forbidden reference-shipped implementation material.
 
 Historical analyses are not automatically cleared by their presence in the repository or by a link. The approved-source index and exact-revision audit remain P0-SOURCES/G0 deliverables. Likewise, the publication-history cleanup and dependency closure remain gates, not completed actions asserted by this review. Nothing here authorizes confidential sources or private oracle data to become public.
 

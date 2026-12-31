@@ -16,7 +16,7 @@ Every phase ends at an evidence gate that joins all mandatory acceptance items o
 - Revision of the Phase 1 duration Hypothesis at the gate (owner Q14).
 
 ## Dependencies
-- Joined items (must be accepted): `phase0.1_approved-source-index` (P0-SOURCES), `phase0.8_tier0-goldens` (P0-TIER0), `phase0.8_toolchain-slice` (P0-TOOLCHAIN), `phase0.6_procedural-feasibility` (P0-FEAS-PROC), `phase0.9_oracle-envelope` (P0-ORACLE-ENVELOPE), `phase0.9_normal-convention-fixture` (P0-NORMAL). `phase0.9_render-reference-capture` (P0-FEAS-RENDER) no longer joins G0 (decision 033). The other Phase 0 items reach G0 through them: `phase0_owner-decisions`, `phase0.2_parity-contract`, `phase0.3_painter-oracle-recorder`, `phase0.5_private-oracle-store`, `phase0.5_vendor-render-core`.
+- Joined items (must be accepted): `phase0.1_approved-source-index` (P0-SOURCES), `phase0.8_tier0-goldens` (P0-TIER0), `phase0.8_toolchain-slice` (P0-TOOLCHAIN), `phase0.6_procedural-feasibility` (P0-FEAS-PROC), `phase0.9_oracle-envelope` (P0-ORACLE-ENVELOPE), `phase0.9_normal-convention-fixture` (P0-NORMAL). `phase0.9_render-reference-capture` (P0-FEAS-RENDER) no longer joins G0 (decision 033). The other Phase 0 items reach G0 through them: `phase0_owner-decisions`, `phase0.2_parity-contract`, `phase0.3_reference-oracle-recorder`, `phase0.5_private-oracle-store`, `phase0.5_vendor-render-core`.
 - Previous gate: none (G0 is the first gate).
 - Successor: `phase1.26_gate-g1` (G1 requires G0).
 

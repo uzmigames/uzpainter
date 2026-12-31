@@ -10,11 +10,11 @@ Supervisor finding SUP-040. The registry's envelope hash covers the five envelop
 
 The OCIO goldens of decisions 068, 180, 198 and 215 were still recorded. Each decision noted the `other_environment` and went on. The only check was the recorder's colour guard (decisions 068 and 099): it refuses a manifest that names `OCIO` unless the session runs that configuration. Nothing compared the GPU, driver, OS or colour configuration file of those sessions with anything. That is a skipped mismatch, not an approved route. No decision, registry field or tool admitted an OCIO session against the envelope.
 
-The last attempt (2026-10-18) ran on a Painter `12.1.5+js-api.1.1.20` OCIO session. Its colour configuration hash began `8f384af9`. Its envelope hash began `2353e048`; the registry's is `1497f649`. The check exited 3.
+The last attempt (2026-10-18) ran on a reference program `12.1.5+js-api.1.1.20` OCIO session. Its colour configuration hash began `8f384af9`. Its envelope hash began `2353e048`; the registry's is `1497f649`. The check exited 3.
 
 **Measured** on the private store, for the 291 admitted manifests of the current envelope that name an environment record:
 - 258 Legacy goldens have the registry's envelope hash `1497f649…`. They include the ten canary goldens.
-- The 10 admitted goldens that name `OCIO` `resources/ocio/substance/config.ocio` all have one envelope hash, `2353e048…`, and colour configuration hash `8f384af9…`. They include `wand-v1`, `export-presets-ocio`, `tunic-v10` and `ocio-sphere`.
+- The 10 admitted goldens that name `OCIO` `resources/ocio/<config>/config.ocio` all have one envelope hash, `2353e048…`, and colour configuration hash `8f384af9…`. They include `wand-v1`, `export-presets-ocio`, `tunic-v10` and `ocio-sphere`.
 - These 10 have the same four non-colour fields (build, GPU model, driver version, OS build) as the 258 Legacy goldens.
 - The 23 Iray references (Tier 3) also have `2353e048…`, but their manifests name no `OCIO` setting.
 
@@ -26,7 +26,7 @@ The last attempt (2026-10-18) ran on a Painter `12.1.5+js-api.1.1.20` OCIO sessi
    - *references*: the environment records of the current envelope's admitted goldens whose manifest names the same `OCIO` configuration.
 3. **Admitted** (`ocio_reference`, exit 0) only when:
    - the running build is the current envelope's build;
-   - the running four non-colour fields equal an anchor's. Then no GPU, driver, OS or Painter update happened since the canary, so decision 034 (d) asks for no new canary;
+   - the running four non-colour fields equal an anchor's. Then no GPU, driver, OS or reference update happened since the canary, so decision 034 (d) asks for no new canary;
    - the running five-field envelope hash equals the references' hash.
 4. **Refused**:
    - A host field that differs is `other_environment`, exit 3, naming the fields. The Legacy `envelope check` and the canary come first. The canary is Legacy, so it cannot run in an OCIO session.

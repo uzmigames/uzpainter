@@ -6,7 +6,7 @@
 
 ## Context
 
-`phase1.12_compositor-height-normal` left items 3.1, 3.3 and 4.1 open on five recordings that only the agent holding the Assets3D Painter lock may make (`parity/reports/phase1/compositor-height-normal.md` §5): (i) a Normal mesh map in the combination, (ii) SignedAddition on Height, (iii) Normal-channel partial coverage with Height, (iv) 8- and 16-bit Normal imports in OpenGL and DirectX projects, (v) the amplitude golden at 512, 1024 and 2048 px. The request leaves some points open. One project has one normal-map format and one document resolution, so (iv) and (v) need several goldens. Blending modes, the source of (ii) s3, the use of unnamed sets, the 8-bit copy and the domains are not stated.
+`phase1.12_compositor-height-normal` left items 3.1, 3.3 and 4.1 open on five recordings that only the agent holding the Assets3D reference lock may make (`parity/reports/phase1/compositor-height-normal.md` §5): (i) a Normal mesh map in the combination, (ii) SignedAddition on Height, (iii) Normal-channel partial coverage with Height, (iv) 8- and 16-bit Normal imports in OpenGL and DirectX projects, (v) the amplitude golden at 512, 1024 and 2048 px. The request leaves some points open. One project has one normal-map format and one document resolution, so (iv) and (v) need several goldens. Blending modes, the source of (ii) s3, the use of unnamed sets, the 8-bit copy and the domains are not stated.
 
 The model panel was consulted under the owner's delegation on 2026-10-11 (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5):
 
@@ -47,7 +47,7 @@ The model panel was consulted under the owner's delegation on 2026-10-11 (cx/gpt
 | `height-normal-resolution-1024-sobel` | 16 | 16/16 | `6e51f5eccb47721bc14153c971559c61f42aef095345166afcb1a8397a9b9c26` |
 
    In `height-normal-resolution-1024-sobel`, s0's virtual maps differ from the Sharp golden's and every other map (s1-s3, and s0's Height and Normal) is byte-identical to `height-normal-resolution-1024` in both recordings: the UI value reached only s0, and the Sharp sets repeat exactly across projects.
-3. **Two save-and-reopen divergences, r1 the target (decision 032).** `height-normal-channel-coverage` s2 (the masked Normal fill): the Normal channel differs by up to 2^-10 on 114 266 values, the virtual maps by up to 61 codes. `height-normal-resolution-2048` s2 (opacity 0.25): 4 and 5 values of the virtual maps, 1 code each. A second recording in a freshly started Painter process reproduced both r1 and both r2 map for map, so each divergence is deterministic. Neither golden joins an exception: EXC-003 selects only `tier0/height-normal/method`, and any bound for these r2 comparisons is phase1.12's to propose.
+3. **Two save-and-reopen divergences, r1 the target (decision 032).** `height-normal-channel-coverage` s2 (the masked Normal fill): the Normal channel differs by up to 2^-10 on 114 266 values, the virtual maps by up to 61 codes. `height-normal-resolution-2048` s2 (opacity 0.25): 4 and 5 values of the virtual maps, 1 code each. A second recording in a freshly started reference process reproduced both r1 and both r2 map for map, so each divergence is deterministic. Neither golden joins an exception: EXC-003 selects only `tier0/height-normal/method`, and any bound for these r2 comparisons is phase1.12's to propose.
 
 ## Alternatives Considered
 

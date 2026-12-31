@@ -1,11 +1,14 @@
 """Checks of the approved-source index (`.rulebook/tasks/phase0.1_approved-source-index` §3).
 
 - Citation check (3.1): every source cited by the checked documents resolves to an approved
-  entry, and no cited source is on the quarantine list. A quarantined source may be named only
+  entry, and no cited source is on the quarantine list. A cleared analysis whose text changed is
+  accepted only when the naming rule (`tools/sources/naming.py`) derives the present text from the
+  audited blob; the blob in the index stays the audited one. A quarantined source may be named only
   in a sentence that forbids it; an analysis file that is not cleared in its current revision
   may be named only as `historical context`.
 - Revision check (3.2): every cleared `docs/analysis/` entry names a blob that exists in the
-  repository history and equals the audited file at the named commit; the quarantine's
+  repository history and equals the audited file at the named commit (under its present path, or
+  under a path the naming rule turns into the present one); the quarantine's
   uncleared revisions are real earlier revisions; every analysis file is either cleared or
   quarantined; UzmiGames file entries resolve in their repositories when those are present.
 
@@ -28,7 +31,8 @@ from tools.sources.citations import (
     key_matches,
     unique,
 )
-from tools.sources.index import SourceIndex, load_index
+from tools.sources.index import AnalysisClearance, SourceIndex, load_index
+from tools.sources.naming import NAMING_PATH, Naming, load_naming
 
 INDEX_PATH = "docs/approved-sources.md"
 ANALYSIS_DIR = "docs/analysis"
@@ -59,17 +63,31 @@ def collect_citations(root: Path, docs: Sequence[Path]) -> list[Citation]:
     return unique(citations)
 
 
-def judge(citation: Citation, index: SourceIndex, root: Path) -> str | None:
+def uncleared_change(root: Path, clearance: AnalysisClearance, naming: Naming) -> str | None:
+    """Return None when the file is its audited blob but for the names, else what differs."""
+    path = f"{ANALYSIS_DIR}/{clearance.path}"
+    if git.worktree_blob(root, path) == clearance.blob:
+        return None
+    reason = f"{path} differs from its cleared revision {clearance.blob}"
+    audited = git.blob_text(root, clearance.blob)
+    if audited is None or not (root / path).is_file():
+        return reason
+    offset = naming.first_difference(audited, (root / path).read_text(encoding="utf-8"))
+    if offset is None:
+        return None
+    line = audited.count("\n", 0, offset) + 1
+    return f"{reason} by more than the names, from line {line} of that revision"
+
+
+def judge(citation: Citation, index: SourceIndex, root: Path, naming: Naming) -> str | None:
     """Return None when the citation is acceptable, else the reason it is not."""
     if citation.kind == "analysis":
         path = citation.text[len(ANALYSIS_DIR) + 1 :]
         clearance = index.clearance_for(path)
         if clearance is not None:
-            if git.worktree_blob(root, citation.text) == clearance.blob:
-                return None
             if citation.historical:
                 return None
-            return f"{citation.text} differs from its cleared revision {clearance.blob}"
+            return uncleared_change(root, clearance, naming)
         if citation.historical:
             return None
         if path in index.quarantined_analyses:
@@ -96,9 +114,11 @@ def citation_check(
 ) -> list[Problem]:
     index = index if index is not None else load_index(root / INDEX_PATH)
     documents = list(docs) if docs is not None else checked_documents(root)
+    naming = load_naming(root)
     problems = [Problem(INDEX_PATH, p) for p in index.problems]
+    problems += [Problem(NAMING_PATH, p) for p in naming.problems]
     for citation in collect_citations(root, documents):
-        reason = judge(citation, index, root)
+        reason = judge(citation, index, root, naming)
         if reason is not None:
             problems.append(Problem(f"{citation.doc}:{citation.line}", reason))
     return problems
@@ -108,6 +128,7 @@ def revision_check(
     root: Path, index: SourceIndex | None = None, check_external: bool = True
 ) -> list[Problem]:
     index = index if index is not None else load_index(root / INDEX_PATH)
+    naming = load_naming(root)
     problems = [Problem(INDEX_PATH, p) for p in index.problems]
 
     cleared: dict[str, str] = {}
@@ -128,14 +149,22 @@ def revision_check(
             problems.append(Problem(where, f"commit {c.commit} is not in the history of HEAD"))
             continue
         at_commit = git.object_at(root, c.commit, repo_path)
+        if at_commit is None and any(
+            naming.admits(old, repo_path) for old in git.paths_of_blob(root, c.commit, c.blob)
+        ):
+            continue
         if at_commit != c.blob:
             problems.append(
                 Problem(where, f"{repo_path} at {c.commit[:12]} is {at_commit}, not {c.blob}")
             )
 
+    past_paths = git.paths_in_history(root, ANALYSIS_DIR) if index.uncleared_revisions else set()
     for path, blobs in index.uncleared_revisions.items():
         where = f"{INDEX_PATH} uncleared revisions of {path}"
-        history = git.path_revisions(root, f"{ANALYSIS_DIR}/{path}")
+        history: set[str] = set()
+        for old in past_paths:
+            if naming.admits(old, f"{ANALYSIS_DIR}/{path}"):
+                history |= git.path_revisions(root, old)
         for blob in blobs:
             if blob == cleared.get(path):
                 problems.append(Problem(where, f"{blob} is both cleared and uncleared"))

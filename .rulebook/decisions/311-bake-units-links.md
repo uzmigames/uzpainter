@@ -8,10 +8,10 @@
 
 A third permitted slice of `phase3.1_baker-request-model` (SUP-014), after decisions 302 and 306, and not its acceptance. The coordinator asked for the next open code items: the mapping from parameters to `BakeRequest`, relative (bounding-box) distances and units, `ApplyDiffusion`, cage files and linked groups. Decision 302's contract holds: equal bytes at 1, 4 and N threads, miss classes kept, refusals explicit.
 
-Admitted sources for Painter facts:
-- Adobe's mesh-map settings page (A-HELP-BAKING): "Apply Diffusion: Enable this box to apply diffusion to the edges of generated information"; a custom cage file "must have the same number of vertices as the base mesh"; "Relative to Bounding Box: ... other settings that refer to distance are based on the bounding box of the project mesh", where a distance of 1 is the size of the bounding box.
-- Painter's public Python API page `baking.html`: the link-group functions, their wording ("share the same baking parameters", the reference's parameters "applied to the whole group", `unlink_all` leaves "all Texture Sets [with] their own copy"), and the example comment that common parameters are shared "at project creation".
-- `docs/architecture/12-mesh-import.md` §3: Painter's unit is the centimetre, and the mesh stores `scale_to_internal` (centimetres per file unit).
+Admitted sources for reference facts:
+- The vendor's mesh-map settings page (A-HELP-BAKING): "Apply Diffusion: Enable this box to apply diffusion to the edges of generated information"; a custom cage file "must have the same number of vertices as the base mesh"; "Relative to Bounding Box: ... other settings that refer to distance are based on the bounding box of the project mesh", where a distance of 1 is the size of the bounding box.
+- The reference program's public Python API page `baking.html`: the link-group functions, their wording ("share the same baking parameters", the reference's parameters "applied to the whole group", `unlink_all` leaves "all Texture Sets [with] their own copy"), and the example comment that common parameters are shared "at project creation".
+- `docs/architecture/12-mesh-import.md` §3: the reference program's unit is the centimetre, and the mesh stores `scale_to_internal` (centimetres per file unit).
 
 **Panel** (2026-10-19, `cx/gpt-5.6-sol`, `kimi/kimi-k3`, `xai/grok-4.5`):
 
@@ -51,7 +51,7 @@ What the panel changed:
 - `DetailSettings::relative_to_bounding_box` (`RelativeScale`) and `AoSettings::relative_to_bounding_box` (`MaxDistanceRelativeScale`) make a group's distances fractions of the box size: `float(double(d) * size)`.
 - The box is the project mesh's (every texture set's parts), given by the request (`project_bounds`; `SceneBounds` computes it from a texturing mesh). A relative request without it is a `ValueError`. It is never computed from one texture set.
 - The size metric is the request's `box_size_metric`, `Diagonal` or `LargestExtent`. Without it, a relative request raises `NotYetSupported`. The parameter model never sets it.
-- **Settles it:** a Painter recording with a relative distance on a non-cubic mesh.
+- **Settles it:** a reference recording with a relative distance on a non-cubic mesh.
 
 ### 4. Mesh files and the cage file (item 2.5; `src/bake/mesh_inputs.*`)
 - `ReadBakeMeshFile` reads OBJ, FBX or glTF with UzPainter's raw loaders, without the import's UV-tile check, tangents or unit conversion.
@@ -61,7 +61,7 @@ What the panel changed:
 - `CageParts(cage, low, material)` follows the page's one rule, the same vertex count (otherwise `ValueError`). The cage point of a low corner is the cage file's position with that corner's position index.
 - Both files must have identity object transforms (otherwise `NotYetSupported`): which transform carries a vertex shared between objects is not established.
 - `CageMode::CustomFile` without one cage per low part is now a `ValueError`; it was `NotYetSupported` while no file could be read.
-- **Settles it:** a Painter recording with a custom cage file.
+- **Settles it:** a reference recording with a custom cage file.
 
 ### 5. `ApplyDiffusion` (item 2.7)
 Still refused with `NotYetSupported`, by the panel's majority. The wording supports more than one reading (a fill of the empty texture, or a band at the island edges), and either would be a guess. **Settles it:** one fixture baked with diffusion on and off.
@@ -79,7 +79,7 @@ Still refused with `NotYetSupported`, by the panel's majority. The wording suppo
 - **One transaction.** `BakingParameters::set` checks the whole batch before writing. A key named twice through linked members is a `ValueError` (it is one parameter). `revision()` advances once per accepted change and never on a refusal.
 
 ### 7. `bake_settings` (item 2.10)
-- `ToBakeSettings` writes only the values that were set, never a default. It uses Painter short names: common keys in `common`, detail keys in `detail`, AO keys in `per_baker.AO`.
+- `ToBakeSettings` writes only the values that were set, never a default. It uses reference short names: common keys in `common`, detail keys in `detail`, AO keys in `per_baker.AO`.
 - JSON types: bool, integer, `[a, b]`, the option label for an enum, string.
 - `LoadBakeSettings` checks everything like `set()`, then replaces the set's slots. It refuses the whole load for:
   - an unknown key or a key in the wrong group;
@@ -109,7 +109,7 @@ Still refused with `NotYetSupported`, by the panel's majority. The wording suppo
 - **A default unit scale of 1:** rejected (GPT). A request that forgets the unit is refused, not assumed to be in centimetres.
 - **The diagonal as the box size:** not chosen without evidence. Both metrics are implemented, and the request must name one.
 - **Pull-push diffusion, or a diffusion limited to an edge band:** both are guesses until recorded.
-- **Pairing the cage by object and triangle:** rejected, since it is stricter than Painter's documented rule.
+- **Pairing the cage by object and triangle:** rejected, since it is stricter than the reference program's documented rule.
 - **Replacing an existing group on `set_linked_group`:** not established, so refused.
 
 ## Consequences

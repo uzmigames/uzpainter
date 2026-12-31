@@ -10,7 +10,7 @@ The practical end-to-end report (`parity/reports/phase2/practical-e2e.md`) found
 
 - **B7 (Medium).** The preview attached to an MCP session (`--mcp --preview`) showed nothing after `project_open` or after edits until an `evaluate_channel` call. It then showed only the evaluated channels (BaseColor without the normal detail), and it kept showing a project after `project_close`.
 - **B12 (Low).** The `ref_match` preset failed with "the project stores no environment 77eeed8d…", and nothing said which file that is or where it lives.
-- **B13 (Low).** On a Legacy project the panel read "display: OCIO, Painter's substance config", and the README did not say the viewport needs OCIO.
+- **B13 (Low).** On a Legacy project the panel read "display: OCIO, the reference program's shipped config", and the README did not say the viewport needs OCIO.
 
 The cause of B7 is in the worker, not in the window. The worker published to the preview's feed only inside `evaluate_channel`, and only that call's slot. Nothing was published on open, on a commit or on close. The feed kept every slot across revisions and never cleared.
 
@@ -60,12 +60,12 @@ Refinements adopted:
 6. **B12: refuse, name, do not ship.**
    - When a standard preset's environment is missing, the refusal names the file, where it lives and how to import it.
      - `ref_match`: the render standard's `HDRI/TOS-RefMatch-Skeletal-Mage.exr`, beside `Render-Comparison-Standard.json` in Assets3D's `Pipeline/render`.
-     - `common`: Painter's "Studio White Soft", an Adobe asset.
+     - `common`: the reference program's "Studio White Soft", a vendor asset.
      - Import: MCP `resource_import {path, usage: ENVIRONMENT}`, or Python `resource.import_project_resource(path, Usage.ENVIRONMENT)`.
    - The `capture` tool's `preset` description says the same.
    - The file stays in Assets3D (decision 046). Its redistribution licence is not established, so shipping it would need the owner.
 7. **B13: label the real configuration.**
-   - The panel's display line is `DisplayLabel(DisplayOf(project))`. On a Legacy project it reads "Legacy colour management with tone mapping Linear: not displayed, the viewport needs OCIO with Painter's substance config and the view 'Default - sRGB' (decision 038)".
+   - The panel's display line is `DisplayLabel(DisplayOf(project))`. On a Legacy project it reads "Legacy colour management with tone mapping Linear: not displayed, the viewport needs OCIO with the reference program's shipped config and the view 'Default - sRGB' (decision 038)".
    - `preview_status` and the standalone report return the line as `display`.
    - The README's preview row says the viewport and its captures need an OCIO project.
 

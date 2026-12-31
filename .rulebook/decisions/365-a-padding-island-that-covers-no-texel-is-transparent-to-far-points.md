@@ -8,7 +8,7 @@
 
 After decision 364, hinge-vary keeps 202 ring residuals. Tap decoding shows a two-seam pattern on
 its gapped-seam copies. The seam strip J, 0.4375 texel deep, lies between the hinged island K and
-the island A on J's other side, and covers no texel centre. From K's ring, Painter's far taps are
+the island A on J's other side, and covers no texel centre. From K's ring, the reference program's far taps are
 A's texels: the far point crosses J entirely. The reference folds q into J and opens the window
 there, around texels that are not covered.
 
@@ -46,7 +46,7 @@ No tolerance, exception or refusal lift.
 On the 29 kernel probes, the ring misses fall from 1,103 to 984: hinge-vary 202 -> 83, with zero
 new coordinates. The compiled `uzp-export-tests ring` equals the reference on all 168,275 ring
 texels, taps and values. `test_far_point_crosses_an_island_that_covers_no_texel` pins hinge-vary
-texel (29, 20), whose taps equal the ones decoded from Painter's recording.
+texel (29, 20), whose taps equal the ones decoded from the reference program's recording.
 
 The diagnostic patches `hop`, `hopempty`, `hopzero` and `uvwin` no longer apply to the reference,
 and their results are recorded here and in decision 364. Item 2.7 and refusals 245/259 stay open.

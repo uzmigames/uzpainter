@@ -18,7 +18,7 @@ This decision amends decision 257 items 4 and 5 for `painter_viewport` only. `pa
 | W2 | Does decision 257's cosine-power weight lose darkening under `studio-small-09` (decision 212)? | The weight `μ^k`, integrated against the shipped HDRI (1024 × 512 luminance, cosine-weighted, unblocked) for 400 random normals. Irradiance-weighted mean ratios: 0.952/0.903/0.806/0.708/0.609/0.510 for `a` = 0.95/0.9/0.8/0.7/0.6/0.5. That is 97–98 % of the uniform-light darkening `1 − a`. Only the normal that faces the brightest light keeps much more (`a` = 0.6 → 0.80, `a` = 0.8 → 0.91). | Minor: 2–3 % on average. It is larger on surfaces that face the key light. |
 | W3 | Is the ratio applied to the right term? | Kernel review (`viewport.hlsl` `main`): `colour = (specular · R_s + diffuse · R_d) · intensity`, where `diffuse` is the irradiance term and `specular` the prefiltered one. Leather is dielectric, so diffuse dominates there. | Wired correctly. |
 | W4 | Do exposure or tone mapping compress it? | Exposure 0. The view is OCIO "Default - sRGB", an sRGB encode with no tone curve (PREVIEW.md). At the leather's median linear luminance 0.064 (code 71.6), a linear factor of 0.95/0.9/0.83/0.75/0.6 moves the code by −1.8/−3.7/−6.4/−9.7/−16.4. | The encode roughly halves a relative linear change once it is counted in codes. |
-| W5 | Does Painter document a viewport AO intensity default? | The public help page *Shader settings* (https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/interface/shader-settings/shader-settings, A-HELP-GUIDE, retrieved 2026-10-13) documents only undo, shader file, instance name, restore defaults, displacement (source channel, scale unit, scale amount) and tessellation. It says "Shader parameters are dependent of the shader file currently loaded." *Texture Set settings* (`…/using/interface/texture-set/texture-set-settings`, retrieved 2026-10-13) documents only the AO mixing mode between the baked AO and the AO channel: Multiply (the default) or Replace. Neither page documents an AO intensity or strength, nor a default for one. HelpX's copy of the shader page returned 403. The shader-API pages (Q-SHADERDOC) were not opened. | **No documented default** to compare with `s = 1.0`. |
+| W5 | Does the reference program document a viewport AO intensity default? | The public help page *Shader settings* (public help page `shader-settings`, A-HELP-GUIDE, retrieved 2026-10-13) documents only undo, shader file, instance name, restore defaults, displacement (source channel, scale unit, scale amount) and tessellation. It says "Shader parameters are dependent of the shader file currently loaded." *Texture Set settings* (`…/using/interface/texture-set/texture-set-settings`, retrieved 2026-10-13) documents only the AO mixing mode between the baked AO and the AO channel: Multiply (the default) or Replace. Neither page documents an AO intensity or strength, nor a default for one. HelpX's copy of the shader page returned 403. The shader-API pages (Q-SHADERDOC) were not opened. | **No documented default** to compare with `s = 1.0`. |
 | W6 | Painted occlusion. | The Wand's albedo already carries occlusion painted from the same AO (`M_ao_albedo`, decision 257 §Context; BAK-08). | Part of the crease contrast was already in the "before" image. |
 
 Nothing is mis-wired, so decision 257 owes no bug fix. The weak look comes from a mild bake (W1), the sRGB encode (W4) and the painted occlusion already in the albedo (W6). The directional weight accounts for only a small part of it (W2).
@@ -103,7 +103,7 @@ A 3D-artist and a clean-room review of the first implementation's Wand renders r
    - Decision 257 is correctly wired (W3).
    - The Wand's AO reads weak because its bake is mild (W1), the sRGB encode halves relative changes in codes (W4), and the albedo already carries painted occlusion (W6). The directional weight costs 2–3 % on average (W2).
    - `s` stays 1.0. No exponent or contrast curve is applied to the AO map.
-   - Painter's public help documents no AO intensity default (W5), so nothing documented contradicts 1.0.
+   - The reference program's public help documents no AO intensity default (W5), so nothing documented contradicts 1.0.
 
 2. **Source.** The cavity comes from the normal slot, the evaluated combined `Normal_OpenGL`, which holds the baked detail and the painted Height as bump.
    - No Curvature or Height mesh map is read, and no new bake or new slot is added.
@@ -162,7 +162,7 @@ A 3D-artist and a clean-room review of the first implementation's Wand renders r
    |---|---|---|
    | AO strength `s` | 1.0 | Unchanged from decision 257: phase3.5 item 3.3's recording informs a new decision |
    | AO exponent | none | Nothing; only a new decision |
-   | Cavity radius `r` | 0.25 mm: 0.00025 scene units where the mesh states no unit (read as metres), 0.025 where the scene is in centimetres | The owner's eye on the Wand renders (1920 × 1080 and the window's 660 × 600), then a new decision; no Painter or Iray counterpart is a target |
+   | Cavity radius `r` | 0.25 mm: 0.00025 scene units where the mesh states no unit (read as metres), 0.025 where the scene is in centimetres | The owner's eye on the Wand renders (1920 × 1080 and the window's 660 × 600), then a new decision; no reference program or Iray counterpart is a target |
    | Mapping, clamp, spacing, specular combination | `1/(1 + x)`, 0.3, up to 3 × 3 footprint points, the lesser specular ratio | None: these are UzPainter's preview choices |
    | Prefiltered normal or curvature | none | A later decision that adds mips to the preview's maps |
 
@@ -173,7 +173,7 @@ A 3D-artist and a clean-room review of the first implementation's Wand renders r
      - Igehy 1999, *Tracing Ray Differentials*, Proc. SIGGRAPH 99: the footprint of a pixel's ray at the hit.
      - The divergence of a height field's gradient as its Laplacian is textbook calculus and needs no row.
    - **The help pages.** The two help pages of W5 are used under A-HELP-GUIDE only for the absence of a documented AO default.
-   - **Nothing from Painter or Iray.** Nothing comes from Painter's shader library or shader documentation (Q-SHADERS, Q-SHADERDOC), its MDL files, or any description of Iray (Q-IRAY).
+   - **Nothing from the reference program or Iray.** Nothing comes from the reference program's shader library or shader documentation (Q-SHADERS, Q-SHADERDOC), its MDL files, or any description of Iray (Q-IRAY).
 
 9. **Owner.**
    - **The task.** The work is a new item 2.6 of `phase2.3_realtime-preview`, on branch `wt/viewport-cavity` (worktree `E:\UzmiGames\UzPainter-wt\cavity`). This commit records the decision only; the implementing agent adds item 2.6 to `tasks.md`.

@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 303 built the procedural certification harness for `u8` and `u16` rasters only, and left float (EXR) oracles open (its risk 4). Painter writes float maps as OpenEXR half or single floats. The repository already decodes them with `tools/parity/fit/decode.py::decode_exr`, which widens every stored sample exactly to float64.
+Decision 303 built the procedural certification harness for `u8` and `u16` rasters only, and left float (EXR) oracles open (its risk 4). The reference program writes float maps as OpenEXR half or single floats. The repository already decodes them with `tools/parity/fit/decode.py::decode_exr`, which widens every stored sample exactly to float64.
 
 Decision 001 makes acceptance exact equality. For a float map that means the same bits, not values within a tolerance. A residual still has to be measured in a unit that means the same thing at every magnitude. An absolute float difference does not do that.
 
@@ -46,4 +46,4 @@ Code: `tools/parity/proc_cert/raster.py` and `batch.py`. Tests: `tests/parity/pr
 
 1. `decode_exr` widens through float64. Quiet NaN payloads survive the round trip. A signalling NaN may come back quieted, so its stored bits can be lost. Recorded float maps are not expected to hold signalling NaNs.
 2. A channel stored as 32-bit unsigned integers decodes as `f32`, and passes when every value fits in a float32. Its stored type is not checked.
-3. Real EXR batches still wait on Painter recordings, item 2.7 of `phase3.1_proc-backend-seam`. The tests write their EXR oracles with OpenEXR's binding, and skip those cases on a machine without it.
+3. Real EXR batches still wait on reference recordings, item 2.7 of `phase3.1_proc-backend-seam`. The tests write their EXR oracles with OpenEXR's binding, and skip those cases on a machine without it.

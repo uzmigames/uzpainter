@@ -55,7 +55,7 @@ repeats, r1 and r2. All inputs are authored formulas; no recorded value is publi
    masks, effects, other blend modes, sources or projections. The composition rule of item 1 for
    groups and several fills is recorded but not lifted: it is seen on one group set and one
    same-source two-fill set only.
-4. **r1 is the target** (decision 032). After save and reopen Painter's AO_Mixed differs from r1 on
+4. **r1 is the target** (decision 032). After save and reopen the reference program's AO_Mixed differs from r1 on
    blended sets, deterministically (r2 = r3 = r4 on `ao-mixed-grid-l16-reopen3`); opacity-1 L32F
    sets and the mesh path are unchanged. Neither the stored channel nor another opacity coding
    explains r2. This answers decision 131's open question for acceptance: r1 alone is compared, as
@@ -64,7 +64,7 @@ repeats, r1 and r2. All inputs are authored formulas; no recorded value is publi
 ## Alternatives Considered
 
 - **Lifting the group and multi-fill rule too.** Rejected: one set each, same source only.
-- **Computing from the stored channel.** Rejected: it is not Painter's operand (item 1).
+- **Computing from the stored channel.** Rejected: it is not the reference program's operand (item 1).
 
 ## Consequences
 

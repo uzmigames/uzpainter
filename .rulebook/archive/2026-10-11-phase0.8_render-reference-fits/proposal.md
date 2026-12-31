@@ -11,7 +11,7 @@ The noise floor that any Tier 3 exception is derived from has two parts: Iray's 
 - DXR Tier 1.1 (`D3D12_FEATURE_D3D12_OPTIONS5`) and Vulkan ray-query (`VK_KHR_acceleration_structure`, `VK_KHR_deferred_host_operations`, `VK_KHR_ray_query`) support recorded for the owner's GPU in the same report; cross-checked against the `selftest` probe report at G0 because the DAG gives this node no edge to P0-TOOLCHAIN.
 
 ## Dependencies
-- Prerequisites: `phase0.3_painter-oracle-recorder` (P0-RECORDER), `phase0.5_private-oracle-store` (P0-STORE), `phase0.7_render-reference-captures` (admitted references and Iray noise terms).
+- Prerequisites: `phase0.3_reference-oracle-recorder` (P0-RECORDER), `phase0.5_private-oracle-store` (P0-STORE), `phase0.7_render-reference-captures` (admitted references and Iray noise terms).
 - Parent: `phase0.9_render-reference-capture` (P0-FEAS-RENDER).
 
 ## Acceptance

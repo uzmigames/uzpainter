@@ -16,7 +16,7 @@ Answer to the dossier of `01-dossier.md`, unedited.
 
 **C5 — PARTLY.** Persisting provisional profile IDs is sensible provenance, not inherently wrong order. Problem exists if profile meaning can mutate or incompatible artifacts compare as equivalent; immutable, content-addressed profile definitions and strict comparison rules would remove concern.
 
-**C6 — PARTLY.** CPU-dependent FMA generation demonstrates portability exposure, not proven parity failure; globally disabling contraction may even conflict with Painter’s arithmetic. Test output differences across baseline/v3 first, then define deterministic compilation per numerical domain, including shader arithmetic, reductions, SIMD dispatch, and libraries.
+**C6 — PARTLY.** CPU-dependent FMA generation demonstrates portability exposure, not proven parity failure; globally disabling contraction may even conflict with the reference program’s arithmetic. Test output differences across baseline/v3 first, then define deterministic compilation per numerical domain, including shader arithmetic, reductions, SIMD dispatch, and libraries.
 
 **C7 — PARTLY.** Reported defects are credible and serious, but neither causes nor fixes are independently verifiable here. Concurrent-owner stress tests, resolution-change cache tests, replay tests, malicious-ID containment tests, and Windows collision tests would support closure; green aggregate counts cannot.
 
@@ -26,7 +26,7 @@ Answer to the dossier of `01-dossier.md`, unedited.
 
 **2. Render feasibility remains unmeasured, not merely unfinished.** Unknown sampling sequence, integrator, materials, denoiser, stopping rules, and hidden state matter beyond seed exposure. “Impossible” is too absolute, but noise-floor measurement cannot authorize an exception. Cheap test: capture one trivial Iray scene repeatedly, using documented automation only; record pixel equality, settings observability, and reproducibility. Failure establishes immediate contract risk before tracer investment.
 
-**3. No demonstrated end-to-end instruction equivalence.** Hundreds of missing API symbols, near-empty Python integration, and paper-only export threaten semantic coverage more than kernel completion percentages reveal. Cheap test: run one minimal agent-authored script in Painter and UzPainter covering import, layer creation, parameter change, save/reopen, and export; compare intermediate state and final bytes. Record unsupported steps explicitly.
+**3. No demonstrated end-to-end instruction equivalence.** Hundreds of missing API symbols, near-empty Python integration, and paper-only export threaten semantic coverage more than kernel completion percentages reveal. Cheap test: run one minimal agent-authored script in the reference program and UzPainter covering import, layer creation, parameter change, save/reopen, and export; compare intermediate state and final bytes. Record unsupported steps explicitly.
 
 ## 3. Acceptance criterion
 

@@ -2,7 +2,7 @@
 
 The input contract for the pinned current round `phase2/tier1/tunic-v10-current` (decision 300 items 7 and 8; phase2.10 items 2.1 and 2.8). It is derived from the admitted Tunic v10 migration golden (decision 215) and the piece's committed report. This is technical preparation: it is not a baseline policy and approves nothing. Revised on 2026-11-02 after two 9router reviews (`cx/gpt-6-astra`, `cx/gpt-6.1-sol`). The revision added the OBJ position and normal checks, the effective Cycles device check, the pinned decoding of the Normal, array checks on the intermediates, the exact mesh-map state, and explicit project settings. It also relabelled the normal-map format as authored. This page holds only counts, public names, statuses and hashes. The detail, with the readback values it was derived from, is private (`%LOCALAPPDATA%\UzPainter\tunic-v10-current-contract.json`, SHA-256 `3b61cf98a15c…`, 18,575 bytes).
 
-**Result.** The round cannot be requested yet, and no current Painter round may run until this contract and every input are complete.
+**Result.** The round cannot be requested yet, and no current reference round may run until this contract and every input are complete.
 - **Preserved and verified.** The 8 recovered masks, the Normal, the stack working copy, the export configuration and the scripts.
 - **Missing.** The 9 substitute masks, every generator intermediate, and the low OBJ, which has no exporter yet.
 - **Recorder gaps.** The recorder cannot load the chosen route yet (see Readiness).
@@ -16,7 +16,7 @@ The input contract for the pinned current round `phase2/tier1/tunic-v10-current`
 | Public manifest (current envelope) | `parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/manifests/phase2/tier1/tunic-v10.json`, SHA-256 `ce702ddfcfe7…` |
 | Private golden record | `59ef801eaf67c74879e3f5ec51dc526da110ce80fc364c4e366f2ba2582701bf` (138,731 bytes), loaded from the store |
 | Environment record | `bcd2741110b9…` |
-| Painter | `12.2.0+js-api.1.1.20`, OCIO (Painter's substance configuration) |
+| The reference program | `12.2.0+js-api.1.1.20`, OCIO (the reference program's shipped configuration) |
 | Piece report | `report.json`, SHA-256 `7829b2add3961e6916bfba32fdea470c3736c2f060636fd8a03b0272a982af5f` (git blob `6cbd8011…`, the same at Assets3D `1c9a312a` and HEAD `a8a06a1c`; the checkout holds the blob's bytes) |
 | Stack working copy | `tunic.working_copy` / `stack_bytes` of that report: 5,332 bytes, SHA-256 `a5bc5613f9507c184e1b6df29c0d5e59b9c87dd812bd04db5695847f963a3650`. The override applies to F03 only: F03 binds `M_piping_lining_v9`, and C07 keeps `M_piping` |
 | Export configuration | `parity/fixtures/tier1/tunic-v10/export-config.json`, SHA-256 `7167a93ec10baf82f6d394efff7ea91d3f525b747ed1a71b47dc5bc75b846de8` |
@@ -35,7 +35,7 @@ The input contract for the pinned current round `phase2/tier1/tunic-v10-current`
 - **The stack matches the working copy.** The `Forro` group's Height is Normal (`replace_height`), and the outer group's Height is LinearDodge.
 - **Mesh maps.** Six of the ten slots are bound:
   - Normal, to `Tunic_v6_HighNormal`, the recovered Normal;
-  - AO, Curvature, Position, Thickness and WorldSpaceNormal, to Painter-baked resources.
+  - AO, Curvature, Position, Thickness and WorldSpaceNormal, to reference-baked resources.
 
 ## Route (decided): decision 300 item 7 as written
 
@@ -43,11 +43,11 @@ Decision 300 item 7 fixes the Tunic's route: "the unchanged sync with the stack 
 
 1. **Create.** The recorder creates the project itself, not through a piece script.
 2. **Sync.** The unchanged `painter_layer_stack.py sync` runs from the pinned snapshot.
-3. **Export.** The recorder runs `substance_painter.export.export_project_textures` with `export-config.json` (`7167a93e…`), the migration golden's own configuration. So the current round writes the same five map names, `DefaultMaterial_{BaseColor_sRGB, Normal_Raw, Metallic_Raw, Roughness_Raw, Displacement_Raw}`, and `current_reference` pairs them one to one.
+3. **Export.** The recorder runs `uzpainter.export.export_project_textures` with `export-config.json` (`7167a93e…`), the migration golden's own configuration. So the current round writes the same five map names, `DefaultMaterial_{BaseColor_sRGB, Normal_Raw, Metallic_Raw, Roughness_Raw, Displacement_Raw}`, and `current_reference` pairs them one to one.
 
 **Option B is rejected:** reusing the waist-v5 `painter_create.py` and `painter_export.py` that the Sash round runs.
 - The create script hard-codes `default_texture_resolution=2048`, while the record holds 4096.
-- It imports and binds an AO mesh map, which this round has no input for. The generator's `ao.npy` is not a Painter mesh map.
+- It imports and binds an AO mesh map, which this round has no input for. The generator's `ao.npy` is not a reference mesh map.
 - It names its resources `_v5`, in the group `mesh_maps_v5`.
 - The export script writes other names at `sizeLog2` 11.
 
@@ -61,12 +61,12 @@ A *derived* value is read from the record or the report. An *authored* value is 
 | | `default_texture_resolution` | 4096 | derived |
 | | `normal_map_format` | OpenGL | authored. It matches the preserved Normal's encoding (the report's OpenGL tangent bake); the historical project setting is not read back and stays unknown |
 | | `import_cameras` | False | authored |
-| | `tangent_space_mode` | PerFragment | authored (rev435). It is not Painter's default (PerVertex, decision 031); the historical project setting is unknown |
+| | `tangent_space_mode` | PerFragment | authored (rev435). It is not the reference program's default (PerVertex, decision 031); the historical project setting is unknown |
 | | `project_workflow` | Default | authored |
 | | `mesh_unit_scale` | 1.0 | authored |
 | | every other `project.Settings` field | each one passed explicitly. The request lists each value, so no setting is left to preferences or host state | authored; unknown in the record |
 | | Normal mesh map | the preserved Normal, imported with usage TEXTURE under the name `Tunic_v6_HighNormal` (derived), in the group `tunica18_v10c_mesh_maps` (authored), and bound as Normal | derived and authored |
-| | other mesh maps | none bound, and no Painter bake | authored (see the risks) |
+| | other mesh maps | none bound, and no reference bake | authored (see the risks) |
 | | texture set | `DefaultMaterial` | derived; the OBJ's material must produce it |
 | 2 `painter_layer_stack.py sync` | `--stack` | the working copy (`a5bc5613…`) | derived |
 | | `--masks` | one folder with exactly 17 files, `<mask>.png`: 8 preserved and 9 substitutes | 9 **missing** |
@@ -202,7 +202,7 @@ The donors downgrade silently or fill with zeros where the current round must re
   - Any preserved input whose SHA-256 or SHA-1 differs.
   - Any of the 9 masks absent, or not a 4096 px 16-bit grey PNG.
   - Any of the 17 files missing from the mask folder, or another file in it.
-  - Any input not in the private store by hash before Painter starts: the request lists every absent role, as `sash_current` does.
+  - Any input not in the private store by hash before the reference program starts: the request lists every absent role, as `sash_current` does.
 - **Repeatability.** A repeat run that differs in any byte.
 - **Behaviour.** Any change to the donors' bytes or behaviour beyond running them as committed with the pinned arguments.
 
@@ -220,7 +220,7 @@ These are code tasks. None needs a stub or a guard bypass.
 ## Checks the recorded round must pass
 
 - **Texture set.** `DefaultMaterial` at 4096 px, with the record's five channel formats.
-- **Root.** The synced group is visible, plus Painter's hidden default layer.
+- **Root.** The synced group is visible, plus the reference program's hidden default layer.
 - **Resources.** 21 bindings on 17 layer-stack resources, all colour space Data, with C07 and F03 resolving to different resources.
 - **Mesh maps.** The exact slot state: Normal is bound to the preserved Normal, and every other slot is unbound. The round refuses any bake or other binding.
 - **Maps.** The configuration's five maps, as 16-bit PNG at 4096 px.
@@ -230,7 +230,7 @@ These are code tasks. None needs a stub or a guard bypass.
 
 Decision 196's amendment (SUP-030, under the owner's delegation) settles this. The phase2.10 task notes supersede item 2.8's older wording, and this contract raises no question about it and makes no policy choice.
 
-- **In Painter.** The API cannot set this display state or read it back (§9b), so the Painter round neither sets it nor checks it.
+- **In the reference program.** The API cannot set this display state or read it back (§9b), so the reference round neither sets it nor checks it.
 - **In UzPainter.**
   - `double_sided=true` must survive save and reopen;
   - render parity is reported as false while it is true;
@@ -243,8 +243,8 @@ Decision 196's amendment (SUP-030, under the owner's delegation) settles this. T
 ## Open risks
 
 - **Historical generator bytes.** They are unestablished (see Scripts). The substitutes' maps can differ from the approved v10.
-- **The Painter-baked mesh maps.** In the migration project, AO, Curvature, Position, Thickness and WorldSpaceNormal were baked in Painter, and the 16 hidden layers exist only there. The visible stack binds no generator, but whether their absence changes any export is not established until the maps are compared.
+- **The reference-baked mesh maps.** In the migration project, AO, Curvature, Position, Thickness and WorldSpaceNormal were baked in the reference program, and the 16 hidden layers exist only there. The visible stack binds no generator, but whether their absence changes any export is not established until the maps are compared.
 - **The AO bake.** It depends on the Cycles device. The donor picks OptiX when it is available and records no device itself, so the wrapper's device check is the only guard.
 - **Literal versions.** Identity rests on a SHA-1 plus `.image` text match. No rule is adopted.
 - **Library builds.** The NumPy, SciPy, Pillow and zlib builds change the mask bytes, so they must be pinned.
-- **`infinite` padding.** Its equality on the UzPainter side is still open (phase1.25 item 2.7). That does not affect this Painter round.
+- **`infinite` padding.** Its equality on the UzPainter side is still open (phase1.25 item 2.7). That does not affect this reference round.

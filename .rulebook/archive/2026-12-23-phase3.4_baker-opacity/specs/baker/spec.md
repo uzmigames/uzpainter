@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Opacity Tier 2b Equality
-Opacity maps MUST equal the Painter CPU goldens on the analytic fixtures and the wand and hat pairs with exact alpha equality and matching edge coverage, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
+Opacity maps MUST equal the reference CPU goldens on the analytic fixtures and the wand and hat pairs with exact alpha equality and matching edge coverage, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
 
 #### Scenario: Plane fixture
 Given the plane fixture with a high-poly mesh and its private `Opacity` golden

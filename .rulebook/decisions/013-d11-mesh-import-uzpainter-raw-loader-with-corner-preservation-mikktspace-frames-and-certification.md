@@ -10,7 +10,7 @@ UzEngine's cook path selects the first mesh, runs LOD/SDF work, recomputes FBX n
 
 ## Decision
 
-OBJ (own parser), FBX (ufbx) and glTF (fastgltf) imported raw into a corner-preserving TexturingMesh; explicit unit rule (Painter centimetres; mesh_unit_scale 0/None = file unit); documented triangulation rule for polygons; separate material and object identity; MikkTSpace per-vertex/per-fragment frames proven by a Phase 0 fixture; per-set UV/TBN certificate without auto-repair; auto-unwrap and UV tiles are release gaps; transactional reload by stable identity; high-poly streamed straight to Embree. See docs/architecture/12-mesh-import.md.
+OBJ (own parser), FBX (ufbx) and glTF (fastgltf) imported raw into a corner-preserving TexturingMesh; explicit unit rule (the reference program centimetres; mesh_unit_scale 0/None = file unit); documented triangulation rule for polygons; separate material and object identity; MikkTSpace per-vertex/per-fragment frames proven by a Phase 0 fixture; per-set UV/TBN certificate without auto-repair; auto-unwrap and UV tiles are release gaps; transactional reload by stable identity; high-poly streamed straight to Embree. See docs/architecture/12-mesh-import.md.
 
 ## Alternatives Considered
 

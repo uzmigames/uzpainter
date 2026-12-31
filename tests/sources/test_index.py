@@ -46,14 +46,14 @@ def test_public_specification_is_admitted(index: SourceIndex) -> None:
 @pytest.mark.parametrize(
     "off_limits",
     [
-        r"PAINTER\resources\starter_assets\shaders\pbr-metal-rough.glsl",
-        r"PAINTER\resources\shader-doc\lib-pbr.html",
-        r"PAINTER\resources\mdl\painter.mdl",
-        r"PAINTER\resources\python\modules\substance_painter\project.py",
-        r"PAINTER\resources\python\modules\substance_painter_tests\test_export.py",
+        r"REFERENCE\resources\starter_assets\shaders\pbr-metal-rough.glsl",
+        r"REFERENCE\resources\shader-doc\lib-pbr.html",
+        r"REFERENCE\resources\mdl\base.mdl",
+        r"REFERENCE\resources\python\modules\facade\project.py",
+        r"REFERENCE\resources\python\modules\facade_tests\test_export.py",
     ],
 )
-def test_off_limits_adobe_file_is_quarantined(index: SourceIndex, off_limits: str) -> None:
+def test_off_limits_vendor_file_is_quarantined(index: SourceIndex, off_limits: str) -> None:
     # Spec scenario: the quarantine names the source and no approved entry covers it.
     citation = path_citation(off_limits)
     assert any(key_matches(citation, k) for e in index.quarantined() for k in e.keys)
@@ -61,7 +61,7 @@ def test_off_limits_adobe_file_is_quarantined(index: SourceIndex, off_limits: st
 
 
 def test_public_python_doc_is_approved(index: SourceIndex) -> None:
-    citation = path_citation(r"PAINTER\resources\python-doc\substance_painter\display.html")
+    citation = path_citation(r"REFERENCE\resources\python-doc\facade\display.html")
     approved = [
         e.entry_id for e in index.approved() if any(key_matches(citation, k) for k in e.keys)
     ]
@@ -86,7 +86,7 @@ def test_cleared_and_quarantined_analyses_are_disjoint(index: SourceIndex) -> No
 
 
 def test_quarantined_analysis_is_listed(index: SourceIndex) -> None:
-    assert "substance-parity/02-layer-stack-model.md" in index.quarantined_analyses
+    assert "reference-parity/02-layer-stack-model.md" in index.quarantined_analyses
     assert "architecture-discussion/04-astra-critique.md" in index.quarantined_analyses
 
 
@@ -101,7 +101,7 @@ def test_parser_reads_tables_by_section() -> None:
             "## Quarantine",
             "| ID | Source | Reason | Matches |",
             "|---|---|---|---|",
-            "| Q-1 | x | y | `PAINTER/resources/mdl/**` |",
+            "| Q-1 | x | y | `REFERENCE/resources/mdl/**` |",
             "| Q-1 | x | y | `z` |",
         ]
     )

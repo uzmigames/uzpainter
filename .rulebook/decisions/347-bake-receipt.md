@@ -6,7 +6,7 @@
 
 ## Context
 
-`06-baking.md` §4 names the evidence maps, the `BakeReceipt` fields, the seven used-surface classes and atomic publication per `(texture set, input revision)`. It leaves these forks open: what "conservative coverage" and "ring" mean on UzPainter's sampler, how a ring texel is classed when the map does not extend into it, what "fallback" is when no request field enables one, which maps a binding can hold, and what "input revision" is checked against. The pipeline's `used_surface_summary` (`A3D\Pipeline\painting\bake_normal_pair.py`, UzmiGames code) is the reference the section cites. No Painter behaviour is involved: these are UzPainter's own records, and nothing here claims parity.
+`06-baking.md` §4 names the evidence maps, the `BakeReceipt` fields, the seven used-surface classes and atomic publication per `(texture set, input revision)`. It leaves these forks open: what "conservative coverage" and "ring" mean on UzPainter's sampler, how a ring texel is classed when the map does not extend into it, what "fallback" is when no request field enables one, which maps a binding can hold, and what "input revision" is checked against. The pipeline's `used_surface_summary` (`A3D\Pipeline\painting\bake_normal_pair.py`, UzmiGames code) is the reference the section cites. No reference behaviour is involved: these are UzPainter's own records, and nothing here claims parity.
 
 No model panel ran: the coordinator fixed the scope (items 2.1-2.4, 3.1, 3.2; CPU only), and each fork below follows the section's text or the pipeline's rule.
 

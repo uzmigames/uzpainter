@@ -13,7 +13,7 @@ The owner's order (2026-10-13): remove the Parity CI because it always fails. Th
 1. `.github/workflows/parity.yml` is deleted. `.github/workflows/codespell.yml` stays.
 2. The checks stay available as local commands (`README.md`): `python -m tools.parity.guard`, `python -m tools.vendoring.vendor_check`, `zig build painter` with `UzPainter.exe selftest`, `python -m mypy`, `python -m ruff check .`, `python -m pytest`, and `python -m tools.parity.store verify parity/schema/samples/public`, which exits 1 with `oracle_unavailable` on a machine without the store.
 3. The coordinator's full gate on the owner's machine, before the owner pushes, replaces the hosted run. The CPU lane of `docs/architecture/14-parity-testing.md` §7 now runs locally.
-4. Decision 028 otherwise stands. There is no GPU CI and no self-hosted runner. GPU and Painter-oracle checks run on the owner's machine, and the local run report is the evidence.
+4. Decision 028 otherwise stands. There is no GPU CI and no self-hosted runner. GPU and reference-oracle checks run on the owner's machine, and the local run report is the evidence.
 5. Tests that read the workflow file are removed: the guard, store, selftest and vendoring CI-shape tests. The behaviour they protected is still tested as commands: the guard fails a commit with a blocked file when no store is present, and `store verify` reports `oracle_unavailable` without a store.
 6. Open task items that waited on the hosted CPU lane now take local CPU-lane evidence from the owner's machine, in the style of decision 028. An item is checked only if the hosted lane was its only open condition and its notes already hold the local evidence:
    - phase1.6 4.1: `tests/store` 35 passed, and 56 passed on `a39594a`.

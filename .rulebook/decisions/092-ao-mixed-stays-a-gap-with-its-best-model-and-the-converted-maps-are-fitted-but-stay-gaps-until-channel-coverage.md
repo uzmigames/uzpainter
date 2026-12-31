@@ -41,7 +41,7 @@ Inputs, all float32:
 - `r`, `m` = the roughness and metalness codes / 255.
 
 Helpers:
-- `enc`: Painter 12.1.5's GPU sRGB encode, with exponent 0.41666 and the recording GPU's exp2 and log2;
+- `enc`: the reference program 12.1.5's GPU sRGB encode, with exponent 0.41666 and the recording GPU's exp2 and log2;
 - `toL`: the Rec. 601 fma chain.
 
 | Map | Operator | Exact on |
@@ -68,7 +68,7 @@ The model panel was consulted under the owner's delegation (cx/gpt-6-astra, kimi
 | Claim | Verdicts |
 |---|---|
 | D1 AO_Mixed stays a gap; publish the best model, its misses and the unknown; R-092 isolates it | AGREE x2, PARTLY x1: the tests reject the tested pipelines; they do not prove one faulty rounding step (wording adopted). Keep twins, repeats and reopen pairs in R-092, and judge on r1 |
-| D2 The nine fitted maps stay gaps until (a) channel coverage from the evaluator, (b) R-092 on other templates and fractional coverage, (c) a fit through `EvaluateFileOn` exact on every texel | AGREE x1, PARTLY x2: track the dependency per map. The alpha needs coverage, and the uncovered inputs need the inactive-channel semantics. Measure that isolated root alpha equals Painter's coverage before choosing an API (adopted) |
+| D2 The nine fitted maps stay gaps until (a) channel coverage from the evaluator, (b) R-092 on other templates and fractional coverage, (c) a fit through `EvaluateFileOn` exact on every texel | AGREE x1, PARTLY x2: track the dependency per map. The alpha needs coverage, and the uncovered inputs need the inactive-channel semantics. Measure that isolated root alpha equals the reference program's coverage before choosing an API (adopted) |
 | D3 View_2D is a gap without an operator | AGREE x2, PARTLY x1: the evidence shows missing render state; it does not prove that a whole renderer is needed. Probe the view state first |
 | D4 Items 3.6 and 4.1 stay open on AO_Mixed only; unsupported maps do not count toward "every map marked supported" | AGREE x2, PARTLY x1 |
 
@@ -76,19 +76,19 @@ The model panel was consulted under the owner's delegation (cx/gpt-6-astra, kimi
 
 1. **AO_Mixed stays a release gap.**
    - The plan refuses it before writing, naming recording R-092 (`Support`, `src/export/virtual_maps.cpp`).
-   - `parity/semantics/virtual-maps.json` records the best model, its misses per set, the rejected candidates and the unknown: Painter's operand conversions or arithmetic on that path.
-   - `parity/semantics/ao-mixed.json` (calibrated, Painter 12.1.0) is unchanged.
+   - `parity/semantics/virtual-maps.json` records the best model, its misses per set, the rejected candidates and the unknown: the reference program's operand conversions or arithmetic on that path.
+   - `parity/semantics/ao-mixed.json` (calibrated, the reference program 12.1.0) is unchanged.
 2. **The nine fitted converted maps stay release gaps.** `virtual-maps.json` records each operator with its inputs and fit. Per map, they depend on:
    - **alpha:** Unity4Diff and Unity4Gloss need the coverage of BaseColor and roughness. Whether metalness coverage also counts for Unity4Gloss is not recorded.
    - **uncovered inputs:** all nine read fixed inputs where a channel has no layer. These are recorded on one template only.
 
    They are lifted when all three of these hold:
-   - (a) the evaluator exposes per-texel channel coverage, measured equal to Painter's;
+   - (a) the evaluator exposes per-texel channel coverage, measured equal to the reference program's;
    - (b) recording R-092 covers other templates, inactive versus empty channels, fractional coverage (opacity below 1, masked fills, groups) and stacked layers;
    - (c) the maps, evaluated through the plan (`EvaluateFileOn`) and written by the phase1.16 writers, equal r1 on every texel at PNG and EXR, including the dropped opaque alpha.
 3. **View_2D** stays a release gap with no published operator. R-092 probes its view state (environment, lighting, sampling) before any renderer scope is set.
 4. **Items 3.6 and 4.1** stay open on AO_Mixed. Only maps marked supported count toward 3.6.
-5. **Recording R-092** (requested, for the agent that owns Painter):
+5. **Recording R-092** (requested, for the agent that owns the reference program):
    - for AO_Mixed:
      - a constant AO mesh map with a varying channel;
      - a constant channel with a varying mesh map;

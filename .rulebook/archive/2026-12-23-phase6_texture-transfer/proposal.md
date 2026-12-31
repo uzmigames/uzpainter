@@ -10,4 +10,4 @@ A command that writes the maps of one mesh on the UV of another, on the CPU, wit
 - Affected specs: none
 - Affected code: src/
 - Breaking change: no
-- User benefit: production of assets without Painter
+- User benefit: production of assets without the reference program

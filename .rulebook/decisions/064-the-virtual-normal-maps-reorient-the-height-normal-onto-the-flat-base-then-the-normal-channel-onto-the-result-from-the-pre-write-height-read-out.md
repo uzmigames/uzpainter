@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 047 recorded Painter 12.1.5's two height-to-normal methods (`Sharp`, the default, and `Smooth (Sobel)`, per texture set, no strength setting) on the sphere, the bevelled cube and an amplitude sweep on a 4x2 plane grid (opacity 1, 0.75, 0.5, 0.25, 0.1; 2, 3, 4 copies in LinearDodge). The phase0.7 fit of the default method (backward differences, (-k dx, k dy, 1) with k = 2.56, one normalisation) left tens of texels per set one code off, attributed to GPU rounding. Measured in this task (counts of differing values over the sweep, `parity/semantics/height-to-normal.json`):
+Decision 047 recorded the reference program 12.1.5's two height-to-normal methods (`Sharp`, the default, and `Smooth (Sobel)`, per texture set, no strength setting) on the sphere, the bevelled cube and an amplitude sweep on a 4x2 plane grid (opacity 1, 0.75, 0.5, 0.25, 0.1; 2, 3, 4 copies in LinearDodge). The phase0.7 fit of the default method (backward differences, (-k dx, k dy, 1) with k = 2.56, one normalisation) left tens of texels per set one code off, attributed to GPU rounding. Measured in this task (counts of differing values over the sweep, `parity/semantics/height-to-normal.json`):
 
 - The stencil reads the Height read-out **before** its L16F write: at opacity 0.75 and 0.1 the value q x half(opacity) is off the half grid, and only the unquantised float32 value reproduces the maps (the stored half, exported as Height, differs on 54 248 values at 0.75). Copies in LinearDodge read the per-layer-quantised accumulator (the stack's own rule).
 - Sharp: v = (h(-1,0) - h(0,0), h(0,0) - h(0,-1), 0.390625). Sobel: v = (L - R, B - T, 3.125) with (1, 2, 1)-weighted columns and rows. Wrap-around at the texture borders.

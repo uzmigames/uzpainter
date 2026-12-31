@@ -95,7 +95,7 @@ under double.
 - **Size of the differences.** On the translation mask, 353 of the 384 differ by one bin at level
   0 (+1 on 226, −1 on 127). 35 are at offsets below 8 cm.
 - **What this does not prove.** Kernel phases differ between the slots, so these differences do
-  not by themselves prove that Painter's arithmetic depends on position. A common level set
+  not by themselves prove that the reference program's arithmetic depends on position. A common level set
   outside the searched window is not ruled out. They motivate the hypotheses below.
 - **Which models co-vary.** Pairs that a model's own levels flag, against the 384:
 
@@ -106,7 +106,7 @@ under double.
   | rod32n | 240 | 153 | 144 |
   | pos32w | 65 | 109 | 319 |
 
-  The box-normalised models track Painter's changes about four times better than the raw-world
+  The box-normalised models track the reference program's changes about four times better than the raw-world
   ones.
 
 ## 4. Hypotheses checked against history first
@@ -152,7 +152,7 @@ single-triangle own chains: `compare_distance`, box-normalised float32, in world
 to every own tap of tau's island (`own32chart`) leaves fold32n + own32 at 6,211 and moves
 edge32n + own32 from 6,231 to 6,229.
 
-Readings (compatible with the tested partial recipes; Painter's own and far arithmetic is not
+Readings (compatible with the tested partial recipes; the reference program's own and far arithmetic is not
 identified):
 - Float32 shares and normalised normals change no scored texel. Under these fixed taps, the tested
   share and normal forms do not account for the residual.
@@ -168,7 +168,7 @@ probes (world-offset included) and the Wand kernel probe. Every knob of the cand
 (`fc<model>` far hook, `own32mix`). Base: production (`baseline`) and the freeze's corpus base
 (`island` with `farhook` and `farisland`).
 
-Ring texels differing from Painter, summed over the 32 probes (all 24 components against every
+Ring texels differing from the reference program, summed over the 32 probes (all 24 components against every
 recorded `infinite` export). *Base* is the freeze's corpus base.
 
 | Policy | Total | vs production, fixed / new | vs base, fixed / new |
@@ -249,7 +249,7 @@ only. There is no recording request and no capture.
   If the stages are not equivalent across the 90-degree and oblique sets, the report states mixed
   causes and does not call the result turn-isolated.
 - **Reading, if it is ever captured.** An axis-exact hit with an oblique miss would discriminate
-  between those controlled recipes only. It is no causal identification of Painter's arithmetic.
+  between those controlled recipes only. It is no causal identification of the reference program's arithmetic.
   Likewise, shared misses cannot be attributed to positions or own taps by elimination.
 - **Capture is on hold** until the preflight shows discriminating predictions and invariant
   evidence. Then the probe needs its own frozen predictions, models and review before capture, as
@@ -398,7 +398,7 @@ Bits that differ between twins: double 0 (0), pos 102 (18), rod 103 (21), inv 12
 | Developed distances | pass | pass |
 | Own taps | fail | pass |
 
-**Verdict.** It is conditional and makes no causal claim about Painter.
+**Verdict.** It is conditional and makes no causal claim about the reference program.
 - **Every pair is `mixed` in both universes.**
   - On the exact-90° set, the inputs and the frame agree.
   - The difference, the norm and the fractions provably differ for every pair.

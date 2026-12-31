@@ -7,7 +7,7 @@ The Assets3D pipeline delivers triangulated low-poly OBJ files with `usemtl` mat
 - `src/mesh/texturing_mesh.{h,cpp}`: `TexturingMesh {objects[], corners[] (position id, normal, uv0, tangent slot, material id), positions[], materials[], units {source, scale_to_internal}, hashes {positions, uvs, corner_normals, triangulation, materials}}`.
 - `src/mesh/obj_parser.{h,cpp}`: own OBJ parser: `usemtl` → material/texture set; `o`/`g` → object names for geometry masks; negative indices; missing normals/UVs flagged; several UV sets (first used, others recorded).
 - `src/mesh/fbx_import.{h,cpp}` over ufbx and `src/mesh/gltf_import.{h,cpp}` over fastgltf (each vendored from upstream under its own licence): all meshes, instances and transforms; FBX source units and V flip recorded, corner normals preserved; glTF `TEXCOORD_0`, stored `TANGENT` recorded (tangents regenerated).
-- Contracts: already-triangulated input kept exactly; polygons triangulated by the documented fan rule from the first corner and flagged; Painter unit rule (`mesh_unit_scale` 0/None = file unit) with the effective scale recorded; material identity (name + index) separate from object identity; duplicate material names are an import error unless `allow_duplicate_material_names` merges them explicitly; one texture set per material in file order; image rows top-down with PNG order for `M_*.png`/`T_*.png`.
+- Contracts: already-triangulated input kept exactly; polygons triangulated by the documented fan rule from the first corner and flagged; reference unit rule (`mesh_unit_scale` 0/None = file unit) with the effective scale recorded; material identity (name + index) separate from object identity; duplicate material names are an import error unless `allow_duplicate_material_names` merges them explicitly; one texture set per material in file order; image rows top-down with PNG order for `M_*.png`/`T_*.png`.
 - Explicit refusals: UVs outside 0–1 fail import with the tile list (UV tiles are a release gap); `dae`, `ply`, `usd` are release gaps; `AutoUnwrapSettings` is recorded and rejected with `NotYetSupported`.
 
 ## Dependencies
@@ -15,7 +15,7 @@ The Assets3D pipeline delivers triangulated low-poly OBJ files with `usemtl` mat
 - Parent: `phase1.7_mesh-loader`. Siblings building on this child: `phase1.5_mesh-tangents-certificate`, `phase1.6_mesh-reload`.
 
 ## Acceptance
-The `docs/architecture/12-mesh-import.md` §9 fixtures owned by this child pass: negative OBJ indices, n-gons, duplicate material names, instances/transforms, units, multi-set body; plus corner-hash preservation (PRJ-01), the directional orientation fixture (INT-12) and the Tier 0 quad-triangulation comparison with Painter.
+The `docs/architecture/12-mesh-import.md` §9 fixtures owned by this child pass: negative OBJ indices, n-gons, duplicate material names, instances/transforms, units, multi-set body; plus corner-hash preservation (PRJ-01), the directional orientation fixture (INT-12) and the Tier 0 quad-triangulation comparison with the reference program.
 
 ## Impact
 - Affected specs: `mesh`

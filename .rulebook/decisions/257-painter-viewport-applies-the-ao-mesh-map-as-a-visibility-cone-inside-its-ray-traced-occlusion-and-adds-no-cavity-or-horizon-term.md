@@ -10,16 +10,16 @@ After decision 251 the owner looked at `painter_viewport` renders of the Wand an
 
 This decision amends item 5 of decision 251 for `painter_viewport` only. It does not change `painter_iray`, whose use of AO stays owed to the recording of decision 251 item 5.
 
-### What Painter's standard, API and settings expose (recorded vs unrecorded)
+### What the reference program's standard, API and settings expose (recorded vs unrecorded)
 
 | Item | Source | What it says | Status |
 |---|---|---|---|
 | Fixed render standard, v2 `common` and `ref_match` v3 | `E:\UzmiGames\Assets3D\Pipeline\render\Render-Comparison-Standard.json`, SHA-256 `2ec4281f…25be5`, unchanged (decisions 038, 132) | It sets the environment, exposure, rotation, opacity, blur and the realtime-viewport shadow controls. It pins **no** AO intensity, AO toggle, specular occlusion, horizon fading, cavity or micro-shadow setting. Its `texture_contract` reads AO as Non-Color / Raw and Height as Raw "avoid applying height twice when it is already combined into the exported normal". The Blender side renders with Cycles and wires no AO input. | Recorded: nothing pinned |
-| Default shader panel | `parity/reports/phase0/iray-references.md` §5, hashed read-back of Painter 12.1.5's `open-pbr` instance under OCIO (decision 042) | Displacement on, source Height, scale amount 0, so a painted height acts as bump and nothing is displaced; Tessellation uniform 1; Emission 0; Opacity off. The panel shows **no** AO, specular-occlusion or horizon parameter. | Recorded |
-| Python API | `tools/capabilities/painter-api-inventory.json` | `substance_painter.display` has only camera, environment, colour LUT and tone mapping. `textureset.MeshMapUsage.AO` (supported), `MeshMapUsage.Curvature` (supported), `MeshMapUsage.Height` and `ChannelType.AO`, `ChannelType.Height`, `ChannelType.Displacement` set inputs. No symbol sets an AO strength, a specular occlusion, a horizon fade or a cavity. | Documented |
-| JavaScript API documentation | `PAINTER/resources/javascript-doc/**` (A-JSDOC) | `alg.texturesets` shows a texture-set field `additionalAmbientOcclusionMapBlending` (`DataBlendingMode_Multiply` in its example), the documented Multiply/Replace mix of the AO mesh map and the AO channel. The custom-shader UI sample names an "Ambient occlusion intensity" shader parameter. Its default and its effect are not documented there and were not read further. It does not appear in the `open-pbr` read-back above. | Names documented; behaviour unrecorded |
+| Default shader panel | `parity/reports/phase0/iray-references.md` §5, hashed read-back of the reference program 12.1.5's `open-pbr` instance under OCIO (decision 042) | Displacement on, source Height, scale amount 0, so a painted height acts as bump and nothing is displaced; Tessellation uniform 1; Emission 0; Opacity off. The panel shows **no** AO, specular-occlusion or horizon parameter. | Recorded |
+| Python API | `tools/capabilities/painter-api-inventory.json` | `uzpainter.display` has only camera, environment, colour LUT and tone mapping. `textureset.MeshMapUsage.AO` (supported), `MeshMapUsage.Curvature` (supported), `MeshMapUsage.Height` and `ChannelType.AO`, `ChannelType.Height`, `ChannelType.Displacement` set inputs. No symbol sets an AO strength, a specular occlusion, a horizon fade or a cavity. | Documented |
+| JavaScript API documentation | `REFERENCE/resources/javascript-doc/**` (A-JSDOC) | `alg.texturesets` shows a texture-set field `additionalAmbientOcclusionMapBlending` (`DataBlendingMode_Multiply` in its example), the documented Multiply/Replace mix of the AO mesh map and the AO channel. The custom-shader UI sample names an "Ambient occlusion intensity" shader parameter. Its default and its effect are not documented there and were not read further. It does not appear in the `open-pbr` read-back above. | Names documented; behaviour unrecorded |
 | Whether Iray darkens shading with the AO mesh map or the AO channel, and how strongly | decision 251 item 5 | Not recorded. The factorial Iray recording (neither input, mesh map only, channel only, both, under Multiply and under Replace) is owed to phase3.5 item 3.3. | **Unrecorded** |
-| Painter's realtime viewport | decisions 039, 251; 07 §6 | Not a target, and no capture route for it is qualified. | Not a target |
+| The reference program's realtime viewport | decisions 039, 251; 07 §6 | Not a target, and no capture route for it is qualified. | Not a target |
 
 Decision 251 §Context says the same: the AO intensity is not pinned, and the AO recording belongs to phase3.5 item 3.3.
 
@@ -146,7 +146,7 @@ The dossier is in scratch (`aocav/dossier.md`). `kimi/kimi-k3` returned 503 thre
    | Whether AO darkens Iray's shading, and with which input and mix | not applied in `painter_iray`; applied in the preview by this decision | phase3.5 item 3.3's factorial Iray Save Render (decision 251 item 5); a positive result goes to `painter_iray` first, and the preview follows by a new decision |
    | AO strength `s` | 1.0, UzPainter's | the same recording, if Iray applies AO with a fitted strength; a new decision then adopts it or keeps 1.0 |
    | AO channel and its Multiply/Replace mix | not applied | the same recording, plus decision 131's `AO_Mixed` fit (phase3.2, Unreal packed preset) |
-   | Cone model and its axis | hard cone, `sin²α = a`, shading normal | none: no Painter or Iray counterpart is a target; UzPainter's own preview choice |
+   | Cone model and its axis | hard cone, `sin²α = a`, shading normal | none: no reference program or Iray counterpart is a target; UzPainter's own preview choice |
    | Cavity | none | none; a later decision with analytic fixtures and a Curvature mesh map |
    | Horizon term | none | none; only a demonstrated defect reopens it |
 
@@ -155,12 +155,12 @@ The dossier is in scratch (`aocav/dossier.md`). `kimi/kimi-k3` returned 503 thre
      - Oat and Sander 2007, *Ambient Aperture Lighting*, Proc. I3D 2007: the visibility cone and its solid-angle relation.
      - Jimenez, Wu, Pesce and Jarabo 2016, *Practical Real-Time Strategies for Accurate Indirect Occlusion*, SIGGRAPH 2016 course *Physically Based Shading in Theory and Practice*: the principle of specular occlusion as a cone and lobe intersection. Its GTAO screen-space method is not used.
      - S-GLTF's cleared scope extended to the occlusion strength formula.
-   - **Nothing from Painter or Iray.** Nothing comes from Painter's shader library (Q-SHADERS, Q-SHADERDOC), its MDL files or any description of Iray (Q-IRAY). The JavaScript documentation was used only for the two names in the Context table. The custom-shader sample was not read past its parameter label.
+   - **Nothing from the reference program or Iray.** Nothing comes from the reference program's shader library (Q-SHADERS, Q-SHADERDOC), its MDL files or any description of Iray (Q-IRAY). The JavaScript documentation was used only for the two names in the Context table. The custom-shader sample was not read past its parameter label.
 
 8. **Owner.**
    - **The task.** The work is a new item 2.5 of `phase2.3_realtime-preview`, built on branch `wt/viewport-ao` (worktree `E:\UzmiGames\UzPainter-wt\aocav`). This commit records the decision only; the implementing agent adds item 2.5 to `tasks.md`.
    - **The gate.** Like item 2.4, it is preview quality and leaves the DAG gate and G2 unchanged.
-   - **Owner actions.** None. The phase3.5 item 3.3 recording is a Painter recording at the owner's UI and is not needed for item 2.5.
+   - **Owner actions.** None. The phase3.5 item 3.3 recording is a reference recording at the owner's UI and is not needed for item 2.5.
 
 ## Alternatives Considered
 

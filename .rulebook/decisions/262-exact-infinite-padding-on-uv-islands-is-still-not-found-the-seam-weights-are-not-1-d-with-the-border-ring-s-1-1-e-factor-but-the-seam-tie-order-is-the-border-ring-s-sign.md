@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. That makes exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) the critical path. This pass took one piece of it: the seam ring.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. That makes exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) the critical path. This pass took one piece of it: the seam ring.
 
 What decisions 211 and 217 left:
 - each seam-ring value is a mean of at most four covered texels from both islands, weighted about 1/d, with d measured in the unfolded plane;
@@ -28,9 +28,9 @@ Each was read from the private store. Each mesh's `vt` values were read as float
 
 **The test set** is every seam-ring texel inside a run (each run's first and last texel left out). That is 3,684 texels outside the ratio-1 probes. The ratio-1 probes are 1,524 copies, all bit-exact, as decision 176 found.
 
-**The fit measure** is the one decision 211 used. A texel fits when the smallest per-tap relative change of the weights that reproduces Painter's value exactly (a least-norm solve) is at most 0.6 %.
+**The fit measure** is the one decision 211 used. A texel fits when the smallest per-tap relative change of the weights that reproduces the reference program's value exactly (a least-norm solve) is at most 0.6 %.
 
-Everything ran on the CPU, without Painter, without a GPU and without writing to Assets3D, within the 2-hour time box. Only numbers are recorded here. The scripts stay in private scratch (`pad262/`), because the earlier `pad211/`, `pad217/` and `pad220/` folders were not on this machine.
+Everything ran on the CPU, without the reference program, without a GPU and without writing to Assets3D, within the 2-hour time box. Only numbers are recorded here. The scripts stay in private scratch (`pad262/`), because the earlier `pad211/`, `pad217/` and `pad220/` folders were not on this machine.
 
 Terms:
 - **Axis tap.** A tap whose offset from the ring point has one zero component in world axes: x across the seam, z along it.
@@ -55,9 +55,9 @@ Terms:
 
 The cause is a symmetry. At r2-p25 two of the four taps are tied (both at d = 0.3953 B texel), and they mirror each other across the line through q:
 - any kernel that depends only on d gives a mean whose two fractions sum to exactly 1;
-- Painter's fractions sum to 0.351196 + 0.649719 = 1.000915.
+- The reference program's fractions sum to 0.351196 + 0.649719 = 1.000915.
 
-So Painter weights the two tied far taps unequally (solved multipliers 1.0038 and 1.0084 against 1/d). Any rule that gives equal weights to equal distances is rejected on these 252 texels.
+So reference weights the two tied far taps unequally (solved multipliers 1.0038 and 1.0084 against 1/d). Any rule that gives equal weights to equal distances is rejected on these 252 texels.
 
 **Per-texel e on the other probes.** Solving e per texel (two equations, one unknown) scatters it, with interquartile ranges of 10⁻³ to 10⁻²:
 - own diagonals: −1/165 to +1/226 by probe;
@@ -80,7 +80,7 @@ No variant makes a single further texel bit-exact.
 
 ### 2. The sample-point reading is confirmed, and it has no common frame
 
-The displacement s of q that makes plain 1/d exact was solved per texel, in world axes and own-island texels. It reproduces Painter to float precision on every texel. It is constant within a probe class but differs between classes:
+The displacement s of q that makes plain 1/d exact was solved per texel, in world axes and own-island texels. It reproduces the reference program to float precision on every texel. It is constant within a probe class but differs between classes:
 
 | Class | s, across and along the seam |
 |---|---|
@@ -102,17 +102,17 @@ A fifth tap with a free weight also fits the residual. But the weights it needs 
 **The rule that reproduces them:**
 1. **Candidates.**
    - The ring texel's own covered 8-neighbours.
-   - The far island's covered texels in the strip. Decision 211's two rows *along* the seam are replaced by two lines *across* it. For example, at r15-p75 B the 4th-nearest far texel lies outside the strip and is skipped, which is Painter's choice.
+   - The far island's covered texels in the strip. Decision 211's two rows *along* the seam are replaced by two lines *across* it. For example, at r15-p75 B the 4th-nearest far texel lies outside the strip and is skipped, which is the reference program's choice.
 2. **Taps.** The four nearest candidates by unfolded distance.
 
 **How far it goes:**
 - With that alone (stable order on ties), 3,226 of 3,684 texels fit.
-- With Painter's choice where two own diagonals tie for the 4th slot, 3,557 fit.
-- **The 127 texels left** are r15-p25 B's alternate rows. Painter keeps a far texel one line outside the strip, at d = 0.888, ahead of B's own side neighbour at d = 1.000. In the other rows it drops a strip-outside texel at d = 0.919 in favour of that side neighbour and a texel at d = 1.033. No distance threshold or strip width separates the two.
+- With the reference program's choice where two own diagonals tie for the 4th slot, 3,557 fit.
+- **The 127 texels left** are r15-p25 B's alternate rows. The reference program keeps a far texel one line outside the strip, at d = 0.888, ahead of B's own side neighbour at d = 1.000. In the other rows it drops a strip-outside texel at d = 0.919 in favour of that side neighbour and a texel at d = 1.033. No distance threshold or strip width separates the two.
 
 **The tie order is the border ring's sign.** The fixed-order part of the brief's rule fails, and what replaces it is the useful result of this pass.
 - On A's seam ring at r2-p25, r15-p25 and r15-p75, two own diagonals tie for the 4th slot on 381 texels.
-- Painter keeps the −row diagonal (+v) on 361 of them, and the +row diagonal on 20: 10 at r15-p25 and 10 at r15-p75, every third row.
+- The reference program keeps the −row diagonal (+v) on 361 of them, and the +row diagonal on 20: 10 at r15-p25 and 10 at r15-p75, every third row.
 - Those 20 rows are exactly the rows where A's left straight edge, a non-seam edge of the same island, has decision 206's along shift in the +row direction: 20 of 20.
 - Of the 361 regular rows, 1 has a +row left-edge shift.
 
@@ -142,11 +142,11 @@ Those 9 corner values must come from other taps or another mechanism. This match
    - ties broken in a fixed order (finding 3);
    - a fifth tap with a small weight (finding 2).
 3. **Identified, recorded for the integration:**
-   - **Seam candidates:** own 8-neighbours, plus the far island's strip (the two lines across the seam that bracket q). The four nearest by unfolded distance fit 3,557 of 3,684 interior seam-ring texels once Painter's tie choice is used.
+   - **Seam candidates:** own 8-neighbours, plus the far island's strip (the two lines across the seam that bracket q). The four nearest by unfolded distance fit 3,557 of 3,684 interior seam-ring texels once the reference program's tie choice is used.
    - **Seam tie order:** the same per-row order as the straight-edge sign of decisions 206 and 210, on 20 of 20 exceptions.
    - **r1 seam corners:** three taps, the far side neighbour, the own diagonal and the far diagonal.
 4. **Still open:**
-   - **(a)** The weights. Painter treats two equidistant taps unequally on the seam as on the straight edge. One object-space ordering or offset mechanism probably sets both the weight asymmetry and the tie order. It is the decision-210 4(a) quantity.
+   - **(a)** The weights. The reference program treats two equidistant taps unequally on the seam as on the straight edge. One object-space ordering or offset mechanism probably sets both the weight asymmetry and the tie order. It is the decision-210 4(a) quantity.
    - **(b)** The 127 r15-p25 B texels of finding 3.
    - **(c)** 18 of the 28 r2, r15 and seam-ramp seam corners (finding 4), 9 of them with no 1/d fit at all.
    - **(d)** The sphere poles.
@@ -154,7 +154,7 @@ Those 9 corner values must come from other taps or another mechanism. This match
 
 ## Consequences
 
-- The owner's 2026-10-18 ruling (the Wand identical to Painter everywhere, padding included) stays unmet. Its blocker is still item 2.7.
+- The owner's 2026-10-18 ruling (the Wand identical to the reference program everywhere, padding included) stays unmet. Its blocker is still item 2.7.
 - The seam tap choice and the border-ring sign can now be solved as one problem. A sign rule found for straight edges also chooses the seam ties.
 - These need no retesting:
   - the shared 1/(1 + e) seam kernel;

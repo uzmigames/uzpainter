@@ -14,7 +14,7 @@ On 2026-10-11 Assets3D moved and renamed its documentation and tools in four com
 
 1. Paths are rewritten to Assets3D's committed HEAD (`8568207`). Uncommitted Assets3D work is not followed.
 2. Byte-identical rows keep their row, object and reviewer. Path, commit (the last commit that touched the new path) and `Cited as` move to the new path.
-3. Changed rows keep the audited row as it was (old path, commit, blob and `Cited as`), so old citations still resolve. Each new revision gets its own row (`<ID>-2`): path, commit and blob at HEAD, `Cited as` set to the new path, reviewer "Claude audit 2026-10-11". The reviewer audited the whole delta from the audited blob and read each new lesson card in full. None contains Adobe content.
+3. Changed rows keep the audited row as it was (old path, commit, blob and `Cited as`), so old citations still resolve. Each new revision gets its own row (`<ID>-2`): path, commit and blob at HEAD, `Cited as` set to the new path, reviewer "Claude audit 2026-10-11". The reviewer audited the whole delta from the audited blob and read each new lesson card in full. None contains vendor content.
 4. Cleared analyses edited by the path rewrite get new clearances. Their Section D rows move to the new blob and to the commit that holds it, and the old blob goes to Section Q3. This takes two commits, because a row cannot name the commit that contains it. The citation check fails only between those two commits.
 5. Decision records get the path rewrite plus a short note that gives the name used when the decision was recorded. Archived tasks (`.rulebook/archive/**`) are records of their time and are not rewritten.
 

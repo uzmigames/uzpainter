@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 21 of 21 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites
@@ -12,10 +12,10 @@
 
 ## 3. Integration
 - [ ] 3.1 Classify every layer and effect of the 43-layer stack; import stroke-painted content as bitmaps where the documented export route preserves the output, otherwise record `not_migratable` with the reason and raise the owner scope question with `rulebook_task ask`
-- [ ] 3.2 Record the hat v8 Painter oracle through the documented API twice (same session; after save/reopen); hashes in `parity/manifests/tier1/hat-v8.json`
+- [ ] 3.2 Record the hat v8 reference oracle through the documented API twice (same session; after save/reopen); hashes in `parity/manifests/tier1/hat-v8.json`
 - [ ] 3.3 Rebuild hat v8 in UzPainter from the same stack JSON and resources with identical external mesh maps
 - [ ] 3.4 Bind one corrected AO per set by usage for generators, delivery and albedo layers, exported for the glTF occlusion slot (BAK-08)
-- [ ] 3.5 Consumer-matrix rows 2, 3, 5 and 7 (`08-export.md` §5.1) on the UzPainter and the Painter delivery of hat v8
+- [ ] 3.5 Consumer-matrix rows 2, 3, 5 and 7 (`08-export.md` §5.1) on the UzPainter and the reference delivery of hat v8
 - [ ] 3.6 Hat v8 runs of consumer-matrix rows 8 (UE 5.6) and 9 (UzEngine)
 - [ ] 3.7 Record timing and memory of the 43-layer evaluation and the seven-map export for P5-PERF (NFR-03)
 

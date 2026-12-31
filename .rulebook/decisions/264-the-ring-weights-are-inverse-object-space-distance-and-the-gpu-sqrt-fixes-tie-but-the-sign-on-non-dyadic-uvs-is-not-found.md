@@ -6,14 +6,14 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is therefore the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is therefore the critical path.
 
 Decision 261 found a sign rule for the border ring's along-edge shift. It gets 3,787 of 3,792 texels on tie and keeps the fixed set (11,022 of 11,022). Three things were left open:
 - **(a)** the barycentric arithmetic for non-dyadic UVs. r15's 384-texel island gets only 2,083 of 3,438;
-- **(b)** four tie-2048 texels whose two squared distances differ by 1 ulp, where Painter took the tie direction;
+- **(b)** four tie-2048 texels whose two squared distances differ by 1 ulp, where the reference program took the tie direction;
 - **(c)** the tie-512 texel that lies on the quad's split diagonal.
 
-Decision 262 showed that the seam's tie order is the same sign. Decision 263 pinned 1,000 float32 ring values of Painter's `infinite`-padded Height on three goldens that are not UV ramps.
+Decision 262 showed that the seam's tie order is the same sign. Decision 263 pinned 1,000 float32 ring values of the reference program's `infinite`-padded Height on three goldens that are not UV ramps.
 
 **This pass used those values as new evidence.**
 - **Source.** The values are pinned from the OpenEXR 32f `Normal_OpenGL` of the r1 recordings (`pn/recover.py`).
@@ -26,7 +26,7 @@ Decision 262 showed that the seam's tie order is the same sign. Decision 263 pin
 - **V.** Using the ring values, not only their signs, as a constraint.
 
 **How it ran.**
-- On the CPU, from the private store. No Painter, no GPU, no writes to Assets3D.
+- On the CPU, from the private store. No reference program, no GPU, no writes to Assets3D.
 - Within the 2-hour box.
 - Every operation in float32, correctly rounded, except where the recording GPU's own `sqrt` and `rcp` tables (`tools/parity/fit/hwmath.py`, decisions 064 and 065) are named.
 - The scripts stay in private scratch (`pad264/`), because they read oracle values.
@@ -80,7 +80,7 @@ The comparison is made on d = sqrt(d²), using the recording GPU's sqrt. Everyth
 | GPU rsqrt(d²) | 3,787 | 2,081 | 11,022 | 165 |
 | GPU rcp(d²) | 3,787 | 2,083 | 11,022 | 165 |
 
-- **How it fixes them.** The GPU sqrt maps each of the four tie-2048 pairs (1407, 612), (1407, 617), (1407, 634) and (1652, 640) to equal lengths. They become exact ties and take the fixed direction, which is Painter's.
+- **How it fixes them.** The GPU sqrt maps each of the four tie-2048 pairs (1407, 612), (1407, 617), (1407, 634) and (1652, 640) to equal lengths. They become exact ties and take the fixed direction, which is the reference program's.
 - **Open item (b) is closed.** Tie-2048 is now 3,048 of 3,048.
 - **Open item (c) is unchanged.** The only tie miss left is tie-512 (158, 223), the split-diagonal texel.
 
@@ -103,11 +103,11 @@ So r15's failure is not specific to that island: the rule fails wherever the UVs
 **Hypothesis V.** The values constrain the kernel, as finding 1 shows, but not the position arithmetic. A one-ulp change in a weight moves the mean by about 10⁻⁹ relative, far below the value's own ulp. So the values pin weights to about 10⁻⁵ and cannot discriminate float32 positions. The position arithmetic is visible only through the sign.
 
 **Structure on r15.** Against decision 261's rule:
-- the top edge is the rule's sequence inverted and moved one column back (Painter's sign at column j is minus the rule's sign at j − 1);
+- the top edge is the rule's sequence inverted and moved one column back (the reference program's sign at column j is minus the rule's sign at j − 1);
 - the left edge is the rule's sequence inverted and moved one row forward;
 - the bottom edge agrees until |x′| becomes small near its end.
 
-No variant above reproduces that inversion and shift. The quantity Painter compares on non-dyadic UVs therefore uses different positions from every barycentric reconstruction of the texel centre tested here.
+No variant above reproduces that inversion and shift. The quantity the reference program compares on non-dyadic UVs therefore uses different positions from every barycentric reconstruction of the texel centre tested here.
 
 ## Decision
 
@@ -128,7 +128,7 @@ No variant above reproduces that inversion and shift. The quantity Painter compa
 
    None of them reproduces the sign on non-dyadic UVs (at most 198 of 295 on `islands.obj`, at most 2,422 of 3,438 on r15, and never both with tie kept).
 4. **Still open:**
-   - **(a)** The positions Painter compares on non-dyadic UVs: r15 and `islands.obj`.
+   - **(a)** The positions the reference program compares on non-dyadic UVs: r15 and `islands.obj`.
    - **(b)** The per-island deviation of the diagonal-to-side weight ratio.
    - **(c)** The tie-512 split-diagonal texel.
    - **(d)** Decision 262's seam weights. Finding 1 suggests they too are object-space distances; the seam fits used the unfolded UV plane.

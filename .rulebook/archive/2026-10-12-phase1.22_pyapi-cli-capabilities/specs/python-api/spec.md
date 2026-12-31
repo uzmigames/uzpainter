@@ -25,10 +25,10 @@ When the capability manifest is generated
 Then generation fails naming that symbol
 
 ### Requirement: Manifest Matches Behaviour
-Every public symbol of `uzpainter` and `substance_painter` MUST have a manifest entry; every `desktop-only-omitted` entry MUST raise `UnsupportedInUzPainter`, and every `release-gap` entry MUST raise `NotYetSupported` before any mutation.
+Every public symbol of `uzpainter` and `uzpainter` MUST have a manifest entry; every `desktop-only-omitted` entry MUST raise `UnsupportedInUzPainter`, and every `release-gap` entry MUST raise `NotYetSupported` before any mutation.
 
 #### Scenario: Gap symbol called
-Given `substance_painter.baking` operations marked `release-gap` in Phase 1
+Given `uzpainter.baking` operations marked `release-gap` in Phase 1
 When the conformance test calls one on an open project
 Then `NotYetSupported` is raised and the revision is unchanged
 

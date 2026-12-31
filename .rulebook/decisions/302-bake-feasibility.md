@@ -6,9 +6,9 @@
 
 ## Context
 
-SUP-014 and `docs/roadmap.md` rule 1 permit native-bake feasibility while Painter is occupied. The coordinator asked for a slice of `phase3.1_baker-request-model`, not its acceptance:
+SUP-014 and `docs/roadmap.md` rule 1 permit native-bake feasibility while the reference program is occupied. The coordinator asked for a slice of `phase3.1_baker-request-model`, not its acceptance:
 - a CPU baker on the vendored Embree 4.4.1 (`thirdparty/embree/`, prebuilt x64 Windows DLL with TBB tasking, loaded at run time as `selftest` loads it);
-- authored fixtures only, generated in code: no Painter data, no Assets3D file;
+- authored fixtures only, generated in code: no reference data, no Assets3D file;
 - fixed sampling and a fixed reduction order;
 - identical output bytes at 1, 4 and N threads;
 - rays that miss, hit a back face or hit their own triangle counted as classes, never filled;

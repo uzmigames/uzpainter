@@ -1,27 +1,27 @@
-# 07 — Lessons and pitfalls involving Painter, bake, UV, texture sets and export
+# 07 — Lessons and pitfalls involving the reference program, bake, UV, texture sets and export
 
 Conventions as in [01](01-pipeline-overview.md): paths relative to `E:\UzmiGames\Assets3D\`, `SM/` = `Creatures/Undead/Skeletal Mage/Models3D/`, **F** Fact / **H** Hypothesis / **R** Recommendation.
 
-Lesson cards live in `Docs/Lessons/<id>.md` (index: `Docs/Lessons/README.md`). Each card carries a status: cause `confirmada|hipotese`, fix `validada|pendente` (`Docs/Lessons/README.md` → "Como registrar o próximo aprendizado"). The "Status" column copies those two fields. The last column is our reading of why the lesson constrains a Painter replacement (**R**).
+Lesson cards live in `Docs/Lessons/<id>.md` (index: `Docs/Lessons/README.md`). Each card carries a status: cause `confirmada|hipotese`, fix `validada|pendente` (`Docs/Lessons/README.md` → "Como registrar o próximo aprendizado"). The "Status" column copies those two fields. The last column is our reading of why the lesson constrains a reference replacement (**R**).
 
-## 1. Painter operation and persistence
+## 1. Reference operation and persistence
 
 | Card / source | Symptom → cause → fix (F) | Status | Why it matters for UzPainter (R) |
 |---|---|---|---|
-| `operacao-painter-exclusivo-modo` | Concurrent display/layer commands crashed Painter (Qt6Core); Visualisation/Iray pauses computation → one owner under LOCK, sync and wait in Edition before save/export/render | confirmed / pending | Concurrency safety and an explicit "computation finished" signal are needed; never let a preview mode pause the evaluator |
-| `operacao-painter-export-mixed-ao` | Export with virtual map `Mixed_AO` closed Painter 12.1 (APPCRASH); deliver the AO from the bake instead | hypothesis / validated | Export must not crash; AO output must be a first-class map, not a fragile virtual one |
+| `operacao-painter-exclusivo-modo` | Concurrent display/layer commands crashed reference program (Qt6Core); Visualisation/Iray pauses computation → one owner under LOCK, sync and wait in Edition before save/export/render | confirmed / pending | Concurrency safety and an explicit "computation finished" signal are needed; never let a preview mode pause the evaluator |
+| `operacao-painter-export-mixed-ao` | Export with virtual map `Mixed_AO` closed reference program 12.1 (APPCRASH); deliver the AO from the bake instead | hypothesis / validated | Export must not crash; AO output must be a first-class map, not a fragile virtual one |
 | `operacao-projeto-captura-reais` | `save_viewport` returned an old camera; `QMainWindow.grab` black under Vulkan → live capture after convergence | confirmed / pending | Captures must be deterministic and reflect the current state |
 | `operacao-recarga-job-id` | Bake ran on the old mesh because a previous job's "success" was read; existing backup blocked reload → `overwrite_backup`, track the current `job_id` | confirmed / pending | Job API with unique ids and unambiguous status |
 | `operacao-recuperacao-antes-da-limpeza` | Recipe/seeds could stay only in temp/cache; regeneration from durable files diverged on 4/15 masks until a non-default parameter was recorded | confirmed / validated | Projects must be reproducible from declared inputs; every non-default parameter must live in the recipe |
 | `operacao-recuperar-spp-recursos` | After a crash, cached UIDs did not match saved bitmaps → verify resources in the reopened file; resync with a fresh state | confirmed / pending | Saved files must be self-describing; no hidden session caches |
-| `operacao-segundo-plano-caminhos-e-salvamento` | Relative paths wrote renders to `C:\`; masks synced into the wrong open project; Painter closed twice during export; empty GLB from a hidden same-name object → absolute paths, check the open project, save before export, check files | confirmed / validated | Absolute paths, explicit target project in every call, save-before-export atomicity |
+| `operacao-segundo-plano-caminhos-e-salvamento` | Relative paths wrote renders to `C:\`; masks synced into the wrong open project; the reference program closed twice during export; empty GLB from a hidden same-name object → absolute paths, check the open project, save before export, check files | confirmed / validated | Absolute paths, explicit target project in every call, save-before-export atomicity |
 | `operacao-sync-estado-por-sessao` | Exported maps byte-identical to the previous round although stack/masks changed; resource URLs in the sync state died when the project was reopened; the filtered log hid "resource not found" → fresh state per session, unfiltered output, hash check | confirmed / validated | Resource identity must survive save/reopen; errors must fail loudly |
-| Skill: "Visualisation pausa a computação"; 2 agents crashed Painter | Use `collab.py lock` and save after each good sync | F — `.claude/skills/pbr-painting/SKILL.md` → "Erros que já custaram tempo" | Same as above |
-| Skill: Windows paths in Painter Python | A Git-Bash POSIX path `/e/...` resolved against the current drive and created stray folders | F — SKILL.md → "Carrying paint onto a changed mesh" | Path handling must be platform-correct |
+| Skill: "Visualisation pausa a computação"; 2 agents crashed reference program | Use `collab.py lock` and save after each good sync | F — `.claude/skills/pbr-painting/SKILL.md` → "Erros que já custaram tempo" | Same as above |
+| Skill: Windows paths in reference Python | A Git-Bash POSIX path `/e/...` resolved against the current drive and created stray folders | F — SKILL.md → "Carrying paint onto a changed mesh" | Path handling must be platform-correct |
 | Skill / REFERENCE: OCIO before create | Creating without `OCIO` produced a Legacy project; Colour API rejected both colour-space classes; not convertible afterwards | F — `.claude/skills/pbr-painting/REFERENCE.md` → "Armadilhas" | Colour management must be fixed at project creation and recorded |
-| REFERENCE: batch exit code | MCP batch stops at first error but may exit 0 | F — REFERENCE.md → "Painter MCP" | Tool results must carry a reliable success flag |
+| REFERENCE: batch exit code | MCP batch stops at first error but may exit 0 | F — REFERENCE.md → "reference MCP" | Tool results must carry a reliable success flag |
 | Collaboration: `needs_saving` after reopen | Reopening an unchanged `.spp` reported `needs_saving == true` | F — `Docs/Colaboracao/Colaboracao.md` → "Janela emprestada" | Dirty state must be exact |
-| `painter_layer_stack.py` history | 0–255 colours reached Painter unscaled and became white; the sync now rescales | F — `painter_layer_stack.py` docstring; `git log` `aab929b` | Typed colour inputs with explicit range and colour space |
+| `painter_layer_stack.py` history | 0–255 colours reached the reference program unscaled and became white; the sync now rescales | F — `painter_layer_stack.py` docstring; `git log` `aab929b` | Typed colour inputs with explicit range and colour space |
 
 ## 2. Painting and layers
 
@@ -36,7 +36,7 @@ Lesson cards live in `Docs/Lessons/<id>.md` (index: `Docs/Lessons/README.md`). E
 | `pintura-fill-ordem-dos-canais` | Script-created fill came out white: setting `active_channels` after `set_source` resets sources | confirmed / validated | Channel activation must not reset values (API ordering hazard to avoid by design) |
 | `pintura-isolamento-materiais-todos-canais` | Masks leaked into leather/metal/rim; frontal-only projection → measure limits on geometry; check ID, Height, Normal, Roughness, Metallic | confirmed / pending | Isolation per channel, including Height/Normal |
 | `pintura-isolar-contribuicao-das-camadas` | Leopard spots on skull; lowering the suspected layer changed nothing → export with each layer hidden, measure | confirmed / validated | Per-layer contribution export (or difference maps) is a required diagnostic |
-| `pintura-normal-height-uma-vez` | Height added to a normal that already contained it; Normal channel inactive while the substance parameter was on | confirmed / pending | Export must state whether the normal is geometry-only or combined; channel activity must be inspectable |
+| `pintura-normal-height-uma-vez` | Height added to a normal that already contained it; Normal channel inactive while the graph parameter was on | confirmed / pending | Export must state whether the normal is geometry-only or combined; channel activity must be inspectable |
 | `pintura-osso-cavidades-suturas-high` | Grey orbits, doubled sutures → deep regions, convex boxes, sutures from high relief | confirmed / validated | Masks derive from high geometry, not from painting |
 | `pintura-pano-trama-escala-valor` | Burlap scale 32 gave 1 mm weave vs 2.5 mm reference; fibres > 15 % camouflage; `fabric_linen` Levels > 0.45 lightened | confirmed / pending | Physical-scale control of procedurals/triplanar |
 | `pintura-profundidade-tres-escalas` | Gaussian mask scale 0.16 nearly subpixel vs 16 broad spots: projection scale is not metres | confirmed / pending | Procedural/projection scale must be in declared physical units |
@@ -56,13 +56,13 @@ Lesson cards live in `Docs/Lessons/<id>.md` (index: `Docs/Lessons/README.md`). E
 |---|---|---|---|
 | `bake-halo-suporte-geometrico` | Halo from a rounded low support; cage changes did not help → fix geometry first | confirmed / validated | Bake diagnostics must point to geometry, not hide it |
 | `bake-invalida-malha-uv-mudou` | New mesh/UV used old bakes/masks → bind every map to file/object/UVMap/transforms/triangulation | confirmed / pending | Every map/resource needs provenance hashes; changes must invalidate dependents |
-| `bake-normais-tbn-por-canto` | Coincident opposite faces with zero corner normals produced 2,641 black texels in a Painter re-export; control A (six corner normals repaired) removed them but left residuals up to 1,472/65,535 against the delivery; the internal zero → NaN stage and the production fix are not confirmed | confirmed / pending | Mesh import must validate finite, non-degenerate TBN and refuse or flag |
+| `bake-normais-tbn-por-canto` | Coincident opposite faces with zero corner normals produced 2,641 black texels in a reference re-export; control A (six corner normals repaired) removed them but left residuals up to 1,472/65,535 against the delivery; the internal zero → NaN stage and the production fix are not confirmed | confirmed / pending | Mesh import must validate finite, non-degenerate TBN and refuse or flag |
 | `bake-raw-cobertura-estagios` | Repair modified used surface silently; centre sampling missed thin triangles → RAW + coverage + stages + per-class counts | confirmed / pending | Any UzPainter baker must expose coverage/miss maps and never silently repair used surface; the corrected helper does not retro-certify assets baked earlier or every cage-fill variant |
 | `bake-triangulacao-avaliada-salva` | Same polygons, different evaluated triangulation after vertices moved | confirmed / pending | Import the exact triangulated mesh; never re-triangulate |
 | `low-linhas-comuns-por-painel` | Inverted normals (black) on tab interiors from row heights chosen per column → common rows; count Z < 0 per part | confirmed / validated | Per-part Z < 0 statistics are a useful bake QA output |
 | REFERENCE: AO bake with excluded collections | Selected-to-active AO did not see the high | F — REFERENCE.md | Explicit high-mesh inputs |
 | REFERENCE: stitch-dot mask bake | `margin=16` merged dots into bands → margin 0, dilation later | F — REFERENCE.md | Dilation must be controllable per map |
-| Patch: bake without UDIM | MCP rejected texture sets without UV tiles | F — `Pipeline/mcp/substance-painter-mcp-local.patch` | Non-UDIM single-tile sets are the norm |
+| Patch: bake without UDIM | MCP rejected texture sets without UV tiles | F — `Pipeline/mcp/reference-mcp-local.patch` | Non-UDIM single-tile sets are the norm |
 
 ## 4. UV and texture sets
 
@@ -80,7 +80,7 @@ Lesson cards live in `Docs/Lessons/<id>.md` (index: `Docs/Lessons/README.md`). E
 
 | Card / source | Symptom → cause → fix (F) | Status | Why it matters for UzPainter (R) |
 |---|---|---|---|
-| `exportacao-spp-mapas-precisao-nativa` | Saved `.spp` re-exports differed from deliveries (Normal on 56 % of pixels by ±1 8-bit level on the book; black texels on the hat); Pillow hides RGB16 differences | confirmed / pending | Repeat exports of one saved project must be identical on the same build; reproducing a historical delivery and equalling Painter's output are separate properties, each tested on its own |
+| `exportacao-spp-mapas-precisao-nativa` | Saved `.spp` re-exports differed from deliveries (Normal on 56 % of pixels by ±1 8-bit level on the book; black texels on the hat); Pillow hides RGB16 differences | confirmed / pending | Repeat exports of one saved project must be identical on the same build; reproducing a historical delivery and equalling the reference program's output are separate properties, each tested on its own |
 | `exportacao-rodada-coerente` | `.spp` advanced while `.blend`/maps/GLB stayed old | confirmed / pending | Export must stamp round/version and source project hash |
 | `exportacao-round-trip-normais-microfaces` | GLB import showed shading wedges; exporter dropped micro-faces | confirmed / pending | Boundary: mesh export stays in Blender, but UzPainter must not alter the mesh it was given |
 | `exportacao-escala-fisica-fonte` | Reimport kept Meshy normalisation (items ≈ 1.91 m) | confirmed / pending | Physical units must be preserved for physical-scale procedurals |
@@ -100,7 +100,7 @@ Lesson cards live in `Docs/Lessons/<id>.md` (index: `Docs/Lessons/README.md`). E
 
 ## 7. Gates that touch painting (generated checklists)
 
-**F** — `Docs/Gates/painting.md`, `export.md`, `bake.md`, `operation.md`, `render.md`, `uv.md` list the checks extracted from these cards, ordered from cheap to expensive, with check IDs (`manifesto-peca-v1`, `render-ref-view-crops`, `render-board-ref-vs-render`, `visual`, `medida-manual`). Examples of cheap paint checks: the manifest must show `gates/visual geometria-encaixe = pass` before the Painter project is created; save the `.spp` before export and confirm all listed files were written; after each sync read the full output and compare exported map hashes with the previous round; re-read uniform sources and active channels after fill creation.
+**F** — `Docs/Gates/painting.md`, `export.md`, `bake.md`, `operation.md`, `render.md`, `uv.md` list the checks extracted from these cards, ordered from cheap to expensive, with check IDs (`manifesto-peca-v1`, `render-ref-view-crops`, `render-board-ref-vs-render`, `visual`, `medida-manual`). Examples of cheap paint checks: the manifest must show `gates/visual geometria-encaixe = pass` before the reference project is created; save the `.spp` before export and confirm all listed files were written; after each sync read the full output and compare exported map hashes with the previous round; re-read uniform sources and active channels after fill creation.
 
 ## 8. Why these lessons mattered (synthesis)
 

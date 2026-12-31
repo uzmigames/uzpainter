@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 16 of 17 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites
@@ -32,7 +32,7 @@
 - [ ] 5.3 Run tests and confirm they pass
 
 ## 6. Production profile (2026-12-22, decision 433)
-- A project of the production profile (`uzp-production-1`, never the default) evaluates the colour selection by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for Painter's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
+- A project of the production profile (`uzp-production-1`, never the default) evaluates the colour selection by UzPainter's own rule, `uncertified` in its receipt. It closes no item here: they ask for the reference program's result, and an exact project keeps its refusals (decision 433 §3). No item is ticked.
 - What runs: `insert_color_selection_effect`, `ColorSelectionEffectNode`, `ColorSelectionEffectParams` with readback, and the kernel over the ID map: 1 within `tolerance`, a ramp set by `hardness`, `output_value` and the background. The sRGB decode of the colours is measured; the ramp is a hypothesis.
 - Towards 2.4 and 3.5: without an ID map the evaluation fails and names the texture set (`src/evaluator/production_sources.cpp`); no test asserts it yet. MCP `effect_insert` creates the node, but no typed tool sets its parameters (2.5).
 - Evidence: `test_a_colour_selection_paints_its_region_only`.

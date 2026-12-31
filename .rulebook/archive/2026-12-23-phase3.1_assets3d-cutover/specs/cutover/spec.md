@@ -1,20 +1,20 @@
 ## ADDED Requirements
 
 ### Requirement: Amendment Only After G2 And Owner Signature
-The Assets3D rule "painting is always in Substance" MUST be amended only after G2 is accepted and the owner has signed the amendment text.
+The Assets3D rule "painting is always in the reference program" MUST be amended only after G2 is accepted and the owner has signed the amendment text.
 
 #### Scenario: Edit before G2 is refused
 Given G2 is not yet accepted
 When the cutover work reaches the amendment item
 Then no Assets3D file is edited and the item stays open
 
-### Requirement: Scoped Amendment Keeps Painter As Oracle
-The amendment SHALL scope UzPainter's role to the capabilities with status `supported` in the capability manifest, SHALL state that Painter remains the oracle and the tool for out-of-scope work until G5, and MUST NOT call UzPainter a full replacement while a required gap is open.
+### Requirement: Scoped Amendment Keeps the reference program As Oracle
+The amendment SHALL scope UzPainter's role to the capabilities with status `supported` in the capability manifest, SHALL state that the reference program remains the oracle and the tool for out-of-scope work until G5, and MUST NOT call UzPainter a full replacement while a required gap is open.
 
-#### Scenario: Release gap stays with Painter
+#### Scenario: Release gap stays with the reference program
 Given the capability manifest lists UV tiles as `release-gap`
 When the amendment text is drafted
-Then UV-tile work is named as out of scope and remains in Painter
+Then UV-tile work is named as out of scope and remains in the reference program
 
 ### Requirement: Assets3D Repository Protocol
 Every edit in the Assets3D repository made by this work MUST follow that repository's own collaboration and lock protocol and SHALL require the owner's approval.
@@ -33,7 +33,7 @@ When the adapter is invoked
 Then it returns a structured refusal and the project revision is unchanged
 
 ### Requirement: Adapter Enforces The Amended Scope
-The Assets3D adapter MUST refuse an operation outside the amended scope with a structured error that names Painter as the tool for it.
+The Assets3D adapter MUST refuse an operation outside the amended scope with a structured error that names the reference program as the tool for it.
 
 #### Scenario: Out-of-scope operation
 Given an adapter request for an operation whose capability status is `release-gap`

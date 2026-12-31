@@ -10,7 +10,7 @@ Decision 163 found that perspective rays of the `painter_viewport` pass are not 
 
 The root cause is the hit test. The pass decided coverage with binary32 Möller-Trumbore: `u = dot(tv, pv) / det`, `v = dot(dir, qv) / det`, then `u < 0`, `v < 0` and `u + v > 1` reject. Each triangle computes its own `u` and `v` from its own edges and corner, with several roundings. Nothing ties the value one triangle computes for the shared edge to the value its neighbour computes. A ray through that edge can therefore come out at `u + v` just above 1 in one triangle and at a coordinate just below 0 in the other, and both reject it. The binning is not involved: each triangle's tiles are its projected bounds grown by one pixel. The orthographic rays of decision 163 happen to have no such hole on this fixture.
 
-The viewport regression goldens (`tests/preview/viewport-goldens.json`) are UzPainter's own repeatability check, keyed by kernel, adapter and driver. They are never Painter parity evidence (decisions 018, 148).
+The viewport regression goldens (`tests/preview/viewport-goldens.json`) are UzPainter's own repeatability check, keyed by kernel, adapter and driver. They are never reference parity evidence (decisions 018, 148).
 
 ## Decision
 

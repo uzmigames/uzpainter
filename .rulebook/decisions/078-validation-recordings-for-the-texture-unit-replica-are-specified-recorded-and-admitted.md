@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 061 stopped the closed-form search for the recording GPU's anisotropic texture unit and named a tabulated replica for axis-aligned footprints as the next step. Decisions 056 and 061 add that a Painter recording is needed only to validate such a replica beyond the existing captures: anisotropic HQ, LOD at or above 1, and rotations, for both filters, with irregular offsets (`parity/reports/phase1/compositor-resample-gaps.md` §5.4, §6.3). The existing `resample-uv-minify` and `-impulse` cover isotropic footprints of 1.28-4.15 texels at LOD below 1, one anisotropic footprint and one rotation.
+Decision 061 stopped the closed-form search for the recording GPU's anisotropic texture unit and named a tabulated replica for axis-aligned footprints as the next step. Decisions 056 and 061 add that a reference recording is needed only to validate such a replica beyond the existing captures: anisotropic HQ, LOD at or above 1, and rotations, for both filters, with irregular offsets (`parity/reports/phase1/compositor-resample-gaps.md` §5.4, §6.3). The existing `resample-uv-minify` and `-impulse` cover isotropic footprints of 1.28-4.15 texels at LOD below 1, one anisotropic footprint and one rotation.
 
 The design (pattern64, footprint = scale / 4 texels at 256 px; effective LOD k at scale 4 * 2^(k + 1.5) for BilinearSharp and 12 * 2^k for BilinearHQ) went to the model panel under the owner's delegation on 2026-10-11 (cx/gpt-6-astra, kimi/kimi-k3; xai/grok-4.5 was unavailable in the first round and judged the revision):
 
@@ -15,7 +15,7 @@ The design (pattern64, footprint = scale / 4 texels at 256 px; effective LOD k a
 | D1: three goldens on the existing four sets and pattern64; "every tap weight observable" | PARTLY x3: end-to-end validation, not tap identification (withdrawn); add an anisotropic impulse golden for attribution |
 | D2: anisotropic ratios 2.1-4.2, one v-major case | PARTLY x2, DISAGREE x1: add clamp saturation (ratio about 7), a second v-major case, both axes past LOD 1 |
 | D3: isotropic 4.4-15.9 texels cover LOD at or above 1 | DISAGREE x1, PARTLY x2: the effective LOD is 0.5-2.5; add samples at and beside the integer LODs of both biases |
-| D4: 90/180/270 twins of non-cardinal rotations | PARTLY x2, DISAGREE x1: add rotation-0 controls (axes swapped, same offsets); the twins validate a replica that assumes axis alignment and do not probe Painter's trigonometry |
+| D4: 90/180/270 twins of non-cardinal rotations | PARTLY x2, DISAGREE x1: add rotation-0 controls (axes swapped, same offsets); the twins validate a replica that assumes axis alignment and do not probe the reference program's trigonometry |
 | D5: irregular offsets, no zero offset | PARTLY x2, DISAGREE x1: add a zero-offset twin in the new regimes |
 | D6: validation data only, no refusal change, no exception | AGREE x2, PARTLY x1 |
 | Revision R1-R5 (grok) | R2 AGREE; R1, R3, R4, R5 PARTLY: add LOD-0 boundaries, a zero-offset boundary sample and a same-scale rotation-0 control (adopted) |
@@ -48,4 +48,4 @@ The design (pattern64, footprint = scale / 4 texels at 256 px; effective LOD k a
 
 ## Consequences
 
-The follow-up texture-unit replica task can validate its axis-aligned subset end to end against Painter, at both biases, across anisotropy up to the clamp, LOD 0-2.5 and cardinal rotations, and keep the non-cardinal cases as refusal checks. The tier0 stability report lists the five goldens under the `BilinearHQ` kernel item.
+The follow-up texture-unit replica task can validate its axis-aligned subset end to end against the reference program, at both biases, across anisotropy up to the clamp, LOD 0-2.5 and cardinal rotations, and keep the non-cardinal cases as refusal checks. The tier0 stability report lists the five goldens under the `BilinearHQ` kernel item.

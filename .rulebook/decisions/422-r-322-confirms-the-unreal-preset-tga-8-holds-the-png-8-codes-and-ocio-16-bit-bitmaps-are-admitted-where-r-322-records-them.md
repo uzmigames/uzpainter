@@ -8,7 +8,7 @@
 
 Recording R-322 (`tier0/semantics/export-presets-unreal-packed-legacy`, record
 `313c261b65d68c511404e3b24a99df6f223d3110b9db6ba1d32e1f7a56f8d599`, and `-ocio`,
-`fd227d2a18fec4daac9b919c4e482dc77cf2365cbce237f1f0c021c885107dc7`; Painter 12.2.0, admitted
+`fd227d2a18fec4daac9b919c4e482dc77cf2365cbce237f1f0c021c885107dc7`; the reference program 12.2.0, admitted
 2026-10-24) has been in the private store since section 14 of the task. Decision 322 shipped the
 preset `unconfirmed` and kept TGA refused until it was read. Measured on the store (counts only):
 
@@ -23,7 +23,7 @@ preset `unconfirmed` and kept TGA refused until it was read. Measured on the sto
    `Normal_Raw`, at PNG 8, TGA 8 and PNG 16.
 3. **TGA 8.** The explicit TGA 8 probes write the same four files as the PNG 8 probes of the same
    session; every TGA equals its PNG 8 twin in decoded values (16 pairs per session), r1 = r2.
-   Painter's TGA files are uncompressed with a footer; the comparison is in decoded values.
+   The reference program's TGA files are uncompressed with a footer; the comparison is in decoded values.
 4. **OCIO 16-bit bitmaps.** R-322's OCIO session fills one Normal fill at opacity 1 on the
    bevelled cube with RGB16 bitmaps in sRGB on BaseColor and EmissionColor (sRGB8) and 16-bit
    bitmaps in Data, DataSigned and NormalXYZLeft on the other channels. Its
@@ -42,10 +42,10 @@ preset `unconfirmed` and kept TGA refused until it was read. Measured on the sto
 
 ## Decision
 
-1. **The preset is confirmed.** `unreal-engine-packed.json` takes Painter's file names
+1. **The preset is confirmed.** `unreal-engine-packed.json` takes the reference program's file names
    (`(_$colorSpace)(.$udim)`) and per-map dithering (Normal only); its provenance (version 2)
-   names both R-322 records, layout `confirmed`, each Painter map `confirmed`, SpecularWeight
-   `defined` (UzPainter's own extension: Painter writes no such file). The DDS variant repeats the
+   names both R-322 records, layout `confirmed`, each reference program map `confirmed`, SpecularWeight
+   `defined` (UzPainter's own extension: the reference program writes no such file). The DDS variant repeats the
    packing, with no dithering on its canonical PNG 16 files. The alias accepts R-322's
    `?version=8339356058946582545.spexp`.
 2. **TGA 8 is written** as the PNG 8 codes of the same file, through the vendored stb writer
@@ -55,7 +55,7 @@ preset `unconfirmed` and kept TGA refused until it was read. Measured on the sto
    RGB of an sRGB8 BaseColor with a non-sRGB8 alpha and for an RGB of an sRGB8 EmissionColor;
    `Raw` for an RGB of Normal_DirectX and for AO_Mixed in R beside non-sRGB8 document channels.
 4. **EmissionColor sRGB8 under OCIO** is written sRGB-encoded like BaseColor (decision 126's
-   amendment extended to Painter's OCIO configuration on R-322's evidence).
+   amendment extended to the reference program's OCIO configuration on R-322's evidence).
 5. **OCIO bitmap uses** (sources.h `OcioBitmapUseOf`, `OcioBitmapRecorded`):
    - a 16-bit bitmap in Data, DataSigned or NormalXYZLeft on a channel that is not sRGB8, at 1:1,
      read as under Legacy (fact 4);
@@ -85,8 +85,8 @@ preset `unconfirmed` and kept TGA refused until it was read. Measured on the sto
 
 - **A 65 536-entry float table from the RGB32F control.** Rejected: it would rest on one
   recording, no formula reproduces it, and nothing recorded needs the float itself.
-- **Keeping `(_$colorSpace)` out of the shipped names.** Rejected: Painter's names carry it, and
-  under OCIO the files would not have Painter's names.
+- **Keeping `(_$colorSpace)` out of the shipped names.** Rejected: the reference program's names carry it, and
+  under OCIO the files would not have the reference program's names.
 
 ## Consequences
 

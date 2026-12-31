@@ -12,14 +12,14 @@ Item 2.7 of `phase1.25_pilot-wand` asks for a bit-exact fit of `infinite` paddin
 
 This pass used the same data: the P-ramp probes `export-padding-ramp-{r1,r2,r15}-{p0,p25,p75}-v2` (1024) and the P-tie probes `export-padding-tie-512` and `export-padding-tie-2048-v2`. Each is User0 RGB32F at r1 step 10, where R = (x + 0.5)/N and G = (y + 0.5)/N.
 
-Everything ran on the CPU from the private store, without Painter, within a 2-hour time box. Comparison is on float32 bit patterns, with no tolerance. Only counts are recorded here. The scripts stay in private scratch (`pad197/`).
+Everything ran on the CPU from the private store, without the reference program, within a 2-hour time box. Comparison is on float32 bit patterns, with no tolerance. Only counts are recorded here. The scripts stay in private scratch (`pad197/`).
 
 Terms, as in decision 184:
 - **covered**: a texel whose value equals its own position;
 - **ring**: uncovered and 8-adjacent to a covered texel;
 - **gutter**: every other uncovered texel.
 
-"Seeded with Painter's ring" means the propagation starts from Painter's own ring values. This isolates (a) from (b).
+"Seeded with the reference program's ring" means the propagation starts from the reference program's own ring values. This isolates (a) from (b).
 
 ## Findings
 
@@ -35,7 +35,7 @@ Terms, as in decision 184:
   - Twenty-four such orderings were checked and all give the same zero.
 - **Value.** A gutter texel copies the value of the texel its seed names.
 
-**Result.** Seeded with Painter's ring, the rule misses **0 of 12,384,416 gutter texels**. That covers every probe, phase and resolution.
+**Result.** Seeded with the reference program's ring, the rule misses **0 of 12,384,416 gutter texels**. That covers every probe, phase and resolution.
 
 | Probe | Gutter | This rule | Ring-only seeds | Default 3×3 order (rows −k, 0, +k, columns −k, 0, +k, first wins) | Extra pass k = 1 at the end | Axis ties reversed |
 |---|---|---|---|---|---|---|
@@ -55,11 +55,11 @@ Terms, as in decision 184:
 - **Exact distance ties at intermediate steps.** The tie probe places islands at equal distances, for example d² = 40,960 at step 64 between island 1's and island 3's covered seeds. The tie rule decides which island's seed travels on.
 - **The covered seeds** that carry a seed across the gutter in the large steps.
 
-The covered texel (353, 415) that tie-512's right cluster copies is such a carried seed. The bisector between it and island 1's ring (y, 288) reproduces that cluster with 0 texels of difference. Decision 184 recorded that the jump flood "does not err where Painter does"; that holds only for the default tie order.
+The covered texel (353, 415) that tie-512's right cluster copies is such a carried seed. The bisector between it and island 1's ring (y, 288) reproduces that cluster with 0 texels of difference. Decision 184 recorded that the jump flood "does not err where the reference program does"; that holds only for the default tie order.
 
 ### 2. The four border probes the brief asked for
 
-Every residual below is a count of gutter texels missed, seeded with Painter's ring.
+Every residual below is a count of gutter texels missed, seeded with the reference program's ring.
 
 1. **Clamped or mirrored seed addressing in the search.** These runs use the jump flood with the default order and covered-plus-ring seeds:
    - tie-512: border 52, clamp 52, wrap 52, wrap-x with clamp-y 52, wrap-x with border-y 52, mirror 97, mirror-101 92;
@@ -68,7 +68,7 @@ Every residual below is a count of gutter texels missed, seeded with Painter's r
    Addressing alone does not explain the clusters.
 2. **Tiled or blocked processing.** No tiled search was run, because finding 1 is exact first.
    - A banded stand-in was run: an exact separable transform whose column pass is capped at |dy| ≤ M. It misses 52 on tie-512 at M = 191 and 194 on r1-p0 at M = 511, but 8,440 on r2-p0 and 1,755 on r15-p0.
-   - Painter's own picks rule out a fixed per-axis or per-tile reach. r2-p0 copies a seed 601 rows away, and r15-p0 one 537 rows away.
+   - The reference program's own picks rule out a fixed per-axis or per-tile reach. r2-p0 copies a seed 601 rows away, and r15-p0 one 537 rows away.
 3. **The nearest covered texel where it beats every ring texel.** In exact Euclidean terms a covered texel is never nearer than a ring texel. Covered-plus-ring 8SSEDT (an exact raster distance transform) gives the same 170 on tie-512 and 8,212 on r1-p0 as the ring alone. Covered texels matter only as carriers inside the jump flood (finding 1).
 4. **Distance from texel corners instead of centres.** These runs use the jump flood with the default order and the query point shifted by (±0.5, ±0.5) texels:
    - tie-512: from 595 up to 95,361;
@@ -114,7 +114,7 @@ These are the edge ring texels with three covered sources: 744 on tie-512 and 3,
    - Item 2.7 stays unchecked.
    - No production code, semantics entry, capability or conformance case changes, and no golden-comparison test is added.
    - **Why.** The gutter copies ring values, so without the offset's sign no ring of a varying field is bit-exact, and no gutter is either. The brief gated the seam check and the implementation on both A and B being exact, so the seam rules of decision 176 were not re-run.
-2. **Identified, recorded for the implementation.** The gutter propagation of finding 1 is bit-exact on every P-ramp and P-tie probe, seeded with Painter's ring: 0 of 12,384,416 texels. Decision 184's open item 3(a) is closed.
+2. **Identified, recorded for the implementation.** The gutter propagation of finding 1 is bit-exact on every P-ramp and P-tie probe, seeded with the reference program's ring: 0 of 12,384,416 texels. Decision 184's open item 3(a) is closed.
 3. **Rejected, with the residuals above:**
    - clamped, wrapped and mirrored search addressing;
    - a fixed vertical reach;

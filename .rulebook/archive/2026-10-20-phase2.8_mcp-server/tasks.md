@@ -42,7 +42,7 @@
   - These add the "operation still needing Python" half of 3.6 here: such a row is `needs Python`, a gap, in `uzpainter://capabilities`.
 
 ## 7. Notes (this task, decision 186)
-- Recordings: none. The MCP server is UzPainter's own control plane; no Painter behaviour is reproduced.
+- Recordings: none. The MCP server is UzPainter's own control plane; no reference behaviour is reproduced.
 - 1.1-1.4: left open on purpose. phase2.4_supervisor-worker is not accepted: it waits on G1, on the Vulkan device cases (decision 121) and on the hosted CPU lane. The three children are merged on main and each has only its 1.1 open for that reason. The task is not archived until they are accepted.
 - 1.1-1.4 (decision 200, 2026-10-13): the hosted CPU lane is removed and no longer a condition of phase2.4, which waits on G1 and the Vulkan device cases (decision 121).
 - 1.1-1.4 (decision 221, 2026-10-13): the Vulkan device cases are no longer a condition of phase2.4_supervisor-worker; they are acceptance obligations of `phase3.1_vulkan-compute-parity` (items 3.4 and 4.1), which removes the acceptance cycle phase3.1 → phase2.10 → phase2.8 → phase2.4 → phase3.1. phase2.4 is held only by G1 (phase1.25_pilot-wand) through its children.

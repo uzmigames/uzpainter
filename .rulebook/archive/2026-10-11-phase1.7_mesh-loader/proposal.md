@@ -18,7 +18,7 @@ High-poly streaming into Embree or GPU acceleration structures (`docs/architectu
 - Downstream: `phase1.14_compositor-core` (texturing mesh feeds the UV raster) and gate `phase1.26_gate-g1` (G1 joins P1-MESH directly).
 
 ## Acceptance
-DAG gate of P1-MESH: the fixtures of `docs/architecture/12-mesh-import.md` §9 pass — mirrored UVs, hard edges, negative OBJ indices, n-gons, duplicate material names, instances/transforms, units, multi-set body, coincident opposite faces; reload/rename/split fixtures that preserve or deliberately reject bindings; the normal-convention fixture across Painter, UzPainter and UzEngine (UzEngine only as an external consumer running its own executable). The parent closes only when all three children are accepted.
+DAG gate of P1-MESH: the fixtures of `docs/architecture/12-mesh-import.md` §9 pass — mirrored UVs, hard edges, negative OBJ indices, n-gons, duplicate material names, instances/transforms, units, multi-set body, coincident opposite faces; reload/rename/split fixtures that preserve or deliberately reject bindings; the normal-convention fixture across the reference program, UzPainter and UzEngine (UzEngine only as an external consumer running its own executable). The parent closes only when all three children are accepted.
 
 ## Impact
 - Affected specs: `mesh`

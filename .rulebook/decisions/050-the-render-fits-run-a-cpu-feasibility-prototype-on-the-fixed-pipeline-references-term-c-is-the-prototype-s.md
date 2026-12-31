@@ -54,4 +54,4 @@ Overall: GPT "approve the re-scope, reject acceptance as justified then"; Kimi "
 
 ## Consequences
 
-Phase0.8 items 2.1-2.8, 3.1-3.3 and 4.1 are reworded. The approved-source index gains P-KULLA, P-TURQUIN, P-WYMAN and P-JAKOB, and the dependency inventory pins `flip-evaluator`. A change of the Assets3D standard, of an environment hash or of Painter's default shader re-opens the fits.
+Phase0.8 items 2.1-2.8, 3.1-3.3 and 4.1 are reworded. The approved-source index gains P-KULLA, P-TURQUIN, P-WYMAN and P-JAKOB, and the dependency inventory pins `flip-evaluator`. A change of the Assets3D standard, of an environment hash or of the reference program's default shader re-opens the fits.

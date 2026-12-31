@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is therefore the critical path. This pass took one piece of it: the sign of the border ring's along-edge shift.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is therefore the critical path. This pass took one piece of it: the sign of the border ring's along-edge shift.
 
 What was known:
 
@@ -33,7 +33,7 @@ What was known:
 
 **How it ran.**
 
-- On the CPU, from the private store. No Painter, no GPU, no writes to Assets3D.
+- On the CPU, from the private store. No reference program, no GPU, no writes to Assets3D.
 - Every operation in float32, correctly rounded per operation. An FMA is rounded once, checked against an exact single-rounding FMA.
 - Within the 2-hour box.
 - The scripts stay in private scratch (`pad261/`). The `pad176/` to `pad220/` folders were not on this machine, so the loaders were rebuilt. They reproduce decision 197's per-side counts and decision 210's 2,876.
@@ -84,11 +84,11 @@ The sign points to the diagonal with the smaller float32 squared distance to the
 **The five misses.**
 
 - **tie-512 (158, 223).** Its +row diagonal lies exactly on the quad's split diagonal and sits in the other triangle (4 against 5). Giving shared-edge texels to the later triangle does not fix it, and it costs 4 more on tie-2048.
-- **tie-2048 (1407, 612), (1407, 617), (1407, 634) and (1652, 640).** The two squared distances differ by exactly 1 ulp, and Painter took the fixed (tie) direction on all four. A last-ulp difference in how the distance or the position is formed is left. It is not double rounding in the FMA emulation: the exact single-rounding FMA gives the same counts.
+- **tie-2048 (1407, 612), (1407, 617), (1407, 634) and (1652, 640).** The two squared distances differ by exactly 1 ulp, and the reference program took the fixed (tie) direction on all four. A last-ulp difference in how the distance or the position is formed is left. It is not double rounding in the FMA emulation: the exact single-rounding FMA gives the same counts.
 
 ### 2. r15's 384-texel island is not reproduced
 
-On this island the normalised vertices are exact (x' ∈ {−1, 0}, z' = ±0.5), so only the barycentrics round. The rule's sequences have Painter's period of 3, and they break at Painter's texels: island column 192, where x' = −0.5, and the binade edges of z'. But the phase and polarity are wrong (for example, Painter's "+−−" against the rule's "+−+" on the left edge). So the order, normalisation and distance are pinned by tie, but Painter's barycentric arithmetic for non-dyadic UVs is not.
+On this island the normalised vertices are exact (x' ∈ {−1, 0}, z' = ±0.5), so only the barycentrics round. The rule's sequences have the reference program's period of 3, and they break at the reference program's texels: island column 192, where x' = −0.5, and the binade edges of z'. But the phase and polarity are wrong (for example, the reference program's "+−−" against the rule's "+−+" on the left edge). So the order, normalisation and distance are pinned by tie, but the reference program's barycentric arithmetic for non-dyadic UVs is not.
 
 These barycentric variants were run under the pinned interpolation and distance. None beats the fixed rule's 2,180:
 
@@ -139,7 +139,7 @@ The broad search covered 8,640 combinations: 5 normalisations × 6 barycentric f
    - plane-equation interpolation;
    - GPU-snapped barycentrics as the r15 fix.
 4. **Still open:**
-   - **(a)** Painter's barycentric arithmetic for non-dyadic UVs, which r15's 384-texel island needs (2,083 of 3,438).
+   - **(a)** the reference program's barycentric arithmetic for non-dyadic UVs, which r15's 384-texel island needs (2,083 of 3,438).
    - **(b)** The 1-ulp tie handling of the four tie-2048 misses.
    - **(c)** The ownership of the one tie-512 texel that lies on the split diagonal.
 5. **No new recording is requested.** Owner: `phase1.25_pilot-wand` item 2.7.

@@ -8,7 +8,7 @@
 
 Task phase1.22 populates the capability manifest (10-python-api §3; decisions 004, 019, 081 and 082). The rules:
 
-- Every public symbol of `uzpainter` and `substance_painter` has an entry.
+- Every public symbol of `uzpainter` and `uzpainter` has an entry.
 - `supported` requires Tier 0 evidence.
 - `release-gap` raises `NotYetSupported` before any mutation.
 - `desktop-only-omitted` raises `UnsupportedInUzPainter`.
@@ -19,7 +19,7 @@ Measured facts:
 - The packages have 1 173 public names: modules, functions, classes, methods, properties, fields, enum members and module objects, including the members a class inherits from a private base.
 - 22 Tier 0 tests replay api-probe goldens through the facade or the native API and compare their outputs exactly, in both recordings. They cover 16 api-probes plus the colour readbacks of `export-ocio-encode-legacy`. This task adds the comparison of the three R10 probes recorded for it: `phase1-create-settings`, `phase1-delete-node` and `phase1-resource-update`. Its two facade fixes are in decision 111 §7.
 - A `sys.monitoring` trace of those replays exercises 393 names.
-- About 640 names are implemented and tested by UzPainter's own unit tests, but no compared replay exercises them. Examples: `application.version()`, `logging`, the inert selection and UI state, `TextureSet.from_name`, `Stack.get_channel`, most event classes, `substance_painter_plugins`, enum members proven only through the compositor's semantics goldens, `jobs.Job.wait`, `export.plan`, `sync_stack`.
+- About 640 names are implemented and tested by UzPainter's own unit tests, but no compared replay exercises them. Examples: `application.version()`, `logging`, the inert selection and UI state, `TextureSet.from_name`, `Stack.get_channel`, most event classes, `uzpainter_plugins`, enum members proven only through the compositor's semantics goldens, `jobs.Job.wait`, `export.plan`, `sync_stack`.
 - The remaining names are release gaps that refuse, absent symbols, or the 15 desktop-only members.
 
 The model panel: cx/gpt-6-astra and xai/grok-4.5 answered. kimi/kimi-k3 returned HTTP 503 twice.
@@ -42,7 +42,7 @@ The model panel: cx/gpt-6-astra and xai/grok-4.5 answered. kimi/kimi-k3 returned
    - It is never `supported`: agents must not treat it as parity-proven.
    - It is not a release gap: calling it does not raise.
    - Its notes say so and name the task that owns the evidence: phase1.24_python-api-facade.
-   - Painter symbols are settled by recording **P22-B**. UzPainter-only symbols are settled by a compared replay that uses them.
+   - Reference symbols are settled by recording **P22-B**. UzPainter-only symbols are settled by a compared replay that uses them.
    - Release (G5, roadmap) treats a `pending-evidence` entry as open, like a release gap.
 4. **Statuses.**
    - Absent symbol: `release-gap` (decision 107 §1).
@@ -50,7 +50,7 @@ The model panel: cx/gpt-6-astra and xai/grok-4.5 answered. kimi/kimi-k3 returned
    - Exercised: `supported`.
    - Refused by the API: `release-gap`. This covers calls that raise `NotYetSupported` or `UnsupportedProcedural`, the nodes, projections and modes the support check refuses (their compositor context is a release gap), the `Settings` and `MeshReloadingSettings` fields that refuse a value, and the release gaps of §3.
    - Anything else: `pending-evidence`.
-   - New entries: the module `substance_painter.levels`, `DISPATCHER.connect_strong`, every public `uzpainter` name, and the `mesh-map` context of `update_layer_stack_resource` (decision 111 §7).
+   - New entries: the module `uzpainter.levels`, `DISPATCHER.connect_strong`, every public `uzpainter` name, and the `mesh-map` context of `update_layer_stack_resource` (decision 111 §7).
 5. **Conformance.**
    - Every public name has an entry. Every `supported`, `pending-evidence` or `desktop-only-omitted` symbol exists.
    - Desktop-only members raise `UnsupportedInUzPainter`.
@@ -60,13 +60,13 @@ The model panel: cx/gpt-6-astra and xai/grok-4.5 answered. kimi/kimi-k3 returned
 
 ## Recordings this decision names (not recorded; owner action)
 
-- **P22-B, pending Painter symbols.** One Tier 0 api-probe on the plane that calls every Painter symbol the manifest marks `pending-evidence` (its `pending-evidence` entries with a `substance_painter` name). Setters get set→get readbacks through freshly resolved handles. Readbacks are taken in the same session and after save and reopen, and every enum member is passed where its owner call takes it. Its replay then joins the traced Tier 0 tests.
+- **P22-B, pending reference symbols.** One Tier 0 api-probe on the plane that calls every reference symbol the manifest marks `pending-evidence` (its `pending-evidence` entries with a `uzpainter` name). Setters get set→get readbacks through freshly resolved handles. Readbacks are taken in the same session and after save and reopen, and every enum member is passed where its owner call takes it. Its replay then joins the traced Tier 0 tests.
 
 ## Alternatives Considered
 
 - **Overloading `release-gap` with working symbols** (O3). Rejected by both panelists: the status would mean three behaviours.
 - **Making every unproven symbol raise `NotYetSupported`** (O1). Rejected: it removes tested behaviour that phase1.19-1.21 shipped and the pipeline scripts use.
-- **UzPainter's unit tests as Tier 0 evidence** (O2). Rejected: §3 asks for Painter-recorded evidence.
+- **UzPainter's unit tests as Tier 0 evidence** (O2). Rejected: §3 asks for reference-recorded evidence.
 - **Hand-written evidence lists.** Rejected: they cannot be checked, and the trace can.
 
 ## Consequences

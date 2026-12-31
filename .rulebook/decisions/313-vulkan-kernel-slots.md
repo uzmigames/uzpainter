@@ -23,7 +23,7 @@ phase3.1 item 2.3 runs the generated compositor kernels (`src/evaluator/kernelge
 4. **Bounded submissions.** `IDevice::MaxDispatchesPerSubmission` is unbounded on DX12 and 61 on Vulkan (half the 128 snapshots, less the list's 3 working sets), so a flush is split into several submissions in queue order. The Vulkan queue refuses, before submitting it, a list with a failed snapshot (`resource_creation_failed`).
 5. **Criteria** (decision 310 §3, extended to what these kernels use): `shaderFloat64`, `shaderInt64`; 16 update-after-bind storage buffers per stage and per set; 64 update-after-bind resources per stage; `maxStorageBufferRange` 4 GiB − 1; optimal-tiling `SAMPLED|STORAGE|TRANSFER_SRC|TRANSFER_DST` for the eight tile formats (R8, R16, R16F, R32F, RGBA8, RGBA16, RGBA16F, RGBA32F).
 6. **Readback.** `TextureReadback` maps through `IDevice::MapReadback` (Vulkan invalidates first, decision 310 §5) and refuses `RGB32Float` on Vulkan by name (`ReadbackRefusal`; the RTX 4090 has no optimal tiling for it, decision 310 §8).
-7. **Reach is unchanged.** `render::CreateDevice(Vulkan)` still refuses every product path. `EngineOptions::createDevice` is a test seam: only native tests set it, to run an engine on a qualified Vulkan device. No Painter-visible output runs on Vulkan and nothing here is parity evidence.
+7. **Reach is unchanged.** `render::CreateDevice(Vulkan)` still refuses every product path. `EngineOptions::createDevice` is a test seam: only native tests set it, to run an engine on a qualified Vulkan device. No reference-visible output runs on Vulkan and nothing here is parity evidence.
 
 ## Alternatives Considered
 

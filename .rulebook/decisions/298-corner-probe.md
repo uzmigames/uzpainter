@@ -12,7 +12,7 @@ Decision 294 (a) found a corner reach on the Wand. Take a seam edge (E, J) whose
 
 An edge collinear with another seam edge ending at V (|sin| ≤ 10⁻³ in UV) is exempt and keeps decision 285's 1.78.
 
-The rule was fitted on the Wand alone, and no probe confirms it. Its open item (c) asked for a probe. The coordinator asked for one Tier 0 kernel probe at 512 px, under a minute of Painter time:
+The rule was fitted on the Wand alone, and no probe confirms it. Its open item (c) asked for a probe. The coordinator asked for one Tier 0 kernel probe at 512 px, under a minute of reference time:
 - seam pairs with a bent UV corner;
 - the target's distance to V swept across 0.9 to 1.3 texels;
 - the meeting edge gated and not gated;
@@ -81,7 +81,7 @@ The empty B1s keep e1 a seam edge that never feeds T a tap, so that only the gat
 
 ### 2. The design check on our own model
 
-**How it ran.** No oracle values are read. The model is `tests/export/padding_reference.py` at main 2173221, with decision 294's own candidate patches (`pad294/rules294.py`: `end2`, its `co` and `coll` options). The check scripts are in private scratch, `E:/tmp/uzp-scratch/pad298/` (`sep.py`, `fam.py`, `tcands.py`). It runs in about 20 s per rule on the CPU, with no Painter and no GPU.
+**How it ran.** No oracle values are read. The model is `tests/export/padding_reference.py` at main 2173221, with decision 294's own candidate patches (`pad294/rules294.py`: `end2`, its `co` and `coll` options). The check scripts are in private scratch, `E:/tmp/uzp-scratch/pad298/` (`sep.py`, `fam.py`, `tcands.py`). It runs in about 20 s per rule on the CPU, with no reference program and no GPU.
 
 **Each rule ran over the probe's 19,354 ring texels:**
 - **1.78** is decision 285's reach for every edge (main);
@@ -130,9 +130,9 @@ The empty B1s keep e1 a seam edge that never feeds T a tap, so that only the gat
 
 ### 3. Recording: pending
 
-Another agent (`wt/rec-batch`) holds the next Painter session and records this request. No Painter process was started here.
+Another agent (`wt/rec-batch`) holds the next reference session and records this request. No reference process was started here.
 
-**Estimated Painter time:** under 1 minute. That is one 512 px kernel export pair; decision 278's 512 px probes recorded in 6 s each, with Painter open 23 to 42 s.
+**Estimated reference time:** under 1 minute. That is one 512 px kernel export pair; decision 278's 512 px probes recorded in 6 s each, with the reference program open 23 to 42 s.
 
 **How to record it.** One Legacy session under the Assets3D lock, as in `parity/RECORDER.md` §11.1 step 3, from the repository root:
 
@@ -157,6 +157,6 @@ Then:
   - a §11.4 paragraph in `parity/RECORDER.md`.
 - **Nothing in production changes.** Item 2.7 stays open, and EXC-007 stays withdrawn (decision 259). There is no `src/` change, and no semantics entry, capability, conformance case or exception.
 - **What the recording will settle:** decision 294's open item (c).
-  - If Painter follows the per-family pattern of §2, decision 294 (a) is confirmed, with narrower brackets.
+  - If the reference program follows the per-family pattern of §2, decision 294 (a) is confirmed, with narrower brackets.
   - Any other pattern refutes the part it contradicts: the two caps, the gate dependence, the exemption, its threshold or the facet condition.
 - **The fit:** decode each target's taps as in decision 278 (non-negative least squares over the kernel codes), then mark B2 present or absent per copy. Owner of the recording: `phase1.25_pilot-wand` item 2.7.

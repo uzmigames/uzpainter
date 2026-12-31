@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 14 of 14 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites
@@ -9,7 +9,7 @@
 ## 2. Implementation
 - [ ] 2.1 Sharpen filter effect in mask stacks: mono-channel evaluation of the current mask value, mask-stack blending with `channel=None`, documented insertion rules and errors
 - [ ] 2.2 Expose the insertion and parameters through the native API, the facade (documented symbols only) and the typed MCP stack family; update the requirement-to-typed-operation matrix row
-- [ ] 2.3 Author the Tier 0 sharpen mask fixtures (synthetic meshes, bitmap and levels mask content, parameter/mode/opacity sweep); record the Painter goldens twice through the documented API; manifests `parity/manifests/tier0/mask-sharpen-*.json`
+- [ ] 2.3 Author the Tier 0 sharpen mask fixtures (synthetic meshes, bitmap and levels mask content, parameter/mode/opacity sweep); record the reference goldens twice through the documented API; manifests `parity/manifests/tier0/mask-sharpen-*.json`
 - [ ] 2.4 Add hat v8's recorded Sharpen parameter sets to the Tier 2a matrix of the Sharpen family where missing
 - [ ] 2.5 Capability manifest: Sharpen in the mask-stack context `supported` with its Tier 0 evidence id
 

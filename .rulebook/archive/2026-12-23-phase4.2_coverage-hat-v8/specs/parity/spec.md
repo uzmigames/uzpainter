@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Hat v8 Tier 1 Equality
-Hat v8 rebuilt in UzPainter from the same stack JSON and resources with identical external mesh maps MUST export its seven delivered maps equal to the private Painter goldens at native depth; a difference passes only through an owner-approved exception.
+Hat v8 rebuilt in UzPainter from the same stack JSON and resources with identical external mesh maps MUST export its seven delivered maps equal to the private reference goldens at native depth; a difference passes only through an owner-approved exception.
 
 #### Scenario: 43-layer stack equal
 Given hat v8 rebuilt with its 43-layer stack
@@ -17,12 +17,12 @@ When consumer-matrix row 2 builds the GLB
 Then the 16-bit AO is in the glTF occlusion slot and is the same AO the generators read
 
 ### Requirement: Hat v8 Consumers Unchanged
-The hat consumers of rows 2, 3, 5 and 7 SHALL run unchanged on the UzPainter delivery with bindings and outputs identical to those on the Painter delivery, and rows 8 and 9 SHALL pass on their expected bindings.
+The hat consumers of rows 2, 3, 5 and 7 SHALL run unchanged on the UzPainter delivery with bindings and outputs identical to those on the reference delivery, and rows 8 and 9 SHALL pass on their expected bindings.
 
 #### Scenario: Specular augmentation unchanged
 Given the GLB of row 2 built from the UzPainter delivery
 When `glb_add_specular.py` (row 3) runs unchanged
-Then `KHR_materials_specular` is written with the same values as on the Painter delivery
+Then `KHR_materials_specular` is written with the same values as on the reference delivery
 
 ### Requirement: Hat v8 Migration Limits Block The Gate
 Stroke-painted hat v8 content MUST be imported as bitmaps only when the documented export route preserves the required output; otherwise the fixture SHALL be recorded `not_migratable` and acceptance stays blocked until an owner scope decision is recorded.

@@ -2,7 +2,7 @@
 - [x] 1.1 Prerequisites accepted: phase1.3_document-model, phase1.18_export-engine, phase1.8_project-store, phase1.19_pyapi-native-module, phase1.20_pyapi-facade, phase1.21_pyapi-dispatcher-lifecycle
 
 ## 2. Implementation
-- [x] 2.1 `UzPainter.exe run <script.py> [args] [--gpu-backend dx12|vulkan]` hosting the worker role in a single process with `uzpainter` and `substance_painter` importable
+- [x] 2.1 `UzPainter.exe run <script.py> [args] [--gpu-backend dx12|vulkan]` hosting the worker role in a single process with `uzpainter` and `uzpainter` importable
 - [x] 2.2 `run` result contract: `result` returned as JSON with captured stdout and stderr; uncaught exception returned as a structured failure with the traceback
 - [x] 2.3 CLI output as `UZP_JSON:{...}` prefixed lines and exit codes 0/1/2/3 per `01-overview.md` §4, non-zero on failure
 - [x] 2.4 `uzpainter capabilities` verb printing `capabilities.json`; `uzpainter.capabilities` module with manifest queries and `profile()`

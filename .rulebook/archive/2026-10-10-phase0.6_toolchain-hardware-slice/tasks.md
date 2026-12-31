@@ -18,7 +18,7 @@
 - [x] 3.2 Failure path: with `D3D12\D3D12Core.dll` removed the device stage fails with an explicit reason and `selftest` exits non-zero
 - [x] 3.3 PNG16 round trip: decoded PNG values equal the 16-bit pattern bit for bit (no 8-bit truncation)
 - [x] 3.4 Closure check: an unlisted DLL in the import closure fails the check; a system DLL in the output folder fails the check
-- [x] 3.5 Clean-machine start: the output folder starts and runs the non-GPU stages on a clean Windows 10/11 x64 machine without the Windows SDK, Vulkan SDK, Python or Painter
+- [x] 3.5 Clean-machine start: the output folder starts and runs the non-GPU stages on a clean Windows 10/11 x64 machine without the Windows SDK, Vulkan SDK, Python or the reference program
   - Owner answer to q1 (2026-10-10): the Visual C++ runtime the Embree DLLs import (`msvcp140.dll`, `vcruntime140.dll`, plus `vcruntime140_1.dll`, which `msvcp140.dll` imports) ships app-local from `thirdparty/vc-runtime/` (release blocker RB-VCRT-TERMS). Closed here on the static clean-machine closure (`python -m tools.toolchain.dll_closure <bin> --clean-machine`, `tests/toolchain/test_selftest.py::test_built_folder_matches_allowlist`) and the reduced-environment start (`test_starts_without_sdk_or_tool_paths`). The start on a clean machine is the owner's own test: pending owner action.
 
 ## 4. Acceptance

@@ -1,7 +1,7 @@
 # Proposal: phase3.4_smart-projections
 
 ## Why
-MAT-01 (triplanar projection with physical-unit scale and normal-weighted blending) and PRJ-07 (physical units preserved, effective projection units recorded), both accepted by Tier 0 projection goldens (`docs/prd.md`), need the 3D projection modes and symmetry that Painter documents for fill layers and fill effects (`layerstack\layereffect\fill.html`). Phase 1 delivered only the UV projection (`phase1.14_compositor-core`). This child of P3-SMART (`phase3.6_smart-presets-projections`) implements the projection and symmetry part of D3 in `docs/architecture/04-layer-stack-and-compositing.md` §5, with the units rule of `docs/architecture/12-mesh-import.md` §3; smart recipes that use triplanar fills (P3-SMART recipes, D4) depend on it.
+MAT-01 (triplanar projection with physical-unit scale and normal-weighted blending) and PRJ-07 (physical units preserved, effective projection units recorded), both accepted by Tier 0 projection goldens (`docs/prd.md`), need the 3D projection modes and symmetry that the reference program documents for fill layers and fill effects (`layerstack\layereffect\fill.html`). Phase 1 delivered only the UV projection (`phase1.14_compositor-core`). This child of P3-SMART (`phase3.6_smart-presets-projections`) implements the projection and symmetry part of D3 in `docs/architecture/04-layer-stack-and-compositing.md` §5, with the units rule of `docs/architecture/12-mesh-import.md` §3; smart recipes that use triplanar fills (P3-SMART recipes, D4) depend on it.
 
 ## What Changes
 - Compositor projection kernels (generated HLSL on the render core, `precise` arithmetic): `Triplanar` (hardness, 3D transform, normal-weighted blend), `Planar`, `Spherical` and `Cylindrical` (culling, crop, 3D transform), evaluated from the UV raster's position and normal maps.
@@ -17,7 +17,7 @@ MAT-01 (triplanar projection with physical-unit scale and normal-weighted blendi
 - Parent: `phase3.6_smart-presets-projections`. Unblocks `phase3.5_smart-material-recipes`.
 
 ## Acceptance
-Tier 0 projection goldens exact: triplanar hardness and scale, planar, spherical and cylindrical projections, mirror and radial symmetry and both physical-size scale modes on the synthetic meshes equal Painter's decoded outputs at native precision; any difference passes only through an owner-approved exception (decision 017). `Warp` and `UVSetToUVSet` are reported as gaps, not claimed.
+Tier 0 projection goldens exact: triplanar hardness and scale, planar, spherical and cylindrical projections, mirror and radial symmetry and both physical-size scale modes on the synthetic meshes equal the reference program's decoded outputs at native precision; any difference passes only through an owner-approved exception (decision 017). `Warp` and `UVSetToUVSet` are reported as gaps, not claimed.
 
 ## Impact
 - Affected specs: smart-presets

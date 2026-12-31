@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: Wand v1 maps equal to Painter
-Every map UzPainter exports for Wand v1 through the unchanged pipeline scripts SHALL equal the private Painter golden at native decoded values; any non-zero difference MUST fail unless an owner-approved exception covers it.
+### Requirement: Wand v1 maps equal to the reference program
+Every map UzPainter exports for Wand v1 through the unchanged pipeline scripts SHALL equal the private reference golden at native decoded values; any non-zero difference MUST fail unless an owner-approved exception covers it.
 
 #### Scenario: Tier 1 comparison
 Given Wand v1 goldens recorded twice and admitted, and the UzPainter rebuild through the pipeline adapter on DX12
@@ -17,7 +17,7 @@ When the rebuild and export run twice in separate processes
 Then every exported file has the same SHA-256 in both runs
 
 ### Requirement: Report keeps oracle data private
-The Tier 1 report MUST contain numbers and hashes only, and SHALL report oracle stability, UzPainter repeatability and equality to Painter separately.
+The Tier 1 report MUST contain numbers and hashes only, and SHALL report oracle stability, UzPainter repeatability and equality to the reference program separately.
 
 #### Scenario: Published report
 Given a completed Wand v1 comparison

@@ -13,7 +13,7 @@
 ## 3. Tests
 - [x] 3.1 Corner preservation: a triangulated OBJ imports with corner hashes equal to the source (no re-triangulation, welding, normal recomputation or UV repacking)
 - [x] 3.2 Negative OBJ indices fixture imports equal to its positive-index twin
-- [x] 3.3 N-gon fixture: fan triangulation flagged; Tier 0 quad-triangulation comparison against Painter's result on the same quad mesh (local run on the owner's machine, private oracle, decision 028)
+- [x] 3.3 N-gon fixture: fan triangulation flagged; Tier 0 quad-triangulation comparison against the reference program's result on the same quad mesh (local run on the owner's machine, private oracle, decision 028)
 - [x] 3.4 Duplicate material names: import error by default; explicit merge with `allow_duplicate_material_names`
 - [x] 3.5 Instances/transforms fixture (FBX and glTF): all instances present with their transforms
 - [x] 3.6 Units fixture: centimetre and metre sources give the recorded effective scale

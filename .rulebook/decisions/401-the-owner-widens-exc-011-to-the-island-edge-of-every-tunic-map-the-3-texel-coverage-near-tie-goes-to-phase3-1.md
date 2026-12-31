@@ -14,14 +14,14 @@ The Tunic's Tier 1 ran for real for the first time on 2026-11-03 (d2a71c25, task
 **Diagnosis** (2026-11-05, the coordinator's diagnosis run; its one-shot scripts were not kept, and the texel coordinates stay private). The 3 texels are a coverage near-tie at 4096 px.
 - Under decision 281's coverage rule (each UV vertex snapped to 1/256 texel before the edge test), each texel centre lies inside its triangle by only 0.00004, 0.0016 and 0.0007 texel.
 - In each case an endpoint of the deciding edge lies within 1/64 texel of a rounding tie of that snap.
-- Painter counts these texels outside the island and UzPainter counts them inside, so UzPainter writes the island's value where Painter writes padding.
-- A float32 clip-space hypothesis (the edge test done on float32 clip-space positions instead of the snapped texel-space ones) was tested and failed: it does not reproduce Painter's choice on the 3 texels. No rule that does is identified.
+- The reference program counts these texels outside the island and UzPainter counts them inside, so UzPainter writes the island's value where the reference program writes padding.
+- A float32 clip-space hypothesis (the edge test done on float32 clip-space positions instead of the snapped texel-space ones) was tested and failed: it does not reproduce the reference program's choice on the 3 texels. No rule that does is identified.
 
 **The owner's answer** (André, 2026-11-05, pt-BR, verbatim).
 
 Question:
 
-> "Tunic: só 3 texels na borda das ilhas UV não batem (BaseColor, Height e Roughness, 17 valores no total). É um empate de arredondamento: o Painter considera o texel fora da ilha e o UzPainter considera dentro. Todo o interior dos 5 mapas bate exato. Como fecho o Tunic?"
+> "Tunic: só 3 texels na borda das ilhas UV não batem (BaseColor, Height e Roughness, 17 valores no total). É um empate de arredondamento: o programa de referência considera o texel fora da ilha e o UzPainter considera dentro. Todo o interior dos 5 mapas bate exato. Como fecho o Tunic?"
 
 He chose "Ampliar a EXC-011 (Recomendado)". The option read:
 

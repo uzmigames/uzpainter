@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Height to normal reproduced
-The height→normal conversion SHALL reproduce both Painter methods and the strength scaling exactly as fitted from the Tier 0 height ramps.
+The height→normal conversion SHALL reproduce both reference methods and the strength scaling exactly as fitted from the Tier 0 height ramps.
 
 #### Scenario: Strength sweep
 Given a height ramp evaluated at several strength values with each method

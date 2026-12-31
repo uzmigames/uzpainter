@@ -1,6 +1,6 @@
-# Snapshots inside mask stacks in one Painter session, 2026-11-11 (phase3.3_procedural-families item 2.15)
+# Snapshots inside mask stacks in one reference session, 2026-11-11 (phase3.3_procedural-families item 2.15)
 
-Painter `12.2.0+js-api.1.1.20`, Legacy colour management, one Painter session under the Assets3D Painter lock (seq 2378 to 2379). The requests were committed before the session (`2d307575`). `tests/python/capture_snapshot_in_mask_session.py` built `UzPainter.exe`, created the destination project, captured the eight 2.13/2.14 snapshots with `assets snapshot`, then recorded two Tier 0 goldens before Painter stopped. Each golden was recorded twice (r1; r2 after save and reopen), admitted, verified, and its inbox run deleted. Numbers below come from `python -m tools.parity.fit.snapshot_in_mask` (sections 4 to 6). Every map is a private oracle in the owner's store; no Painter value is published.
+The reference program `12.2.0+js-api.1.1.20`, Legacy colour management, one reference session under the Assets3D reference lock (seq 2378 to 2379). The requests were committed before the session (`2d307575`). `tests/python/capture_snapshot_in_mask_session.py` built `UzPainter.exe`, created the destination project, captured the eight 2.13/2.14 snapshots with `assets snapshot`, then recorded two Tier 0 goldens before the reference program stopped. Each golden was recorded twice (r1; r2 after save and reopen), admitted, verified, and its inbox run deleted. Numbers below come from `python -m tools.parity.fit.snapshot_in_mask` (sections 4 to 6). Every map is a private oracle in the owner's store; no reference value is published.
 
 **Outcome: the same session does not make seeded sources exact. Item 2.15 stays open.** The fixed grunges `grunge/rock` and `grunge/dirt-large` are served as a mask fill source. Seeded grunge snapshots and generator effects stay refused in a mask. The 16-bit read and the effect mix are settled.
 
@@ -20,7 +20,7 @@ On all 65 536 codes, in r1 and r2, the channel holds G(k) = float32(1 + float32(
 | float32(k / 65535) | 21 845 |
 
 - G is not a property of the 16-bit fetch, which decision 424 measured correctly rounded. It is the read-out of a 32-bit float channel over its white base, `1 + (v - 1)` (arith.h `Float32Readout`, blend-modes.json), applied to the mask value F(k). It equals 1 - (1 - F(k)), the AO generator's I(I(F)) of decision 424.
-- The evaluator already applies that read-out. No table of Painter values is needed, and none is shipped.
+- The evaluator already applies that read-out. No table of reference values is needed, and none is shipped.
 - `tests/export/test_snapshot_in_mask.py` evaluates the bitmap case natively: its read-out equals the golden on all 65 536 texels.
 
 ## 3. The effect mix
@@ -50,7 +50,7 @@ The texels the fused model still misses are all on seeded sources (`dirt-a` both
 - Some recur in both sessions at texels where every capture agrees (`dirt-a` seed 1 at texel 50281, Mask Builder at 15226 and 47994). Others appear in one session only.
 - The Dirt and Mask Builder texels repeat every 128 rows.
 
-So each Painter instance of a seeded source can differ from another one, within one session too. The capture's instance does not predict the mask stack's instance. Under decision 431 these composites are not exact.
+So each reference instance of a seeded source can differ from another one, within one session too. The capture's instance does not predict the mask stack's instance. Under decision 431 these composites are not exact.
 
 ## 5. Across sessions (reported, not compared)
 
@@ -65,6 +65,6 @@ The composites differ from the 2026-11-10 golden on 0 to 12 texels per case, by 
 
 ## 6. What is served
 
-- **Served:** a snapshot of `grunge/rock` or `grunge/dirt-large` (Painter 12.2.0's versions) as a mask fill effect's source. It names its output with `mask_output` and takes no preset, image input or plugged source. Painter reads it as its 16-bit code, so the provider serves the UNORM16 write of each stored value, which gives back every captured code. Every recording of these grunges in a mask (three sessions) equals the evaluator on every texel: `rock` at Normal 1 in all three, `dirt-large` at Normal 1 in the fresh session of 2026-11-10.
+- **Served:** a snapshot of `grunge/rock` or `grunge/dirt-large` (the reference program 12.2.0's versions) as a mask fill effect's source. It names its output with `mask_output` and takes no preset, image input or plugged source. The reference program reads it as its 16-bit code, so the provider serves the UNORM16 write of each stored value, which gives back every captured code. Every recording of these grunges in a mask (three sessions) equals the evaluator on every texel: `rock` at Normal 1 in all three, `dirt-large` at Normal 1 in the fresh session of 2026-11-10.
 - **Refused before mutation:** a seeded grunge snapshot as a mask source (naming decision 431), and a generator effect (the generator release gap). Capability entries: `SourceSubstance` `compositor:snapshot-in-mask` is `supported` for the fixed grunges; `compositor:snapshot-in-mask-seeded` is the release gap of item 2.15.
-- **Open:** the recipes use seeded grunges and the three generators in masks. Exact parity for them needs a reference that predicts the mask stack's own Painter instance. A snapshot captured in another instance cannot. That rule is not this item's to set.
+- **Open:** the recipes use seeded grunges and the three generators in masks. Exact parity for them needs a reference that predicts the mask stack's own reference instance. A snapshot captured in another instance cannot. That rule is not this item's to set.

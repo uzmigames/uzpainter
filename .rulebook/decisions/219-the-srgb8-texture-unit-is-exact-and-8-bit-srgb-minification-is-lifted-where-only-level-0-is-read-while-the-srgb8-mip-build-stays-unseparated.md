@@ -9,9 +9,9 @@
 Decision 213 left item 2.7 with two open questions:
 
 - when the two halves of a probe pair at p = 0 are truncated apart (52 of 96 000 validation samples still differed);
-- how Painter builds the mip levels of an 8-bit sRGB bitmap.
+- how the reference program builds the mip levels of an 8-bit sRGB bitmap.
 
-This session continued on the owner's RTX 4090 through Vulkan (`tools/parity/vk_sampler_probe`, flag 8), on synthetic textures only. It had a two-hour cap. The held-out `resample-uv-heldout-*` goldens were not read. The only Painter data read was `srgb-bitmap-minification` s0-s3, the golden item 2.7 names.
+This session continued on the owner's RTX 4090 through Vulkan (`tools/parity/vk_sampler_probe`, flag 8), on synthetic textures only. It had a two-hour cap. The held-out `resample-uv-heldout-*` goldens were not read. The only reference data read was `srgb-bitmap-minification` s0-s3, the golden item 2.7 names.
 
 ## Findings
 
@@ -39,7 +39,7 @@ This session continued on the owner's RTX 4090 through Vulkan (`tools/parity/vk_
    - The C++ unit (`uzp-evaluator-tests texture-unit`, side bit 31) gives the same counts as the Python model.
    - Magnification (`SampleLevel` 0) takes the same arithmetic. On 589 812 multi-tap channel samples over codes 0-23, the truncation never changes a result, so decision 209's rule and this one agree there.
 4. **The sRGB8 mip build.**
-   - Painter's arithmetic was composed from hardware samples on candidate chains of sRGB8 codes. Three candidates each reproduce s0-s3, all 196 608 PNG 8 values of every set (EXR 32f holds the decode of the same codes):
+   - The reference program's arithmetic was composed from hardware samples on candidate chains of sRGB8 codes. Three candidates each reproduce s0-s3, all 196 608 PNG 8 values of every set (EXR 32f holds the decode of the same codes):
      - the exact mean of the four decodes stored to the nearest sRGB8 code;
      - the float32 mean stored the same way;
      - one hardware bilinear probe at the block centre stored the same way.

@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What was open:**
 - **Decision 280, open item (e).** The concave probes' seam misses were a far-distance question, not tie order: `concave-fold` 756 of 1,326 seam texels, `concave-shape` 545 seam and 508 own-only, `concave-fine` 498. Measuring the far taps across a concave hinge in raw 3D from q (no unfolding) was a lead, not a rule.
@@ -20,7 +20,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 - **The model** is `tests/export/padding_reference.py` at main (decisions 278 to 281 integrated), subclassed in private scratch (`pad282/hring2.py`, `s282.py`, `wand2.py`). The subclass takes `candidates` and `_ordered` from the reference's own source, with hooks for the tap distance and the far comparator. The first pass ran on 4b51eec's reference (`hring.py`) and gave the same probe counts.
 - **Scoring.** A ring texel counts when all 24 channels are bit-exact. The Wand counts all four maps exact, as in decision 280.
 - **Effective distances.** For one-far-tap texels, the far distance was solved from decision 278's decoded weights through decision 268's code grid (`invert.py`), then compared with the candidate measures.
-- On the CPU with numpy: no Painter, no GPU, no writes to Assets3D. The scripts stay in private scratch, because they read oracle values. Clean room: black-box fits of our own recordings only.
+- On the CPU with numpy: no reference program, no GPU, no writes to Assets3D. The scripts stay in private scratch, because they read oracle values. Clean room: black-box fits of our own recordings only.
 
 ## Findings
 
@@ -60,7 +60,7 @@ The switch lies in decision 278's own bracket. On `fine`, 9.93° is raw and 9.94
 
 **What the reference does.** Decision 281 develops a tap with no hinge to τ's face along the fewest-hinge face path, unfolding every hinge.
 
-**Where it fails.** On `concave-fold`'s 37°-oblique copies, B's two triangles round to two faces about 10⁻⁶ apart. So a tap in B's second triangle has no hinge to A. Painter's codes need the rotation about the seam edge alone: (27, 85) needs d in [1.7720, 1.7839]; the seam-edge rotation gives 1.776585, and the raw position 1.768730.
+**Where it fails.** On `concave-fold`'s 37°-oblique copies, B's two triangles round to two faces about 10⁻⁶ apart. So a tap in B's second triangle has no hinge to A. The reference program's codes need the rotation about the seam edge alone: (27, 85) needs d in [1.7720, 1.7839]; the seam-edge rotation gives 1.776585, and the raw position 1.768730.
 
 **The rule.** Gating each hinge of the path explains it: the near-0° hinge between B's two faces is not unfolded.
 
@@ -76,7 +76,7 @@ This also reconciles decision 284's open item (a):
 
 ### 3. Near-tied taps are ordered by float32 comparators; a far tap's from q_E folded into J's plane
 
-**Where it bites.** On non-dyadic geometry (`concave-fold`'s oblique tilt, `concave-shape`'s sheared B, the moved atlas), two taps whose float64 distances differ by about 10⁻⁵ relative swap in Painter's order. The own diagonals at (132, 70) are one example. The float64 order was then wrong, while decision 273's float32 comparator was right.
+**Where it bites.** On non-dyadic geometry (`concave-fold`'s oblique tilt, `concave-shape`'s sheared B, the moved atlas), two taps whose float64 distances differ by about 10⁻⁵ relative swap in the reference program's order. The own diagonals at (132, 70) are one example. The float64 order was then wrong, while decision 273's float32 comparator was right.
 
 **The rule.** Distances within a relative band of 10⁻⁵ are a tie group, ordered by:
 - **own taps:** decision 273's comparator, then decision 280's own order;
@@ -132,15 +132,15 @@ Ring texels bit-exact on all 24 channels. "Main" is the reference at main (decis
 - **The two rules part only on steep same-island hinges.** The gate also measures shallow hinges between islands in 3D, which the concave probes need (A and B are separate islands). On steep same-island hinges, the gate unfolds where rule (c) does not. No probe here holds such a hinge with a decided texel. Combining the gate with decision 288's weld and self-fold rules was not run.
 - **The 227 single-hinge convex bevel-seam texels** sit on folds of 55° to 68°, all above the gate, so the unfolding stands there.
   - 10 are fixed by finding 3.
-  - **94 need another choice between exactly tied far taps** (0.192685 and 0.209261 in float64). Their window holds mirror pairs at rows r ± 1, and Painter keeps the lower one in the image (v down) on every texel sampled. The float32 comparator breaks those ties by rounding instead.
+  - **94 need another choice between exactly tied far taps** (0.192685 and 0.209261 in float64). Their window holds mirror pairs at rows r ± 1, and the reference program keeps the lower one in the image (v down) on every texel sampled. The float32 comparator breaks those ties by rounding instead.
   - **123 match no subset of the kept candidates.** They are a tap-pool question, not the hinge distance.
 
 ### 6. What is not pinned
 
-- **`concave-fine`'s 4 texels** (−9.974°, −9.976°, −10.019°, −172°). Their level-1 code sits at 309.51 against Painter's 309. Every float32 recipe tried (P unfolded, q folded, double) gives 309.50 to 309.51, so it is float32 noise at a code boundary.
+- **`concave-fine`'s 4 texels** (−9.974°, −9.976°, −10.019°, −172°). Their level-1 code sits at 309.51 against the reference program's 309. Every float32 recipe tried (P unfolded, q folded, double) gives 309.50 to 309.51, so it is float32 noise at a code boundary.
 - **The losses.** `concave-shape` 7 own texels, `bevelled-cube-256` 10, the Wand 7.
 - **`concave-shape` and `-fold` own texels left:** 7 and 1.
-- **The exact band.** It lies anywhere in [10⁻⁵, 10⁻⁴] on the probes. Painter's single float32 distance recipe for taps in hinge-less facets is not found.
+- **The exact band.** It lies anywhere in [10⁻⁵, 10⁻⁴] on the probes. The reference program's single float32 distance recipe for taps in hinge-less facets is not found.
 - **Own taps across a shallow hinge.** They are gated too. No probe texel and no Wand all-four texel turns on it (28 Wand own-only texels change taps and stay misses), so the data do not decide it.
 
 ## Decision

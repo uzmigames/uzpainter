@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: UV-Tile Export Filters
-The export plan compiler SHALL resolve `filter.uvTiles` in `exportList` entries and `exportParameters` rules exactly as Painter does, producing one planned file per selected set, stack, output map and UV tile, and MUST reject an unknown tile before any GPU work.
+The export plan compiler SHALL resolve `filter.uvTiles` in `exportList` entries and `exportParameters` rules exactly as the reference program does, producing one planned file per selected set, stack, output map and UV tile, and MUST reject an unknown tile before any GPU work.
 
 #### Scenario: Subset of tiles exported
 Given the UDIM fixture with tiles 1001, 1002 and 1011 and an `exportList` entry filtering `uvTiles` to tile 1002
 When the configuration is exported
-Then only tile 1002 files are planned and written, and the file list and decoded maps equal the private Painter goldens
+Then only tile 1002 files are planned and written, and the file list and decoded maps equal the private reference goldens
 
 #### Scenario: Unknown tile rejected
 Given an export configuration whose filter names tile 1099, absent from the set

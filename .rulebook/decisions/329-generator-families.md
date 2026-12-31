@@ -6,7 +6,7 @@
 
 ## Context
 
-`phase3.2_proc-generator-families` items 2.2, 2.3, 2.4 and 2.7 and tests 3.2, 3.3 and 3.4 can be built without Painter. Items 2.1 (parameter discovery through the `Property` API), 2.5 (calibration against private oracles), 2.6 (aliases and Tier 2a manifests) and 3.1 (Tier 2a) need Painter recordings or goldens, and stay open. Facts at the start (main `d55af8b9`, rebased on `c477be55`):
+`phase3.2_proc-generator-families` items 2.2, 2.3, 2.4 and 2.7 and tests 3.2, 3.3 and 3.4 can be built without the reference program. Items 2.1 (parameter discovery through the `Property` API), 2.5 (calibration against private oracles), 2.6 (aliases and Tier 2a manifests) and 3.1 (Tier 2a) need reference recordings or goldens, and stay open. Facts at the start (main `d55af8b9`, rebased on `c477be55`):
 
 - The seam, the HLSL host, the shared primitive library and the asset library exist (decisions 222, 303, 324, 327). No family is certified, and the shipped library holds no record.
 - A texture set binds its mesh maps by usage (`TextureSet::mesh_maps`, `core::MeshMapUsage`). A binding names its image by SHA-256, its channel format and its colour space (`Raw` for imported and baked maps), and a mesh reload marks it `invalid` with an `invalid_report` (`mesh/reload.h`). The export's pass-through reads a mesh map the same way: the binding of the set, its decoded image through `evaluator::IResourceProvider`, and a loud failure for a missing binding or image (`export/virtual_maps.cpp`).
@@ -37,8 +37,8 @@ Code: `src/procedural/generators.{h,cpp}`. Records: `assets/procedural/records/g
    - Mask Editor (`uzasset://generator/mask-editor@1`): the weighted sum of the convex edges, cavities, occlusion, height, upward normal and thickness, boxstepped from `low` to `high`, optionally inverted. It reads five maps, so it runs in two passes (the host gives a pass at most four inputs).
    - The morphology clamps at the texture border. It works in UV space and crosses UV island borders.
 4. **Domains declared before calibration, uncertified (item 2.7, first half).**
-   - The eight records go in the shipped library with status `unavailable` and no corpus. The alias table stays empty, so `resource.search` refuses every Painter name as before, and `s:uzpainter` lists the eight assets.
-   - Parameter names and ranges are UzPainter's own, with `low - high <= -2^-8` wherever a range has two ends. Item 2.1 has not discovered Painter's. When it does, the domains are revised before calibration starts.
+   - The eight records go in the shipped library with status `unavailable` and no corpus. The alias table stays empty, so `resource.search` refuses every reference program name as before, and `s:uzpainter` lists the eight assets.
+   - Parameter names and ranges are UzPainter's own, with `low - high <= -2^-8` wherever a range has two ends. Item 2.1 has not discovered the reference program's. When it does, the domains are revised before calibration starts.
    - Seeds: any 32-bit seed (`any_u32`). The four mesh-map generators read no noise, so their output does not depend on the seed.
    - Geometry: the classes of the certification meshes (`sphere`, `bevelled-cube`, `garment`) on one UV tile; each mesh map at 1024, 2048 or 4096, 8- or 16-bit, colour space `Raw`, one channel (AO, curvature, thickness) or three (position, world space normal).
    - Output: one float32 channel, `linear`, at 1024, 2048 or 4096.

@@ -1,0 +1,11 @@
+{
+  "id": 11,
+  "slug": "d9-python-api-native-uzpainter-plus-a-the-reference-program-facade-with-reference-s-observable-behaviour",
+  "title": "D9 Python API: native uzpainter plus a uzpainter facade with the reference program's observable behaviour",
+  "status": "accepted",
+  "date": "2026-10-10",
+  "relatedTasks": [
+    "phase2_docs-architecture"
+  ],
+  "supersededBy": null
+}

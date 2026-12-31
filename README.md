@@ -21,7 +21,7 @@
 
 UzPainter textures game models with nobody at the brush. An AI agent, or a script, gives it a mesh and a plan. It unwraps, bakes, builds the layers, paints, checks its own work and exports PBR maps, all from the command line, without opening a window.
 
-We wrote it to stop depending on Adobe Substance 3D Painter. Since December 2026 it is the only painter in the [UZMI GAMES](https://github.com/uzmigames) creature pipeline, and it is open source.
+We wrote it to stop depending on the reference program. Since December 2026 it is the only painter in the [UZMI GAMES](https://github.com/uzmigames) creature pipeline, and it is open source.
 
 <p align="center">
   <img src="docs/media/breakdown.jpg" alt="The Abyssal Glutton: final paint, base color, roughness, normal and wireframe on one figure" width="100%">
@@ -129,8 +129,8 @@ Formats: [UV](src/uv/UV.md), [bake](src/bake/BAKE.md), [masks and transfer](src/
 - **Baking on the graphics card.** Ambient occlusion, curvature, thickness, position, normals and ID, with several ray lengths in one pass.
 - **Colour variants without repainting.** One palette file turns a finished creature into another and keeps its masks, relief and roughness.
 - **Export for real engines.** PNG, TGA, OpenEXR and DDS, with presets for Unreal Engine, glTF, Blender and UzEngine.
-- **Your Painter scripts.** A documented subset of the `substance_painter` Python API runs on the embedded CPython 3.13.
-- **Clean room.** Built from public sources and black-box observation. No Adobe code, no Adobe assets.
+- **Your reference scripts.** A documented subset of the `substance_painter` Python API runs on the embedded CPython 3.13.
+- **Clean room.** Built from public sources and black-box observation. No vendor code, no vendor assets.
 
 ## Install
 
@@ -186,8 +186,8 @@ UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first ver
 | Area | Today |
 |---|---|
 | **Platform** | Windows 10/11 x64 with DirectX 12, where Vulkan is not ready for GPU work. Linux x64 with Vulkan builds from source and was tested on an AMD card only. No macOS build |
-| **Quality bar** | The studio's asset review. Equality with Painter was the first goal and stopped being required in December 2026 ([decision 439](.rulebook/decisions/439-the-goal-is-to-produce-assets-without-painter-at-the-same-quality-and-equality-with-painter-is-no-longer-required.md)); three pilots passed it with approved exceptions ([G1](parity/reports/phase1/gate-g1.md), [G2](parity/reports/phase2/gate-g2.md)) |
-| **Same recipe, other tool** | Where a grunge or a smart mask is involved, the result is UzPainter's own pattern, not Painter's. The export receipt names each such use |
+| **Quality bar** | The studio's asset review. Equality with the reference program was the first goal and stopped being required in December 2026 ([decision 439](.rulebook/decisions/439-the-goal-is-to-produce-assets-without-reference-at-the-same-quality-and-equality-with-reference-is-no-longer-required.md)); three pilots passed it with approved exceptions ([G1](parity/reports/phase1/gate-g1.md), [G2](parity/reports/phase2/gate-g2.md)) |
+| **Same recipe, other tool** | Where a grunge or a smart mask is involved, the result is UzPainter's own pattern, not the reference program's. The export receipt names each such use |
 | **Out of scope** | Brush strokes, an editing interface for people, `.spp` and `.sbsar` files |
 
 ## Reference
@@ -203,7 +203,7 @@ UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first ver
 | `inspect <file.uzp> [--revision N] [--verify \| --recipe]` | Print the project manifest, verify it, or dump its rebuild recipe |
 | `export-bundle <file.uzp> <dir\|file.zip> [--revision N]` | Write the project as ZIP + JSON + PNG for humans and tools |
 | `store-census --inputs <inputs.json> --assets-root <dir> --work <dir> --out <report.json> [--edits N]` | Project size census |
-| `export <file.uzp> --config <config.json> --app-version <version> --build <id>` | Export maps with a Painter-style JSON configuration |
+| `export <file.uzp> --config <config.json> --app-version <version> --build <id>` | Export maps with a reference-style JSON configuration |
 | `export --recover <exportPath> [--fixed-names <dir>]...` | Recover an interrupted export publication |
 | `run <script.py> [args...] [--gpu-backend dx12\|vulkan] [--gpu-deadline-ms <ms>] [-- args...]` | Run a Python script with the embedded API and facade |
 | `capabilities` | Print the capability manifest |
@@ -252,7 +252,7 @@ See [project file format](docs/architecture/09-project-file-format.md) and
 |------|----------|---------|
 | `.uzp` | SQLite + zstd | Project: revisions, manifests, blobs, operation records |
 | Manifest | JSON | Document: texture sets, stacks, channels, layer trees, sources, resources, mesh maps, bake settings |
-| Export configuration | JSON | Painter-style export settings ([`assets/export-presets/`](assets/export-presets/)) |
+| Export configuration | JSON | Reference-style export settings ([`assets/export-presets/`](assets/export-presets/)) |
 | Project template | JSON | Channel set and storage format per channel ([`assets/templates/`](assets/templates/)) |
 | `capabilities.json` | JSON | Capability manifest generated at build time (`zig build capabilities`) |
 | `.uzmat` / `.uztexture` | JSON / binary | UzEngine export preset, written with UzPainter's own code |
@@ -263,11 +263,11 @@ See [project file format](docs/architecture/09-project-file-format.md) and
 <summary><b>Python scripting</b></summary>
 
 `UzPainter.exe run <script.py>` hosts a script in the embedded CPython 3.13. Scripts written for
-Painter's documented Python API run against the `substance_painter` facade subset.
+The reference program's documented Python API run against the `substance_painter` facade subset.
 
 | Package | Role |
 |---------|------|
-| `substance_painter` | Painter's documented modules; each re-exports documented names only |
+| `substance_painter` | The reference program's documented modules; each re-exports documented names only |
 | `substance_painter_plugins` | Plugin loading for non-UI `startup/`, `plugins/` and `modules/` folders |
 | `uzpainter_facade` | Pure-Python implementation over the native `uzpainter` module |
 | `uzpainter` | Native module (pybind11) over the document, evaluator and exporter |
@@ -379,14 +379,14 @@ python -m ruff check <paths>         # lint
 python -m mypy                       # strict type-check (files from pyproject.toml)
 ```
 
-The profiles that reproduce Painter exactly keep their recorded evidence and their tests. Painter outputs are private oracle data, never repository assets. Full parity checks need the
+The profiles that reproduce the reference program exactly keep their recorded evidence and their tests. Reference outputs are private oracle data, never repository assets. Full parity checks need the
 owner's private store and qualified local environment; a fresh clone does not contain those goldens.
-Runtime operation does not require Painter, but recording new Painter references does.
+Runtime operation does not require the reference program, but recording new references does.
 
 Contract and tooling: [parity contract](parity/CONTRACT.md), [testing architecture](docs/architecture/14-parity-testing.md),
 [private store](parity/STORE.md), [recorder](parity/RECORDER.md), [repository guard](parity/GUARD.md).
 
-GitHub-hosted runners have no GPU, no Painter, no private oracle store and no Assets3D checkout, so the workflows run
+GitHub-hosted runners have no GPU, no reference program, no private oracle store and no Assets3D checkout, so the workflows run
 only what is valid without them (`UZP_NO_GPU=1`). Python tool versions are pinned in `.github/ci-constraints.txt`.
 
 | Workflow | Runner | Runs |
@@ -442,7 +442,7 @@ Run the checks required by the affected subsystem. Commits follow Conventional C
 
 [Apache License 2.0](LICENSE) — Copyright 2026 UzmiGames. See [NOTICE](NOTICE) and the
 [licensing and clean-room policy](docs/licensing-and-clean-room.md).
-Behaviour is implemented from permitted public sources and black-box observations; Adobe code,
+Behaviour is implemented from permitted public sources and black-box observations; vendor code,
 assets and recorded outputs are not redistributed.
 
 <p align="center">

@@ -13,7 +13,7 @@ Projections, generators and bakers read the texturing mesh in UV space. `docs/ar
 - Parent: `phase1.4_render-core-layer`. The production input (the `TexturingMesh` of P1-MESH) is connected by `phase1.8_compositor-sources-projection`; this child is tested on synthetic meshes.
 
 ## Acceptance
-P1-CORE gate, raster part: unit tests on synthetic meshes pass on DX12. The Tier 0 comparison of island-edge behaviour against Painter is owned by `phase1.8_compositor-sources-projection`, not by this child.
+P1-CORE gate, raster part: unit tests on synthetic meshes pass on DX12. The Tier 0 comparison of island-edge behaviour against the reference program is owned by `phase1.8_compositor-sources-projection`, not by this child.
 
 ## Impact
 - Affected specs: `render-core`

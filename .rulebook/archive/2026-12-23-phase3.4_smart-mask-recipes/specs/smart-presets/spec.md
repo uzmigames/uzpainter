@@ -3,12 +3,12 @@
 ## ADDED Requirements
 
 ### Requirement: Smart Mask Recipes Pass Tier 2a
-Every shipped UzmiGames smart-mask recipe MUST produce outputs equal to the same recipe rebuilt in Painter through the documented API, or the difference MUST be covered by an owner-approved exception.
+Every shipped UzmiGames smart-mask recipe MUST produce outputs equal to the same recipe rebuilt in the reference program through the documented API, or the difference MUST be covered by an owner-approved exception.
 
 #### Scenario: Edge-wear recipe on hat v6 low
-Given the UzmiGames edge-wear smart-mask recipe and its Painter rebuild recorded privately
+Given the UzmiGames edge-wear smart-mask recipe and its reference rebuild recorded privately
 When the recipe is evaluated in UzPainter on hat v6 low at 2048
-Then the mask MUST equal the Painter output or cite an approved exception
+Then the mask MUST equal the reference output or cite an approved exception
 
 ### Requirement: Smart Mask Insertion Rules
 `insert_smart_mask` SHALL expand a recipe into an effect list only inside a mask stack, attach it in one transaction and record `preset_ref {asset@version}` for provenance only.
@@ -19,15 +19,15 @@ When `insert_smart_mask` targets it
 Then the call MUST raise and the revision MUST NOT advance
 
 ### Requirement: Smart Mask Aliases Never Substitute
-A Painter smart-mask name SHALL resolve only to the private observed structure on the owner's machine; without one it MUST raise `UnsupportedProcedural` with reason "private preset unavailable" and MUST NOT substitute a UzmiGames recipe.
+A reference smart-mask name SHALL resolve only to the private observed structure on the owner's machine; without one it MUST raise `UnsupportedProcedural` with reason "private preset unavailable" and MUST NOT substitute a UzmiGames recipe.
 
 #### Scenario: Private structure unavailable
 Given a machine without the private store
-When a script inserts the smart mask by its Painter name
+When a script inserts the smart mask by its reference program name
 Then `UnsupportedProcedural` MUST be raised with reason "private preset unavailable"
 
 ### Requirement: Observed Preset Structures Stay Private
-Adobe preset trees, parameter collections and serialized readbacks obtained by observation MUST NOT be committed or shipped, whatever their format or names.
+Vendor preset trees, parameter collections and serialized readbacks obtained by observation MUST NOT be committed or shipped, whatever their format or names.
 
 #### Scenario: Recorded readback committed
 Given a serialized smart-mask readback recorded into the private store

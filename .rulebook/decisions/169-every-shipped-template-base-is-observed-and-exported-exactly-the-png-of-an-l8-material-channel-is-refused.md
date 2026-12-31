@@ -18,12 +18,12 @@ Dota 2 also exports Specular, which its template stores as L8. Its OpenEXR 32f f
 
 The export reads an L8 channel through its first component. Measured against the new golden before this change, it wrote:
 
-- OpenEXR 32f: `0.2186618` in every component, where Painter writes `10/255`;
-- PNG 16: `14330` in every component, where Painter writes `(14330, 2570, 14330)`.
+- OpenEXR 32f: `0.2186618` in every component, where the reference program writes `10/255`;
+- PNG 16: `14330` in every component, where the reference program writes `(14330, 2570, 14330)`.
 
 0 of 8 comparisons were identical (steps 2-5, r1 and r2). The export was wrong in both formats, and nothing refused it.
 
-Painter's PNG puts the sRGB encode of `10/255` (14330) in R and B, and its linear write (2570) in G. One empty channel does not explain that rule. Fitting it would need recordings of a non-empty L8 Specular, and of L8 BaseColor or Emissive. The coordinator's brief settled what to do: refuse what is not exact and record the measured state. The model panel was not consulted.
+The reference program's PNG puts the sRGB encode of `10/255` (14330) in R and B, and its linear write (2570) in G. One empty channel does not explain that rule. Fitting it would need recordings of a non-empty L8 Specular, and of L8 BaseColor or Emissive. The coordinator's brief settled what to do: refuse what is not exact and record the measured state. The model panel was not consulted.
 
 ## Decision
 
@@ -42,5 +42,5 @@ Painter's PNG puts the sRGB encode of `10/255` (14330) in R and B, and its linea
 
 ## Consequences
 
-- `phase1.25_pilot-wand` item 2.6 is exact end to end. The PNG 16 encode and the linear read-out of every template constant match Painter's files, so the item is checked.
+- `phase1.25_pilot-wand` item 2.6 is exact end to end. The PNG 16 encode and the linear read-out of every template constant match the reference program's files, so the item is checked.
 - Dota 2's Specular PNG export is a release gap. Its owner is the export encoder owner. Settling it needs a recording of a non-empty L8 Specular (and BaseColor or Emissive set to L8) at PNG 8 and PNG 16.

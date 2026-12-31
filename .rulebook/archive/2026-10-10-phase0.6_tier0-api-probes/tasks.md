@@ -1,5 +1,5 @@
 ## 1. Prerequisites
-- [x] 1.1 Prerequisites accepted: phase0.3_painter-oracle-recorder, phase0.5_private-oracle-store
+- [x] 1.1 Prerequisites accepted: phase0.3_reference-oracle-recorder, phase0.5_private-oracle-store
 
 ## 2. Implementation
 - [x] 2.1 Write the probe instruction sequences and `parity/manifests/phase0/tier0-api-probes.json` with stable probe ids
@@ -27,7 +27,7 @@
 ## Evidence (local oracle run, 2026-10-10, owner's machine)
 
 - Location decision: the coordinator asked for task-specific subfolders, so the probes are nine manifests under `parity/manifests/tier0/api-probes/` (one golden each, `tier0/api-probes/<probe>`), not one `parity/manifests/phase0/tier0-api-probes.json`; fixtures under `parity/fixtures/api-probes/`.
-- Painter 12.1.0 (`12.1.0+js-api.1.1.20`), started with `--enable-remote-scripting`, one session under the shared Painter lock (acquired, Painter closed, released). `python -m tools.parity.recorder.probes record <manifest>` for all nine probes: exit 0 each.
+- The reference program 12.1.0 (`12.1.0+js-api.1.1.20`), started with `--enable-remote-scripting`, one session under the shared reference lock (acquired, the reference program closed, released). `python -m tools.parity.recorder.probes record <manifest>` for all nine probes: exit 0 each.
 - Recordings per golden: two (`same_session`, `after_save_reopen`); `lifecycle-events` four (two cycles). Every probe output id appears in both recordings of its golden.
 - Admission: `python -m tools.parity.store record parity/manifests/tier0/api-probes/<probe>.json --run <run>` exit 0 for all nine (9 golden records, 18 exported maps); `python -m tools.parity.store verify parity/manifests/tier0/api-probes` exit 0 (all available); whole-store `python -m tools.parity.store verify` exit 0.
 - Guard: `python -m tools.parity.guard` with the store index: 1483 files checked, 0 blocked.

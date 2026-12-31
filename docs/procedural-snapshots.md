@@ -1,7 +1,7 @@
 # Project-private procedural snapshots
 
 `UzPainter.exe assets snapshot <project.uzp> --request <request.json>` records a
-frozen raster through the owner's locally running, licensed Painter. Start Painter
+frozen raster through the owner's locally running, licensed reference program. Start the reference program
 with its documented `--enable-remote-scripting` option and close its current project
 before running the command. The destination `.uzp` must also be closed in other
 UzPainter processes. No external Python installation is required: the command uses
@@ -16,7 +16,7 @@ The request has exactly two fields:
 }
 ```
 
-Use the exact `Resource.identifier().url()` of a documented `PROCEDURAL` Substance
+Use the exact `Resource.identifier().url()` of a documented `PROCEDURAL` graph
 resource. `parameters` supplies finite scalar overrides; an empty object keeps the
 source's effective defaults. The recorder reads all resulting parameters back.
 Unversioned resources and vectors are outside the recording domain and are refused. No
@@ -26,8 +26,8 @@ uses the multi-output request below.
 
 A colour parameter (`phase3.3_procedural-families` item 2.16) is the seam's tagged colour
 `{"type": "color", "working_space": <space>, "components": [r, g, b], "alpha": null}`: the
-`GenericColorSpace` name and `value_raw` of the `colormanagement.Color` Painter reads back
-(`set_parameters` takes only a `Color`). The space Painter reports depends on the source's
+`GenericColorSpace` name and `value_raw` of the `colormanagement.Color` the reference program reads back
+(`set_parameters` takes only a `Color`). The space the reference program reports depends on the source's
 context: the capture's split sources read Raw, a material source sRGB, with the same
 components. The capture records the split readback, as for every parameter, and matches a
 requested colour and the material source's colour by their components. A requested colour is
@@ -36,7 +36,7 @@ survey). Scalar signatures and metadata keep their bytes.
 
 ## Multi-output captures
 
-A request with exactly four fields records every output of one Substance source state, a
+A request with exactly four fields records every output of one graph source state, a
 material included (decision 412 §3, decision 413):
 
 ```json
@@ -48,10 +48,10 @@ material included (decision 412 §3, decision 413):
 }
 ```
 
-The recorder sets the parameters, then applies the preset with Painter's own
+The recorder sets the parameters, then applies the preset with the reference program's own
 `apply_preset` (a preset excludes parameter overrides), then plugs each named image input:
 a working-space `Color`, a bitmap imported as a project texture (its file is staged in the
-private work directory), or Painter's own `remove_source`. Inputs the request does not name
+private work directory), or the reference program's own `remove_source`. Inputs the request does not name
 stay unplugged and must read back as unplugged. Each output the source lists is then
 selected in turn and exported twice through both paired channels, User0 L32F and User1
 RGB32F. Every output gives two snapshots, one per channel view (1 and 3 channels), each the
@@ -59,15 +59,15 @@ exact float32 export of that channel; neither view is derived from the other, an
 repeat must equal its first export at the float32 bit level.
 
 The signature's `preset` is the requested preset, and its `inputs` hold each plugged input
-as Painter reads it back: `{"bitmap_sha256": <SHA-256 of the file>, "colour_space": <read
+as the reference program reads it back: `{"bitmap_sha256": <SHA-256 of the file>, "colour_space": <read
 back>}` or `{"working_colour": [r, g, b]}`, compared by value. A requested colour must read
 back unchanged and a bitmap must read back as the staged file's import. An unplugged input
-is absent. Painter's `remove_source` reads back as a uniform colour, so its state and a
+is absent. The reference program's `remove_source` reads back as a uniform colour, so its state and a
 uniform colour of the same working value have one signature; a project keeps the first one
 recorded.
 
 The receipt (`uzpainter/procedural-capture/2`) also records, for the same state: each
-preset applied by Painter with the resulting parameters, after which the captured
+preset applied by the reference program with the resulting parameters, after which the captured
 parameters are set back and the whole readback must equal the captured one; and both
 output contexts, namely what the split sources' `output_mapping` and `mask_output` give,
 and a material fill of the same resource and state inserted, read (`output_mapping`,
@@ -79,7 +79,7 @@ the asset pin and the list of signature hashes.
 
 ## Captures on the destination's own mesh (decision 429)
 
-Painter's grunges and the Dirt, Metal Edge Wear and Mask Builder - Legacy generators that read
+The reference program's grunges and the Dirt, Metal Edge Wear and Mask Builder - Legacy generators that read
 them are served **only** from these project-private snapshots (decision 429, the owner's
 "snapshot-only" route of 2026-11-10). UzPainter's own kernels for them (decisions 329, 331) are not
 exact and never serve them; their `@1` records stay `unavailable`, with no alias. Without a
@@ -91,7 +91,7 @@ stored in the repository, never shipped and never transported by a recipe.
 
 A multi-output request with a fifth field `"usage": "MATERIAL"` (item 2.16) is the same
 capture on the destination's own mesh and texture set resolution, in the destination domain
-below: Painter creates its disposable project from the destination's mesh at its resolution, and
+below: the reference program creates its disposable project from the destination's mesh at its resolution, and
 each stored signature (resolution, settings and mesh identity, seed, preset, plugged inputs and
 view) must be exactly what the destination's own texture set asks for (`SnapshotSetRequest`).
 The receipt is `uzpainter/procedural-capture/2` with `usage` `MATERIAL`.
@@ -106,15 +106,15 @@ resolution:
 Set the seed as the `$randomseed` parameter; an empty object keeps the source's defaults, its
 default seed included. The destination must hold exactly one texture set of one UV tile 1001,
 square, at a power-of-two resolution from 128 to 4096, on an imported self-contained OBJ mesh,
-with the project settings of the supported capture domain below. Painter creates its disposable
+with the project settings of the supported capture domain below. The reference program creates its disposable
 project from that mesh at that resolution and must name its one texture set as the destination
 does.
 
-- **`PROCEDURAL`** (a grunge): the resource must carry Painter's `PROCEDURAL` usage. It is captured
+- **`PROCEDURAL`** (a grunge): the resource must carry the reference program's `PROCEDURAL` usage. It is captured
   as the paired User0 L32F and User1 RGB32F fill source of the two-field capture, with the same
   readbacks and `source_metadata`.
-- **`GENERATOR`**: the resource must carry Painter's `GENERATOR` usage. Every mesh map bound to the
-  destination's texture set is written from its stored bytes, imported into Painter as a project
+- **`GENERATOR`**: the resource must carry the reference program's `GENERATOR` usage. Every mesh map bound to the
+  destination's texture set is written from its stored bytes, imported into the reference program as a project
   texture and bound to the same usage with the documented `set_mesh_map_resource`; every other
   usage must read back unbound. The generator is the only effect in the black mask of a white Raw
   fill above a black Raw base fill, both Normal at opacity 1 on User0 L32F and User1 RGB32F, so each
@@ -144,20 +144,20 @@ A generator snapshot is served by `SnapshotBackend` for `SnapshotGeneratorReques
 Inside a mask stack (decision 431): a fill effect of a mask may read a snapshot of the fixed grunges
 `grunge/rock` and `grunge/dirt-large` as its source. The source names its output with `mask_output`
 (a mask-stack procedural maps no channel), and takes no preset, image input or plugged source.
-Painter reads it as its 16-bit code, so the provider serves the UNORM16 code of each stored value,
+The reference program reads it as its 16-bit code, so the provider serves the UNORM16 code of each stored value,
 and the mask arithmetic is the evaluator's (`parity/semantics/masks-levels.json`). Seeded grunge
-snapshots and generator effects stay refused in a mask: each Painter instance of a seeded source can
+snapshots and generator effects stay refused in a mask: each reference instance of a seeded source can
 differ from another one on a few texels, in the capturing session too, so the capture does not
 predict the mask stack (`docs/analysis/proc-grunge-families/05-snapshot-in-mask-session-2026-11-11.md`).
 They stay release gaps (`phase3.3_procedural-families` item 2.15).
 
 Evidence over a real private capture: `tests/procedural/test_proc_grunge_snapshot_served.py`, from
-the capture `tests/python/capture_grunge_snapshots.py` (owner's machine, under the Painter lock).
+the capture `tests/python/capture_grunge_snapshots.py` (owner's machine, under the reference lock).
 It checks the fixed `rock` and `dirt-large`, `dirt-a` at seeds 1 and 2, and Dirt (default seed and
 seed 2), Metal Edge Wear and Mask Builder - Legacy on the authored plane at 256 px with four
 authored mesh maps:
 
-- every snapshot is `Stored` and `Evaluate`d byte-equal to its Painter export;
+- every snapshot is `Stored` and `Evaluate`d byte-equal to its reference program export;
 - the project's own request gives each stored signature;
 - a changed seed, parameter, resolution, mesh or mesh map is `unavailable`, naming its field;
 - each grunge binds to a fill and is served after reopen.
@@ -165,7 +165,7 @@ authored mesh maps:
 Acceptance evidence over a real capture: `tests/procedural/test_proc_snapshot_served_capture.py`
 opens a copy of the private decision-413 capture project (20 snapshots), loads it through
 `SnapshotBackend::Load` (`uzp-procedural-tests snapshot-served`) and requires `Stored` and
-`Evaluate` of every entry to equal, byte for byte, the float32 samples of the Painter EXR export
+`Evaluate` of every entry to equal, byte for byte, the float32 samples of the reference EXR export
 its receipt pairs with that signature, decoded independently in Python (both exports of each
 capture equal). It skips as `oracle_unavailable` without the store record and the five receipts.
 
@@ -175,7 +175,7 @@ The destination must contain the exact authored mesh installed at
 `assets/snapshot/plane.obj`, including its original byte identity. Project settings
 must use the default workflow, Legacy colour management (the native empty mode
 also denotes Legacy), OpenGL normals, PerVertex tangents and mesh scale 1, with no
-colour configuration, working-space override or I/O rules. Painter must use its
+colour configuration, working-space override or I/O rules. The reference program must use its
 documented Legacy environment selection: neither `OCIO` nor `PAINTER_ACE_CONFIG`.
 
 The recorder creates its own disposable project with a 128 by 128 texture set. It
@@ -188,7 +188,7 @@ identity UV projection, nearest filtering, no wrapping, Normal blending and opac
 Before and after exporting, readbacks verify the full root-layer list, absence of
 content effects and masks, layer visibility, channel formats, projection, source
 state, texture-set resolution and absence of UV-tile workflow. Each mutating or
-capture operation checks the owning Painter process and unique imported mesh path.
+capture operation checks the owning reference process and unique imported mesh path.
 A different open project is never closed. Shelf crawling must finish before the
 exact resource lookup; project readiness alone does not imply resource readiness.
 
@@ -228,7 +228,7 @@ or committed to the repository. The raster itself is embedded in its destination
 
 Run `UzPainter.exe inspect <project.uzp> --verify` to inspect the stored entry and
 project integrity. The recording command requires no local GPU evaluation by
-UzPainter; Painter alone computes the captured source.
+UzPainter; the reference program alone computes the captured source.
 
 ## Explicit fill evaluation and export
 
@@ -270,7 +270,7 @@ CPU integration evidence: `tests/python/test_snapshot_source_export.py` drives
 `tests/export/snapshot_source_test.cpp`, compares every exported float32 bit and
 checks receipt schema, transaction rollback, persistent hits, corrupted retained
 inputs and a foreign store UUID. This synthetic transport test establishes no new
-Painter parity or certified editable procedural domain.
+reference parity or certified editable procedural domain.
 
 ## Binding a stored snapshot
 
@@ -312,7 +312,7 @@ the signature, the served raster and, when recorded, the metadata. A refusal (ex
 CPU evidence: `tests/python/test_bind_snapshot_cli.py` drives the installed command over
 two authored synthetic snapshots (`uzp-export-tests snapshot-bind`). It covers getters
 after reopen, 0 to 1 to 0, a nominal Auto override kept as given, no-op repeats, and
-refusals that leave the file bytes unchanged. This route establishes no Painter parity.
+refusals that leave the file bytes unchanged. This route establishes no reference parity.
 
 ## Editing a stored source
 
@@ -325,9 +325,9 @@ it does not interpolate values or execute the procedural asset.
 
 `active_output` reads and edits the explicit singleton output mapping. `resource_id`
 identifies the stored UzPainter pin as `resource://uzasset/<family>/<id>?version=<version>`;
-it does not reconstruct the original Adobe identifier from its hash. When the snapshot of the
+it does not reconstruct the original vendor identifier from its hash. When the snapshot of the
 source's current exact signature recorded an observed ResourceID (schema `/3`, below), it
-returns that observation instead. The native API exposes this as a method, and the Painter
+returns that observation instead. The native API exposes this as a method, and the reference
 facade as a property.
 
 Explicit `resolution` overrides read and write mode, value and offset through the
@@ -410,11 +410,11 @@ material source reads each colour parameter in. `/5` is written only when a colo
 colour under `/1` to `/4`, and `/5` without one, are refused.
 
 Schema `/4` (decision 413) adds the multi-output observations, each optional on its own:
-`preset_parameters` (per preset, the raw parameter map Painter's `apply_preset` gave from the
+`preset_parameters` (per preset, the raw parameter map the reference program's `apply_preset` gave from the
 recorded state, keyed exactly by the observed presets and the signature's parameters),
 `input_sources` (each image input's source as read back: what `get_source` raised, a
 `SourceUniformColor` working value, a plugged `SourceBitmap` by file SHA-256 and colour space,
-or, for an unplugged input, the `SourceBitmap` Painter returns, whose `resource_id` raises;
+or, for an unplugged input, the `SourceBitmap` the reference program returns, whose `resource_id` raises;
 consistent with the signature's plugged inputs) and `contexts` (the split and material
 outcomes above, the material mapping from channel types to listed outputs). `/4` is written
 only when one of them is present.
@@ -441,8 +441,8 @@ Evidence: `uzp-procedural-tests snapshot-metadata` (`/3` codec, receipt, refusal
 save and reopen), and `tests/python/test_bind_snapshot_cli.py` (typed bind, observed and pinned
 identities, provenance-only refusals).
 
-Painter evidence is limited to fill sources: the strict replay of three admitted api probes over
-an own-Painter `/3` capture (`tests/python/test_snapshot_capture_replay_v3.py`, private derived
+Reference evidence is limited to fill sources: the strict replay of three admitted api probes over
+an own-reference `/3` capture (`tests/python/test_snapshot_capture_replay_v3.py`, private derived
 project resolved by hash). It covers `source-substance-single-output` (53 steps),
 `source-substance-booleans-filter` fill steps (9) and `source-substance-held-property` (7). Each
 is compared in both recordings, the second after a real save, close and reopen: 138 operations,
@@ -461,19 +461,19 @@ exactly one recorded default parameter set with no preset and no plugged input, 
 material context. Otherwise the call raises `NotYetSupported` before any change. The fill
 switches to `SourceMode.Material`. Its active channels are the recorded ones, which for the
 decision-412 starter material is Height only. Its reference holds the recorded output mapping,
-no mask output (Painter's default) and no resolution override.
+no mask output (the reference program's default) and no resolution override.
 
-Painter writes a material's output into every active channel (decision 432). The evaluator
+The reference program writes a material's output into every active channel (decision 432). The evaluator
 composes each active channel from the snapshot of the output that `output_mapping` gives it, in
 that channel's view, by the rules below. The support check admits only Height for now: every other
 active channel is refused before any change, naming `phase3.3_procedural-families item 2.16`,
-until a golden recorded in the capturing Painter session is admitted (decision 431). `x` is the
+until a golden recorded in the capturing reference session is admitted (decision 431). `x` is the
 L32F view and `(r, g, b)` the RGB32F view of that output; `tz16` is binary16 rounding toward zero.
 
 - **Height** (L16F or L32F): `tz16(float32(2 x - 1))`, the Height channel's own rule for float
   operands, applied through the fill's Height blending (P413-A). A mask output equal to Height's
   output leaves Height unchanged. Any other mask output is refused by the support check before
-  any change, naming `phase3.3_procedural-families item 2.7`. Its r1 is fitted, but Painter's
+  any change, naming `phase3.3_procedural-families item 2.7`. Its r1 is fitted, but the reference program's
   value after save and reopen is one binary16 ulp lower (P413-C).
 - **BaseMetalness, SpecularRoughness** (L8): `((k >> 4) 255 + 2047) >> 12` of the 16-bit code
   `k = round(65535 x)`, the survey's rule, on views within 1/64 of a code only (felt's views are
@@ -481,16 +481,16 @@ L32F view and `(r, g, b)` the RGB32F view of that output; `tz16` is binary16 rou
   `k / 65535` it is the tile store's L8 write rule.
 - **BaseColor** (sRGB8): the code `round(255 v)` of each component `v` of the RGB view, with no
   transfer, on binary16 views in [0, 1] only.
-- **Normal** (RGB16F): `(tz16 r, tz16(1 - g), tz16 b)`. Over the empty stack Painter's default
+- **Normal** (RGB16F): `(tz16 r, tz16(1 - g), tz16 b)`. Over the empty stack the reference program's default
   NormalMapDetail of a material fill writes this value itself, so the evaluator composes it as
   Normal there.
 
 The four non-Height rules match the 2026-11-11 survey's default felt and leather grain fills, and
-a capture of those materials in another Painter session, on every texel
+a capture of those materials in another reference session, on every texel
 (`docs/analysis/proc-material-families/03-material-channels-2026-11-11.md`). They are measured
 only for the fill alone over the empty stack: a visible root layer that is the only layer
 contributing to the channel, with no mask, geometry mask or content effect, at opacity 1 in
-Painter's default mode (Normal; NormalMapDetail on Normal), with Painter's default mask output.
+the reference program's default mode (Normal; NormalMapDetail on Normal), with the reference program's default mask output.
 The support check refuses any other configuration, an unmapped channel and any other channel or
 format, naming item 2.16, on every edit of the stack. Authored evidence on both lanes:
 `tests/procedural/test_material_channel_rules.py`.
@@ -501,19 +501,19 @@ The material's `SourceSubstance` covers these members:
   tagged colour, in the capture's space (Raw); the material context records the space the material
   source reads it in (`/5` `colour_spaces`, sRGB). The facade returns it as a `Color` of those
   components in that space and takes only a `Color` in `set_parameters` (a list or tuple raises
-  Painter's `TypeError`). No recording observed a colour edit's readback on a snapshot source, so
+  the reference program's `TypeError`). No recording observed a colour edit's readback on a snapshot source, so
   a colour edit is refused before any change.
 - **Snapshot reads.** `get_parameters`, `get_properties`, `get_preset_list`, `image_inputs`,
   `image_outputs` and `resource_id` read the snapshot of Height's output at the current exact
   signature.
-- **`active_output`.** Reading or setting it raises Painter's `EditionContextException` ("Only
+- **`active_output`.** Reading or setting it raises the reference program's `EditionContextException` ("Only
   valid in single channel context").
-- **`apply_preset(name)`.** It sets the preset and the parameters that Painter's own
+- **`apply_preset(name)`.** It sets the preset and the parameters that the reference program's own
   `apply_preset` gave for that preset (`/4` `preset_parameters`). A name that is not recorded
-  raises Painter's `ValueError`.
+  raises the reference program's `ValueError`.
 - **Image inputs.** `get_source(name)` returns the input's source. A plugged working colour is a
   `SourceUniformColor`. A plugged bitmap is a `SourceBitmap` that reads back as `Data`. An
-  unplugged input is the `SourceBitmap` Painter returns, whose `resource_id` raises the recorded
+  unplugged input is the `SourceBitmap` the reference program returns, whose `resource_id` raises the recorded
   `ValueError`. `set_source` takes a working-space `Color` or an imported bitmap's `ResourceID`.
   `reset_source` unplugs the input, and `remove_source` plugs a working black colour. Plugged
   inputs are stored as `ProceduralRef.input_sources`, which is written only when non-empty, and
@@ -535,7 +535,7 @@ Every edit that no recording observed refuses before any change. This covers:
 - a non-working colour, or an anchor reference (`phase4.1_nodes-instances-anchors`).
 
 The material's `resolution` getter raises `UnsupportedProcedural`, because the capture records no
-default resolution. Split sources of a Substance resource on a template or User RGB channel stay
+default resolution. Split sources of a graph resource on a template or User RGB channel stay
 unbound. They are refused by the support check and `assets bind-snapshot`, and their stores are
 not derivable from the captured float views (P413-D).
 
@@ -557,12 +557,12 @@ A stored generator or filter effect returns its procedural from `get_source()` a
 `SourceSubstance`, or `None` when the effect has none, as documented. The handle reads
 the effect's parameters, its pinned UzPainter identity and its explicit resolution
 override through the same accessors as a fill source. On a filter source, `active_output`
-raises `EditionContextException` ("Only valid in single channel context"), as Painter does.
-On a generator source, whose Painter behaviour is unrecorded, it stays refused.
+raises `EditionContextException` ("Only valid in single channel context"), as the reference program does.
+On a generator source, whose reference behaviour is unrecorded, it stays refused.
 
 Reading or setting the resolution of a filter's source raises `ValueError` ("Resolution
 property is not available on a FilterEffectNode.") before any other check. This is what
-Painter does in `tier0/api-probes/source-substance-booleans-filter`, r1 and r2; A-PYDOC
+the reference program does in `tier0/api-probes/source-substance-booleans-filter`, r1 and r2; A-PYDOC
 documents only the setter. The stored document already rejects a filter resolution override. No backend evaluates generator or filter effects yet. Every
 other edit therefore fails the transaction's final-state support check with
 `NotYetSupported`, naming `phase3.2_proc-generator-families` or
@@ -586,10 +586,10 @@ strict replay exercises are `supported` (decision 112, `facade/snapshot-v3/*` in
 `resource_id` and `set_parameters`, with `Property.properties` for recorded sources. Every
 other source entry keeps its own status: effect-source reads stay `pending-evidence`, and
 insertion, `set_source`/`remove_source`, presets and arbitrary `.sbsar` stay release gaps.
-The current compared evidence is the strict replay of the own-Painter `/3` capture described
+The current compared evidence is the strict replay of the own-reference `/3` capture described
 under "Recorded source metadata": 138 fill-source operations of three admitted probes, all exact
 in both recordings, including `resolution.value` (a list) and `resource_id`. That
-`resource_id` is the observed Painter ResourceID, which is provenance only: binding,
+`resource_id` is the observed reference ResourceID, which is provenance only: binding,
 resolving, importing or searching by it is deliberately unavailable, and the source stays
 bound to its UzPainter snapshot pin. Skipped getters or substituted identities never count
 as matching evidence.

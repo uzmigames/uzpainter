@@ -10,4 +10,4 @@ A group or a mask goes from one project to another as a folder, sizes in centime
 - Affected specs: none
 - Affected code: src/
 - Breaking change: no
-- User benefit: production of assets without Painter
+- User benefit: production of assets without the reference program

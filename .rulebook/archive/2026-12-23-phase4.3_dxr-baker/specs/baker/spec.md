@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: GPU Baker Backends Qualified Separately
-Each `GpuBaker` backend (`dx12_rt`, `vulkan_rt`) MUST be qualified on its own against the Embree outputs and the Painter goldens, and SHALL be marked `supported` only when its outputs are equal or every divergence is covered by an owner-approved exception.
+Each `GpuBaker` backend (`dx12_rt`, `vulkan_rt`) MUST be qualified on its own against the Embree outputs and the reference goldens, and SHALL be marked `supported` only when its outputs are equal or every divergence is covered by an owner-approved exception.
 
 #### Scenario: One backend fails qualification
 Given `dx12_rt` qualifies and `vulkan_rt` differs from Embree on the AO of the bevelled cube without an approved exception

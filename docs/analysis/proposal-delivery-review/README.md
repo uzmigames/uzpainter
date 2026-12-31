@@ -1,6 +1,6 @@
 # Proposal delivery review
 
-Is UzPainter's original proposal being delivered, or has it been lost among the tasks? The proposal is in `docs/vision.md` and `docs/prd.md`: an AI-operated replacement for Substance Painter in the Assets3D pipeline, with the same output, clean room, DX12 and Vulkan, and MCP. This is a static review of main `c07e787` (last commit 2026-10-13), written on 2026-10-18. No build, test, Painter session, task or golden was run or changed. It follows up `../plan-purpose-review/` (main `173fb65`). Clean-room scope: only repository documents, reports and code were read; no Adobe implementation file was opened.
+Is UzPainter's original proposal being delivered, or has it been lost among the tasks? The proposal is in `docs/vision.md` and `docs/prd.md`: an AI-operated replacement for the reference program in the Assets3D pipeline, with the same output, clean room, DX12 and Vulkan, and MCP. This is a static review of main `c07e787` (last commit 2026-10-13), written on 2026-10-18. No build, test, reference session, task or golden was run or changed. It follows up `../plan-purpose-review/` (main `173fb65`). Clean-room scope: only repository documents, reports and code were read; no vendor implementation file was opened.
 
 ## Answer
 
@@ -19,16 +19,16 @@ One governance fix is urgent. The first Tier 1 exception is recorded as owner-ap
 | Requirement | State |
 |---|---|
 | AI-operated over MCP, headless | Delivered and exercised end to end (DX12) |
-| Python API mirror | Delivered for the pilot scripts; about 35 % of Painter's capability entries are `supported` |
+| Python API mirror | Delivered for the pilot scripts; about 35 % of the reference program's capability entries are `supported` |
 | Render core from UzEngine, zero dependency | Delivered (DX12) |
-| Same textures as Painter | Exact on fitted primitives and on the Wand's island interiors; no complete piece |
+| Same textures as the reference program | Exact on fitted primitives and on the Wand's island interiors; no complete piece |
 | Same render as Iray | Research only; `painter_iray` unavailable |
 | Native bake | Not started |
 | PBR, Unreal ORM, UzEngine export, compressed | PNG/EXR only; engine presets not started |
 | Compact save | Delivered; 10 % budget met for 1 of 5 projects on partial content |
 | DX12 + Vulkan, standalone `.exe` | DX12 only; packaging not started |
 | Clean room, Apache 2.0 | Enforced by tooling |
-| Replaces Painter in Assets3D | 0 pieces |
+| Replaces the reference program in Assets3D | 0 pieces |
 
 ## Reading order
 
@@ -45,7 +45,7 @@ One governance fix is urgent. The first Tier 1 exception is recorded as owner-ap
 | F-002 | Nothing usable for production has shipped; the Wand export is refused | High | High |
 | F-003 | The foundation works end to end | Positive | High |
 | F-004 | Bake, path tracer, Vulkan, engine presets and packaging have no implementation | High | High |
-| F-005 | About a third of Painter's surface is supported, and the gaps are visible | Medium | Medium |
+| F-005 | About a third of the reference program's surface is supported, and the gaps are visible | Medium | Medium |
 | F-006 | The production pilots depend on owner actions with no date | High | High |
 | F-007 | The Wand's last mile is an open-ended hunt with no budget | High | High |
 | F-008 | Preview polish took the latest work | Medium | High |

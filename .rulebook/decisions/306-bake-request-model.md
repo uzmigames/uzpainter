@@ -16,9 +16,9 @@ This is a second permitted slice of `phase3.1_baker-request-model` (SUP-014), af
 
 Every new path keeps decision 302's contract: equal bytes at 1, 4 and N threads, miss classes kept, refusals explicit. Supervisor reviews SUP-023 (on e9a3152) and SUP-031 (on this slice in progress) added fixes, recorded in §2.
 
-Admitted sources for Painter facts:
-- Painter's public Python API pages (`baking.html`, `properties.html`);
-- Adobe's public mesh-map settings page (A-HELP-BAKING);
+Admitted sources for reference facts:
+- The reference program's public Python API pages (`baking.html`, `properties.html`);
+- The vendor's public mesh-map settings page (A-HELP-BAKING);
 - the key list of `docs/architecture/06-baking.md` §2.
 
 Neither page states a widget type, an enum integer, a range or a default. Behaviour beyond what the pages say is UzPainter's own reading, written behind `pending-evidence`.
@@ -37,7 +37,7 @@ Neither page states a widget type, an enum integer, a range or a default. Behavi
 
 GPT disagreed with C4-C9 as a whole: without evidence, each should be `NotYetSupported`. That was not adopted, for three reasons:
 - the coordinator asked for these paths;
-- like slice 1's AO, they are UzPainter's own deterministic semantics, never claimed equal to Painter;
+- like slice 1's AO, they are UzPainter's own deterministic semantics, never claimed equal to the reference program;
 - nothing is exposed (no Python or MCP symbol), so no user can mistake them for parity.
 
 Each reading is listed below with what would settle it. Adopted from the panel:
@@ -54,7 +54,7 @@ The C1 race the panel named is closed by design: cancel and publication share on
 - **The interface.** `IBaker { Capabilities caps() const; JobHandle bake(const BakeRequest&); }`. `EmbreeBaker` implements it.
 - **Refusals throw.** `bake` throws every refusal before any job exists: `CapabilityError`, `NotYetSupported` and `ValueError`, including the copy of the request.
 - **Otherwise the job runs alone.** `bake` copies the request and its meshes into the job, so the caller's meshes may go away. It then starts one job thread, which runs the slice-1 cast with its worker pool.
-- **The handle.** `JobHandle` is move-only. It carries an id, `progress()` (tiles done / total), `cancel()`, `wait()`, `status()` (`Running | Success | Cancel | Fail`, Painter's `BakingStatus` plus `Running`), `result()` and `error_message()`.
+- **The handle.** `JobHandle` is move-only. It carries an id, `progress()` (tiles done / total), `cancel()`, `wait()`, `status()` (`Running | Success | Cancel | Fail`, the reference program's `BakingStatus` plus `Running`), `result()` and `error_message()`.
 - **Publication.** It is one locked step at the end. When a stop was requested before it, the status is `Cancel` and the result is discarded. Otherwise the whole result is stored and the status is `Success`.
 - **What `cancel()` promises.** It takes the same lock. It returns true only while the job is `Running`, which then always ends in `Cancel`; a stop also wins over a later failure. After publication it returns false, and the result stays published.
 - **Reading the result.** Workers check the stop flag before each tile. `result()` raises `JobCancelled` on `Cancel`, rethrows the job's error on `Fail`, and raises `std::logic_error` while the job is running.
@@ -85,7 +85,7 @@ The public page states only "Match: Always / By mesh name", a low suffix and a h
 
 **`FilterMethod::Always`.** Every high mesh is a candidate, and the three suffixes are not read.
 
-**`IgnoreBackface`.** Primary rays pass through the back faces of every high mesh, by our winding (decision 302 §3). AO secondary rays are unaffected: Painter's AO has its own `IgnoreBackfaceSecondary`, which is not modelled.
+**`IgnoreBackface`.** Primary rays pass through the back faces of every high mesh, by our winding (decision 302 §3). AO secondary rays are unaffected: the reference program's AO has its own `IgnoreBackfaceSecondary`, which is not modelled.
 
 **Unmatched highs.** They stay in the scene: AO secondary rays see the whole scene, as before.
 
@@ -126,10 +126,10 @@ The public page states only "Match: Always / By mesh name", a low suffix and a h
 - **What is never touched.** Texels of the used surface without a hit (centre misses, back-face hits, hidden texels) are never written and never spread.
 - **Serial and last.** Dilation runs serially over the whole texture after the cast, so it is independent of the thread count. It writes `ao`; `ao_raw` is kept unchanged.
 - **`ApplyDiffusion = true`.** Refused with `NotYetSupported` (item 2.7): its behaviour is not documented.
-- **Settles it:** Painter's dilation, compared on the used-surface boundary.
+- **Settles it:** the reference program's dilation, compared on the used-surface boundary.
 
 ### 8. The parameter model (item 2.8)
-- **The API shape.** `BakingParameters(texture_set)` with `common()` (the common and detail keys), `baker(usage)` and a static `set({Property: value})`, mirroring Painter's documented shape.
+- **The API shape.** `BakingParameters(texture_set)` with `common()` (the common and detail keys), `baker(usage)` and a static `set({Property: value})`, mirroring the reference program's documented shape.
   - The keys are `06-baking.md` §2's short names: 19 common and detail keys, and 11 AO keys.
   - `baker(usage)` for any usage other than AO raises `NotYetSupported`, naming its owner task (`phase3.2_baker-normal`, `phase3.4_baker-*`).
 - **What a `Property` answers:**

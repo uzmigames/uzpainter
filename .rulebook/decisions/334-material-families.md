@@ -6,7 +6,7 @@
 
 ## Context
 
-`phase3.2_proc-material-families` items 2.2, 2.3 and 2.4, the domain half of 2.6, tests 3.3 and 3.4, and the half of test 3.2 that needs no golden can be built without Painter. Items 2.1 (parameter discovery through the `Property` API), 2.5 (calibration and Tier 2a manifests), 3.1 (Tier 2a), the held-out half of 2.6 and the oracle half of 3.2 need Painter recordings or goldens, and stay open. Facts at the start (main `99ad2db9`):
+`phase3.2_proc-material-families` items 2.2, 2.3 and 2.4, the domain half of 2.6, tests 3.3 and 3.4, and the half of test 3.2 that needs no golden can be built without the reference program. Items 2.1 (parameter discovery through the `Property` API), 2.5 (calibration and Tier 2a manifests), 3.1 (Tier 2a), the held-out half of 2.6 and the oracle half of 3.2 need reference recordings or goldens, and stay open. Facts at the start (main `99ad2db9`):
 
 - The seam, the HLSL host, the primitive library and the asset library exist (decisions 222, 303, 324, 327). The filter, generator and grunge families are declared uncertified (decisions 328, 329, 331). No family is certified.
 - `ProceduralRequest::outputId` carries `SourceSubstance.active_output` (decision 327). `ProceduralRef::output_mapping` maps channel names to asset outputs, and a fill's `SourceMode.Material` holds one `material_source`. The domain's JSON (`tools/parity/proc_cert/batch.py` `Domain`) has no member for outputs.
@@ -21,7 +21,7 @@ Code: `src/procedural/materials.{h,cpp}` and `src/procedural/shaders/proc_materi
 
 1. **Four assets, six outputs each.**
    - `uzasset://material/{felt, burlap, leather-grain, leather-pattern}@1`, usage BASE_MATERIAL, with UzPainter names ("UzPainter Felt", ...).
-   - Outputs: `basecolor` (RGB, sRGB-encoded), `normal` (RGB, tangent space, n x 0.5 + 0.5, green = +v), `roughness`, `metallic` (0: dielectrics), `height` and `ambient_occlusion` (mono, linear). Assumption: Painter's output names and usages are not discovered (2.1), so these are UzPainter's.
+   - Outputs: `basecolor` (RGB, sRGB-encoded), `normal` (RGB, tangent space, n x 0.5 + 0.5, green = +v), `roughness`, `metallic` (0: dielectrics), `height` and `ambient_occlusion` (mono, linear). Assumption: the reference program's output names and usages are not discovered (2.1), so these are UzPainter's.
    - Every output comes from two per-texel fields, a height and a tone, on periodic lattices: the texture wraps bit for bit, and `tiling` is a whole number of repeats from 1 to 32.
    - Felt: straight fibre segments after Kallmes and Corte 1960 over fBm clouds. Burlap: a plain weave after Peachey with a gap, per-yarn thickness and twist ridges after Irawan and Marschner 2012, and an fBm fuzz. Leather grain: domed Worley cells with grooves at their borders and pores. Leather pattern: creases at coarse Worley borders, Musgrave's ridged fBm wrinkles and a fine cell grain.
    - The normal is Blinn's perturbed normal from central differences, with a gain of `normal_intensity` x R / 256 so it does not depend on the resolution, normalised by Lomont's inverse square root and four Newton steps. The occlusion is 1 - ao_intensity x Clamp01(4 (mean - height)), the mean R / 512 texels away (Luft, Colditz and Deussen 2006). Both read neighbours, so they run in two passes: the fields over the whole texture, then the output.
@@ -34,7 +34,7 @@ Code: `src/procedural/materials.{h,cpp}` and `src/procedural/shaders/proc_materi
 5. **Physical size (item 2.4).** `EvaluatePhysicalScale(transformation, record, mesh, set)`:
    - Size: the record's `physical_size_cm` for `MaterialPhysicalSize`, the transformation's `scale` in centimetres for `CustomPhysicalSize`. `Factors`, an invalid custom size and an asset without a physical size are refused.
    - Units: the import report's `units` give the centimetres per file unit (`scale_to_internal`) and whether they follow the file unit or `mesh_unit_scale`. A 3D projection repeats the texture `cm per file unit / size` times per file unit.
-   - UV: one UV unit spans `sqrt(W H) / p50` centimetres, p50 being the certificate's surface-weighted median density of the set. The texture repeats `cm per UV / size` times per UV unit. Assumption: Painter's rule is undiscovered. This one is UzPainter's, to be replaced if the oracle half of 3.2 shows another.
+   - UV: one UV unit spans `sqrt(W H) / p50` centimetres, p50 being the certificate's surface-weighted median density of the set. The texture repeats `cm per UV / size` times per UV unit. Assumption: the reference program's rule is undiscovered. This one is UzPainter's, to be replaced if the oracle half of 3.2 shows another.
    - `PhysicalScale::ToJson` is the receipt: mode, size and its origin, the units, and both scales.
    - The evaluator keeps refusing both modes. A material source is not served until a material is `exact` (phase3.3), and the 3D projections belong to `phase3.4_smart-projections`.
 6. **Domains declared before calibration, uncertified (the domain half of 2.6).**
@@ -47,7 +47,7 @@ Code: `src/procedural/materials.{h,cpp}` and `src/procedural/shaders/proc_materi
 ## Alternatives Considered
 
 - **Outputs in the domain JSON.** Rejected: the harness's `Domain` is shared with `tools/parity`, which this task does not change, and the per-output channel rule needs a joint check anyway.
-- **One asset per output.** Rejected: Painter's materials are one source with several outputs (`image_outputs`, `output_mapping`), and the snapshot signature already carries the output id.
+- **One asset per output.** Rejected: the reference program's materials are one source with several outputs (`image_outputs`, `output_mapping`), and the snapshot signature already carries the output id.
 - **A hand-written HLSL mirror of a C++ reference**, as the grunges do. Rejected: one text compiled twice cannot drift, and it keeps one body to review.
 - **Calling the grunge helpers.** Not possible without changing `grunges.cpp`, which the brief forbids.
 - **The mesh's bounding box for the UV span.** Not taken: it ignores how the UVs are laid out. The certificate's density is stored, uses the effective units and is per set.

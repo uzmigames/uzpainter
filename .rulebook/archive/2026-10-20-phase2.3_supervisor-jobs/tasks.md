@@ -25,7 +25,7 @@
 - [x] 5.3 Run tests and confirm they pass
 
 ## 6. Notes (scope splits and evidence)
-- Recordings: none. The task is UzPainter's own control plane; no Painter behaviour is reproduced.
+- Recordings: none. The task is UzPainter's own control plane; no reference behaviour is reproduced.
 - 1.1: left open on purpose. phase1.25_pilot-wand is not accepted yet (Phase 1/G1).
 - 2.1, 2.5: the worker lists `long` tools with their `commit_point`: `project_open` (none), a minimal `export {config, fixed_names?}` (`publication`; phase2.6 adds presets, overrides and the dry run) and the Debug-only `test_job` (`revision`), the stand-in for phase2.6's long typed tools in the pattern of decision 138. A long call returns `{job_id, status: running}` at once, or with `wait: true` the terminal reply, streaming `notifications/progress` on the request's progress token with `{job_id, status, progress, message}` under `_meta["uzpainter/job"]`. The supervisor serves `job_status`, `job_result`, `job_cancel` and `job_list`; phase2.6 registers them in its registry and adds `lease_*`. A long job holds its project's running slot (`busy {job_id}`); the worker runs its body on the native job pool while its command thread waits (decision 140).
 - 2.2: the ledger's `job` rows (schema version 1, migrated in place from version 0) keep each job's progress, commit point, cancel request, terminal reply and resolution, and name their supervisor by process id and creation time (decision 141).

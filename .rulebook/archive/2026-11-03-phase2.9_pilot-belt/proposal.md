@@ -5,7 +5,7 @@ P2-BELT in `docs/dag.md` (critical path), the second pilot of the owner's order 
 
 ## What Changes
 - Sash v5 rebuilt in UzPainter from the pipeline's stack JSON and resources with identical external mesh maps, including the `base_tex` swatch fills (bitmap BaseColor fill in final-UV space: sRGB, UV projection, scale 1, no repeat, BilinearHQ).
-- Sash v5 Tier 1 goldens recorded on the owner's machine with `tools/parity/recorder/*.py` through Painter's documented API (rebuilt from the same stack JSON and resources), at least twice with oracle stability classified; blobs in the private store, hashes in `parity/manifests/`.
+- Sash v5 Tier 1 goldens recorded on the owner's machine with `tools/parity/recorder/*.py` through the reference program's documented API (rebuilt from the same stack JSON and resources), at least twice with oracle stability classified; blobs in the private store, hashes in `parity/manifests/`.
 - Tier 1 report `parity/reports/phase2/tier1-sash-v5.json`: every exported map per set compared on decoded native values, save/reopen, the three separate results (oracle stability, UzPainter repeatability, equality), the diagnostics of `14-…` §4 and the exceptions relied on (numbers only).
 - MCP-only round: the full sash round (project creation with mesh, settings and mesh maps, resource import, stack sync, save, export) driven through typed MCP tools by a supervisor started without `--allow-python`, with the call log and receipts recorded in `parity/reports/phase2/sash-v5-mcp-round.json`.
 

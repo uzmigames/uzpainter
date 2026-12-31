@@ -8,14 +8,14 @@
 
 phase1.25 items 2.1, 2.4, 2.5, 3.4 and 3.5 call for five things: the Wand v1 manifest, a Tier 1 runner, the comparison step, the `oracle_unavailable` case and the guard. Measured facts:
 
-- **The manifest exists.** Decision 099 committed the R9 request `parity/envelopes/painter-12.1.5_js-api.1.1.20/requests/phase1/tier1/wand-v1.json`. It holds the inputs by SHA-256, the instruction sequence, the applied settings and the Painter 12.1.5 identity.
-  - The task text names `parity/manifests/phase1/wand-v1.json` and Painter 12.1.0. Since decision 037 that path is the superseded envelope's root.
+- **The manifest exists.** Decision 099 committed the R9 request `parity/envelopes/painter-12.1.5_js-api.1.1.20/requests/phase1/tier1/wand-v1.json`. It holds the inputs by SHA-256, the instruction sequence, the applied settings and the reference program 12.1.5 identity.
+  - The task text names `parity/manifests/phase1/wand-v1.json` and the reference program 12.1.0. Since decision 037 that path is the superseded envelope's root.
   - `store record` admits the request to the current envelope's `manifests/` when R9 is recorded.
 - **Nothing is recorded yet.** R9 waits for the owner's session O.
 - **UzPainter's wand export refuses before writing.** Two parts are not fitted yet: the PNG 16 export of the sRGB8 channels (item 2.6) and infinite padding (item 2.7).
 - **The schema had two gaps.**
   - `comparison-report.json` had no field for a map on one side only or for a refused export.
-  - Its encoding enum lacked `undetermined`, which the private record has (decision 087). Painter's 16-bit PNG exports state no encoding.
+  - Its encoding enum lacked `undetermined`, which the private record has (decision 087). The reference program's 16-bit PNG exports state no encoding.
 - **The guard had no rule** for a golden's comparison report under `parity/reports/`, so it rejected any such report.
 - **The verdict was slow.** `verdict.diagnose` sorted Python lists, and a 2048 px RGB map is 12.6 million values.
 - **Region masks.** The stack's four group masks (`M_wood`, `M_leather`, `M_iron`, `M_gem`) are 16-bit grey 2048 px PNGs, the export's resolution.

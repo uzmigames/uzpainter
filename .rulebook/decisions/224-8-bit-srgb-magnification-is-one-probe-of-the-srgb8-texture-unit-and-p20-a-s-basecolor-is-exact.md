@@ -29,7 +29,7 @@ Decision 209 measured the hardware's single-probe sRGB8 rule exactly (61 440 of 
    - CPU: `projection_uv.cpp` calls `tu::Srgb8Probe`, which runs `Srgb8Filter` on the taps of non-zero weight.
    - GPU: `evaluator_project.hlsl` calls `Srgb8Probe`, which runs `TuSrgb8Channel` on the same taps. `P_TU_SRGB8` is now set for every sRGB8 image, not only for a minified one.
    - There is a single implementation of the sRGB8 arithmetic. A separate prototype of decision 209's rule (`Srgb8BilinearFilter`), also exact on every golden above, was removed in favour of the unit.
-2. **No new refusal.** Every 8-bit sRGB magnification is now Painter's sRGB8 filter, so no output of this kind is silently inexact any more. Minification stays as decision 219 left it.
+2. **No new refusal.** Every 8-bit sRGB magnification is now the reference program's sRGB8 filter, so no output of this kind is silently inexact any more. Minification stays as decision 219 left it.
 3. **P20-A's BaseColor exclusion is removed.** Of the five P20-A maps, only Normal stays excluded (item 2.9, the grey bitmap on Normal).
 
 The model panel was not consulted. The rule is the hardware's (decisions 209 and 219), and the choice of implementation was the coordinator's: one unit, not two.

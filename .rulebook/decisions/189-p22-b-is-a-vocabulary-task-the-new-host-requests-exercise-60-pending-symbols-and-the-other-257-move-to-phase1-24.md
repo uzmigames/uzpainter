@@ -6,11 +6,11 @@
 
 ## Context
 
-Decision 112 named recording P22-B. It is one Tier 0 API probe on the plane that calls every Painter symbol the capability manifest marks `pending-evidence`, with set→get readbacks in both recordings, and passes every enum member where its owner call takes it.
+Decision 112 named recording P22-B. It is one Tier 0 API probe on the plane that calls every reference symbol the capability manifest marks `pending-evidence`, with set→get readbacks in both recordings, and passes every enum member where its owner call takes it.
 
-The recording queue said P22-B needed "a generic per-symbol probe". The recorder's provenance check forbids dynamic attribute access (`getattr`, `vars`, rule 4), so it cannot be generic. Every Painter call is written out in the probe vocabulary, so each symbol needs its own entry, fake-Painter support and a test.
+The recording queue said P22-B needed "a generic per-symbol probe". The recorder's provenance check forbids dynamic attribute access (`getattr`, `vars`, rule 4), so it cannot be generic. Every reference program call is written out in the probe vocabulary, so each symbol needs its own entry, fake-reference support and a test.
 
-The manifest has 317 pending Painter symbols. Decision 188's new requests exercise 60 of them:
+The manifest has 317 pending reference symbols. Decision 188's new requests exercise 60 of them:
 
 - the `display` module, `Camera` and its eight properties, both projection types, ACES, and the environment, LUT and tone-mapping getters and setters;
 - `CameraPropertiesChanged`, `ShelfCrawlingStarted`/`Ended` and `TextureStateEvent`;
@@ -21,7 +21,7 @@ The manifest has 317 pending Painter symbols. Decision 188's new requests exerci
 - `SourceBitmap.reset_color_space` and `SourceUniformColor.set_color`;
 - the seven `MeshMapUsage` members BentNormals, Height, ID, Opacity, Position, Thickness and WorldSpaceNormal.
 
-That leaves 257, by module: textureset 68, layerstack 59, event 16, levels 15, resource 15, ui 14, substance_painter_plugins 12, logging 11, project 11, properties 10, colormanagement 5, application 4, async_utils 4, exception 4, display 3, export 2, js 2, baking 1 and source 1. Reaching them needs about 80-120 new vocabulary entries. Some cannot be called safely or deterministically in a recording session:
+That leaves 257, by module: textureset 68, layerstack 59, event 16, levels 15, resource 15, ui 14, uzpainter_plugins 12, logging 11, project 11, properties 10, colormanagement 5, application 4, async_utils 4, exception 4, display 3, export 2, js 2, baking 1 and source 1. Reaching them needs about 80-120 new vocabulary entries. Some cannot be called safely or deterministically in a recording session:
 
 - plugin start, close and reload;
 - UI menus and logging;

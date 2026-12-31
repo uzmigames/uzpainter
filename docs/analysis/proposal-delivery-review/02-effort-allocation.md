@@ -4,7 +4,7 @@ Counts are from main `c07e787`. Decision themes are matched on decision-file tit
 
 | Theme (title keywords) | Decisions | On the G1 critical path? |
 |---|---|---|
-| Painter recordings, batches, probes, goldens, envelopes | 53 | Partly. They are the oracle input for every fit |
+| Reference recordings, batches, probes, goldens, envelopes | 53 | Partly. They are the oracle input for every fit |
 | Colour, sRGB, OCIO, bitmap decode, texture filtering | 46 | Partly. The Wand needs its own colour cases, not every template |
 | MCP, supervisor, lease, worker | 23 | No. This is Phase 2, and its acceptance waits on G1 |
 | UV-island `infinite` padding | 15 | **Yes.** This is the Wand blocker |
@@ -44,7 +44,7 @@ Commits: 358 non-merge commits in total, 85 of them `chore`/`docs` on `rulebook`
 
 **Evidence:** 46 decisions cover colour, decode and filtering. Item 2.6 of the Wand task (`tasks.md:11-14`) fitted the empty-BaseColor base of all 24 shipped export templates, including Dota 2's L8 Specular (decisions 168, 169, 172, 204). The Wand uses one pinned export (`practical-e2e.md:109`). The 8-bit sRGB anisotropic and mip filters (decisions 209, 213, 219, 224, 225) and the OCIO component tables (decisions 190, 202, 207) widen the supported surface for cases no pilot exercises.
 
-**Impact:** Low to medium. This is real, exact parity work, and OWN-01 needs it eventually. But it was done before the first piece passes. Each new fit also creates Painter-recording demand, the single shared resource that the owner also needs for Assets3D painting (memory note *follow the task sequence*).
+**Impact:** Low to medium. This is real, exact parity work, and OWN-01 needs it eventually. But it was done before the first piece passes. Each new fit also creates reference-recording demand, the single shared resource that the owner also needs for Assets3D painting (memory note *follow the task sequence*).
 
 **Confidence:** Medium. Which template a given pilot needs was not traced case by case.
 

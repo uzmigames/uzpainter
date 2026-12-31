@@ -10,7 +10,7 @@ Owner, 2026-10-10, answering the procedural-feasibility question about the proto
 
 ## Decision
 
-Parameter names, ranges and default values of Painter generators, filters and materials, as read through the documented Property API, may appear in UzPainter's public code and documents. They are observed factual data, not Adobe expression. Recorded output images and structure readbacks remain private.
+Parameter names, ranges and default values of reference generators, filters and materials, as read through the documented Property API, may appear in UzPainter's public code and documents. They are observed factual data, not vendor expression. Recorded output images and structure readbacks remain private.
 
 ## Consequences
 

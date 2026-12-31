@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 060 identified exactly the part of Painter's minification that runs outside the texture unit. The evaluator may not sample through a GPU's sampler (decision 043), so lifting the refusal needs a bit-exact software model of the recording GPU's anisotropic texture unit (RTX 4090, driver 617.14, Vulkan, maxAnisotropy 4). Decision 056 required measuring it with designed inputs and setting a stop point in case it resisted a bit-exact model.
+Decision 060 identified exactly the part of the reference program's minification that runs outside the texture unit. The evaluator may not sample through a GPU's sampler (decision 043), so lifting the refusal needs a bit-exact software model of the recording GPU's anisotropic texture unit (RTX 4090, driver 617.14, Vulkan, maxAnisotropy 4). Decision 056 required measuring it with designed inputs and setting a stop point in case it resisted a bit-exact model.
 
 `tools/parity/vk_sampler_probe/texture_unit.py` reprints the following from synthetic textures only (impulses, coordinate ramps, random texels).
 
@@ -38,7 +38,7 @@ Model panel under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok
 | Claim | Verdicts |
 |---|---|
 | The stop point is reached; the refusal stays; the items stay open; the one-code divergence is not adopted | PARTLY x2, DISAGREE x1. All three keep the refusal and the open items. The objection is to "not achievable": the LP rejects the tested families, not tabulation. The input space is finite, so a table is a bit-exact model. Read it as "the closed-form search stops; no exact model in this task", not as an absolute stop. |
-| The next step is a separate task: a tabulated replica for axis-aligned footprints and Painter's two biases, with rotated minification still refused and no exception entry now | AGREE x2, PARTLY x1. Gate it on four things. (a) Show that the table keys are sufficient: the discarded bits must not matter anywhere in the domain. (b) Bound the domain explicitly. (c) Resolve the multi-probe accumulation before acquiring the tables. (d) Validate sample for sample against the hardware: boundary and adversarial cases plus random gradients, with CPU = GPU = hardware, before the goldens. Pin the device and the driver; re-qualify after an update. "Exactness reachable" is a hypothesis. |
+| The next step is a separate task: a tabulated replica for axis-aligned footprints and the reference program's two biases, with rotated minification still refused and no exception entry now | AGREE x2, PARTLY x1. Gate it on four things. (a) Show that the table keys are sufficient: the discarded bits must not matter anywhere in the domain. (b) Bound the domain explicitly. (c) Resolve the multi-probe accumulation before acquiring the tables. (d) Validate sample for sample against the hardware: boundary and adversarial cases plus random gradients, with CPU = GPU = hardware, before the goldens. Pin the device and the driver; re-qualify after an update. "Exactness reachable" is a hypothesis. |
 | Commit the measurement code as evidence | AGREE x2, PARTLY x1: the scripts regenerate their claims from measurements, and the LP construction is part of them. |
 
 ## Decision
@@ -48,7 +48,7 @@ Model panel under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok
    - The one-code model is not adopted, and no exception-register entry is proposed: unsupported cases are refused, not approximated.
    - Items 2.2-2.4, 3.1, 3.2 and 4.1 of phase1.9 stay open.
    - `uv-sampling.json` `uv-bilinear-minification` stays a gap and states decisions 060 and 061.
-3. **The next step is a follow-up task: a tabulated texture-unit replica for axis-aligned footprints** (rotation a multiple of 90 degrees, so the per-pixel derivatives are exactly axis-aligned), for Painter's two biases (-1.5 Sharp, 0 HQ). Its gates, in order:
+3. **The next step is a follow-up task: a tabulated texture-unit replica for axis-aligned footprints** (rotation a multiple of 90 degrees, so the per-pixel derivatives are exactly axis-aligned), for the reference program's two biases (-1.5 Sharp, 0 HQ). Its gates, in order:
    1. Bound the domain: texture sizes, mip counts, gradient ranges, octave and anisotropy boundaries, the magnification switch, mip clamps and wraps.
    2. Show that the table keys suffice, by varying the omitted inputs independently: the 9-bit mantissas, the octave difference, the LOD and the bias.
    3. Resolve the multi-probe accumulation and the per-tap split (the weights' internal precision) before acquiring full tables, or stop again.
@@ -69,4 +69,4 @@ Model panel under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok
 
 - Scaled bitmap fills that minify stay refused.
 - The follow-up task needs the coordinator to open it. The probe and both scripts are its starting point.
-- A Painter recording is needed only to validate a replica beyond the current captures: anisotropic HQ, LOD at or above 1, and rotations (decision 056).
+- A reference recording is needed only to validate a replica beyond the current captures: anisotropic HQ, LOD at or above 1, and rotations (decision 056).

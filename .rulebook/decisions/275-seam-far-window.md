@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What was known:**
 - A ring texel is an FMA lerp chain over at most 4 taps, weighted by quantised 1/d shares over unfolded distances (decisions 267, 268, 270). Given the taps and the order of tied shares, it is bit-exact on every decoded texel.
@@ -21,8 +21,8 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 
 **How it ran:**
 - `padding.cpp`'s ring geometry (owners, islands, planar faces, hinges, far point) was ported to Python. On all 6,334 Wand ring texels it gives the same coverage and the same first 4 candidates as the C++ path.
-- **Scoring.** A texel counts when some order of its exactly tied shares (relative 10⁻⁹) reproduces Painter's codes; the order of ties stays decision 273's. "All four" means every channel of the four maps.
-- On the CPU with numpy, from the private store: no Painter, no GPU and no writes to Assets3D, within the 2.5-hour box. The scripts stay in private scratch (`pad275/`), because they read oracle values.
+- **Scoring.** A texel counts when some order of its exactly tied shares (relative 10⁻⁹) reproduces the reference program's codes; the order of ties stays decision 273's. "All four" means every channel of the four maps.
+- On the CPU with numpy, from the private store: no reference program, no GPU and no writes to Assets3D, within the 2.5-hour box. The scripts stay in private scratch (`pad275/`), because they read oracle values.
 
 ## Findings
 
@@ -67,13 +67,13 @@ The taps are then decision 268's: the 4 nearest of the own covered 8-neighbours 
 
 - **The two moved-atlas misses are boundary cases.** Both sit at an exact half-texel f (`seam-r1-single` (468, 25), f = (458.5, 25.5), and `seam-r1-turn90` (491, 27), f_v = 26.5).
   - There floor(f − ½) lands exactly on an integer, and the moved atlas's 1-ulp vertex changes tip it to the other side.
-  - Painter's choice on the moved atlas is the window one row lower, which is what a float32 f just below the integer gives.
+  - The reference program's choice on the moved atlas is the window one row lower, which is what a float32 f just below the integer gives.
   - So the rule holds, and the rounding of f at exact boundaries is open (open item (b)).
 - **On the unmoved atlases**, f is snapped to 2⁻²⁰ before the floor. Without the snap, double-precision noise at those same half-texel points loses 2 texels per probe.
 
 ### 2. The far triangle is not gated by "q beyond the seam edge"
 
-- **Corner ring texels read the far island too.** At each 1-texel island of `seam-r1-single`, and at the corners of `seam-r2-single-b` and `seam-r1.5`, the ring texel lies beyond a non-seam edge and on the own side of the seam line. Painter still takes far taps there.
+- **Corner ring texels read the far island too.** At each 1-texel island of `seam-r1-single`, and at the corners of `seam-r2-single-b` and `seam-r1.5`, the ring texel lies beyond a non-seam edge and on the own side of the seam line. The reference program still takes far taps there.
 - **The production path misses them.** It searches the far island only across those of τ's edges whose barycentric is negative.
 - **What fits.** The far point comes from the far island's map at q, whether q lies beyond the seam or not:
   - flat items: the far triangle's affine map, extrapolated;
@@ -87,7 +87,7 @@ The taps are then decision 268's: the 4 nearest of the own covered 8-neighbours 
 
 - **The 3 folded misses** are on `seam-r1-turn90-fold53` (the atan(4/3) fold).
   - (236, 161) takes 3 taps where 4 are in the window.
-  - At (252, 166) and (254, 166), Painter keeps an own texel two columns out rather than a far one.
+  - At (252, 166) and (254, 166), the reference program keeps an own texel two columns out rather than a far one.
   - They are open (open item (c)).
 - **On the Wand the gate barely matters:**
   - production gate: 4,517;

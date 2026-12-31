@@ -6,12 +6,12 @@
 
 ## Context
 
-Decision 276 found that outside the islands Painter's Normal is the mesh map at each texel combined with the padded mesh-free normal (the height normal combined with the Normal channel). The gutter is a copy of the ring texel that seeds it in decision 197's flood. What was open (its item 4 (a)) was the ring: how Painter fills the mesh-free normal on the ring texels. Two candidates had failed on the Tier 0 float32 goldens: the stencil of decision 263's pinned ring Heights (95 of 499) and decision 267/268's chain on normal values (at most 26 of 131). Both were tested before decisions 270–281 improved the ring kernel.
+Decision 276 found that outside the islands the reference program's Normal is the mesh map at each texel combined with the padded mesh-free normal (the height normal combined with the Normal channel). The gutter is a copy of the ring texel that seeds it in decision 197's flood. What was open (its item 4 (a)) was the ring: how the reference program fills the mesh-free normal on the ring texels. Two candidates had failed on the Tier 0 float32 goldens: the stencil of decision 263's pinned ring Heights (95 of 499) and decision 267/268's chain on normal values (at most 26 of 131). Both were tested before decisions 270–281 improved the ring kernel.
 
 This pass retested those candidates against the current kernel and then looked for the actual rule. The owner's rule applies: everything must be identical.
 
 **Method.**
-- **Setting.** CPU only (numpy and scipy). No Painter and no GPU. The scripts read oracle values, so they stay in private scratch (`pad287/`). Only counts are recorded here.
+- **Setting.** CPU only (numpy and scipy). No reference program and no GPU. The scripts read oracle values, so they stay in private scratch (`pad287/`). Only counts are recorded here.
 - **Goldens.** The Tier 0 goldens `export-padding` (mesh `islands`, with a Normal channel bitmap), `export-padding-sphere` and `export-padding-bevelled-cube`. Each one exports `Normal_OpenGL` and Height as OpenEXR 32f with `infinite` padding. r1 and r2 give the same counts.
 - **Ring kernel.** The ring kernel is `tests/export/padding_reference.py` at main (decisions 278 and 279), plus decision 280's tie order and tap count. A ring texel is an uncovered texel with a covered 8-neighbour, with wrap-around in x as the reference uses. The gutter is every other uncovered texel.
 - **Normal model.** The normal model is `tools/parity/fit/normal.py` (Sharp, the recording GPU's rsqrt).
@@ -21,7 +21,7 @@ This pass retested those candidates against the current kernel and then looked f
 
 ### 1. The current kernel's float32 Height ring (context for hypothesis (a))
 
-With the L16F write rule (rounding toward zero to half), the current kernel reproduces Painter's exported Height ring at 1,379 of 1,387, 1,585 of 2,176 and 1,969 of 2,344 texels. Decision 276's 510, 0 and 2 compared the float32 chain with the half export directly.
+With the L16F write rule (rounding toward zero to half), the current kernel reproduces the reference program's exported Height ring at 1,379 of 1,387, 1,585 of 2,176 and 1,969 of 2,344 texels. Decision 276's 510, 0 and 2 compared the float32 chain with the half export directly.
 
 The float32 values behind those halves are still not exact. Padded with the current ring and decision 197's flood, they reproduce the covered edge normals at:
 - 1,248 of 1,452 edge texels on `export-padding`;
@@ -45,11 +45,11 @@ The table gives the ring texels reproduced bit for bit in all three float32 comp
 | (c) Chain over the height normal, then combine with the channel | 97 | 10 | 0 |
 | (c) Chain over the reoriented base, then combine with the channel | 97 | 13 | 0 |
 
-**Why they fail.** On the cube, Painter's ring normal is often steeply tilted next to nearly flat covered normals: (0.952, 0.324, 0.620) beside (0.494, 0.503, 1.000). So it is neither a blend of the kernel's taps nor a stencil of the padded Height there.
+**Why they fail.** On the cube, the reference program's ring normal is often steeply tilted next to nearly flat covered normals: (0.952, 0.324, 0.620) beside (0.494, 0.503, 1.000). So it is neither a blend of the kernel's taps nor a stencil of the padded Height there.
 
 ### 3. The rule: each ring texel is a copy of one covered texel
 
-**Test.** For every ring texel, every covered texel holding Painter's exact float32 Normal bits was looked up. Painter's ring value is a bit-exact copy of a covered texel on all but the tile-border texels of §4:
+**Test.** For every ring texel, every covered texel holding the reference program's exact float32 Normal bits was looked up. The reference program's ring value is a bit-exact copy of a covered texel on all but the tile-border texels of §4:
 - 1,288 of 1,288 on `export-padding`;
 - 2,152 of 2,152 on the sphere;
 - 2,344 of 2,344 on the cube.
@@ -62,13 +62,13 @@ The table gives the ring texels reproduced bit for bit in all three float32 comp
 
 **Rejected selections:**
 - The ring kernel's first tap, which may be a far tap across a seam: 1,111, 411 and 68 texels.
-- The nearest own neighbour by decision 273's 3D comparator: 1,111, 2,081 and 2,344. At the tied texels, 3D distance picks Painter's texel at only 79 of 256 and 429 of 494.
+- The nearest own neighbour by decision 273's 3D comparator: 1,111, 2,081 and 2,344. At the tied texels, 3D distance picks the reference program's texel at only 79 of 256 and 429 of 494.
 
 ### 4. Ring texels whose covered neighbours are all across the tile border
 
-Some ring texels have covered 8-neighbours only through the wrap-around in x: 99 on `export-padding` (column 255) and 24 on the sphere (columns 0 and 255). Painter does not pad these. They hold the unpadded value: a flat height normal combined with the Normal channel's own texel there.
+Some ring texels have covered 8-neighbours only through the wrap-around in x: 99 on `export-padding` (column 255) and 24 on the sphere (columns 0 and 255). The reference program does not pad these. They hold the unpadded value: a flat height normal combined with the Normal channel's own texel there.
 - This reproduces 99 of 99 and 24 of 24 bit for bit.
-- The stencil of the padded Height does not reproduce the sphere's 24: Painter writes the flat (0.5, 0.5, 1) there.
+- The stencil of the padded Height does not reproduce the sphere's 24: the reference program writes the flat (0.5, 0.5, 1) there.
 - These texels are ring texels for the Height kernel (decision 263; the kernel reproduces all 99 on `export-padding`). For the Normal they keep their own value and seed the gutter flood like every other ring texel.
 
 ### 5. The whole Tier 0 tile
@@ -81,7 +81,7 @@ The rule of §3 and §4 on the ring, then decision 197's flood over the covered 
 | `export-padding-sphere` | **2,176 / 2,176** | 1,917 / 1,920 |
 | `export-padding-bevelled-cube` | **2,344 / 2,344** | **9,856 / 9,856** |
 
-- **The gutter residual.** These are decision 276's 8 texels, the same count it gets from Painter's own ring: flood-seed ties.
+- **The gutter residual.** These are decision 276's 8 texels, the same count it gets from the reference program's own ring: flood-seed ties.
 - **Two floods, not one.** A single flood over the covered texels and the §4 texels gets 33,979 and 1,785 gutter texels, so the ring step comes before the gutter flood.
 - **End to end with UzPainter's own covered normal** (§1's float32 Height ring):
 
@@ -106,12 +106,12 @@ The rule of §3 and §4 on the ring, then decision 197's flood over the covered 
 - **The 1-code spread** is the noise of recovering the mesh-free normal from 16-bit codes. The covered round trip has the same noise.
 - **The 28 gutter misses** each have two or more equally near flood seeds. They are decision 197 seed ties.
 - **With unsnapped coverage** the ring has 6,332 texels within 1 code. The 2 misses, (454, 548) and (455, 548), are decision 281's coverage texel and its neighbour.
-- **Decision 276, given Painter's own recovered ring:** 3,675,295 gutter texels within 1 code. With the modelled ring the count rises to 3,679,635.
-- **No mesh step:** the copy of Painter's 16-bit codes matches 183 ring texels within 1 code.
+- **Decision 276, given the reference program's own recovered ring:** 3,675,295 gutter texels within 1 code. With the modelled ring the count rises to 3,679,635.
+- **No mesh step:** the copy of the reference program's 16-bit codes matches 183 ring texels within 1 code.
 
 ## Decision
 
-1. **Recorded rule: Painter's `infinite` padding of the virtual Normal.**
+1. **Recorded rule: the reference program's `infinite` padding of the virtual Normal.**
    - The padded quantity is the mesh-free normal (decision 276). Its covered texels are decision 263's evaluated normal.
    - **The ring.** A ring texel copies the float32 mesh-free normal of its nearest covered 8-neighbour: texel distance, no wrap-around, ties in decision 197's flood offset order, with no blend and no renormalisation.
    - **No neighbour.** A ring texel with no covered 8-neighbour without wrap-around keeps its unpadded value: a flat height normal combined with the Normal channel at that texel.
@@ -135,7 +135,7 @@ The rule of §3 and §4 on the ring, then decision 197's flood over the covered 
 
 ## Alternatives Considered
 
-- **The stencil of the padded Height on the ring (a).** Rejected by §2: 100, 0 and 0 texels. On the sphere's border texels Painter writes the flat normal where the stencil gives a tilt.
+- **The stencil of the padded Height on the ring (a).** Rejected by §2: 100, 0 and 0 texels. On the sphere's border texels the reference program writes the flat normal where the stencil gives a tilt.
 - **The ring kernel over a normal quantity (b and c).** Rejected by §2: at most 105, 38 and 0 texels.
 - **Decision 197's full flood over the covered texels for the ring.** It matches 1,088 of the 1,089 observed ties. The single k = 1 pass in the same offset order matches all of them, so the pass is recorded. The two are identical except on diagonal ties.
 - **One flood over the covered texels for the whole outside.** Rejected by §5: the gutter needs the ring texels as seeds.

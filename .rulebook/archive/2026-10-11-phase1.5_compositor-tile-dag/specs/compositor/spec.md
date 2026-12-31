@@ -16,7 +16,7 @@ Given three 4096² texture sets and a budget that holds one set's live tiles
 When all channels are evaluated
 Then evaluation completes set by set with LRU eviction and never exceeds the budget
 
-### Requirement: Painter evaluation order and base values
+### Requirement: reference evaluation order and base values
 Each channel SHALL start from its template base value and composite root layers bottom-up, with groups composited from a transparent start, `PassThrough` composited directly and `Disable` skipped, exactly matching the Tier 0 goldens.
 
 #### Scenario: Asymmetric stack

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: AO Tier 2b Equality
-AO maps MUST equal the Painter CPU AO goldens on the analytic fixtures and the wand and hat low/high/cage pairs for the documented AO parameters, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
+AO maps MUST equal the reference CPU AO goldens on the analytic fixtures and the wand and hat low/high/cage pairs for the documented AO parameters, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
 
 #### Scenario: Ground plane enabled
 Given the sphere fixture with `GroundPlane` enabled and its private golden

@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 15 of 16 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites
@@ -21,7 +21,7 @@
 
 ## 4. Tests
 - [ ] 4.1 Full extended Tier 0 corpus (Phase 1–3 goldens plus the new kinds) passes in a local run on the owner's machine (decision 028); the local run report is the evidence
-- [ ] 4.2 A mixed recipe combining an instance, an anchor reference, a compare mask, a warp projection, a font source and a paint layer with a projected bitmap exports equal to its Painter golden and survives save/reopen
+- [ ] 4.2 A mixed recipe combining an instance, an anchor reference, a compare mask, a warp projection, a font source and a paint layer with a projected bitmap exports equal to its reference golden and survives save/reopen
 - [ ] 4.3 Python-disabled MCP conformance fixtures for the new kinds pass
 
 ## 5. Acceptance

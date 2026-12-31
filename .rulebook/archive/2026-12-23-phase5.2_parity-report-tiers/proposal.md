@@ -10,7 +10,7 @@ Child of `phase5.4_parity-report` (P5-REPORT in `docs/dag.md`), implementing D13
   - Tier 2a per certified procedural asset and Tier 2b for the ten bakers (hit/coverage evidence first, then maps);
   - Tier 3: `painter_iray` against the converged Iray references, per fixture and material region, next to the noise floor (07 §4), plus the DXR-versus-Vulkan cross-backend report (07 §3.5).
 - Vulkan Tier 0–2 outputs compared byte for byte with DX12 (14 §3).
-- Three results reported separately for every comparison: oracle stability, UzPainter repeatability and equality to Painter, with the diagnostics of 14 §4 (max, mean and p99 |Δ|, differing texel counts, per-region breakdown, normal angular statistics, FLIP as a diagnostic only); every result carries hardware, driver, backend, build hash, resource hashes and the exception entries it relied on (14 §8).
+- Three results reported separately for every comparison: oracle stability, UzPainter repeatability and equality to the reference program, with the diagnostics of 14 §4 (max, mean and p99 |Δ|, differing texel counts, per-region breakdown, normal angular statistics, FLIP as a diagnostic only); every result carries hardware, driver, backend, build hash, resource hashes and the exception entries it relied on (14 §8).
 - Public report `parity/reports/phase5/tiers.json` (numbers and hashes only); difference maps and region crops stay in the private store (14 §6).
 - Exception register `parity/exceptions.json` published: every entry versioned, owner-approved, recorded as a decision under `.rulebook/decisions/`, with its domain, metric, bound, evidence hashes and defect-detection test re-run on the frozen build.
 - Fixture status per gate: a fixture marked `not_migratable` without an owner scope decision is reported as failing its gate.
@@ -30,4 +30,4 @@ Child of `phase5.4_parity-report` (P5-REPORT in `docs/dag.md`), implementing D13
 - Affected specs: `parity` (tier report, exception register)
 - Affected code: comparison tool and report generator, local run command for the owner's machine (decision 028), `parity/exceptions.json`, `parity/reports/phase5/`
 - Breaking change: NO
-- User benefit: one evidence record that shows, per asset, map, backend and render fixture, whether UzPainter equals Painter and which owner exceptions that relies on
+- User benefit: one evidence record that shows, per asset, map, backend and render fixture, whether UzPainter equals the reference program and which owner exceptions that relies on

@@ -1,4 +1,4 @@
-# 308. The diagnostic measure export computes the Normal on UV islands by Painter's recorded rule: the Wand's Normal goes from 1,071 covered, 6,334 ring and 3,679,663 gutter misses to 49, 78 and 51,515; production refusals unchanged
+# 308. The diagnostic measure export computes the Normal on UV islands by the reference program's recorded rule: the Wand's Normal goes from 1,071 covered, 6,334 ring and 3,679,663 gutter misses to 49, 78 and 51,515; production refusals unchanged
 
 **Status**: accepted
 **Date**: 2026-10-19
@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 286 added `UzPainter.exe run --diagnostic-measure-export`. On the Wand, that mode wrote the combined Normal as the evaluator gives it over the whole tile, then padded its stored values. Against Painter's r1:
+Decision 286 added `UzPainter.exe run --diagnostic-measure-export`. On the Wand, that mode wrote the combined Normal as the evaluator gives it over the whole tile, then padded its stored values. Against the reference program's r1:
 - the four material maps had interior 0;
 - the Normal had 1,071 covered misses, all at island-edge texels whose left or upper Sharp tap is uncovered (decision 263's cause);
 - every Normal ring and gutter texel differed (decision 276).
@@ -42,7 +42,7 @@ The coordinator asked for the measure path, and only the measure path, to comput
 | Ring | 6,334 | **78** (6,300 within 1 code) |
 | Gutter | 3,679,663 | **51,515** (3,659,463 within 1 code) |
 
-BaseColor, Height, Metallic and Roughness are unchanged: interior 0, ring 113 / 23 / 17 / 23. The ring texels exact on all four material maps are **6,204 / 6,334**. That is the real-pipeline (final-material) count. The measure-path isolated-kernel count, 5,917 / 6,334, comes from Painter's own inputs (decision 292 and later). It is not re-measured here, and the two numbers measure different things.
+BaseColor, Height, Metallic and Roughness are unchanged: interior 0, ring 113 / 23 / 17 / 23. The ring texels exact on all four material maps are **6,204 / 6,334**. That is the real-pipeline (final-material) count. The measure-path isolated-kernel count, 5,917 / 6,334, comes from the reference program's own inputs (decision 292 and later). It is not re-measured here, and the two numbers measure different things.
 
 **SUP-029's checks**, private scratch `E:/tmp/uzp-scratch/normal-wire/` (`analyse.py`, `extra.py`):
 1. **The model.** `tools/parity/fit/normal.py` was run on UzPainter's own float32 Height read-out (dumped, not decoded from the PNG 16) with the mesh map. It reproduces decision 286's exported Normal on every covered texel: 0 of 508,307 differ. On the padded Height, it reproduces the new export on every covered texel, also 0 differing.
@@ -57,7 +57,7 @@ BaseColor, Height, Metallic and Roughness are unchanged: interior 0, ring 113 / 
 | differing after | 0 | 0 | 0 | **0** |
 
 - No covered miss is outside the 3,022 eligible texels, before or after.
-- **The 49 left.** Of the 49, 9 read an uncovered tap where the Height PNG 16 also misses (the Height ring's 23 misses). The other 40 read ring values whose half is Painter's but whose float32 value is not pinned. That is decision 283's float recording.
+- **The 49 left.** Of the 49, 9 read an uncovered tap where the Height PNG 16 also misses (the Height ring's 23 misses). The other 40 read ring values whose half is the reference program's but whose float32 value is not pinned. That is decision 283's float recording.
 - **The 34 ring texels off by more than 1 code** all lie next to one of the 49. They copy them.
 
 This is a diagnostic measurement, not production acceptance. The 1-code ring and gutter spread is decision 276 item 4 (b). Exact operands need decision 283's recording.

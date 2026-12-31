@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What was known:**
 - the gutter is a jump flood seeded by the ring (decision 197);
@@ -20,7 +20,7 @@ Decision 266's 13 kernel-code probes were recorded on 2026-10-19 (commit c1f30c3
 - **Out of scope:** seams (decision 268) and corners and poles (decision 269).
 
 **How it ran:**
-- On the CPU, from the private store: no Painter, no GPU and no writes to Assets3D, within the 2-hour box.
+- On the CPU, from the private store: no reference program, no GPU and no writes to Assets3D, within the 2-hour box.
 - The r1 `infinite` (step 45) and `passthrough` (step 47) exports of the 11 probes were read.
 - **Coverage.** A covered texel is one where `infinite` equals the authored source on all 24 channels. `passthrough` equals the source on every texel.
 - **Outputs compared.** Every comparison covers the 15 value channels (User3–User7, three components each) as float32 bit patterns, after decision 206's output rounding: float32, then the 2⁻²⁴ grid with ties to even.
@@ -120,7 +120,7 @@ With the chain of finding 2, the straight-edge ring is bit-exact on every texel 
 
 **What the atlas adds.**
 - **The geometry is exact.** Every atlas vertex is dyadic, the box is exactly [−256, 256] cm, and every texel centre's exact normalised position is a float32.
-- **But the sign is not fixed.** Painter's signs agree with the fixed rule on only 1,007 of 1,661 texels. So, as on r15's island (decision 261), the rounding that picks the sign happens after the vertices. It is in the barycentrics or the interpolation.
+- **But the sign is not fixed.** The reference program's signs agree with the fixed rule on only 1,007 of 1,661 texels. So, as on r15's island (decision 261), the rounding that picks the sign happens after the vertices. It is in the barycentrics or the interpolation.
 - **It depends on 3D rounding only.**
   - The signs are identical at 512, 1024 and 2048 (1,661 of 1,661), where the UVs scale by powers of two.
   - The moved atlas changes 368 of them. Its normalised positions are the same values with different rounding.
@@ -137,10 +137,10 @@ The first two families extrapolate through the side tap's triangle, as decision 
 **`islands.obj`.** This is decision 264's 295 signs, decided from the pinned Height values. The fixed rule gets 172, decision 264's rule 165 and the own-triangle rule 164. The best barycentric variant gets 179.
 
 **Where the comparator is wrong.** Under the best variant, in the atlas, the computed distances:
-- tie on 671 texels, where Painter breaks 199 of the ties away from the fixed direction;
+- tie on 671 texels, where the reference program breaks 199 of the ties away from the fixed direction;
 - differ on 990 texels, where only 678 have the right sign.
 
-So the float32 positions Painter compares are not the ones any reconstruction above produces. This is decision 264's finding, now on exact vertices.
+So the float32 positions the reference program compares are not the ones any reconstruction above produces. This is decision 264's finding, now on exact vertices.
 
 ## Decision
 

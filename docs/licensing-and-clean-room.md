@@ -116,3 +116,76 @@ Shipped presets and assets follow §1.7. For **export presets** (`docs/architect
 For **smart materials, smart masks and other recipes** (`05-procedural-content.md`): independently designed; observed Adobe trees and parameter collections stay private migration or test data.
 
 **Provenance record.** Every shipped preset or asset has `<name>.provenance.json` beside it (export presets: `assets/export-presets/<preset>.provenance.json`, fields in `08-export.md` §4) with at least `{asset, version, author, date, design notes or public sources (page and section), transitive resources and their own records, private oracle records used for verification (SHA-256 only), parity tests and status, reviewer}`. A reviewer rejects a shipped asset without a record, with a record that names an off-limits source, or whose content traces to a readback. Hosted CI checks that records exist and match the schema; it cannot prove independent authorship, which is the reviewer's decision.
+
+## 7. Public addresses of the consulted sources
+
+The program UzPainter was compared with is Adobe Substance 3D Painter. The other documents write "the reference program" for it, "the vendor" for Adobe and `REFERENCE\` for its install folder (`PAINTER\` in this file), and they carry no link to its pages. An entry of `docs/approved-sources.md` finds its public pages here, by its ID.
+
+Rows without a retrieval date are the address prefixes an entry covers and single pages that other documents cite. "—" as ID marks an address that no entry of the index covers.
+
+| ID | Title | Retrieval | Address |
+|---|---|---|---|
+| A-PYDOC | Substance 3D Painter Python API documentation | retrieved 2026-10-10 | https://experienceleague.adobe.com/en/docs/substance-3d-dev/painter-python/api/ ; https://adobedocs.github.io/painter-python-api/ ; https://helpx.adobe.com/substance-3d-painter-python/api.html |
+| A-PYDOC | Address prefixes the entry covers | — | https://experienceleague.adobe.com/en/docs/substance-3d-dev/painter-python/ ; https://helpx.adobe.com/substance-3d-painter-python/ |
+| A-PYDOC | API overview | — | https://experienceleague.adobe.com/en/docs/substance-3d-dev/painter-python/api/api-overview |
+| A-PYDOC | Module index | — | https://experienceleague.adobe.com/en/docs/substance-3d-dev/painter-python/api/module-index |
+| A-PYDOC | Project module (Settings API) | — | https://experienceleague.adobe.com/en/docs/substance-3d-dev/painter-python/api/substancepainter-package/project |
+| A-HELP-IRAY | Iray Renderer | retrieved 2026-10-10; HelpX redirects to Experience League | https://helpx.adobe.com/substance-3d-painter/features/iray-renderer.html |
+| A-HELP-IRAYSET | Iray Settings | retrieved 2026-10-10 | https://helpx.adobe.com/substance-3d-painter/features/iray-renderer/iray-settings.html |
+| A-HELP-VIEWER | Viewer and MDL Settings | retrieved 2026-10-10 | https://helpx.adobe.com/substance-3d-painter/features/iray-renderer/viewer-and-mdl-settings.html |
+| A-HELP-BAKING | Mesh-map baking pages | retrieved 2026-10-10 | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/baking/baking-interface |
+| A-HELP-BAKING | Baker-settings pages | retrieved 2026-10-10 | https://helpx.adobe.com/substance-3d-bake/bakers-settings/ |
+| A-HELP-BAKING | Mesh map settings | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/baking/mesh-map-settings |
+| A-HELP-EXPORT | Export and output-template pages | retrieved 2026-10-10 | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/export/export-window/output-templates |
+| A-HELP-GUIDE | Other pages of the Substance 3D Painter user guide | retrieved 2026-10-10 | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/ ; https://helpx.adobe.com/substance-3d-painter/ |
+| A-HELP-GUIDE | Address prefix the entry covers | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/ |
+| A-HELP-GUIDE | Mesh Map (custom effects) | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/content/creating-custom-effects/mesh-map |
+| A-HELP-GUIDE | Default presets (output templates) | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/export/output-templates/default-output-templates/default-presets |
+| A-HELP-GUIDE | Predefined Output templates | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/export/output-templates/default-output-templates/predefined-presets |
+| A-HELP-GUIDE | Physical size | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/features/physical-size |
+| A-HELP-GUIDE | Project Creation | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/getting-started/project-creation |
+| A-HELP-GUIDE | File menu | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/interface/main-menu/file-menu |
+| A-HELP-GUIDE | Project Configuration | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/interface/project-configuration |
+| A-HELP-GUIDE | Shader settings | retrieved 2026-10-13 | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/interface/shader-settings/shader-settings |
+| A-HELP-GUIDE | Painter Shader API | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/scripting-and-development/shader-api-reference/shader-api |
+| A-HELP-GUIDE | Projects are really big | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/technical-support/workflow-issues/project-issues/projects-are-really-big |
+| A-RELNOTES | Substance 3D Painter release notes | retrieved 2026-10-10 | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/release-notes/all-changes |
+| A-RELNOTES | Release notes, version 11.0 | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/release-notes/old-versions/version-11-0 |
+| A-RELNOTES | Release notes, version 12.0 | — | https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/release-notes/version-12-0 |
+| — | Common Parameters (Adobe Bakers) | — | https://experienceleague.adobe.com/en/docs/substance-3d/bakers/bakers-settings/common-parameters |
+| — | Adobe Developer Terms of Use | — | https://www.adobe.com/go/developer-terms |
+| — | Adobe General Terms | — | https://www.adobe.com/legal/terms.html |
+| — | Substance 3D Assets terms | — | https://www.adobe.com/go/substance3dassets |
+| — | File Format Archive page on the Substance file formats (Archive Team wiki) | — | http://justsolve.archiveteam.org/wiki/Substance |
+
+## 8. Naming table
+
+On 2026-12-31 the names of the program and of its vendor left the documents. The analyses of section D of `docs/approved-sources.md` were audited before that, with the names in them, and their audited blobs stay in the index as they were. `python -m tools.sources.check` accepts such a file only when its present text is the audited text with these changes and no others:
+
+- a name of the first column, as a whole word, became one of the texts of the second column in the same row (or stayed);
+- a Markdown link to an address of section 7 became its link text.
+
+The same rule applied to the path proves that a renamed file is the audited one. Any other difference is reported, with the audited line where it starts, and needs a new audit. The names are only here because the check has to know them; `tools/sources/naming.py` reads this table and holds none of its own.
+
+Names: `Adobe`, `Substance`, `Painter`. A row whose first column holds none of them is refused, so this table cannot admit a change of anything else.
+
+| Audited text | Present text |
+|---|---|
+| `Adobe` | `vendor`, `Vendor`, `the vendor`, `The vendor` |
+| `an Adobe` | `a vendor` |
+| `ADOBE CONFIDENTIAL` | `CONFIDENTIAL` |
+| `Adobe Painter` | `reference program`, `the reference program`, `The reference program`, `reference`, `Reference` |
+| `Adobe Substance 3D Painter` | `reference program`, `the reference program`, `The reference program`, `reference`, `Reference` |
+| `Substance 3D Painter` | `reference program`, `the reference program`, `The reference program`, `reference`, `Reference` |
+| `Substance Painter` | `reference program`, `the reference program`, `The reference program`, `reference`, `Reference` |
+| `Painter` | `reference program`, `the reference program`, `The reference program`, `reference`, `Reference`, `programa de referência` |
+| `Substance` | `reference program`, `the reference program`, `The reference program`, `reference`, `Reference`, `graph` |
+| `substance` | `graph`, `reference`, `<config>` |
+| `substance-parity` | `reference-parity` |
+| `substance-painter-mcp` | `reference-mcp` |
+| `with-substance-painter` | `with-the-reference-program` |
+| `painter-usage` | `reference-usage` |
+| `SubstancePainterMCP` | `<reference MCP>` |
+| `substance_painter` | `uzpainter` |
+| `PAINTER` | `REFERENCE` |
+| `C:\Program Files\Adobe\Adobe Substance 3D Painter` | `<reference install>` |

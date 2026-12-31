@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What was known:**
 - The straight-edge and seam rings are an FMA lerp chain over 1/d shares, quantised to 10, 8 and 6 bits (decisions 267 and 268). Given the order of the taps, they are bit-exact on every decoded texel.
@@ -46,7 +46,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 - **The constraints** are tie and r15.
 
 **How it ran:**
-- On the CPU with numpy, from the private store: no Painter, no GPU and no writes to Assets3D, within the 2-hour box.
+- On the CPU with numpy, from the private store: no reference program, no GPU and no writes to Assets3D, within the 2-hour box.
 - Every operation is float32, correctly rounded per operation, except the recording GPU's own sqrt and rcp tables (`tools/parity/fit/hwmath.py`).
 - Exact positions are rational arithmetic, rounded once.
 - The scripts stay in private scratch (`pad271/`), because they read oracle values.
@@ -59,13 +59,13 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 
 | Storage (taps, or taps and ring) | Atlas | Moved | tie-512 | Orders that change, atlas → moved |
 |---|---|---|---|---|
-| Painter | — | — | — | **368** |
+| The reference program | — | — | — | **368** |
 | float32, decision 267's rule | 1,150 | 1,014 | 744 | — |
 | RGBA16F, taps only | 1,134 | 970 | 388 | 360 |
 | RGBA16F, taps and ring | 1,005 | 967 | 398 | 0 |
 | UNORM16 of (p + 1)/2, three decode forms, any combination | 879 to 1,008 | 867 to 964 | 352 to 374 | 2 to 6 |
 
-- **The moved atlas.** Its normalised vertices are the atlas's values moved by at most 1 float32 ulp (499 of 723 coordinates), yet Painter changes 368 orders.
+- **The moved atlas.** Its normalised vertices are the atlas's values moved by at most 1 float32 ulp (499 of 723 coordinates), yet the reference program changes 368 orders.
   - **UNORM16** cannot do that. Its codes absorb 1-ulp changes, so it changes at most 6.
   - **Half precision** stores every atlas texel centre exactly, so it reduces to ties. It also breaks tie (388 to 398 of 744), which needs float32 rounding of the normalised vertices.
 - **The deciding rounding is at float32 scale.** It is not a texture quantisation.
@@ -106,7 +106,7 @@ So the taps are not a stored map with different arithmetic from the ring texel.
 
 **Conservative rasterisation cannot supply ring positions here.**
 - Atlas item 0 is a one-texel row whose quad spans pixel rows 16.25 to 16.75. Its ring rows 15 and 17 are 0.25 px clear of the triangles.
-- So no fragment, conservative or not, is generated there, yet Painter orders those 764 ring texels.
+- So no fragment, conservative or not, is generated there, yet the reference program orders those 764 ring texels.
 
 ### 4. No fixed neighbour order or packed key changes the count
 
@@ -134,7 +134,7 @@ So the taps are not a stored map with different arithmetic from the ring texel.
 
 ### 6. Where the rule fails, it is not missing a small extra rounding
 
-Agreement of decision 267's rule with Painter, by the rule's margin |d₋ − d₊| in units of 2⁻²⁴:
+Agreement of decision 267's rule with the reference program, by the rule's margin |d₋ − d₊| in units of 2⁻²⁴:
 
 | Probe | Exact tie | (0, 0.75] | (0.75, 1.5] | (1.5, 3] | > 3 |
 |---|---|---|---|---|---|
@@ -143,18 +143,18 @@ Agreement of decision 267's rule with Painter, by the rule's margin |d₋ − d�
 | `ramp-r15-p0` | 900 / 1,027 | 418 / 690 | 136 / 160 | 0 / 31 | — |
 | `tie-512` | 161 / 161 | 574 / 574 | 7 / 7 | 2 / 2 | — |
 
-**Agreement barely grows with the margin.** On r15-p0, the 31 largest margins all disagree. So Painter's position errors are as large as the rule's own, and not a small correction on top of them. Its per-texel position arithmetic differs from every reconstruction tried.
+**Agreement barely grows with the margin.** On r15-p0, the 31 largest margins all disagree. So the reference program's position errors are as large as the rule's own, and not a small correction on top of them. Its per-texel position arithmetic differs from every reconstruction tried.
 
 **A localised signature on atlas item 0** (the one-texel row, triangle 0):
 
-| Ring | Region (px) | Normalised x′ | Agreement | Painter "+x" | Rule "+x" |
+| Ring | Region (px) | Normalised x′ | Agreement | The reference program "+x" | Rule "+x" |
 |---|---|---|---|---|---|
 | Top | 320 to 398 | ≥ 0.25 | 75 / 79 | 72 | 74 |
 | Top | 208 to 319 | −0.19 to 0.25 | 49 / 112 | 32 | 91 |
 | Bottom | 320 to 398 | ≥ 0.25 | 78 / 79 | 67 | 68 |
 | Bottom | 208 to 319 | −0.19 to 0.25 | 76 / 112 | 46 | 72 |
 
-- **In the 208–319 region** the rule's positions are mostly exact, so it mostly predicts the tie direction +x. Painter instead leans −x.
+- **In the 208–319 region** the rule's positions are mostly exact, so it mostly predicts the tie direction +x. The reference program instead leans −x.
 - **The switch sits at the float32 binade x′ = 0.25.** That marks the order as decided at the position's own float32 scale, not in the texture domain.
 
 ### 7. Seam ties: own diagonals break even where decision 267's positions are exact
@@ -209,11 +209,11 @@ The comparator for far taps is not tested here, because extrapolating the ring t
 
      The deciding arithmetic is float32 per-texel position arithmetic that is not a barycentric interpolation of the texel centre in any tested form.
    - **(b)** The seam tie order, in both parts:
-     - own diagonals (254, 127 and 255 pairs; Painter breaks ties even where decision 267's positions are exact);
+     - own diagonals (254, 127 and 255 pairs; the reference program breaks ties even where decision 267's positions are exact);
      - far taps (769 and 128 pairs).
 
      It needs the unfolded-frame arithmetic, which is untested.
-5. **No new recording is requested.** The ideas left need no Painter run:
+5. **No new recording is requested.** The ideas left need no reference program run:
    - fit the seam own-diagonal ties on r2, whose geometry is exact. Their 254 + 127 orders isolate whatever transform the seam path applies;
    - test whether the same transform, applied on straight edges, explains the atlas.
 
@@ -223,7 +223,7 @@ The comparator for far taps is not tested here, because extrapolating the ring t
 
 - **The value side of the ring is solved, and the order is not.**
   - Every ring value is exact given the tap order (decisions 267 and 268).
-  - The order is exact only where Painter's and decision 267's arithmetic agree: tie, and r1 and r2 straight edges.
+  - The order is exact only where the reference program's and decision 267's arithmetic agree: tie, and r1 and r2 straight edges.
   - Exact `infinite` on general meshes stays refused.
 - **The search has narrowed:**
   - Texture-storage, rasteriser-coverage and sort-key explanations need no retesting.

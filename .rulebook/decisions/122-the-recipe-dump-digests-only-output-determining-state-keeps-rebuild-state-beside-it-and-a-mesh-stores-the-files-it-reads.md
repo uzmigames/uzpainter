@@ -10,7 +10,7 @@ phase2.1 delivers `uzpainter.project.dump_recipe()`, `uzpainter inspect`, the re
 
 Measured facts:
 
-- **Explicit values.** The manifest already stores every node parameter explicitly: inserts store Painter's effective defaults (decision 115). The one default the evaluator reads but the project does not store is each stack channel's base value, which comes from the shipped template the project records (decision 116).
+- **Explicit values.** The manifest already stores every node parameter explicitly: inserts store the reference program's effective defaults (decision 115). The one default the evaluator reads but the project does not store is each stack channel's base value, which comes from the shipped template the project records (decision 116).
 - **Ids.** Every node, set, stack, tile and resource entry has a persistent id. `sync_stack` rebuilds its group with new ids for identical content.
 - **What is read.** Evaluation, export and mesh derivation read:
   - the settings `normal_map_format`, `tangent_space`, `workflow`, `color_management` and `template`;
@@ -95,6 +95,6 @@ Measured facts:
 ## Consequences
 
 - The digest is identical for identical output, a rebuilt project included (`tests/uzp_core/test_recipe.py`, `tests/python/test_pyapi_recipe.py`).
-- Migration from Painter (owner Q6, decision 020) produces a recipe body and replays it through `rebuild_from_recipe`.
+- Migration from the reference program (owner Q6, decision 020) produces a recipe body and replays it through `rebuild_from_recipe`.
 - phase2.6 registers `project_recipe` and the resource on `DumpCurrentRecipe`.
 - phase4.1 item 2.7 adds plane content to the dump and the rebuild.

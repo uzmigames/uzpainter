@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 What decisions 261 and 262 left:
 - **The border-ring sign** is the nearer diagonal by float32 squared distance in mesh-box-normalised object space, under one FMA order (decision 261).
@@ -24,17 +24,17 @@ What decisions 261 and 262 left:
 4. Distance: d = √fl(fma(dz, dz, fma(dy, dy, dx·dx))); weight fl(1/d). The FMA is exactly single-rounded.
 
 **The data:**
-- **Seam interior.** The 3,684 interior seam-ring texels of decision 262, outside the ratio-1 probes. They come from the r1 `infinite` OpenEXR 32f exports of `export-padding-ramp-{r2,r15}-{p0,p25,p75}-v2` and `export-padding-seam-ramp-1024`. Taps are decision 262's: own 8-neighbours plus the far strip, the four nearest, with the tied 4th slot resolved to Painter's pick.
+- **Seam interior.** The 3,684 interior seam-ring texels of decision 262, outside the ratio-1 probes. They come from the r1 `infinite` OpenEXR 32f exports of `export-padding-ramp-{r2,r15}-{p0,p25,p75}-v2` and `export-padding-seam-ramp-1024`. Taps are decision 262's: own 8-neighbours plus the far strip, the four nearest, with the tied 4th slot resolved to the reference program's pick.
 - **Seam corners.** Decision 262's 40 seam corners, r1 included.
 - **Straight edges.** Decision 261's 18,252 straight-edge ring texels: Mixed T 3,792, Mixed R 3,438, fixed set 11,022.
 - **Corners.** The 144 non-seam corner ring texels of the same 12 probes. Each has one covered side neighbour and one covered diagonal.
-- **Pinned Height.** The 2,467 Height ring texels pinned from Painter's EXR32 normals (decision 263 scratch; 1,000 of them to a single float32 value). They come from `export-padding`, `export-padding-sphere` and `export-padding-bevelled-cube`. Unlike the ramp probes, the sphere and the bevelled cube are curved and folded, so object-space distance differs from UV distance there by more than rounding.
+- **Pinned Height.** The 2,467 Height ring texels pinned from the reference program's EXR32 normals (decision 263 scratch; 1,000 of them to a single float32 value). They come from `export-padding`, `export-padding-sphere` and `export-padding-bevelled-cube`. Unlike the ramp probes, the sphere and the bevelled cube are curved and folded, so object-space distance differs from UV distance there by more than rounding.
 
 **The fit measures:**
 - decision 262's least-norm per-tap weight change, at 0.6 % and at 10⁻⁴;
-- **bit-exact:** the prediction, rounded to float32 and then to the 2⁻²⁴ grid (decision 206), equals Painter's value on both channels. For pinned Height, the float32 prediction lies in the pinned set.
+- **bit-exact:** the prediction, rounded to float32 and then to the 2⁻²⁴ grid (decision 206), equals the reference program's value on both channels. For pinned Height, the float32 prediction lies in the pinned set.
 
-Everything ran on the CPU, from the private store: no Painter, no GPU, no writes to Assets3D, within the 2-hour time box. The scripts are in private scratch (`pad265/`) and reuse `pad261/`, `pad262/` and `pn/`.
+Everything ran on the CPU, from the private store: no reference program, no GPU, no writes to Assets3D, within the 2-hour time box. The scripts are in private scratch (`pad265/`) and reuse `pad261/`, `pad262/` and `pn/`.
 
 ## Findings
 
@@ -55,14 +55,14 @@ The counts are the same in every probe class, including r15-p25 B's 127 texels t
 - the UVs are dyadic, and the triangle areas are powers of two;
 - the normalised vertices lie in {−1, 0, 1} × {±0.5}.
 
-So the hypothesis gives those two taps equal weights. Painter's weights for them differ by a factor of 1.0046.
+So the hypothesis gives those two taps equal weights. The reference program's weights for them differ by a factor of 1.0046.
 
 **The sizes do not match.** Anywhere the rounding is not exact:
 - the normalised positions have |x′| ≤ 1, with an ulp of at most 2⁻²³;
 - one texel spans 1/384 to 1/128 of the box in normalised units;
 - so the rounding moves a relative distance by at most a few 10⁻⁵, as measured above.
 
-Painter's seam deviations are 10⁻³ to 8·10⁻³, two orders larger.
+The reference program's seam deviations are 10⁻³ to 8·10⁻³, two orders larger.
 
 ### 2. Decision 261's discrete rule, carried to the seam, breaks the one exact class
 
@@ -74,7 +74,7 @@ The test: in every pair of taps tied in unfolded distance, the nearer by decisio
 | −1/384 | 3,557 | 0 | 0 |
 | +1/384, preference swapped | 3,557 | 0 | 0 |
 
-The rule moves r2-p0 B's 126 equidistant texels, which plain 1/d reproduces bit-exactly, off Painter's values. It is rejected.
+The rule moves r2-p0 B's 126 equidistant texels, which plain 1/d reproduces bit-exactly, off the reference program's values. It is rejected.
 
 ### 3. Seam corners: unchanged
 
@@ -84,16 +84,16 @@ For each of the 40 seam corners, the best 1/d subset (2 to 5 of the 10 nearest) 
 
 ### 4. Straight edges and their corners: the object-space rounding is far too small
 
-**Straight edges, 18,252 texels.** Painter's along shift is E·2⁻¹⁵ texel, with |E| = 25 at 512 and 24 at 1024 and 2048. Under float32 object-space 1/d, the two diagonals' weights give this shift:
+**Straight edges, 18,252 texels.** The reference program's along shift is E·2⁻¹⁵ texel, with |E| = 25 at 512 and 24 at 1024 and 2048. Under float32 object-space 1/d, the two diagonals' weights give this shift:
 
-| Set | Painter's \|E\| | Predicted \|E\|, median / max |
+| Set | The reference program's \|E\| | Predicted \|E\|, median / max |
 |---|---|---|
 | tie-512 | 25 | 0.009 / 0.077 |
 | tie-2048-v2 | 24 | 0.062 / 0.311 |
 | r15 (both islands, three phases) | 24 | 0.000 / at most 0.275 |
 | tie-512-box16, r1 and r2 (three phases each) | 24 to 25 | exactly 0 |
 
-No texel comes within 0.25 of Painter's E: 0 of 18,252. The factor's size, 1/384, is not a distance-rounding effect. This confirms decision 217 finding 1 with decision 261's exact arithmetic. Only the sign comes from the rounding (decision 261).
+No texel comes within 0.25 of the reference program's E: 0 of 18,252. The factor's size, 1/384, is not a distance-rounding effect. This confirms decision 217 finding 1 with decision 261's exact arithmetic. Only the sign comes from the rounding (decision 261).
 
 **Non-seam corners, 144 texels.**
 
@@ -103,11 +103,11 @@ No texel comes within 0.25 of Painter's E: 0 of 18,252. The factor's size, 1/384
 | √2 − 1 | 58 |
 | Decision 206's f = 0.4142245 | **144** |
 
-On tie-512-box16, r1 and r2, the object-space f is exactly √2 − 1, while Painter's f is still 0.4142245 there. Decision 206's constant f therefore holds on the ramp probes too, and it is a fixed part of the kernel, not rounding.
+On tie-512-box16, r1 and r2, the object-space f is exactly √2 − 1, while the reference program's f is still 0.4142245 there. Decision 206's constant f therefore holds on the ramp probes too, and it is a fixed part of the kernel, not rounding.
 
 ### 5. The seam residual is not a normalisation error
 
-A further check: whether Painter's seam value is Σ wP / D with D ≠ Σ w, which would push the residual along the absolute position. The solved δ scatters on the A rings (median −3·10⁻⁵ to +5·10⁻⁵, interquartile range up to 2·10⁻⁴). The residual left perpendicular to the position is the same order as the residual itself on every class. Rejected.
+A further check: whether the reference program's seam value is Σ wP / D with D ≠ Σ w, which would push the residual along the absolute position. The solved δ scatters on the A rings (median −3·10⁻⁵ to +5·10⁻⁵, interquartile range up to 2·10⁻⁴). The residual left perpendicular to the position is the same order as the residual itself on every class. Rejected.
 
 ### 6. Pinned Height on curved and folded meshes
 
@@ -127,7 +127,7 @@ The pinned values were predicted from the covered Height with three kernels:
 | Sphere | 2.0·10⁻³ | 2.2·10⁻² |
 | Bevelled cube | 3.6·10⁻² | 0.50 |
 
-On the folded seams the far taps carry most of the value, since the own-only mean is off by 0.5. But the object-space 4 nearest with 1/d_obj is not Painter's rule there either.
+On the folded seams the far taps carry most of the value, since the own-only mean is off by 0.5. But the object-space 4 nearest with 1/d_obj is not the reference program's rule there either.
 
 ## Decision
 
@@ -155,7 +155,7 @@ On the folded seams the far taps carry most of the value, since the own-only mea
 
 ## Consequences
 
-- The owner's 2026-10-18 ruling (the Wand identical to Painter everywhere, padding included) stays unmet. Its blocker is still item 2.7.
+- The owner's 2026-10-18 ruling (the Wand identical to the reference program everywhere, padding included) stays unmet. Its blocker is still item 2.7.
 - The float32 object-space distance is now known to fix only orderings, the border sign and the seam tie, and never weight sizes. Later passes need not look for the seam's 10⁻³ deviations, the 1/384 factor or the corner f in distance rounding of any frame.
 - These need no retesting:
   - float32 object-space 1/d or 1/d² weights;

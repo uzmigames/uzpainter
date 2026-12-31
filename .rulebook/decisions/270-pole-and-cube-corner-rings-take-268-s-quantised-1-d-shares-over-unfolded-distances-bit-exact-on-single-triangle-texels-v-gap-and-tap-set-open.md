@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What was known:**
 - **Decision 268:** a ring texel is an FMA lerp chain over at most 4 taps. Its fractions are the taps' exact 1/d shares, sorted and quantised to 10, 8 and 6 bits. It is bit-exact on every decoded seam-ring texel.
@@ -25,8 +25,8 @@ The straight edge and the order of tied shares belong to decision 267, so this p
 - **Coverage.** A covered texel is one where `infinite` equals `passthrough` on all 24 channels.
 - **3D maps.** Atlas texels are mapped to 3D through `request_fixtures.atlas_faces`, and the two meshes through `sphere.obj` and `bevelled-cube.obj`. The moved atlas uses the unmoved geometry: its scale and offset leave exact shares unchanged.
 - **Tap decode.** The candidates are the item's (or mesh's) covered texels, sorted by 3D distance from the ring texel's extrapolations. The decoder takes the fewest taps (at most 6) whose positive weights reproduce the 9 one-hot slots and the 6 code scalars to 3·10⁻⁷, with weights summing to 1.
-- **Bit-exactness.** All 24 output channels must equal Painter's float32 bits after decision 206's output rounding.
-- **How it ran.** On the CPU, with no Painter and no GPU, within the 2-hour box. The scripts stay in private scratch (`pad270/`), because they read oracle values.
+- **Bit-exactness.** All 24 output channels must equal the reference program's float32 bits after decision 206's output rounding.
+- **How it ran.** On the CPU, with no reference program and no GPU, within the 2-hour box. The scripts stay in private scratch (`pad270/`), because they read oracle values.
 
 ## Findings
 
@@ -91,7 +91,7 @@ The chain is decision 268's: innermost pair m = fma(fl(1 − t), v_b − v_a, v_
 - **What fails.** Neither that distance nor UV distance gives the decoded codes, on any of the 2,341 multi-tap texels.
 - **What it needs.** An unfolding across the chain of bevel facets (a geodesic distance). It was not built within the time box.
 
-**The 32 sphere misses.** All are 2-tap texels on row 255, the south pole's row at the tile border, one every 8 columns (one per segment). Painter's level-1 code is reproduced (383.67 rounds to 384), but 1 to 8 ulps differ on several channels. None of fma(1 − t, b − a, a), fma(t, a − b, b) or a multiply-add reproduces them, while the other 62 two-tap sphere texels are exact under the first form, 31 of them on row 255. So the code is right and either the tap values or the arithmetic differ at the tile border. That is open.
+**The 32 sphere misses.** All are 2-tap texels on row 255, the south pole's row at the tile border, one every 8 columns (one per segment). The reference program's level-1 code is reproduced (383.67 rounds to 384), but 1 to 8 ulps differ on several channels. None of fma(1 − t, b − a, a), fma(t, a − b, b) or a multiply-add reproduces them, while the other 62 two-tap sphere texels are exact under the first form, 31 of them on row 255. So the code is right and either the tap values or the arithmetic differ at the tile border. That is open.
 
 ### 4. The V-gap: three positions, chosen by a rule not found
 
@@ -120,8 +120,8 @@ Several rules were scored against the decoded tap sets of the 816 single-triangl
 | Own covered 8-neighbours plus the 2×2 window around the far point unfolded across each crossed seam edge (decision 268's seam window) | 515 / 816 |
 
 **The misses fall into two kinds.**
-- **Near a fan's apex.** Painter takes fewer taps than are available. Some texels copy their one own neighbour while far texels lie nearer. Others take the far tap from the triangle across the other spoke, not the one the texel is beyond.
-- **Just outside a 3D convex corner of the fan's rim.** Painter takes an own texel two rows in, at UV offset (0, −2), as a fourth tap, although a far texel is nearer. Decision 269 found that a flat straight edge never takes that tap.
+- **Near a fan's apex.** The reference program takes fewer taps than are available. Some texels copy their one own neighbour while far texels lie nearer. Others take the far tap from the triangle across the other spoke, not the one the texel is beyond.
+- **Just outside a 3D convex corner of the fan's rim.** The reference program takes an own texel two rows in, at UV offset (0, −2), as a fourth tap, although a far texel is nearer. Decision 269 found that a flat straight edge never takes that tap.
 
 So the tap set at poles is not yet a rule. The weights and the value are exact given the taps (findings 2 and 3).
 

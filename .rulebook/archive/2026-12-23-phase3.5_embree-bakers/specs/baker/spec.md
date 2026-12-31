@@ -11,10 +11,10 @@ When the parent acceptance is evaluated
 Then `phase3.5_embree-bakers` MUST stay open and name the missing child
 
 ### Requirement: Tier 2b Report Published
-The system MUST publish a Tier 2b report covering the ten `MeshMapUsage` bakers on the analytic fixtures and the wand and hat low/high/cage pairs, comparing hit/coverage evidence before maps, recording the Painter CPU backend of every golden, and passing a map only on exact equality or an owner-approved exception.
+The system MUST publish a Tier 2b report covering the ten `MeshMapUsage` bakers on the analytic fixtures and the wand and hat low/high/cage pairs, comparing hit/coverage evidence before maps, recording the reference CPU backend of every golden, and passing a map only on exact equality or an owner-approved exception.
 
 #### Scenario: Equal maps across thread counts
-Given the Painter CPU goldens for the bevelled cube with highs are in the private store
+Given the reference CPU goldens for the bevelled cube with highs are in the private store
 When the Tier 2b suite bakes all ten usages at two thread counts on the owner's machine
 Then every map MUST equal its golden or cite an approved entry of `parity/exceptions.json`, and the report under `parity/reports/phase3/` MUST contain numbers and hashes only
 

@@ -10,4 +10,4 @@ A command that opens a painted project, changes its colours from a palette file 
 - Affected specs: none
 - Affected code: src/
 - Breaking change: no
-- User benefit: production of assets without Painter
+- User benefit: production of assets without the reference program

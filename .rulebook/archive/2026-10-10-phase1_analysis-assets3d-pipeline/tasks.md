@@ -1,6 +1,6 @@
 ## 1. Implementation
 - [x] 1.1 Write docs/analysis/assets3d-pipeline/01-pipeline-overview.md
-- [x] 1.2 Write docs/analysis/assets3d-pipeline/02-painter-usage.md
+- [x] 1.2 Write docs/analysis/assets3d-pipeline/02-reference-usage.md
 - [x] 1.3 Write docs/analysis/assets3d-pipeline/03-bake-settings.md
 - [x] 1.4 Write docs/analysis/assets3d-pipeline/04-painting-recipes-and-materials.md
 - [x] 1.5 Write docs/analysis/assets3d-pipeline/05-export-and-consumers.md

@@ -12,7 +12,7 @@ This is the Codex plan review's F-003 (`docs/analysis/plan-purpose-review/02-del
 - The phase3.2 family tasks calibrate against private oracles (generator 2.5, grunge 2.4, filter 2.5, material 2.5), then run Tier 2a (3.1) on the same matrix. No case is held out.
 - §7 exposes `SourceSubstance.get/set_parameters` over the documented ranges, and no document says which parameters, seeds or geometry are certified.
 
-A fit can therefore match its calibration fixtures and still differ from Painter on the first edit. Frozen snapshots (§4) are exact-signature only and already refuse extrapolation.
+A fit can therefore match its calibration fixtures and still differ from the reference program on the first edit. Frozen snapshots (§4) are exact-signature only and already refuse extrapolation.
 
 The model panel ran one round, together with decision 221:
 

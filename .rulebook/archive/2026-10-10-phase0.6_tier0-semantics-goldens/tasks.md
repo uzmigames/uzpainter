@@ -1,5 +1,5 @@
 ## 1. Prerequisites
-- [x] 1.1 Prerequisites accepted: phase0.3_painter-oracle-recorder, phase0.5_private-oracle-store
+- [x] 1.1 Prerequisites accepted: phase0.3_reference-oracle-recorder, phase0.5_private-oracle-store
 
 ## 2. Implementation
 - [x] 2.1 Author the synthetic meshes (plane, sphere, bevelled cube) with UVs and the bitmap inputs (16-bit gradients, height ramps, AO mesh-map bitmap) with provenance; describe them in `parity/manifests/phase0/tier0-semantics.json`

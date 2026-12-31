@@ -14,7 +14,7 @@ When the channel is evaluated
 Then every value equals the `blend-component` s5 golden
 
 ### Requirement: PassThrough groups
-A `PassThrough` group SHALL composite as Painter does, evidenced by a Tier 0 golden recorded through Painter's documented API, or be recorded `not_migratable` by an owner scope decision.
+A `PassThrough` group SHALL composite as the reference program does, evidenced by a Tier 0 golden recorded through the reference program's documented API, or be recorded `not_migratable` by an owner scope decision.
 
 #### Scenario: PassThrough group
 Given a group in `PassThrough` holding two layers over a backdrop

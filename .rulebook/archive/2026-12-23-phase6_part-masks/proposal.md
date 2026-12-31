@@ -10,4 +10,4 @@ UzPainter computes these masks from the low mesh and its parts, by command, Pyth
 - Affected specs: none
 - Affected code: src/
 - Breaking change: no
-- User benefit: production of assets without Painter
+- User benefit: production of assets without the reference program

@@ -8,7 +8,7 @@
 
 Decision 222 requires a held-out set that is reserved before calibration and never used for fitting. A held-out case that was looked at to change a fit is spent. An asset is `exact` only when both sets are exact. Item 2.7 of `phase3.1_proc-backend-seam` needs a harness that enforces those rules.
 
-The Codex supervisor's SUP-014 allows this work early as a permitted slice, while Painter is busy. The slice runs on CPU only and is built and tested on synthetic families with authored formulas. It does not accept the task, and it certifies no Painter asset.
+The Codex supervisor's SUP-014 allows this work early as a permitted slice, while the reference program is busy. The slice runs on CPU only and is built and tested on synthetic families with authored formulas. It does not accept the task, and it certifies no reference asset.
 
 Building it raised six design forks. The model panel ran one round on them; its log is `E:/tmp/uzp-scratch/proc-harness/panel.log`.
 
@@ -67,7 +67,7 @@ Code: `tools/parity/proc_cert/` (`batch.py`, `fence.py`, `fingerprint.py`, `ledg
    - A report holds hashes only: of the batch, the domain, the case lists, the oracle blobs, the candidate's outputs and the candidate.
    - It also holds integer residual statistics from a histogram of per-value distances: code values for integer formats, ULPs for float formats (decision 305). They are max, exact sum, value count, mean, nearest-rank p99, and affected and total texels.
    - It is written as canonical JSON with no timestamp and no path.
-   - It states that sampled cases are evidence for the domain, not a proof over it. It certifies no Painter asset.
+   - It states that sampled cases are evidence for the domain, not a proof over it. It certifies no reference asset.
 7. **The §6 matrix, with decision 222's counts.**
    - `batch.json` declares the matrix: 3 meshes × 3 resolutions × parameter sets × 2 seeds.
    - The parameter sets are exactly one `defaults` set, at least one `recipe` set and exactly two `boundary` sets. Each set lies inside the domain, and no two sets have the same values.
@@ -94,5 +94,5 @@ Code: `tools/parity/proc_cert/` (`batch.py`, `fence.py`, `fingerprint.py`, `ledg
 1. Hostile code is out of scope (see the threat model). Native code that is already loaded can reach the files without an audit event. Python code inside the process can clear the fence's state. Such code can also hide fitted state from its declared identity. The fence catches careless reads by reviewed, project-written fitters, not deliberate fraud. Running fitters that are not reviewed would need OS-level isolation, which this harness does not provide.
 2. The fingerprint covers project modules reached by `import` statements. It does not cover modules loaded through `importlib.import_module` or `__import__` with a computed name, installed packages, or data files the code reads.
 3. The ledger is the durable spend record. A spend is durable only once the ledger change is committed. Deleting the file, or pointing `--ledger` at another file, removes the protection. Such a change shows in the repository's history.
-4. Float (EXR) oracles follow decision 305. Real batches under `parity/manifests/phase3/` still wait on Painter recordings. Local reports have no guard rule, so they are not committed under `parity/`.
+4. Float (EXR) oracles follow decision 305. Real batches under `parity/manifests/phase3/` still wait on reference recordings. Local reports have no guard rule, so they are not committed under `parity/`.
 5. The held-out oracle check compares blob hashes. The same values stored in another encoding (raw against PNG, say) hash differently and are not caught.

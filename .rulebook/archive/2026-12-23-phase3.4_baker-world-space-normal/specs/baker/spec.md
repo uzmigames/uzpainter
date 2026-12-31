@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: World-Space Normal Tier 2b Equality
-World-space normal maps MUST equal the Painter CPU goldens on the analytic fixtures and the wand and hat low/high/cage pairs, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
+World-space normal maps MUST equal the reference CPU goldens on the analytic fixtures and the wand and hat low/high/cage pairs, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
 
 #### Scenario: Sphere fixture
 Given the sphere fixture and its private `WorldSpaceNormal` golden

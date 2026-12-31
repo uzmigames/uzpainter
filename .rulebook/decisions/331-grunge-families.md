@@ -6,12 +6,12 @@
 
 ## Context
 
-`phase3.2_proc-grunge-families` items 2.1, 2.3 and the domain half of 2.6, with test 3.2 and the DX12 half of test 3.3, can be built without Painter. Items 2.2 (parameter discovery through the `Property` API), 2.4 (calibration), 2.5 (Tier 2a manifests), 3.1 and the oracle half of 3.3 need Painter recordings or goldens, and stay open. Facts at the start (main `c477be55`):
+`phase3.2_proc-grunge-families` items 2.1, 2.3 and the domain half of 2.6, with test 3.2 and the DX12 half of test 3.3, can be built without the reference program. Items 2.2 (parameter discovery through the `Property` API), 2.4 (calibration), 2.5 (Tier 2a manifests), 3.1 and the oracle half of 3.3 need reference recordings or goldens, and stay open. Facts at the start (main `c477be55`):
 
 - The seam, the HLSL host, the primitive library and the asset library exist (decisions 222, 303, 324). The filter families are declared uncertified (decision 328). No family is certified.
 - The primitive library's noises are not periodic: their lattice indices are not wrapped.
-- The recipes record grunges by Painter name. The body recipe records only a projection scale and a mask Levels per grunge. The hat recipe records each source's parameters and seed, read back through the documented API.
-- The publication rule (`05-procedural-content.md` §3) keeps Adobe content out. Painter names stay out of the shipped library until an asset is `exact` (decision 324).
+- The recipes record grunges by the reference program name. The body recipe records only a projection scale and a mask Levels per grunge. The hat recipe records each source's parameters and seed, read back through the documented API.
+- The publication rule (`05-procedural-content.md` §3) keeps vendor content out. The reference program names stay out of the shipped library until an asset is `exact` (decision 324).
 
 The coordinator's brief fixed the frame: the math comes from published sources only (decision 006), every status stays `unavailable`, no alias is registered, and no file outside the grunge files and their registration lines is changed while the generator families are built in parallel. No model panel ran. The forks below follow from those rules.
 
@@ -25,15 +25,15 @@ Code: `src/procedural/grunges.{h,cpp}`. Records: `assets/procedural/records/grun
    - `fabric_linen` is inventoried as the sash uses it: a single-channel thread mask. Its use as a full material belongs to `phase3.2_proc-material-families`.
    - Only the "ratio" variants of `bnw_spots_3`, `dirt_1` and the two grunge maps are recorded. Each gets one UzPainter asset.
    - A recipe's `tiling`, UV scale or triplanar scale is the fill's projection, not a parameter of the asset. The body's 3.5 is not a whole number, which confirms it.
-2. **Names.** Each asset is `uzasset://grunge/<id>@1`, usage `PROCEDURAL`, with a UzPainter name ("UzPainter Rock Grunge", ...). The inventory names the Painter asset each alias will carry. The alias table stays empty.
+2. **Names.** Each asset is `uzasset://grunge/<id>@1`, usage `PROCEDURAL`, with a UzPainter name ("UzPainter Rock Grunge", ...). The inventory names the reference asset each alias will carry. The alias table stays empty.
 3. **Six pattern kinds, one fixed configuration per asset.**
    - The kinds are fBm and ridged fBm of Perlin 2002 gradient noise on the z = 0 plane, spots, scratches and cracks on one Worley feature per cell, and a plain weave.
-   - Each asset fixes a kind, its periods, octaves or layers, gain and kind constants, and an optional fBm break-up. These are UzPainter's design choices, not fitted to Painter. Calibration (item 2.4) may change them, but only before it starts, or with a new held-out set (decision 222).
+   - Each asset fixes a kind, its periods, octaves or layers, gain and kind constants, and an optional fBm break-up. These are UzPainter's design choices, not fitted to the reference program. Calibration (item 2.4) may change them, but only before it starts, or with a new held-out set (decision 222).
    - The scratch directions and the spot radii come from a table in the parameter block.
 4. **Tiling.**
    - Every lattice is periodic. A cell index is taken modulo the period, and every distance is computed from the fractional part of the coordinate. So the texture continued past its border is the texture itself, bit for bit.
    - The texel coordinate (x + 1/2) P / R is exact in float32 for every period and resolution of the domain. This is what makes the float computation periodic, and the tiling test checks it.
-   - The `tiling` parameter is a whole number of repeats across the texture, from the set {1, ..., 8}. A fractional tiling would break the wrap, and Painter's own tiling semantics are not discovered yet.
+   - The `tiling` parameter is a whole number of repeats across the texture, from the set {1, ..., 8}. A fractional tiling would break the wrap, and the reference program's own tiling semantics are not discovered yet.
 5. **UzPainter's own parameters.**
    - Every asset has `balance`, `contrast`, `invert` and `tiling`. Some add `disorder` (spots), `rotation_variation` (scratches), `flip_horizontal` and `flip_vertical` (humidity), `hardness` and `shape` (cracks), or `tension_variation` (linen).
    - The inventory maps the recorded parameters onto these names by name only. A recorded parameter with no counterpart (`brush_pattern`, `random_mode`, `tile_ratio`, `rotate_by_45_degrees`) is outside the domain, so a request that carries it is refused. Nothing ignores it silently.
@@ -56,13 +56,13 @@ Code: `src/procedural/grunges.{h,cpp}`. Records: `assets/procedural/records/grun
 - **Periodic noise in the shared primitive library.** Deferred, not rejected. It belongs there once the generator families' work on `src/procedural` lands. Moving it later changes no output, because the operations are the same.
 - **A distinct kernel per asset.** Rejected. Seventeen bodies would mirror one CPU reference each. One body over six kinds keeps a single mirror to review.
 - **A continuous `tiling` range.** Rejected, because the texture would not wrap.
-- **Painter's recorded parameter names as the UzPainter names.** Rejected. Their ranges and meanings are undiscovered, and some names carry Painter's typos (`historgram_contrast`).
+- **The reference program's recorded parameter names as the UzPainter names.** Rejected. Their ranges and meanings are undiscovered, and some names carry the reference program's typos (`historgram_contrast`).
 
 ## Consequences
 
 - Items 2.2, 2.4, 2.5 and 3.1, the held-out half of 2.6 and the oracle half of 3.3 remain. 4.1 waits on them.
 - An asset whose calibration needs another kind or structure changes it before calibration starts.
-- The domain-refusal test 3.4 needs no Painter, but is not part of this slice.
+- The domain-refusal test 3.4 needs no reference program, but is not part of this slice.
 
 ## Amendment (2026-10-20, test 3.4)
 

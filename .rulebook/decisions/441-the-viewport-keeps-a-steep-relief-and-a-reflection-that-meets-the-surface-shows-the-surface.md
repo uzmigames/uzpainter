@@ -6,7 +6,7 @@
 
 ## Context
 
-The owner compared two painted creatures on 2026-12-24 and found the crust of the Abyssal Gargoyle, painted in UzPainter, less real than the one of the Abyssal Gnawer, painted in Substance Painter: it looked smooth, like melted plastic.
+The owner compared two painted creatures on 2026-12-24 and found the crust of the Abyssal Gargoyle, painted in UzPainter, less real than the one of the Abyssal Gnawer, painted in the reference program: it looked smooth, like melted plastic.
 
 In the pictures of `look` the crust had flat grey patches with sharp edges. The maps do not have them: only 1.7 % of the crust's texels are flat in the normal map. The Gnawer's own maps, drawn by the same command, show the same patches.
 

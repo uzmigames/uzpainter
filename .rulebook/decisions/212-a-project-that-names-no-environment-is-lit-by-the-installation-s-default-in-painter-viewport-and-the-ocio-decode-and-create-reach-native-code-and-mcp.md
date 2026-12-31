@@ -8,13 +8,13 @@
 
 Decision 207 left three follow-ups on the Wand-under-OCIO path:
 
-1. **The native decode.** The facade reads Painter's measured OCIO decode of an sRGB uniform colour from `python/uzpainter_facade/ocio_srgb.py` (449 entries, decision 202). The native `sync_stack` had only the Legacy rule, so decision 207 made it refuse an sRGB base colour under OCIO. That removed decision 115's "native group equals script group" evidence on the wand.
+1. **The native decode.** The facade reads the reference program's measured OCIO decode of an sRGB uniform colour from `python/uzpainter_facade/ocio_srgb.py` (449 entries, decision 202). The native `sync_stack` had only the Legacy rule, so decision 207 made it refuse an sRGB base colour under OCIO. That removed decision 115's "native group equals script group" evidence on the wand.
 2. **Capture on a created project.** The pipeline's `capture` on the OCIO wand was refused with "the project names no environment (RES-03: no substitute)".
    - Decision 132 §2: a new project starts with no environment, because the standard's environment cannot be shipped.
    - Decision 134 §4: a missing environment fails with no substitute, "so does a project that names no environment".
-   - Painter lights a new project with an installed default environment. That environment is a shelf asset, not a project resource, so it is not in `list_project_resources()`.
+   - The reference program lights a new project with an installed default environment. That environment is a shelf asset, not a project resource, so it is not in `list_project_resources()`.
    - The fixed standard's environments cannot serve:
-     - `common`'s Studio White Soft is an Adobe asset, used only as a private test input.
+     - `common`'s Studio White Soft is a vendor asset, used only as a private test input.
      - `ref_match`'s `TOS-RefMatch-Skeletal-Mage.exr` lives in Assets3D, and its shipping licence is an owner decision.
    - UzPainter ships one CC0 environment, `assets/environments/studio-small-09.exr` (SHA-256 `44dcbed0…`). Its provenance record gives it the role `non-parity-preview`, for "projects that do not light with a standard environment".
    - `painter_viewport` is never parity evidence (decision 148).
@@ -28,7 +28,7 @@ Model panel on item 2 (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5, 2026-10-13, o
 
 The claims:
 - C1, A is out (clean room; ref_match unlicensed): AGREE ×1, PARTLY ×2. The ref_match point is beside the question, since A names only `common`'s environment.
-- C2, C over B: PARTLY ×3. C does amend decision 134, and "least code" is unproven. All three still prefer C over B, because B makes every created project's resource listing differ from Painter's.
+- C2, C over B: PARTLY ×3. C does amend decision 134, and "least code" is unproven. All three still prefer C over B, because B makes every created project's resource listing differ from the reference program's.
 - C3, C does not violate RES-03: DISAGREE ×1 (GPT), PARTLY ×2.
   - GPT: RES-03 speaks of resources stored with the project; an installed file is not one. C needs an explicit, preview-only exception.
   - Kimi and Grok: the installed file plus its hash fits the "retrievable locator plus hash" reading. Record it as an amendment, not as continuity.
@@ -57,7 +57,7 @@ The claims:
    - RES-03 is unchanged for every named environment: a project naming an environment whose bytes are missing still fails with no substitute. The exception does not reach `painter_iray` or any parity path.
    - Recorded as GPT asked: this narrows decision 134 §4 by amendment. It does not reinterpret it.
 4. **MCP `project_create` takes `ocio_config_hash`** (a 64-hex string, the native `Settings` member of decision 207).
-   - Painter's substance config creates an OCIO project with that hash.
+   - The reference program's shipped config creates an OCIO project with that hash.
    - Any other hash is refused `capability_gap` (`NotYetSupported`, `python::CheckCreateSettings`) before the job, so nothing is created. A malformed value is `invalid_arguments`.
    - Omitting it gives Legacy.
    - This replaces decision 207 §3's "MCP unchanged" for the worker only. The worker has no user environment to read, so this is an explicit argument and not a second channel for the scripts. The adapter and `run` stay unchanged.
@@ -66,8 +66,8 @@ The claims:
 
 ## Alternatives Considered
 
-- **A, the standard's `common` environment read from Painter's install.** Rejected: a product path would depend on an Adobe asset (clean room).
-- **B, importing the shipped environment at `create`.** Rejected: every created project would carry 1.3 MB and one more project resource than Painter lists. Decision 132 §2 would also change.
+- **A, the standard's `common` environment read from the reference program's install.** Rejected: a product path would depend on a vendor asset (clean room).
+- **B, importing the shipped environment at `create`.** Rejected: every created project would carry 1.3 MB and one more project resource than the reference program lists. Decision 132 §2 would also change.
 - **D, keeping the refusal.** Rejected: the owner's acceptance needs the Wand's capture step to run.
 - **Two hand-kept copies of the table, or a data file both read.** Rejected: the facade installs only `.py` files, and two hand-kept copies drift. Generating the native copy from the facade's table with a freshness test keeps one source.
 
@@ -78,7 +78,7 @@ The claims:
 - MCP clients can create the OCIO projects the pipeline uses.
 
 ### Negative
-- A project that names no environment renders lit by the CC0 studio, not by Painter's own default, which is unrecorded and unshippable. The receipt and `state()` say so.
+- A project that names no environment renders lit by the CC0 studio, not by the reference program's own default, which is unrecorded and unshippable. The receipt and `state()` say so.
 - A `painter_viewport` render now depends on the installed default file when the project names no environment.
 
 ## Amendment, 2026-11-03

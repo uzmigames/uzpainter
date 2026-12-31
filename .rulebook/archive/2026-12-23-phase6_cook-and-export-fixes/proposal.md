@@ -10,4 +10,4 @@ The cook reads 8-bit PNGs of any size, takes a policy for negative Z and counts 
 - Affected specs: none
 - Affected code: src/
 - Breaking change: no
-- User benefit: production of assets without Painter
+- User benefit: production of assets without the reference program

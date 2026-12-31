@@ -51,7 +51,7 @@ format, sRGB flag, mip count, encoder/settings, stored channels and `lossy: true
 Its `layout`/`channels` describe the canonical mapping; `dds.stored_channels`
 states RG for BC5 or RGBA for BC7. The canonical file has its own receipt/hash.
 
-This is an explicit native C++ API, separate from Painter's JSON configuration.
+This is an explicit native C++ API, separate from the reference program's JSON configuration.
 It does not establish UE 5.6 consumer acceptance.
 
 The shipped preset `unreal-engine-packed-dds` (decision 322) declares its
@@ -80,5 +80,5 @@ Pillow is a development-only decoder on the owner's machine.
 `tests/export/test_dds_publication.py` checks native opt-in planning, direct
 writing, publication, fixed-name delivery, receipts, interruption and refusal
 using authored fixtures. The task's evidence sections record the measured
-build modes and preserve the distinction between these checks and UE/Painter
+build modes and preserve the distinction between these checks and UE/the reference program
 acceptance.

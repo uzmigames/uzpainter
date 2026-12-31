@@ -8,7 +8,7 @@
 
 Item 2.2 of `phase1.15_compositor-colour-fits` fits the sRGB bitmap uses other than a 16-bit colour bitmap sampled 1:1 onto an sRGB8 channel. The Wand v1 pilot (phase1.25) is blocked by one of them: its `T_base` is an 8-bit sRGB colour bitmap, and the evaluator refused it with `evaluator:unsupported_source` in `SrgbDecoded` (`src/evaluator/evaluate.cpp`).
 
-The item asks to measure the admitted goldens first. A scan of every admitted manifest of the current envelope for a bitmap source in the sRGB space (set explicitly, or on BaseColor, Specular or Emissive with no space, where Painter's default applies) gives the following:
+The item asks to measure the admitted goldens first. A scan of every admitted manifest of the current envelope for a bitmap source in the sRGB space (set explicitly, or on BaseColor, Specular or Emissive with no space, where the reference program's default applies) gives the following:
 
 | Golden | Bitmap | Channel | Sampling | Space |
 |---|---|---|---|---|
@@ -22,10 +22,10 @@ No admitted golden holds an 8-bit grey sRGB bitmap, a resampled sRGB bitmap, an 
 
 Measured on recorded data (private store, counts only):
 
-- **8-bit colour.** `export-ocio-encode-legacy` s3 BaseColor equals the ramp's own codes, taken as sRGB8 codes, on every texel of PNG 16 (step 46, through the sRGB8 decode and the 16-bit sRGB encode), PNG 8 (step 47) and OpenEXR 32f (step 48, the sRGB8 decode), in r1 and in r2. The linear reading c / 255 (the Raw rule, which s4 confirms exactly) misses 195 072 of 196 608 values in each. The code is also what the 16-bit rule gives: an 8-bit code c is the 16-bit code 257 c (float32(c / 255) is float32(257 c / 65535)), and the sRGB decode of it stores c through the double-precision decode and through the GPU's float32 one for each of the 256 codes. Whether Painter decodes in hardware or in a shader, the stored code is c.
-- **16-bit grey.** `export-bit-depth` s7 BaseColor (grey A, no space set) equals the 16-bit rule applied to the grey code on each of the three channels, on every texel of its eight BaseColor exports (PNG 8, PNG 16, OpenEXR 16f and 32f, each done twice), r1 and r2. The linear reading misses 195 072 of 196 608 values. So Painter decodes a grey bitmap on BaseColor as sRGB and feeds the grey to the three channels.
+- **8-bit colour.** `export-ocio-encode-legacy` s3 BaseColor equals the ramp's own codes, taken as sRGB8 codes, on every texel of PNG 16 (step 46, through the sRGB8 decode and the 16-bit sRGB encode), PNG 8 (step 47) and OpenEXR 32f (step 48, the sRGB8 decode), in r1 and in r2. The linear reading c / 255 (the Raw rule, which s4 confirms exactly) misses 195 072 of 196 608 values in each. The code is also what the 16-bit rule gives: an 8-bit code c is the 16-bit code 257 c (float32(c / 255) is float32(257 c / 65535)), and the sRGB decode of it stores c through the double-precision decode and through the GPU's float32 one for each of the 256 codes. Whether the reference program decodes in hardware or in a shader, the stored code is c.
+- **16-bit grey.** `export-bit-depth` s7 BaseColor (grey A, no space set) equals the 16-bit rule applied to the grey code on each of the three channels, on every texel of its eight BaseColor exports (PNG 8, PNG 16, OpenEXR 16f and 32f, each done twice), r1 and r2. The linear reading misses 195 072 of 196 608 values. So the reference program decodes a grey bitmap on BaseColor as sRGB and feeds the grey to the three channels.
 
-End to end, through the plan and `WriteExport` (`uzp-export-tests export`), the rebuilt texture sets are byte-identical to Painter's files:
+End to end, through the plan and `WriteExport` (`uzp-export-tests export`), the rebuilt texture sets are byte-identical to the reference program's files:
 - `export-ocio-encode-legacy` s3 and s4 BaseColor at steps 46-48: 6 files, 12 of 12 comparisons;
 - `export-bit-depth` BaseColor, Specular and Emissive on all eight sets: 96 files, 192 of 192 comparisons. This includes s4 (`height-ramps` twice in LinearDodge) and s5 (grey A in SignedAddition) on the sRGB8 channels, which were refused before.
 
@@ -48,7 +48,7 @@ End to end, through the plan and `WriteExport` (`uzp-export-tests export`), the 
    - s0: an authored 8-bit grey ramp (every code 0-255) on BaseColor at 1:1, set to sRGB. Settles the 8-bit grey case.
    - s1-s3: field A (16-bit) and `srgb8-ramp` (8-bit) on BaseColor, set to sRGB. The UV projection is BilinearHQ with scale (2, 2), rotation 30 and offset (0.1, 0.2) in s1; BilinearHQ at scale (0.5, 0.5), which minifies, in s2; and Nearest at scale (2, 2) in s3. Settles resampling.
    - s4: field A set to sRGB on User3 RGB16, User1 RGB8, User5 RGB16F, User7 RGB32F, User2 L8 and User4 L16. Settles the other channel formats.
-   - s5: grey A as a mask fill effect's source, with `set_color_space(sRGB)` attempted. The recording keeps Painter's refusal if it refuses: the facade's recorded listing for a mask source offers only Raw, Data and DataSigned. Settles the mask source.
+   - s5: grey A as a mask fill effect's source, with `set_color_space(sRGB)` attempted. The recording keeps the reference program's refusal if it refuses: the facade's recorded listing for a mask source offers only Raw, Data and DataSigned. Settles the mask source.
    - s6-s8: field A on BaseColor in Working, in Legacy Linear and in Legacy sRGB. Settles the Working and Linear spaces.
 4. The capability entry `compositor` of `SourceBitmap.set_color_space` cites `export-ocio-encode-legacy` and `export-bit-depth`. `compositor:srgb-unrecorded` lists only what stays refused.
 
@@ -64,5 +64,5 @@ End to end, through the plan and `WriteExport` (`uzp-export-tests export`), the 
 - export-bit-depth's sRGB8 material channels are exact on every set, not five of eight.
 
 ### Negative
-- Item 2.2 stays open for the five refused variants until `srgb-bitmap-variants` is recorded (an owner action at Painter).
-- Painter's default colour space of a grey bitmap on BaseColor, as the facade reports it, is still item 2.1 (P20-A). The output shows a decode, but no readback of that tag is recorded.
+- Item 2.2 stays open for the five refused variants until `srgb-bitmap-variants` is recorded (an owner action at the reference program).
+- The reference program's default colour space of a grey bitmap on BaseColor, as the facade reports it, is still item 2.1 (P20-A). The output shows a decode, but no readback of that tag is recorded.

@@ -1,6 +1,6 @@
 """Prose against the admitted public API documentation (phase5.5_clean-history 2.1, 2.3, 5.3).
 
-The documentation is read at test time from the local Painter install (`UZP_PAINTER_PYTHON_DOC`
+The documentation is read at test time from the local reference install (`UZP_REFERENCE_PYTHON_DOC`
 names python-doc's `objects.inv`; javascript-doc is its sibling); the tests that need it skip
 where it is absent. No documentation text is stored in the repository: the detection cases
 below cut their spans out of the local pages at run time. The documentation-root refusals and
@@ -33,7 +33,7 @@ from tools.sources.doc_overlap import (
 def doc_roots() -> list[Path]:
     roots = doc_overlap.default_doc_roots()
     if not roots:
-        pytest.skip(f"Painter's public API documentation is absent ({doc_overlap.PYTHON_DOC_ENV})")
+        pytest.skip(f"the public API documentation is absent ({doc_overlap.PYTHON_DOC_ENV})")
     return roots
 
 
@@ -45,7 +45,7 @@ def corpus(doc_roots: list[Path]) -> DocCorpus:
 @pytest.fixture(scope="module")
 def doc_window(doc_roots: list[Path]) -> list[str]:
     """Twelve consecutive words of the first python-doc API page long enough to hold them."""
-    for path in sorted((doc_roots[0] / "substance_painter").rglob("*.html")):
+    for path in sorted(doc_roots[0].glob("[!_]*/**/*.html")):
         tokens = page_words(path)
         if len(tokens) >= 200:
             return tokens[100:112]
@@ -63,12 +63,12 @@ def test_inventory_prose_shares_no_span_with_the_documentation(corpus: DocCorpus
 
 def test_checked_files_cover_the_analyses_review_and_decisions() -> None:
     checked = {path.resolve().relative_to(REPO_ROOT).as_posix() for path in CHECKED_FILES}
-    parity = "docs/analysis/substance-parity/"
+    parity = "docs/analysis/reference-parity/"
     assert f"{parity}01-python-api-inventory.md" in checked
     assert f"{parity}08-review-response.md" in checked
     assert len([p for p in checked if p.startswith(parity)]) == 8
-    assert "docs/analysis/reviews/substance-parity-astra-review.md" in checked
-    assert "tools/capabilities/painter-api-inventory.json" in checked
+    assert "docs/analysis/reviews/reference-parity-astra-review.md" in checked
+    assert any(p.startswith("tools/capabilities/") for p in checked)
     decisions = sorted((REPO_ROOT / ".rulebook" / "decisions").glob("*.md"))
     assert decisions and all(path in CHECKED_FILES for path in decisions)
 
@@ -142,14 +142,14 @@ def test_allowlisted_names_and_number_runs_are_not_prose(
     corpus: DocCorpus, doc_window: list[str]
 ) -> None:
     cells = [
-        cell("Adobe Substance 3D Painter 12.1.0 python-doc (Python API 0.3.5)"),
+        cell("The reference program 12.1.0 python-doc (Python API 0.3.5)"),
         cell("`PBR Metallic Roughness`"),
         cell("uniform (1.0, 1.0, 1.0) at 0 / 0 / 0"),
     ]
     assert check_cells(cells, corpus) == []
     # A name is cut, not a pass for its sentence: the documentation span beside it still fails.
     span = " ".join(doc_window[:RUN_WORDS])
-    findings = check_cells([cell(f"Adobe Substance 3D Painter {span}")], corpus)
+    findings = check_cells([cell(f"PBR Metallic Roughness {span}")], corpus)
     assert len(findings) == 1
 
 

@@ -25,4 +25,4 @@
 
 ## Hosted CPU lane evidence
 
-- Run 38100063195 on commit 8e5f3bc (2026-10-11): `tests/mesh/test_mesh_certificate.py`, `test_mesh_import.py` and `test_mesh_reload.py` all passed on the hosted CPU lane (the Painter comparison skips there with oracle_unavailable; its evidence is the local run). The run's two `tests/store` failures come from a partial commit of the store task and are fixed in 4c75222.
+- Run 38100063195 on commit 8e5f3bc (2026-10-11): `tests/mesh/test_mesh_certificate.py`, `test_mesh_import.py` and `test_mesh_reload.py` all passed on the hosted CPU lane (the reference comparison skips there with oracle_unavailable; its evidence is the local run). The run's two `tests/store` failures come from a partial commit of the store task and are fixed in 4c75222.

@@ -28,7 +28,7 @@ Decision 226 also changed the output of inputs no recording holds, which decisio
 
 The phase-0 Iray reference `normal-ridges` (8-bit, blue codes 238 and above) is a render reference, not a channel golden.
 
-**`export-resize` under decision 226's rule.** The virtual normal maps were evaluated at the upscaled size through the export engine (`uzp-export-tests files` from `export_spec`, the CPU store). They were compared with Painter's OpenEXR 32f and PNG 16 files, r1 and r2:
+**`export-resize` under decision 226's rule.** The virtual normal maps were evaluated at the upscaled size through the export engine (`uzp-export-tests files` from `export_spec`, the CPU store). They were compared with the reference program's OpenEXR 32f and PNG 16 files, r1 and r2:
 
 - s0, Nearest: exact at 512 and 1024. Decision 226 does not change Nearest, because a 16-bit code written as a 16-bit code is itself.
 - s3, BilinearHQ: 2 048 of 262 144 texels differ at 512, and 6 880 of 1 048 576 at 1024, by up to 32 PNG 16 codes. Under the earlier float32 rule, 21 888 texels differed at 512 (decision 103).

@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 100 prepared 24 requested goldens for two Painter sessions (`parity/RECORDER.md` §11). The batch ran on 2026-10-12 on the owner's machine: Painter `12.1.5+js-api.1.1.20`, Legacy colour management (no `OCIO`, no `PAINTER_ACE_CONFIG`), documented API only, under the Assets3D Painter lock, throwaway projects only. The coordinator stopped the batch during Session L because the owner needed Painter. No recording was running when it stopped.
+Decision 100 prepared 24 requested goldens for two reference sessions (`parity/RECORDER.md` §11). The batch ran on 2026-10-12 on the owner's machine: the reference program `12.1.5+js-api.1.1.20`, Legacy colour management (no `OCIO`, no `PAINTER_ACE_CONFIG`), documented API only, under the Assets3D reference lock, throwaway projects only. The coordinator stopped the batch during Session L because the owner needed the reference program. No recording was running when it stopped.
 
 ## Decision
 
@@ -40,7 +40,7 @@ Admitted Tier 0 goldens join `recording_requests.ADMITTED`, and the generator pl
 
 Not recorded. The requests stay under `requests/`, to resume in a later session:
 
-1. `tier0/semantics/export-presets-legacy` (Session L). Painter crashed (process exit, crash dump `Adobe Substance 3D Painter.exe.87156.dmp`) in r1 at step 40: `list_project_textures` / export of the inline five-map preset at `sizeLog2` 7 (`probe-presets-bevelled-cube-inline-five-map-7`). Four of five maps were written, and the crash came while it wrote `uzp_staff_Normal`. Step 39, the same preset at `sizeLog2` 8, completed. It was not retried, so it is not known whether the crash reproduces. Resume by recording it once more in a fresh Legacy session. If it crashes again, the crash is the observation: split step 40 out under a new request name.
+1. `tier0/semantics/export-presets-legacy` (Session L). The reference program crashed (process exit, crash dump `<executable>.87156.dmp`) in r1 at step 40: `list_project_textures` / export of the inline five-map preset at `sizeLog2` 7 (`probe-presets-bevelled-cube-inline-five-map-7`). Four of five maps were written, and the crash came while it wrote `uzp_staff_Normal`. Step 39, the same preset at `sizeLog2` 8, completed. It was not retried, so it is not known whether the crash reproduces. Resume by recording it once more in a fresh Legacy session. If it crashes again, the crash is the observation: split step 40 out under a new request name.
 2. `tier0/api-probes/phase1-engine-computations` (Session L, last; may hang by design).
 3. `tier0/semantics/export-ocio-encode`, `tier0/semantics/export-presets-ocio` (Session O).
 4. `phase1/tier1/wand-v1` (Session O, `record-script --assets-root E:\UzmiGames\Assets3D`).
@@ -49,7 +49,7 @@ Not recorded. The requests stay under `requests/`, to resume in a later session:
 
 ## Alternatives Considered
 
-- Retry `export-presets-legacy` at once: rejected. The owner needed Painter.
+- Retry `export-presets-legacy` at once: rejected. The owner needed the reference program.
 
 ## Consequences
 
@@ -57,7 +57,7 @@ Not recorded. The requests stay under `requests/`, to resume in a later session:
 - phase1.16 (R1-R4 and R-090: bit depth, padding, alpha layouts, resize, dither), phase1.20 (R5's Legacy twin) and phase1.21/1.22 (seven of the eight R10 probes) have their recordings.
 
 ### Negative
-- phase1.17 (R6-R8), R5 under OCIO, the engine-computations probe and phase1.25 (R9) still wait for a Painter session.
+- phase1.17 (R6-R8), R5 under OCIO, the engine-computations probe and phase1.25 (R9) still wait for a reference session.
 
 ## Follow-ups
 - Resume the five requests above in the order of `parity/RECORDER.md` §11.

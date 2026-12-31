@@ -29,7 +29,7 @@ Native export runner SHA256 482a81eab6618efbe4d73850ba6c43d05bc7c4ebbe3506526941
 
 **(b) Seam runs.** Seams of one island join a run when they share a UV end, are collinear (UV |sin| at most decision 294's COLLINEAR, 1e-3) and have far triangles of one island. The join is transitive. A strip writes its run's ID. A ring texel discovers every seam of a run that owns a sample of its 3x3 neighbourhood, within the 1.78 reach cap.
 
-A lone endpoint edge, one whose run owns no sample, is no longer discovered. Painter drops that edge class on the recorded window-side texel (28, 82) and 77 more window texels. Decision 285's cube basis (4, 234) is kept: its 1.772004 endpoint edge is found through a collinear seam neighbour to the same far island. `test_ring_point_neighbours_and_reach_follow_decision_279` now builds that case.
+A lone endpoint edge, one whose run owns no sample, is no longer discovered. The reference program drops that edge class on the recorded window-side texel (28, 82) and 77 more window texels. Decision 285's cube basis (4, 234) is kept: its 1.772004 endpoint edge is found through a collinear seam neighbour to the same far island. `test_ring_point_neighbours_and_reach_follow_decision_279` now builds that case.
 
 **Evidence.** The table below counts differing ring coordinates per probe: the union over the probe's four infinite exports and all 24 components.
 - The pre-strip, strip and CPU-reference columns come from `tmp/scratch/strip-rule` (`score.py` and `table.py`).

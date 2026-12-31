@@ -6,14 +6,14 @@
 
 ## Context
 
-Decision 263 found that Painter's virtual normal reads, at covered island-edge texels, the float32 `infinite`-padded Height ring. Decision 287 found that this ring is the only thing still keeping the Tier 0 Normal from being exact end to end. With UzPainter's own covered normal and the current kernel, the covered Normal was 28,118 of 28,322 (`export-padding`), 60,669 of 61,440 (`export-padding-sphere`) and 52,947 of 53,336 (`export-padding-bevelled-cube`). Every miss came from a covered edge texel.
+Decision 263 found that the reference program's virtual normal reads, at covered island-edge texels, the float32 `infinite`-padded Height ring. Decision 287 found that this ring is the only thing still keeping the Tier 0 Normal from being exact end to end. With UzPainter's own covered normal and the current kernel, the covered Normal was 28,118 of 28,322 (`export-padding`), 60,669 of 61,440 (`export-padding-sphere`) and 52,947 of 53,336 (`export-padding-bevelled-cube`). Every miss came from a covered edge texel.
 
 This pass fitted that float32 Height ring on the three goldens. Their Height is float, so it gives two checks:
-- the exported OpenEXR 32f Height is the half toward zero of Painter's float32 ring (decision 263);
+- the exported OpenEXR 32f Height is the half toward zero of the reference program's float32 ring (decision 263);
 - at the stencil taps, decision 263's pinned float32 sets (647, 672 and 1,148 taps) must hold the value.
 
 **Method.**
-- **Setting.** CPU only (numpy and scipy). No Painter, no GPU and no `src/` change. The scripts read oracle values, so they stay in private scratch (`pad288/`). Only counts are recorded here.
+- **Setting.** CPU only (numpy and scipy). No reference program, no GPU and no `src/` change. The scripts read oracle values, so they stay in private scratch (`pad288/`). Only counts are recorded here.
 - **The current kernel ("before").** `tests/export/padding_reference.py` at main (decisions 278, 279), with decision 280's tie order and tap count, and decision 281's 1/256 coverage snap and nearer fewest-hinge path for no-hinge taps. The snap covers no new texel on any of the three meshes.
 - **Probes.** `sphere-256` and `bevelled-cube-256` (decision 266) have the same mesh and the same coverage as the sphere and cube goldens (0 differing texels). Their 24 channels are a stronger check of the tap set and the weights, so a sphere or cube ring texel counts as exact only when it is Height-consistent and also bit-exact on all 24 probe channels. The probes keep decision 206's 1 − (1 − m).
 - **Holdout.** Every rule was also scored on decision 280's 16 probes (ramps, tie, atlas ×4, sweeps ×3, concave ×3). Each rule is compared per texel, so a loss cannot be hidden by gains elsewhere.
@@ -62,7 +62,7 @@ The Height values are signed. For m in [−1, −½], 1 − m lies in [1.5, 2], 
 
 **The misses.** On `export-padding` the remaining 23 misses lie on the island turned 30°. Their two side taps are 4.1·10⁻⁸ apart in relative distance. That is less than one float32 ulp, but above decision 280's tie tolerance (10⁻⁹), so the float64 distance ordered them.
 
-**The fix.** A brute-force search over every tap subset of the 5 × 5 window, in every tie order, finds the pinned value on all 23 texels. Painter takes the left side tap (−1, 0) before the vertical one. Decision 280's own-tap order gives exactly that, once the two are treated as tied.
+**The fix.** A brute-force search over every tap subset of the 5 × 5 window, in every tie order, finds the pinned value on all 23 texels. The reference program takes the left side tap (−1, 0) before the vertical one. Decision 280's own-tap order gives exactly that, once the two are treated as tied.
 
 **The tolerance.** The tie tolerance (`EQUAL_SHARE`) is raised to 10⁻⁷:
 - `export-padding` becomes 1,387 of 1,387.
@@ -92,7 +92,7 @@ Taps in another island keep decision 270's unfold.
 - the seam between the first and last pole triangles (u = 0 | 1) does not exist;
 - the 32 pole copies are not one vertex.
 
-**What Painter does.** Its decoded taps cross that seam: ring texels at x ≈ 0–8 take taps at x = 249–255.
+**What the reference program does.** Its decoded taps cross that seam: ring texels at x ≈ 0–8 take taps at x = 249–255.
 
 **The rule.** Weld by value (−0 = +0). This takes the sphere from 1,563 to 1,758 exact. No other Tier 0 fixture mesh has a negative zero, so the holdout is unchanged.
 
@@ -104,7 +104,7 @@ Taps in another island keep decision 270's unfold.
 
 **Counts.**
 - Sphere exact rises from 1,758 to 1,934: 202 texels gained, 13 lost.
-- The 13 need that tap. They are spread over segments with no pattern, so Painter's own rounding of this boundary decides them. They stay open.
+- The 13 need that tap. They are spread over segments with no pattern, so the reference program's own rounding of this boundary decides them. They stay open.
 - Holdout: `atlas-1024-moved` loses 1 and gains 1. The other 15 probes are unchanged.
 
 ### 7. What still misses
@@ -115,7 +115,7 @@ Taps in another island keep decision 270's unfold.
 
 | Class | Texels |
 |---|---|
-| Tile-border rows 0, 1, 254, 255 (decision 270's border-row item: Painter's apex rows at the tile edge) | 164 (96 tap set, 32 same taps, 36 undecoded) |
+| Tile-border rows 0, 1, 254, 255 (decision 270's border-row item: the reference program's apex rows at the tile edge) | 164 (96 tap set, 32 same taps, 36 undecoded) |
 | Self-fold window flip (§6) | 13 |
 | Undecoded (decision 270's decode needs more than 18 candidates) | 11 |
 | Other tap set | 10 (4 with own neighbours in two triangles) |
@@ -139,7 +139,7 @@ Taps in another island keep decision 270's unfold.
 | `export-padding-sphere` | 61,395 / 61,440 | 2,002 / 2,176 | 1,685 / 1,920 | 60,669 / 1,020 / 771 |
 | `export-padding-bevelled-cube` | 53,141 / 53,336 | 2,137 / 2,344 | 8,908 / 9,856 | 52,947 / 1,929 / 7,936 |
 
-- **`export-padding` is exact end to end.** Its 5 gutter misses are decision 276's seed ties. They are the same count as with Painter's own ring.
+- **`export-padding` is exact end to end.** Its 5 gutter misses are decision 276's seed ties. They are the same count as with the reference program's own ring.
 - **The sphere and the cube.** The remaining 45 and 195 covered misses are edge texels whose stencil tap is a §7 ring miss.
 - **The exported Height** (the half of the padded ring) is exact on 1,387, 2,010 and 2,043 ring texels. The interior is unchanged and exact.
 

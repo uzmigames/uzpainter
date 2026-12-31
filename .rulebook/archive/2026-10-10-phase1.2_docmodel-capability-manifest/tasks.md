@@ -13,7 +13,7 @@
 - [x] 3.2 Every entry validates against `capabilities.schema.json`
 - [x] 3.3 A `supported` entry without `tier_evidence` fails generation; a `desktop-only-omitted` entry without justification fails generation
 - [x] 3.4 The listed release gaps (paint layers and paint effects receiving bitmaps and projections, warp and UV-set-to-UV-set projections, UV-tile workflow, auto-unwrap, vector and font sources, material layering, USD export, TIFF/PSD/WebP/J2K export, arbitrary `.sbsar` evaluation) are present with status `release-gap`
-- [x] 3.5 Every `substance_painter` entry cites its public documentation anchor (an entry without one fails generation), and no brush-stroke symbol exists
+- [x] 3.5 Every `uzpainter` entry cites its public documentation anchor (an entry without one fails generation), and no brush-stroke symbol exists
 
 ## 4. Acceptance
 - [x] 4.1 All tests of this child green on the hosted CPU lane

@@ -6,12 +6,12 @@
 The `Normal` baker SHALL express the high-poly normal in the texturing mesh's MikkTSpace frame under the project's `TangentSpace` mode and encode it per `NormalMapFormat`, using the convention settled by the normal-convention fixture.
 
 #### Scenario: Hemisphere convention fixture
-Given the hemisphere fixture and its Painter-baked normal map in the private store
+Given the hemisphere fixture and its reference-baked normal map in the private store
 When UzPainter bakes the same fixture with `NormalMapFormat` OpenGL
-Then the decoded map MUST equal the Painter map at native precision
+Then the decoded map MUST equal the reference program map at native precision
 
 ### Requirement: Normal Tier 2b Equality
-Normal maps MUST equal the Painter CPU goldens on the analytic fixtures and the wand and hat low/high/cage pairs, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
+Normal maps MUST equal the reference CPU goldens on the analytic fixtures and the wand and hat low/high/cage pairs, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
 
 #### Scenario: Bevelled cube with highs
 Given the bevelled cube low/high pair and its private golden
@@ -45,13 +45,13 @@ When their results are serialized
 Then the AO-only representation MUST remain `UZPBAKE3`, and the Normal result MUST use `UZPBAKE4` with usage and configuration metadata
 And both usages MUST remain `pending-evidence` with their individual owner tasks until Tier 2b acceptance
 
-### Requirement: Painter's Texel Samples And Ray Directions
+### Requirement: the reference program's Texel Samples And Ray Directions
 The native baker SHALL place each texel sample by decision 408's rasterisation of the low UV triangles (float32 device coordinates, 1/256-texel vertices, the top-left edge rule) and interpolate with the snapped triangle's barycentric weights. With `SmoothNormals` on, the distance-based primary ray SHALL run along the interpolated averaged normal: at each low vertex the normalised sum of the distinct normals of the part's vertices at that position.
 
 #### Scenario: Hard-edged low faces
-Given the bevelled cube's hard-edged low faces and its chamfered high, baked with Painter's default `SmoothNormals`
+Given the bevelled cube's hard-edged low faces and its chamfered high, baked with the reference program's default `SmoothNormals`
 When the Tier 2b comparison runs
-Then the native hit texels MUST equal Painter's and every hit texel's code MUST equal Painter's
+Then the native hit texels MUST equal the reference program's and every hit texel's code MUST equal the reference program's
 
 #### Scenario: Shared UV edges
 Given a texel centre on an edge shared by two low UV triangles

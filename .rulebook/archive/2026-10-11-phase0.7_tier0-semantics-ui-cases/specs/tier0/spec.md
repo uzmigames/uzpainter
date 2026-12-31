@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: UI-only Tier 0 cases are recorded with a verified settings sheet
-The Tier 0 corpus MUST contain goldens for both height→normal project-setting methods, a height→normal strength sweep for each method, and a group in `PassThrough` mode with masks on the group and on a child. Every value set through Painter's UI (decision 029) SHALL be named in the public manifest's `applied_settings` with `applied_by: operator_settings_sheet`, and MUST be verified and recorded privately.
+The Tier 0 corpus MUST contain goldens for both height→normal project-setting methods, a height→normal strength sweep for each method, and a group in `PassThrough` mode with masks on the group and on a child. Every value set through the reference program's UI (decision 029) SHALL be named in the public manifest's `applied_settings` with `applied_by: operator_settings_sheet`, and MUST be verified and recorded privately.
 
 #### Scenario: Strength sweep recorded per method
 Given the authored height ramps
@@ -10,7 +10,7 @@ Then for each height→normal method there are goldens at the default strength a
 
 #### Scenario: A UI value that differs from the sheet is refused
 Given an operator settings sheet with a strength value
-When the value Painter shows differs from the sheet
+When the value the reference program shows differs from the sheet
 Then the recorder refuses the golden and writes nothing
 
 ### Requirement: Blobs private, hashes public

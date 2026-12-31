@@ -4,7 +4,7 @@
 ## 2. Implementation
 - [x] 2.1 Vendor libpng, zlib and tinyexr from upstream with licence files and origin records
 - [x] 2.2 Implement the five padding algorithms with `dilationDistance` on the render-layer dilation pass, fitted to Tier 0
-  - scope split, decision 090: `passthrough` everywhere and `infinite` on complete UV coverage implemented and exact (148/148 files byte-identical to Painter); `color`, `transparent`, `diffusion` (no recording) and `infinite` on islanded sets (partial fit published as a gap) refused before writing, owner phase1.18_export-engine item 6 (recording R-090 P5, P9).
+  - scope split, decision 090: `passthrough` everywhere and `infinite` on complete UV coverage implemented and exact (148/148 files byte-identical to the reference program); `color`, `transparent`, `diffusion` (no recording) and `infinite` on islanded sets (partial fit published as a gap) refused before writing, owner phase1.18_export-engine item 6 (recording R-090 P5, P9).
 - [x] 2.3 Implement resize (`sizeLog2` scalar and `[w,h]`) with the Tier 0-fitted filter
   - scope split, decision 090: no recording; refused before writing naming R-090 (P4), owner phase1.18_export-engine item 6.
 - [x] 2.4 Implement per-map dithering with the Tier 0-fitted algorithm
@@ -12,7 +12,7 @@
 - [x] 2.5 Implement bit-depth and colour encoding (sRGB for colour-managed channels, linear for data, signed normals at authoring precision, mesh maps at native precision)
   - scope split, decision 090: evaluator read-out written with the 16-bit UNORM rule (PNG) or as float32 (OpenEXR, signed values kept), sRGB8 User channels linear, all exact; 8-bit and 16f rules, mesh maps other than normal_base (R-090 P1, P2, P7), sRGB8 material channels (recorded, R-090 P10) and RGB+A (needs the plan's alpha sources, R-091) refused before writing, owner phase1.18_export-engine item 6.
 - [x] 2.6 Implement the deterministic PNG 8/16 writer (fixed zlib level and strategy) and the EXR 16f/32f writer
-  - scope split, decision 089/090: PNG 8/16 (grey, RGB, RGBA) and OpenEXR 32f writers byte-identical to Painter (1027/1027 PNG, 267/267 OpenEXR re-encoded); OpenEXR 16f has no recording (R-090 P2), owner phase1.18_export-engine item 6.
+  - scope split, decision 089/090: PNG 8/16 (grey, RGB, RGBA) and OpenEXR 32f writers byte-identical to the reference program (1027/1027 PNG, 267/267 OpenEXR re-encoded); OpenEXR 16f has no recording (R-090 P2), owner phase1.18_export-engine item 6.
 - [x] 2.7 Publish `parity/semantics/export-processing.json`
 
 ## 3. Tests

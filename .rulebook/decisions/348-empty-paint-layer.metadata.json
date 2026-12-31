@@ -1,7 +1,7 @@
 {
   "id": 348,
   "slug": "348-empty-paint-layer",
-  "title": "An empty paint layer is transparent; project.create makes Painter's Layer 1; the whole-bitmap operation stores a bitmap only as the plane's texels",
+  "title": "An empty paint layer is transparent; project.create makes the reference program's Layer 1; the whole-bitmap operation stores a bitmap only as the plane's texels",
   "status": "accepted",
   "date": "2026-10-21",
   "relatedTasks": [

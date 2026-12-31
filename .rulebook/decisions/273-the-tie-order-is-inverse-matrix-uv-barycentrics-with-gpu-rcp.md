@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What was known.** Every ring value is an FMA lerp chain over quantised 1/d shares, bit-exact given the order of the taps (decisions 267, 268 and 270). The one unknown left was the **tie order**: which of two exactly equal shares leads the chain.
 - Decision 267's comparator (own-triangle extrapolation, edge-function barycentrics, GPU sqrt, ties toward +u and +v) was exact on tie, r1 and r2, but got 1,150 of 1,661 on the atlas.
@@ -16,7 +16,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 **This pass** reads the order of every straight-edge tie on the three strips probes (5,824 ties each), lets the sweeps say which inputs the order depends on, fits the arithmetic, and checks it on every earlier probe.
 
 **How it ran:**
-- On the CPU with numpy, from the private store. No Painter, no GPU and no writes to Assets3D. The time box was 2.5 hours.
+- On the CPU with numpy, from the private store. No reference program, no GPU and no writes to Assets3D. The time box was 2.5 hours.
 - Every operation is float32, correctly rounded per operation, except the recording GPU's own sqrt and rcp tables (`tools/parity/fit/hwmath.py`). Each FMA is one rounding; on the moved atlas, an exact rational FMA gives the same result as the float64 one.
 - The order is read directly. In each ring texel, the one-hot slots (User0 to User2 of r1 `infinite`, step 45) give each diagonal's weight, and the larger weight leads.
 - Each copy's geometry is the written float32 mesh, rebuilt with `request_fixtures.sweep_layout` and `SweepCopy`.
@@ -26,7 +26,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 
 ### 1. What the sweeps say about the order, before any fit
 
-| Probe of decision 272 | Response of Painter's order | What it shows |
+| Probe of decision 272 | Response of the reference program's order | What it shows |
 |---|---|---|
 | F3 (y = ±40, ±44, ±48 cm, distant UV slots) | identical to the base in all three boxes | y and the UV slot do not enter |
 | F5, face order reversed | identical, 23 of 23 copies in every box | no last-writer or face-order effect |
@@ -105,11 +105,11 @@ Each alternative below was scored on the same sets. Each loses texels.
 | P′ = fl((P − c)·r) or fma(P, r, −c·r) | tie-512 665 or 710 |
 | Comparing d² without the sqrt | tie-2048 3,044 |
 
-**The GPU sqrt does real work.** On tie-2048 it merges 5 d² values that are 1 ulp apart, and Painter takes the fixed direction on all 5.
+**The GPU sqrt does real work.** On tie-2048 it merges 5 d² values that are 1 ulp apart, and the reference program takes the fixed direction on all 5.
 
 **The one miss** is the moved atlas texel (162, 326), on its left side.
-- The GPU sqrt makes it a tie, so the rule takes the fixed +v direction. Painter takes −v, which is the d² order.
-- On the moved atlas, Painter goes with the merged tie on 3 of the 4 texels where the sqrt merges unequal d².
+- The GPU sqrt makes it a tie, so the rule takes the fixed +v direction. The reference program takes −v, which is the d² order.
+- On the moved atlas, the reference program goes with the merged tie on 3 of the 4 texels where the sqrt merges unequal d².
 - No sqrt, rsqrt, distance-order, box-centre or reciprocal variant fixes it without breaking others.
 
 ### 5. Seam own-diagonal ties are not explained by this rule

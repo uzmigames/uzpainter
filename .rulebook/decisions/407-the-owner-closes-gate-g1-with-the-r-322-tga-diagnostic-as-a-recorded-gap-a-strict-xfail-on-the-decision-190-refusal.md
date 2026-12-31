@@ -9,7 +9,7 @@
 After the 2026-11-08 recording batch and decisions 404 to 406, six of the seven known failures of gate G1's second full gate (`parity/reports/phase1/gate-g1.md` §9.1, run on `58f7260b`) pass on re-run. The seventh, `tests/export/test_tga_capture_replay.py::test_r322_tga_capture_diagnostic`, fails for one reason only:
 
 - The native candidate refuses the R-322 setup's OCIO session at `encode_export` with `unsupported_source`: "under OCIO, only an 8-bit colour bitmap on an sRGB8 channel sampled 1:1 is recorded (… decision 190)". The setup's colour bitmap is RGB16.
-- Decision 406 refuted the one candidate rule for that route (strict comparison in the sRGB8 store). Painter stores the upper code on every exact threshold. The three 16-bit codes whose OCIO decode equals a threshold (2429, 6548, 14017) still store the lower code. The value the decode hands the store there is not identified (hypothesis: a decode evaluated differently for the sRGB8 and RGB32F channel formats).
+- Decision 406 refuted the one candidate rule for that route (strict comparison in the sRGB8 store). The reference program stores the upper code on every exact threshold. The three 16-bit codes whose OCIO decode equals a threshold (2429, 6548, 14017) still store the lower code. The value the decode hands the store there is not identified (hypothesis: a decode evaluated differently for the sRGB8 and RGB32F channel formats).
 
 The test is a diagnostic of a Phase 3 preset (`phase3.2_unreal-ue56-packed-preset` item 2.5). No G1 clause of `docs/roadmap.md` depends on it.
 

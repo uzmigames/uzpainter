@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Thickness Tier 2b Equality
-Thickness maps MUST equal the Painter CPU goldens on the analytic fixtures and the wand and hat pairs, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
+Thickness maps MUST equal the reference CPU goldens on the analytic fixtures and the wand and hat pairs, comparing hit/coverage evidence first; a difference MUST pass only through an owner-approved exception.
 
 #### Scenario: MaximizeRange enabled
 Given the sphere fixture with `MaximizeRange` enabled and its private golden

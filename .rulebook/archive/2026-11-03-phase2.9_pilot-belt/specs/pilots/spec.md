@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: Sash v5 Maps Equal The Painter Goldens
-Every Sash v5 map (the Skeletal Mage piece `25-Faixa-Cintura` v5, which replaced Belt v5 as the second pilot by the owner's decision of 2026-10-18, decision 260) exported by UzPainter MUST equal the private Painter golden in native decoded values, unless an owner-approved exception in the register covers the difference.
+### Requirement: Sash v5 Maps Equal The reference program Goldens
+Every Sash v5 map (the Skeletal Mage piece `25-Faixa-Cintura` v5, which replaced Belt v5 as the second pilot by the owner's decision of 2026-10-18, decision 260) exported by UzPainter MUST equal the private reference golden in native decoded values, unless an owner-approved exception in the register covers the difference.
 
 #### Scenario: Sash v5 Tier 1
 Given the Sash v5 stack JSON, resources and external mesh maps

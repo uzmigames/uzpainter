@@ -10,4 +10,4 @@ The time and the memory of a production export are measured by stage and brought
 - Affected specs: none
 - Affected code: src/
 - Breaking change: no
-- User benefit: production of assets without Painter
+- User benefit: production of assets without the reference program

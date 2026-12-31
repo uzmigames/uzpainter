@@ -8,7 +8,7 @@ Review date: 2026-10-10. Scope: the four documents in `docs/analysis/technology-
 **Fact:** They contain decision-changing errors in texture bitrates, Python embedding, encoder capabilities/licenses, and project-save behavior.
 **Fact:** MCP revision **2026-07-28 is real** and is the current revision reached by the official specification landing page during this review.
 **Fact:** Its Tasks extension, per-request capabilities, `server/discover`, `tasks/update`, and task subscriptions are also real; older MCP knowledge would misclassify them.
-**Recommendation:** Define and measure Substance parity before selecting implementation and storage shortcuts.
+**Recommendation:** Define and measure reference parity before selecting implementation and storage shortcuts.
 **Recommendation:** Separate Python runtime distribution, C++ bindings, executable packaging, MCP transport, and ownership of renderer state.
 **Recommendation:** Retain lossless authoritative project data; compare chunked HDF5, SQLite, and a chunked custom container against a ZIP baseline.
 **Hypothesis:** UzPainter can substantially reduce the supplied `.spp` sizes through its data model and cache policy; no reduction factor is established.
@@ -36,13 +36,13 @@ Review date: 2026-10-10. Scope: the four documents in `docs/analysis/technology-
 
 ### 1. [blocker] [Recommendation] Acceptance parity must be an explicit engineering contract
 
-**Claim/verdict (Fact):** None of the four technology choices establishes that the same instructions produce the same Substance texture and render. Packaging, MCP, and containers do not reproduce Painter's compositing, procedural generators, baker, tangent basis, shading, lighting, or color pipeline. This is an uncovered acceptance requirement, not proof that parity is impossible.
+**Claim/verdict (Fact):** None of the four technology choices establishes that the same instructions produce the same graph texture and render. Packaging, MCP, and containers do not reproduce the reference program's compositing, procedural generators, baker, tangent basis, shading, lighting, or color pipeline. This is an uncovered acceptance requirement, not proof that parity is impossible.
 
-**Evidence:** The user's 2026-10-10 acceptance premise; own technical knowledge, high confidence, not verified online for the overall equivalence claim. Adobe's [Painter 12.0 release notes](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/release-notes/version-12-0) document both a tone-mapper change and a CPU/GPU AO difference, illustrating why even the reference environment must be pinned.
+**Evidence:** The user's 2026-10-10 acceptance premise; own technical knowledge, high confidence, not verified online for the overall equivalence claim. The vendor's reference program 12.0 release notes document both a tone-mapper change and a CPU/GPU AO difference, illustrating why even the reference environment must be pinned.
 
-**Correction (Recommendation):** Specify whether equality means encoded-file bytes, decoded texels, or agreed visual/numeric tolerances. Pin Painter version, assets, generator implementations/seeds, mesh/UV/tangents, bake settings, resolution, working precision, color management, camera, lights/HDRI, render mode, and post-processing. Replay a canonical typed command sequence; natural-language interpretation needs a separately controlled translation step. Compare texture planes before export compression and renders separately. A tolerance cannot silently replace exact equality.
+**Correction (Recommendation):** Specify whether equality means encoded-file bytes, decoded texels, or agreed visual/numeric tolerances. Pin reference version, assets, generator implementations/seeds, mesh/UV/tangents, bake settings, resolution, working precision, color management, camera, lights/HDRI, render mode, and post-processing. Replay a canonical typed command sequence; natural-language interpretation needs a separately controlled translation step. Compare texture planes before export compression and renders separately. A tolerance cannot silently replace exact equality.
 
-### 2. [blocker] [Fact] PNG layers plus a manifest are not yet a complete Painter-equivalent project model
+### 2. [blocker] [Fact] PNG layers plus a manifest are not yet a complete reference-equivalent project model
 
 **Claim/verdict:** File 03 recommends one PNG per layer without defining how a layer's multiple material channels, masks, generators, filters, strokes, fill projections, dependencies, texture sets, and UV tiles survive a save/load round trip. Flattened pixels alone cannot preserve editable procedural behavior. Calling every bake result “transient” is conditional on retaining sufficient sources and an equivalent deterministic baker.
 
@@ -90,13 +90,13 @@ Review date: 2026-10-10. Scope: the four documents in `docs/analysis/technology-
 
 **Correction (Recommendation):** Define whether “standalone .exe” means one entry point with bundled runtime files, one delivery file that extracts at launch, or one executable with no adjacent/extracted dependencies. Measure the same dependency inventory under each candidate. Treat custom static CPython builds and static extension registration as a separate integration project. Keep all published footprint/startup ranges unconfirmed until measured.
 
-### 8. [minor] [Fact] Painter's Python version is correct, but the cited page does not prove its host architecture
+### 8. [minor] [Fact] the reference program's Python version is correct, but the cited page does not prove its host architecture
 
-**Claim/verdict:** Painter 12.0's update to Python 3.13 is confirmed. The cited API overview merely documents a scripting API; it does not prove the claimed executable location or C++ initialization technique. A `python.exe` path alone also cannot establish whether the application's scripting interpreter is in-process.
+**Claim/verdict:** the reference program 12.0's update to Python 3.13 is confirmed. The cited API overview merely documents a scripting API; it does not prove the claimed executable location or C++ initialization technique. A `python.exe` path alone also cannot establish whether the application's scripting interpreter is in-process.
 
-**Evidence:** [Adobe Painter 12.0 release notes](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/release-notes/version-12-0) versus the cited [API overview](https://experienceleague.adobe.com/en/docs/substance-3d-dev/painter-python/api/api-overview).
+**Evidence:** the reference program 12.0 release notes versus the cited API overview.
 
-**Correction (Recommendation):** Cite the release notes for the version. Mark the installation path and embedding implementation **unconfirmed** in this review. UzPainter can select a supported host design without reverse engineering Painter's binary.
+**Correction (Recommendation):** Cite the release notes for the version. Mark the installation path and embedding implementation **unconfirmed** in this review. UzPainter can select a supported host design without reverse engineering the reference program's binary.
 
 ### 9. [blocker] [Fact] BC7 and conventional UASTC LDR 4×4 are 8 bits per pixel
 
@@ -153,7 +153,7 @@ Review date: 2026-10-10. Scope: the four documents in `docs/analysis/technology-
 
 **Evidence:** [glTF 2.0 specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html), verified online.
 
-**Correction (Recommendation):** Describe `.gltf` plus external assets versus `.glb` packaging explicitly. For Basis textures, [KHR_texture_basisu](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_texture_basisu) permits ETC1S/BasisLZ and UASTC with optional Zstd, rather than arbitrary native-BC KTX2 images. Decide fallback PNG/JPEG images and `extensionsRequired` behavior. The extension's recommendation to prefer UASTC for non-color textures supports the original caution about ORM/normals, but still requires fidelity testing. Neither glTF nor GLB standardizes a Painter layer/effect project or BC7 Unreal pass-through.
+**Correction (Recommendation):** Describe `.gltf` plus external assets versus `.glb` packaging explicitly. For Basis textures, [KHR_texture_basisu](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_texture_basisu) permits ETC1S/BasisLZ and UASTC with optional Zstd, rather than arbitrary native-BC KTX2 images. Decide fallback PNG/JPEG images and `extensionsRequired` behavior. The extension's recommendation to prefer UASTC for non-color textures supports the original caution about ORM/normals, but still requires fidelity testing. Neither glTF nor GLB standardizes a reference layer/effect project or BC7 Unreal pass-through.
 
 ### 16. [major] [Fact] Lossless project preservation, image formats, and export compression are conflated
 
@@ -347,9 +347,9 @@ Review date: 2026-10-10. Scope: the four documents in `docs/analysis/technology-
 
 ### M8. [Recommendation] Chunked HDF5 with a documented UzPainter schema
 
-**Option:** Per-layer/per-channel/per-tile datasets, chosen lossless filters, explicit schema/version metadata, and exposed JSON inspection can preserve partial access and precision without reproducing Painter's storage policy.
+**Option:** Per-layer/per-channel/per-tile datasets, chosen lossless filters, explicit schema/version metadata, and exposed JSON inspection can preserve partial access and precision without reproducing the reference program's storage policy.
 
-**Trade-off:** Existing typed-array tooling and partial I/O versus library/filter deployment, chunk-cache tuning, possible fragmentation, and application-defined commits/history. Treat HDF5 as a candidate to measure, not a proxy for Painter's observed file sizes. Evidence: HDF Group [partial compressed I/O documentation](https://support.hdfgroup.org/documentation/hdf5/latest/improve_compressed_perf.html).
+**Trade-off:** Existing typed-array tooling and partial I/O versus library/filter deployment, chunk-cache tuning, possible fragmentation, and application-defined commits/history. Treat HDF5 as a candidate to measure, not a proxy for the reference program's observed file sizes. Evidence: HDF Group [partial compressed I/O documentation](https://support.hdfgroup.org/documentation/hdf5/latest/improve_compressed_perf.html).
 
 ### M9. [Recommendation] Separate a mutable working store from portable snapshots
 
@@ -365,10 +365,10 @@ Review date: 2026-10-10. Scope: the four documents in `docs/analysis/technology-
 
 ## Questions for the architect
 
-1. **[Recommendation]** Does “same texture and render” mean identical encoded bytes, identical decoded values, or an explicitly approved error metric? Which Painter version/render mode is the reference, and who approves any tolerance?
+1. **[Recommendation]** Does “same texture and render” mean identical encoded bytes, identical decoded values, or an explicitly approved error metric? Which reference version/render mode is the reference, and who approves any tolerance?
 2. **[Recommendation]** Is the replay input natural language or a frozen typed command sequence? How are interpretation, generator versions, seeds, and asset identities recorded to make replay deterministic?
 3. **[Recommendation]** Must existing `.spp`, `.sbsar`, smart materials, generators, and proprietary resources be imported/executed with equivalent semantics? What compatible runtime implementations and redistribution rights are available?
-4. **[Recommendation]** Which compositing, baking, tangent-space, shader/BRDF, light, and color-management behaviors must match Painter, and which are already available in UzEngine?
+4. **[Recommendation]** Which compositing, baking, tangent-space, shader/BRDF, light, and color-management behaviors must match the reference program, and which are already available in UzEngine?
 5. **[Recommendation]** Which state is authoritative: procedural graph, strokes, raster tiles, source meshes/assets, imported bakes, checkpoints? Which caches can be regenerated identically after a version change?
 6. **[Recommendation]** What are the required channel types, working precision, texture-set/UV-tile limits, sparse storage behavior, and normal-map conventions? Is lossy storage ever acceptable inside the project?
 7. **[Recommendation]** Does standalone mean one executable entry point, one self-extracting delivery file, or no external/extracted runtime files? Must operation and dependency loading be fully offline?

@@ -1,6 +1,6 @@
 # 09 — Project file format (`.uzp`)
 
-Implements D8 (`05-resolution.md`) and owner answer Q11 (decision 024): a self-contained portable file; 10 % of the matched `.spp` as the candidate size budget, measured by the census (§3); retention of the current and previous checkpoints plus the last 50 mutation revisions (§4). Owner answer Q6 (decision 020) governs Painter projects: no `.spp` reader (§5). Requirements: SAV-01…05, RES-01…04, NFR-04, NFR-08, QG-05, ARC-02 (`docs/prd.md`).
+Implements D8 (`05-resolution.md`) and owner answer Q11 (decision 024): a self-contained portable file; 10 % of the matched `.spp` as the candidate size budget, measured by the census (§3); retention of the current and previous checkpoints plus the last 50 mutation revisions (§4). Owner answer Q6 (decision 020) governs reference projects: no `.spp` reader (§5). Requirements: SAV-01…05, RES-01…04, NFR-04, NFR-08, QG-05, ARC-02 (`docs/prd.md`).
 
 ## 1. Container
 
@@ -43,7 +43,7 @@ Portable mode (default) embeds every dependency, including high-poly meshes and 
 
 ## 3. Compactness
 
-Compactness is measured from file sizes and dependency inventories obtained through permitted public APIs and filesystem metadata. No assumption about Painter's internal project representation is used. UzPainter stores original dependencies once, authoritative raster state and retained manifests, with regenerable caches optional. Compare matched content and retained-history policies after the reference application's documented compact-save operation; report project bytes plus external dependencies on both sides.
+Compactness is measured from file sizes and dependency inventories obtained through permitted public APIs and filesystem metadata. No assumption about the reference program's internal project representation is used. UzPainter stores original dependencies once, authoritative raster state and retained manifests, with regenerable caches optional. Compare matched content and retained-history policies after the reference application's documented compact-save operation; report project bytes plus external dependencies on both sides.
 
 The only facts recorded about the `.spp` baseline are public or externally observable: the files carry the HDF5 file signature, and the three body project files measure 879,248,615, 1,087,438,533 and 1,190,431,812 bytes (`00-Corpo-v5/v6/v6b.spp`; `docs/analysis/technology-options/03-project-container-format.md`, HDF5 row). The **census** (Phase 1 instrumentation on tunic v10, hat v8 and the three body versions) measures lossless dependency bytes + manifests + the history retained under §4 against a compacted `.spp` of the same content, with linked bytes counted on both sides. **Budget (owner Q11):** 10 % of the matched `.spp` is the candidate budget the census is measured against; the census report states the ratio per project, and the budget becomes a release gate once the owner confirms it with the census in hand.
 
@@ -53,9 +53,9 @@ The only facts recorded about the `.spp` baseline are public or externally obser
 |---|---|
 | Every committed mutation | One SQLite transaction: insert new blobs, plane versions and their chunk rows, insert a `revision` row (`kind = mutation`), insert the request's `operation` row, update `checkpoint('current')`. Cost is proportional to the change, so the file at rest always holds the last committed revision (this replaces a separate autosave). |
 | `save()` (facade `ProjectSaveMode.Incremental`) | Marks the current revision as a named checkpoint; moves `previous`. |
-| `save(Full)` / `compact` | Checkpoint, drop `cache`, garbage-collect planes, plane versions, plane chunks and blobs unreachable from every retained manifest (§1) and the `operation` rows of revisions no longer retained (raising the pruning horizon below), `VACUUM INTO` a temporary file, atomic rename. Painter's "Save and compact" equivalent. |
+| `save(Full)` / `compact` | Checkpoint, drop `cache`, garbage-collect planes, plane versions, plane chunks and blobs unreachable from every retained manifest (§1) and the `operation` rows of revisions no longer retained (raising the pruning horizon below), `VACUUM INTO` a temporary file, atomic rename. The reference program's "Save and compact" equivalent. |
 | `save_as(path)` | `VACUUM INTO` the new path (closed, portable), then the project relocates. |
-| `save_as_copy(path)` | `VACUUM INTO` the copy; the project stays where it was and keeps its dirty state (Painter semantics). |
+| `save_as_copy(path)` | `VACUUM INTO` the copy; the project stays where it was and keeps its dirty state (reference semantics). |
 | Retention (owner Q11) | The `current` and `previous` checkpoints, the last 50 mutation revisions and every checkpoint flagged `protected`. `compact` collapses older mutation revisions and older unprotected named checkpoints. An approved checkpoint flagged `protected` cannot be collapsed or overwritten (SAV-02, QG-05). |
 | Revert | Open any retained revision as the new `current`: a new revision whose manifest copies the selected manifest, including its raster-plane content bindings unchanged (§1); history is append-only. |
 | Dirty flag | `needs_saving()` = `current` revision ≠ last named checkpoint (exact, SAV-01). |
@@ -69,7 +69,7 @@ Interruption: SQLite's rollback journal guarantees the file is either the previo
 
 `meta.format_version` is semver. A reader refuses a newer major with an explicit error, migrates older minors in memory and writes the migrated manifest only on the next commit (the original file is left intact until then). Unknown manifest keys are preserved verbatim. `evaluator_profile`, `compat_profile` and `app_version` travel with every revision so an old project can be re-evaluated with the evaluator it was authored with.
 
-**Painter projects (owner Q6, decision 020).** UzPainter has no `.spp` reader and never opens one. A Painter project is migrated by rebuilding it: while Painter is installed, its state is read through Painter's documented Python API and replayed as UzPainter operations into a new `.uzp`; the migration is accepted when the exports are equal (`03-project-model.md` §7). The readback is private per-project migration data, never shipped or published.
+**Reference projects (owner Q6, decision 020).** UzPainter has no `.spp` reader and never opens one. A reference project is migrated by rebuilding it: while the reference program is installed, its state is read through the reference program's documented Python API and replayed as UzPainter operations into a new `.uzp`; the migration is accepted when the exports are equal (`03-project-model.md` §7). The readback is private per-project migration data, never shipped or published.
 
 ## 6. Inspection
 

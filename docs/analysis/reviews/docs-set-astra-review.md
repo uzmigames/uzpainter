@@ -11,13 +11,13 @@
 7. All 91 pipeline rows with a MUST component retain their IDs and MUST priority; several normative clauses and acceptance obligations were abbreviated.
 8. Root `LICENSE` is a complete Apache-2.0 license with a UzmiGames notice; dependency closure is not yet fully inventoried.
 9. Phase 0 has useful experiments and artifacts, but its entry/gates, approved source set and private-data boundary need the corrections below.
-10. Review was read-only except for this report: no application/build/test execution, bridge operation, Adobe-internal inspection or Assets3D post.
+10. Review was read-only except for this report: no application/build/test execution, bridge operation, vendor-internal inspection or Assets3D post.
 
 ## Document verdicts
 
 **Scope and counting.** All 24 requested files were reviewed. A01–A14 below are citation aliases for the full paths in this table; other aliases work the same way. A finding can affect several documents and is counted once in each applicable row, so column totals are not global finding totals. “Approve” means no separate correction identified in that file, not that software has been implemented or tested. Severity means: **blocker** prevents accepting the final set under an explicit owner rule; **major** changes behavior, acceptance, recovery, dependency closure or execution order; **minor** corrects scope wording or traceability without changing the chosen architecture.
 
-Paths are relative to `E:/UzmiGames/UzPainter` unless stated otherwise. `UZE` denotes `E:/UzmiGames/UzEngine` in the non-Adobe dependency-license evidence.
+Paths are relative to `E:/UzmiGames/UzPainter` unless stated otherwise. `UZE` denotes `E:/UzmiGames/UzEngine` in the non-vendor dependency-license evidence.
 
 | Document | Verdict | Blocker | Major | Minor |
 |---|---|---:|---:|---:|
@@ -52,11 +52,11 @@ Paths are relative to `E:/UzmiGames/UzPainter` unless stated otherwise. `UZE` de
 
 **Documents:** A05 §3, especially line 34; RESOLUTION D4.
 
-**Evidence:** the prescribed process takes preset structures and parameter collections observed through the reference API and describes the resulting public JSON as newly authored UzmiGames content. The observation method is permitted; the transition from observed asset content to independently authored distributable content is not established. Decision 002 permits behavioral reproduction and private oracles, while LIC §§1–2 forbids copying or redistributing Adobe assets/data. An API access path, renamed identifiers or a different serialization do not themselves establish independent authorship. This is a contradiction within the adopted route, not a request to reopen the rejected route.
+**Evidence:** the prescribed process takes preset structures and parameter collections observed through the reference API and describes the resulting public JSON as newly authored UzmiGames content. The observation method is permitted; the transition from observed asset content to independently authored distributable content is not established. Decision 002 permits behavioral reproduction and private oracles, while LIC §§1–2 forbids copying or redistributing vendor assets/data. An API access path, renamed identifiers or a different serialization do not themselves establish independent authorship. This is a contradiction within the adopted route, not a request to reopen the rejected route.
 
 **Exact replacement for the publication rule:**
 
-> Public smart presets are independently designed UzmiGames recipes expressed in the documented layer/effect model. Adobe preset trees, parameter collections and serialized readbacks obtained during observation remain private oracle or per-project migration data; changing their format or names does not qualify them for publication. Each shipped recipe records independently authored provenance and passes output-parity tests.
+> Public smart presets are independently designed UzmiGames recipes expressed in the documented layer/effect model. Vendor preset trees, parameter collections and serialized readbacks obtained during observation remain private oracle or per-project migration data; changing their format or names does not qualify them for publication. Each shipped recipe records independently authored provenance and passes output-parity tests.
 
 **Closure:** apply the distinction in both A05 and RESOLUTION; require a provenance record for each public recipe and transitive resource. Keep private extracted state available for permitted migration/testing, without treating it as a public asset-library source.
 
@@ -64,23 +64,23 @@ Paths are relative to `E:/UzmiGames/UzPainter` unless stated otherwise. `UZE` de
 
 **Document:** A09 §3, line 36.
 
-**Evidence:** that paragraph describes Adobe's proprietary project representation and cites historical internal-format analysis as its basis. Its contents are deliberately not repeated here. The owner's new rule and LIC §1.5 prohibit that kind of implementation description in final documentation. The compactness argument does not need it.
+**Evidence:** that paragraph describes the vendor's proprietary project representation and cites historical internal-format analysis as its basis. Its contents are deliberately not repeated here. The owner's new rule and LIC §1.5 prohibit that kind of implementation description in final documentation. The compactness argument does not need it.
 
 **Exact replacement:**
 
-> Compactness is measured from file sizes and dependency inventories obtained through permitted public APIs and filesystem metadata. No assumption about Painter's internal project representation is used. UzPainter stores original dependencies once, authoritative raster state and retained manifests, with regenerable caches optional. Compare matched content and retained-history policies after the reference application's documented compact-save operation; report project bytes plus external dependencies on both sides.
+> Compactness is measured from file sizes and dependency inventories obtained through permitted public APIs and filesystem metadata. No assumption about the reference program's internal project representation is used. UzPainter stores original dependencies once, authoritative raster state and retained manifests, with regenerable caches optional. Compare matched content and retained-history policies after the reference application's documented compact-save operation; report project bytes plus external dependencies on both sides.
 
-**Closure:** remove the prohibited characterization and its use as implementation evidence; retain the measured-census requirement and the explicitly hypothetical size budget. This review neither consulted nor reproduces the underlying Adobe representation.
+**Closure:** remove the prohibited characterization and its use as implementation evidence; retain the measured-census requirement and the explicitly hypothetical size budget. This review neither consulted nor reproduces the underlying vendor representation.
 
 ### F03 — Blocker — Recorded oracle data is simultaneously private and public/shipped
 
 **Documents:** A14 §6, lines 39–42; A03 §2; A06 §2.
 
-**Evidence:** A14 prohibits Painter-produced oracle records in the repository, but its hosted-CI description places recorded API readbacks in public manifests. A03 says captured template data is shipped as JSON; A06 specifies a shipped defaults capture. Decision 002 and PRD CLR-05 place recorded oracle outputs outside the public repository. This partition cannot depend on whether the output is a PNG or JSON. Independently authored compatibility facts and public-documentation-derived expectations are a different category from captured records and need explicit provenance.
+**Evidence:** A14 prohibits reference-produced oracle records in the repository, but its hosted-CI description places recorded API readbacks in public manifests. A03 says captured template data is shipped as JSON; A06 specifies a shipped defaults capture. Decision 002 and PRD CLR-05 place recorded oracle outputs outside the public repository. This partition cannot depend on whether the output is a PNG or JSON. Independently authored compatibility facts and public-documentation-derived expectations are a different category from captured records and need explicit provenance.
 
 **Exact replacement policy:**
 
-> Public manifests contain independently authored test inputs, public-documentation-derived expectations, schemas, software identities and hashes of private oracle records. Every recorded Painter output, including API readbacks, default/template captures and asset recipes, stays in the private store. Public templates and default tables are independently authored from permitted documented semantics with provenance; raw captured records are never shipped. Hosted CI compares independently authored public expectations. Comparisons against Painter's recorded values require private-store access.
+> Public manifests contain independently authored test inputs, public-documentation-derived expectations, schemas, software identities and hashes of private oracle records. Every recorded reference output, including API readbacks, default/template captures and asset recipes, stays in the private store. Public templates and default tables are independently authored from permitted documented semantics with provenance; raw captured records are never shipped. Hosted CI compares independently authored public expectations. Comparisons against the reference program's recorded values require private-store access.
 
 **Closure:** define the permitted public schema and private record schema, then test representative JSON records as well as images. A filename/signature guard alone cannot prove that public recipe JSON or renamed files contain no restricted data. Conversely, it must not reject independently authored fixture images merely because they are images.
 
@@ -102,7 +102,7 @@ This distinction does not prohibit learning compatibility facts through permitte
 
 **Documents:** LIC §3; A13 §2.
 
-**Evidence:** read-only inspection of the non-Adobe engine/dependency sources identifies these omitted components in selected source families:
+**Evidence:** read-only inspection of the non-vendor engine/dependency sources identifies these omitted components in selected source families:
 
 | Component | Selected-source evidence under `E:/UzmiGames/UzEngine/runtime` | License evidence |
 |---|---|---|
@@ -125,11 +125,11 @@ A07/A14 also require FLIP but do not identify the selected implementation or its
 
 **Evidence:** A10 adds an undocumented private compatibility route while promising that the facade mirrors only the documented interface. This is a scope/provenance contradiction; it is not a claim that its implementation was copied. A14 also restricts its recorder to documented APIs, without closing the end-to-end route for the required reference captures.
 
-**Correction:** remove the private entry from the documented Painter facade. Put any necessary adaptation in an explicitly UzmiGames-owned transport adapter targeting the native UzPainter capture API. State:
+**Correction:** remove the private entry from the documented reference facade. Put any necessary adaptation in an explicitly UzmiGames-owned transport adapter targeting the native UzPainter capture API. State:
 
-> The compatibility facade contains documented Painter symbols only. Pipeline adaptations for unsupported or private reference calls live in a separate UzmiGames adapter and are identified as migrations. The reference recorder uses documented APIs for state and an explicitly permitted, documented capture procedure for pixels; a private interface is not inferred from historical implementation files.
+> The compatibility facade contains documented reference symbols only. Pipeline adaptations for unsupported or private reference calls live in a separate UzmiGames adapter and are identified as migrations. The reference recorder uses documented APIs for state and an explicitly permitted, documented capture procedure for pixels; a private interface is not inferred from historical implementation files.
 
-**Closure:** specify and qualify the actual permitted live-reference capture procedure in Phase 0, including readiness/current-frame verification, before admitting render goldens. This can be an approved external observation procedure; it need not falsely be advertised as an Adobe public API call.
+**Closure:** specify and qualify the actual permitted live-reference capture procedure in Phase 0, including readiness/current-frame verification, before admitting render goldens. This can be an approved external observation procedure; it need not falsely be advertised as a vendor public API call.
 
 ### F07 — Major — WARP investigation became a mandatory Phase 0 success requirement
 
@@ -163,7 +163,7 @@ A07/A14 also require FLIP but do not identify the selected implementation or its
 
 **Exact replacement:**
 
-> A failed individual mutation leaves that mutation unapplied. A script exception may follow previously committed calls; its error receipt reports the last committed revision and partial changes. Atomic multi-call execution is available only through an explicitly declared native Transaction. The Painter facade preserves its documented grouped-modification and non-rollback behavior.
+> A failed individual mutation leaves that mutation unapplied. A script exception may follow previously committed calls; its error receipt reports the last committed revision and partial changes. Atomic multi-call execution is available only through an explicitly declared native Transaction. The reference facade preserves its documented grouped-modification and non-rollback behavior.
 
 **Closure:** compare single-call failure, an unwrapped multi-call script failure and explicit native-transaction failure. Do not hold a document lock across arbitrary callbacks or claim facade rollback that the compatibility contract does not provide.
 
@@ -255,7 +255,7 @@ A07/A14 also require FLIP but do not identify the selected implementation or its
 | INT-11 | “Consumer fixture runs” does not enumerate all current required handoffs | Publish a final-document consumer matrix for staff delivery, hat delivery, specular augmentation, the PBR renderer, applicable paint-render scripts, the Blender render standard and the review panel's Blender-built GLB; each row names the actual script/version, fixture and expected channel/precision/metadata bindings |
 | INT-02 / ARC-14 | A Python-disabled belt round cannot exercise every required typed operation | Add: “The belt round is an integration smoke test. Release also requires a requirement-to-typed-operation matrix and a Python-disabled conformance fixture for every required operation family.” Include native bake, reload, later node/effect/source kinds, export targets and strokes where in scope |
 
-**Source evidence:** `docs/analysis/assets3d-pipeline/08-requirements-for-uzpainter.md`, LAY-06/07 near lines 59–60, BAK-07 near line 47, INT-11 near line 145; PRD lines 71, 83–84, 155, 162 and 211. These are UzPainter product/pipeline requirements, not prohibited Adobe implementation evidence.
+**Source evidence:** `docs/analysis/assets3d-pipeline/08-requirements-for-uzpainter.md`, LAY-06/07 near lines 59–60, BAK-07 near line 47, INT-11 near line 145; PRD lines 71, 83–84, 155, 162 and 211. These are UzPainter product/pipeline requirements, not prohibited vendor implementation evidence.
 
 **MUST trace audit:** the following groups account for all 91 rows. Architecture numbers are the PRD's declared mapping, not proof of implementation.
 
@@ -289,7 +289,7 @@ A07/A14 also require FLIP but do not identify the selected implementation or its
 
 > The current implementation target is the pinned real-time viewport. Iray-equivalent output remains an unresolved owner requirement under Q2; it is not silently waived by this architecture and blocks any claim whose approved scope requires it.
 
-**Closure:** use that scope consistently in the vision, PRD, release report and capability manifest. Do not reopen the rejected Adobe-source implementation route; reference-output scope and source-provenance route are separate decisions.
+**Closure:** use that scope consistently in the vision, PRD, release report and capability manifest. Do not reopen the rejected vendor-source implementation route; reference-output scope and source-provenance route are separate decisions.
 
 ### F17 — Major — Phase 0 reintroduces blanket owner approvals despite usable defaults
 
@@ -333,11 +333,11 @@ Apply that wording to the resolution and roadmap, explicitly preserving the sett
 
 **Documents:** README document table, procedural-content row; A01 §2, procedural component row.
 
-**Evidence:** the README still advertises two legal routes, and the overview retains a reserved runtime-adapter slot. Decision 002 and RESOLUTION D4 close the Adobe-runtime/source-port routes; an extensible interface does not need to suggest that those product options remain active.
+**Evidence:** the README still advertises two legal routes, and the overview retains a reserved runtime-adapter slot. Decision 002 and RESOLUTION D4 close the vendor-runtime/source-port routes; an extensible interface does not need to suggest that those product options remain active.
 
 **Exact replacement:**
 
-> Independently implemented certified resource families and project-private frozen snapshots behind `IProceduralBackend`; no Adobe runtime adapter or redistributed Adobe content.
+> Independently implemented certified resource families and project-private frozen snapshots behind `IProceduralBackend`; no vendor runtime adapter or redistributed vendor content.
 
 Use “two backends,” where needed, to refer to the selected independent/snapshot implementations, not to two legal routes.
 
@@ -371,11 +371,11 @@ Use “two backends,” where needed, to refer to the selected independent/snaps
 
 ## Clean-room findings
 
-**Policy disposition:** decision 002 is binding and closes the implementation-route choice. This review accepts Apache-2.0, independently sourced implementations, documented API shape, no Adobe dependency/content redistribution and private oracles. It does not reopen the rejected port or propose a licensed Substance runtime. Permitted black-box observation does not automatically make its recorded content public, and product-owner authorization does not relicense third-party content.
+**Policy disposition:** decision 002 is binding and closes the implementation-route choice. This review accepts Apache-2.0, independently sourced implementations, documented API shape, no vendor dependency/content redistribution and private oracles. It does not reopen the rejected port or propose a licensed graph runtime. Permitted black-box observation does not automatically make its recorded content public, and product-owner authorization does not relicense third-party content.
 
 **Compliance findings:** F01 separates private observed asset state from public independent presets; F02 removes prohibited internal-description prose; F03 repairs the public/private oracle partition; F04 closes indirect reliance on unsanitized history; F06 separates the documented facade from a private historical compatibility need. The report cites the relevant UzPainter documents/sections only when identifying prohibited implementation material; it does not repeat that material or inspect the underlying files.
 
-**Provenance of the review:** architectural/pipeline evidence came from the requested UzPainter documents and permitted project requirements. License checks used non-Adobe dependency notices and official public license sources. None of the forbidden Adobe implementation/binary-format files was used as a source for this review.
+**Provenance of the review:** architectural/pipeline evidence came from the requested UzPainter documents and permitted project requirements. License checks used non-vendor dependency notices and official public license sources. None of the forbidden vendor implementation/binary-format files was used as a source for this review.
 
 ### License verification
 
@@ -389,13 +389,13 @@ Use “two backends,” where needed, to refer to the selected independent/snaps
 | Embree | Apache-2.0 | [Versioned Embree license](https://raw.githubusercontent.com/RenderKit/embree/v4.4.0/LICENSE.txt); qualify the chosen version/build and optional tasking dependency |
 | SQLite | Public domain | [SQLite copyright statement](https://www.sqlite.org/copyright.html) |
 | zstd / lz4 library | BSD-3-Clause branch / BSD-2-Clause | [zstd](https://raw.githubusercontent.com/facebook/zstd/dev/LICENSE), [lz4 library](https://raw.githubusercontent.com/lz4/lz4/dev/lib/LICENSE); choose the BSD route explicitly where dual-licensed |
-| OpenColorIO | BSD-3-Clause | [OpenColorIO license](https://raw.githubusercontent.com/AcademySoftwareFoundation/OpenColorIO/main/LICENSE); this does not license Adobe-supplied configurations |
-| etcpak / bundled bc7enc | BSD-3-Clause / local component MIT-or-public-domain terms | [etcpak license](https://raw.githubusercontent.com/wolfpld/etcpak/master/LICENSE.txt) and the selected non-Adobe component notice; retain component notices independently |
-| spng, ufbx, fastgltf, MikkTSpace, stb | Compatible permissive component terms | Local non-Adobe notices under `UZE/runtime/thirdparty/`: `spng/LICENSE`, `ufbx/LICENSE`, `fastgltf/LICENSE.md`, the MikkTSpace license header, `stb/LICENSE`; use each component's actual terms rather than labeling all “MIT” |
+| OpenColorIO | BSD-3-Clause | [OpenColorIO license](https://raw.githubusercontent.com/AcademySoftwareFoundation/OpenColorIO/main/LICENSE); this does not license vendor-supplied configurations |
+| etcpak / bundled bc7enc | BSD-3-Clause / local component MIT-or-public-domain terms | [etcpak license](https://raw.githubusercontent.com/wolfpld/etcpak/master/LICENSE.txt) and the selected non-vendor component notice; retain component notices independently |
+| spng, ufbx, fastgltf, MikkTSpace, stb | Compatible permissive component terms | Local non-vendor notices under `UZE/runtime/thirdparty/`: `spng/LICENSE`, `ufbx/LICENSE`, `fastgltf/LICENSE.md`, the MikkTSpace license header, `stb/LICENSE`; use each component's actual terms rather than labeling all “MIT” |
 | libjpeg-turbo, Tracy, astcenc, basis_universal | Respective IJG/BSD/zlib, BSD-3-Clause and Apache-2.0 terms | Corresponding local third-party license files; unused codecs remain outside the release closure unless actually linked |
 | D3D12MA, EnTT, bundled fmt, SPIRV-Reflect | MIT / MIT / MIT / Apache-2.0 | Selected-source and local-license paths in F05; missing inventory entries |
 | FLIP, if the upstream implementation is selected | BSD-3-Clause | [Upstream FLIP license](https://raw.githubusercontent.com/NVlabs/flip/main/LICENSE); identify the actual implementation rather than assuming a metric name supplies a dependency license |
-| DXC / DXIL package | Inventory's LLVM/NCSA attribution is plausible for the inspected package, with component notices | Non-Adobe `UZE/runtime/thirdparty/dxc/ReleaseNotes.md`, Licenses section, and [upstream DXC license](https://raw.githubusercontent.com/microsoft/DirectXShaderCompiler/main/LICENSE.TXT); do not infer the selected binary's terms merely from an unrelated/stale license file also in the folder |
+| DXC / DXIL package | Inventory's LLVM/NCSA attribution is plausible for the inspected package, with component notices | Non-vendor `UZE/runtime/thirdparty/dxc/ReleaseNotes.md`, Licenses section, and [upstream DXC license](https://raw.githubusercontent.com/microsoft/DirectXShaderCompiler/main/LICENSE.TXT); do not infer the selected binary's terms merely from an unrelated/stale license file also in the folder |
 | Agility SDK and Microsoft CRT binaries | Exact-package redistribution qualification remains open | Retain “not confirmed” until the actual chosen package, files and distribution conditions are recorded; do not call these DLLs Apache-2.0 |
 | Other listed direct libraries and transitive packages | Final closure remains a pin-time obligation | Record source/wheel hashes and notices for every selected component, including embedded compression, formatting/reflection helpers and Python wheels |
 

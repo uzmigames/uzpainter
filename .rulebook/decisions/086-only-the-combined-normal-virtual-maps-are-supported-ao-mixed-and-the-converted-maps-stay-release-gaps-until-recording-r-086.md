@@ -6,7 +6,7 @@
 
 ## Context
 
-Painter documents thirteen `virtualMap` names (export.html):
+The reference program documents thirteen `virtualMap` names (export.html):
 
 - `Normal_OpenGL`, `Normal_DirectX`, `AO_Mixed`;
 - `Diffuse`, `Specular`, `Glossiness`, `Unity4Diff`, `Unity4Gloss`, `reflection`, `1/ior`, `Glossiness2`, `f0`, `View_2D`.
@@ -19,7 +19,7 @@ Measured facts:
 - **AO_Mixed.** Its published operator (`parity/semantics/ao-mixed.json`, `calibrated`) is the float32 product of the AO mesh map and the AO channel, written at 8-bit precision with 12-bit truncation and the nearest code, ties down.
   - It is exact on `ao-mixed` s0, s2 and s3 against both recordings.
   - On s1, an AO fill at opacity 0.5, it misses 30 values against r1 and 17 against r2. Each miss is one 8-bit code, and each is within 0.03 of a 2^-12 step.
-  - Painter's own r1 (same session) and r2 (after reopen) differ at 27 AO_Mixed values there, while their AO channel exports are byte-identical. 10 values miss both recordings.
+  - The reference program's own r1 (same session) and r2 (after reopen) differ at 27 AO_Mixed values there, while their AO channel exports are byte-identical. 10 values miss both recordings.
   - Rejected operand models: the unquantised read-out, the lerp forms with and without fma, half-float operands or product, an 8-bit channel, and decoding by reciprocal multiplication.
 - **No goldens for the other ten maps.**
 
@@ -53,4 +53,4 @@ The model panel was consulted under the owner's delegation (cx/gpt-6-astra, kimi
 ## Consequences
 
 - Configurations using `AO_Mixed`, such as the future Unreal ORM and UzEngine ORM presets, fail before writing until R-086 is fitted. The Assets3D pipeline presets use only Normal_OpenGL and are unaffected.
-- The R-086 recordings must be made by the agent that owns Painter.
+- The R-086 recordings must be made by the agent that owns the reference program.

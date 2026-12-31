@@ -6,9 +6,9 @@
 
 ## Context
 
-Decision 209 measured one bilinear probe of an `R8G8B8A8_SRGB` texture exactly. It left two things open for item 2.7: how the anisotropic unit (`SampleGrad`, minification) combines its probes, where 515 of 96 000 validation samples were one binary16 step high, and how Painter builds its sRGB8 mip levels.
+Decision 209 measured one bilinear probe of an `R8G8B8A8_SRGB` texture exactly. It left two things open for item 2.7: how the anisotropic unit (`SampleGrad`, minification) combines its probes, where 515 of 96 000 validation samples were one binary16 step high, and how the reference program builds its sRGB8 mip levels.
 
-This session continued on the owner's RTX 4090 through Vulkan (`tools/parity/vk_sampler_probe`, flag 8), on synthetic textures only. It had a two-hour cap. No Painter data was read.
+This session continued on the owner's RTX 4090 through Vulkan (`tools/parity/vk_sampler_probe`, flag 8), on synthetic textures only. It had a two-hour cap. No reference data was read.
 
 The replica's probe geometry (decision 084's tables) was used unchanged. An instrumented build printed each sample's probes: level, offset, placement weight, multiplicity and taps. The hardware was then compared against models evaluated over those probes:
 
@@ -32,7 +32,7 @@ The replica's probe geometry (decision 084's tables) was used unchanged. An inst
    - They act as two separately truncated probes in 101 cases. One example is level 0 with weight 157 on code 1: the hardware loses 16/2^26, which is two truncated halves.
    - Neither the gradient's sign nor the placement weight decides between the two. "Split only on a negative sign" gives 88 of 96 000 differing samples, and "always split" gives 154.
    - Five single-level cases of this kind (all with a negative sign) return a value just below an exact binary16 tie, which no tested grid on the merged probe reproduces.
-4. **The mip chain is not measured.** The cap was reached before the comparison of Painter's `srgb-bitmap-minification` s0-s3 with candidate sRGB8 mip builds. Those candidates are the hardware-generated levels, and the box filter in linear re-encoded to codes with each rounding mode.
+4. **The mip chain is not measured.** The cap was reached before the comparison of the reference program's `srgb-bitmap-minification` s0-s3 with candidate sRGB8 mip builds. Those candidates are the hardware-generated levels, and the box filter in linear re-encoded to codes with each rounding mode.
 
 ## Decision
 
@@ -43,7 +43,7 @@ The replica's probe geometry (decision 084's tables) was used unchanged. An inst
    - Then run the validation plan to 0 differing samples.
    - Then measure the mip build against s0-s3.
    - Then mirror the rule in `evaluator_project.hlsl` and run DX12.
-   No Painter recording is needed. The held-out `resample-uv-heldout-*` goldens must stay out of every fit.
+   No reference recording is needed. The held-out `resample-uv-heldout-*` goldens must stay out of every fit.
 
 The model panel was not consulted. Nothing here is a choice: the counts are what the hardware shows, and the refusal follows the exactness rule.
 

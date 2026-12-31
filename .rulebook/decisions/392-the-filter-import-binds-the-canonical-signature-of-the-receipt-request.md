@@ -10,7 +10,7 @@ On 2026-11-02 the prepared import of the admitted Filter observation into the or
 
 The cause is in the importer, not in H or the request:
 
-- The snapshot bridge writes the receipt's `signature.params` as observed (`"params": source["parameters"]`), so a parameter Painter reports as a float keeps its type even when integral (`15.0`, `0.0`).
+- The snapshot bridge writes the receipt's `signature.params` as observed (`"params": source["parameters"]`), so a parameter the reference program reports as a float keeps its type even when integral (`15.0`, `0.0`).
 - `assets snapshot` parses that signature with `RequestFromSignature` and stores `SignatureJson(request)`. Its `ParamJson` writes an integral finite double as an integer. The entry key is `SignatureHash(request)`, the hash of that canonical form.
 - Two importer guards compared the receipt's raw signature, typed, with the stored entry's signature: `ExpectedDestination` step 3 (`DESTINATION_HOST_SNAPSHOT`) and `VerifyHostCapture` (`HOST_SOURCE_STATE_MISMATCH`). Any real receipt with an integral-double parameter therefore failed. H's host receipt has three such parameters. Its raw signature hashes to another key than the one the store holds, while the canonical form of its request hashes to exactly the stored key.
 - Every authored fixture wrote the receipt signature as `SignatureJson(request)`, and the destination fixture deliberately used only an integer and a non-integral double. So the bridge's real form was never tested.

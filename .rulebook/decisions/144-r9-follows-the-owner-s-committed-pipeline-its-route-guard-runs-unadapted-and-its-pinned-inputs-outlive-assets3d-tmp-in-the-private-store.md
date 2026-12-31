@@ -31,7 +31,7 @@ While this was being fixed, another session cleaned Assets3D's git-ignored `_tmp
    - the two `9a718b9` scripts from git objects, checked out with CRLF line endings.
 
    Nothing is written to Assets3D.
-4. **Approved sources.** Decision 040 is applied: new rows U-A3D-STACK-3, U-A3D-ROUTECHECK and U-A3D-MCPCLIENT-2 at `9a718b9`. The reviewer audited each delta. None contains Adobe content.
+4. **Approved sources.** Decision 040 is applied: new rows U-A3D-STACK-3, U-A3D-ROUTECHECK and U-A3D-MCPCLIENT-2 at `9a718b9`. The reviewer audited each delta. None contains vendor content.
 
 ## Alternatives Considered
 

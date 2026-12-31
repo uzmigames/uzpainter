@@ -6,7 +6,7 @@
 
 ## Context
 
-Front E of decision 367. Every baker task's Tier 2b item asks for Painter goldens "on plane, sphere and bevelled cube with highs" (`06-baking.md` §7). The batch inventory (`docs/analysis/painter-recording-backlog/01-inventory.md` §2) found three gaps: the fixtures existed only as C++ meshes (`tests/bake/bake_fixtures.h` and the `*_bake_cases.h`), no bake request generator existed, and no settings were declared. The recorder already replays bakes through the documented baking API (`BakingParameters.set`, `set_enabled_bakers`, `bake_async`, `BakingProcessEnded`; phase0.9_normal-convention-fixture). The task's rule: no invented semantics; what a task leaves open is listed, not chosen.
+Front E of decision 367. Every baker task's Tier 2b item asks for reference goldens "on plane, sphere and bevelled cube with highs" (`06-baking.md` §7). The batch inventory (`docs/analysis/reference-recording-backlog/01-inventory.md` §2) found three gaps: the fixtures existed only as C++ meshes (`tests/bake/bake_fixtures.h` and the `*_bake_cases.h`), no bake request generator existed, and no settings were declared. The recorder already replays bakes through the documented baking API (`BakingParameters.set`, `set_enabled_bakers`, `bake_async`, `BakingProcessEnded`; phase0.9_normal-convention-fixture). The task's rule: no invented semantics; what a task leaves open is listed, not chosen.
 
 ## Decision
 
@@ -25,12 +25,12 @@ Front E of decision 367. Every baker task's Tier 2b item asks for Painter golden
 - Residual drift risk: the sphere's `sin`/`cos` come from Python's C library, the C++ ones from the native toolchain's; a one-ulp double difference could flip a float32 rounding. No comparison measured this.
 
 ### 2. Settings shared by every request
-- Project at 512 px, normal map format OpenGL, tangent space the project default; `OutputSize` (9, 9), so no export resamples a mesh map (the normal-convention fixture's 512 px precedent; Painter's texture-set resolution does not go down to the C++ cases' 64 px).
-- `DilationWidth` 0 and export padding `passthrough`: the native bakers refuse a dilation above 0 and fill nothing (decisions 337 §2, 341 §1), so a golden holds Painter's raw texels. `SubSampling` stays at Painter's default, None.
+- Project at 512 px, normal map format OpenGL, tangent space the project default; `OutputSize` (9, 9), so no export resamples a mesh map (the normal-convention fixture's 512 px precedent; the reference program's texture-set resolution does not go down to the C++ cases' 64 px).
+- `DilationWidth` 0 and export padding `passthrough`: the native bakers refuse a dilation above 0 and fill nothing (decisions 337 §2, 341 §1), so a golden holds the reference program's raw texels. `SubSampling` stays at the reference program's default, None.
 - The scene's C++ request values: plane, slab and cube bake their highs at absolute distances (`RelativeScale` false; `MaxHeight`/`MaxDepth` 0.05/0.05, cube 0.05/0.04), because a relative distance is refused natively without a box size (`06-baking.md` §3). The cube uses `FilterMethod` By mesh name with the default suffixes. The sphere sets only `LowAsHigh`.
-- Every other parameter stays at Painter's default, recorded by the admitted Tier 0 baking-defaults captures (`assets/defaults/baking.json`). The recorder reads back every parameter a request sets.
+- Every other parameter stays at the reference program's default, recorded by the admitted Tier 0 baking-defaults captures (`assets/defaults/baking.json`). The recorder reads back every parameter a request sets.
 - One baker per golden, so each task's golden stands alone; Curvature FromNormalMap enables Normal too (task item 2.2: "from the baked Normal map of the same request").
-- Each golden exports its maps twice, PNG 16 and OpenEXR 32f, so the channel format items (2.2 of WorldSpaceNormal, Opacity, the encodings) can be established without guessing Painter's storage. Recorded twice (r1; r2 after save and reopen). The bake backend is listed as uncontrolled.
+- Each golden exports its maps twice, PNG 16 and OpenEXR 32f, so the channel format items (2.2 of WorldSpaceNormal, Opacity, the encodings) can be established without guessing the reference program's storage. Recorded twice (r1; r2 after save and reopen). The bake backend is listed as uncontrolled.
 
 ### 3. The swept values (63 requests, `requests/tier2b/bakes/`)
 
@@ -47,17 +47,17 @@ Front E of decision 367. Every baker task's Tier 2b item asks for Painter golden
 The plane and the cube scenes are not cubic (the knob and decoy widen the cube scene's box), which is what decision 337 §4 asks of Position's normalisation goldens.
 
 ### 4. Recorder: `set_curvature_method`
-`substance_painter.baking.BakingParameters.set_curvature_method` (documented on the python-doc baking page, `CurvatureMethod.FromMesh` / `FromNormalMap`) is a recorder state call: `{"method": ..., "texture_set"?}`, refused offline otherwise, required to precede the last `bake_async` like the other baking settings, read back with `get_curvature_method` in both recordings. Added to `documented_symbols.json`; `test_provenance.py` checks it against the installed `objects.inv`.
+`uzpainter.baking.BakingParameters.set_curvature_method` (documented on the python-doc baking page, `CurvatureMethod.FromMesh` / `FromNormalMap`) is a recorder state call: `{"method": ..., "texture_set"?}`, refused offline otherwise, required to precede the last `bake_async` like the other baking settings, read back with `get_curvature_method` in both recordings. Added to `documented_symbols.json`; `test_provenance.py` checks it against the installed `objects.inv`.
 
 ### 5. Panel (2026-11-02, `cx/gpt-6-astra`, `cx/gpt-6.1-sol`, frozen diff)
 Neither raised a blocker on the bake requests. Their shared points, and what was done:
 - **Literal checks do not prove the port.** The test now also pins the C++ structure: corner and index order, winding, loop order, casts and merge order. A full proof needs a native dump of the C++ meshes; that stays open (native lock, fronts A and B first).
 - **`usemtl` without `mtllib`.** Kept: the admitted plane and normal-convention fixtures are written the same way, and their recordings named the texture set from `usemtl`. Each recording captures the texture sets it saw.
-- **OBJ units, z-up orientation, name matching.** Painter's own reading is what the goldens record; the requests assume nothing about it. A native comparison must establish the import scale and frame first. The cube's knob, cover and decoy are exactly the evidence decision 306 §3 asks for.
+- **OBJ units, z-up orientation, name matching.** The reference program's own reading is what the goldens record; the requests assume nothing about it. A native comparison must establish the import scale and frame first. The cube's knob, cover and decoy are exactly the evidence decision 306 §3 asks for.
 - **Untouched defaults are not re-read.** They are the admitted 12.2.0 Tier 0 baking-defaults captures of this envelope (fresh projects, r1 = r2 = r3). The texture recorder refuses baking-defaults captures, so a request cannot re-read them; this stays a stated assumption.
 
 ### 6. Not requested, and what is missing
-- **Height, Opacity, BentNormals.** Painter's documentation names no export map (`srcMapName`) for them (decision 110, P21-A reads them back only). No documented call reads their baked maps out, so no request records them. Missing: a documented read-out route, or a decision qualifying an indirect one (for example a fill sourced from the baked resource and exported as a document channel, which adds Painter's layer composition to the map).
+- **Height, Opacity, BentNormals.** The reference program's documentation names no export map (`srcMapName`) for them (decision 110, P21-A reads them back only). No documented call reads their baked maps out, so no request records them. Missing: a documented read-out route, or a decision qualifying an indirect one (for example a fill sourced from the baked resource and exported as a document channel, which adds the reference program's layer composition to the map).
 - **Height** also lacks its two `Divisor` values and the inflated sphere (decision 341 §3).
 - **ID** sources other than Mesh ID: the fixtures carry no vertex colours, materials or ID file. A cube split into more named meshes (more palette entries) is not authored.
 - **AO** `IgnoreBackfaceSecondary`/`Attenuation` sweeps and the buried-face fixture (item 3.4): not named as Tier 2b variants.
@@ -68,8 +68,8 @@ Neither raised a blocker on the bake requests. Their shared points, and what was
 
 - **A native verb dumping the C++ fixtures.** Not taken: it needs the native lock and a build, and the C++ geometry is closed-form. The source-literal test catches a changed constant.
 - **All bakers in one bake per scene.** Fewer sessions, but every task's golden would depend on the others' settings and a variant would re-bake all maps. Not taken.
-- **Painter's default dilation (32).** Not taken: the native bakers cannot reproduce dilation yet, so the raw texels would be hidden under an unrecorded fill.
-- **One export format per map.** Not taken: which format holds Painter's stored values exactly is what item 2.2 of several tasks has to establish.
+- **The reference program's default dilation (32).** Not taken: the native bakers cannot reproduce dilation yet, so the raw texels would be hidden under an unrecorded fill.
+- **One export format per map.** Not taken: which format holds the reference program's stored values exactly is what item 2.2 of several tasks has to establish.
 
 ## Consequences
 

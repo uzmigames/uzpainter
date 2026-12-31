@@ -1,7 +1,7 @@
 {
   "id": 276,
   "slug": "276-the-normal-gutter-is-the-mesh-map-on-the-padded-mesh-free-normal",
-  "title": "Outside the islands, Painter's Normal is the mesh map at each texel combined with the padded mesh-free normal, not the stencil of the padded Height",
+  "title": "Outside the islands, the reference program's Normal is the mesh map at each texel combined with the padded mesh-free normal, not the stencil of the padded Height",
   "status": "accepted",
   "date": "2026-10-19",
   "relatedTasks": [

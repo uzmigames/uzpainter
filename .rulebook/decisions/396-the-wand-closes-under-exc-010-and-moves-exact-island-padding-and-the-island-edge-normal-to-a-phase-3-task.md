@@ -10,7 +10,7 @@ The owner approved EXC-010 for the Wand v1 (decision 395). The Wand's Tier 1 run
 
 Item 2.7's own text says the Wand item is done only when that padding is exact on every texel (decision 259). That no longer matches the Wand's acceptance, which EXC-010 now covers. Left in the Wand, it holds the pilot and gate G1 on work that EXC-010 already excepts. That work has no end date: decisions 127 to 368 narrowed the residuals but have not closed them.
 
-Earlier splits set the pattern: decisions 130 (`phase1.15_compositor-colour-fits`) and 393 (`phase3.2_source-substance-presets-inputs`). The moved item gets a new owner task, the source item names it, and nothing claims the moved work is done.
+Earlier splits set the pattern: decisions 130 (`phase1.15_compositor-colour-fits`) and 393 (`phase3.2_source-graph-presets-inputs`). The moved item gets a new owner task, the source item names it, and nothing claims the moved work is done.
 
 ## Decision
 

@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What earlier passes left on the seam ring** (ring texels whose island edge is a UV seam):
 - the taps are about the 4 nearest of the own 8-neighbours plus a far strip (decision 262);
@@ -23,9 +23,9 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 - **Choice.** The decoder takes the fewest taps that reproduce the 15 one-hot and code scalars to 2·10⁻⁷ with positive weights.
 - **Code collisions.** The codes repeat every 255 columns and 390 rows, and that put a wrong tap on 6 ramp texels. Where two decodes fit equally, the one with the nearer taps is kept.
 
-**Bit-exactness** means all 24 output channels equal Painter's float32 bits after decision 206's output rounding: float32, then the 2⁻²⁴ grid with ties to even.
+**Bit-exactness** means all 24 output channels equal the reference program's float32 bits after decision 206's output rounding: float32, then the 2⁻²⁴ grid with ties to even.
 
-Everything ran on the CPU, from the private store: no Painter, no GPU, no writes to Assets3D, within the 2-hour box. The scripts stay in private scratch (`pad268/`), because they read oracle values.
+Everything ran on the CPU, from the private store: no reference program, no GPU, no writes to Assets3D, within the 2-hour box. The scripts stay in private scratch (`pad268/`), because they read oracle values.
 
 ## Findings
 
@@ -45,7 +45,7 @@ Those three grids are the UNORM codes of a share that is known to be at least 1/
 5. Quantise it: u = round((σ − 1/k)·k/(k − 1)·L), clamped to [0, L], and t_ℓ = 1/k + (k − 1)/k · u/L.
 6. The last tap takes whatever weight remains.
 
-The 10 + 8 + 6 = 24 bits look like a packed per-texel weight word. This is a reading of the arithmetic only, not a claim about how Painter is built.
+The 10 + 8 + 6 = 24 bits look like a packed per-texel weight word. This is a reading of the arithmetic only, not a claim about how the reference program is built.
 
 **The rule explains every earlier "not 1/d" constant:**
 
@@ -116,8 +116,8 @@ Interior seam-ring texels:
 | r15-p25 B | 256 | 127 | 129 |
 
 **What the misses are:**
-- **"Tied 4th slot".** Two own diagonals tie for the last place, and Painter keeps one of them. This is decision 262's 361 + 20 rows, ordered by the sign.
-- **r15-p25 B.** It is decision 262's 127 texels again. In alternate rows, Painter keeps a far texel 1.225 far texels along the seam from the far point and drops one at 1.275. No along-seam window, across-seam window or 2×2 far footprint separates the two halves.
+- **"Tied 4th slot".** Two own diagonals tie for the last place, and the reference program keeps one of them. This is decision 262's 361 + 20 rows, ordered by the sign.
+- **r15-p25 B.** It is decision 262's 127 texels again. In alternate rows, the reference program keeps a far texel 1.225 far texels along the seam from the far point and drops one at 1.275. No along-seam window, across-seam window or 2×2 far footprint separates the two halves.
 
 ## Decision
 

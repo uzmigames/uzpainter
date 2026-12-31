@@ -1,4 +1,4 @@
-# 348. An empty paint layer is transparent; `project.create` makes Painter's "Layer 1"; the whole-bitmap operation stores a bitmap only as the plane's texels
+# 348. An empty paint layer is transparent; `project.create` makes the reference program's "Layer 1"; the whole-bitmap operation stores a bitmap only as the plane's texels
 
 **Status**: accepted
 **Date**: 2026-10-21
@@ -6,7 +6,7 @@
 
 ## Context
 
-Task `phase4.1_nodes-paint-layers` items 2.1, 2.2, 2.4 (empty planes), 2.8, 3.5 and 3.7 can be done offline: no new recording is needed for them. Decision 105 §4 left Painter's default paint layer "Layer 1" to this task. Until now the evaluator and the support check refused every paint layer (`support.cpp`, `dag.cpp`).
+Task `phase4.1_nodes-paint-layers` items 2.1, 2.2, 2.4 (empty planes), 2.8, 3.5 and 3.7 can be done offline: no new recording is needed for them. Decision 105 §4 left the reference program's default paint layer "Layer 1" to this task. Until now the evaluator and the support check refused every paint layer (`support.cpp`, `dag.cpp`).
 
 Measured facts, from the admitted goldens of the current envelope `painter-12.1.5_js-api.1.1.20` (scan script `tmp/scratch/paint-layers/scan_layer1.py`, log `scan_layer1.log`, private records read through the oracle store):
 
@@ -15,7 +15,7 @@ Measured facts, from the admitted goldens of the current envelope `painter-12.1.
 - No instruction sequence deletes or edits "Layer 1": every `delete_node` names a node a step inserted, and every recorded insertion is at `top`.
 - The wand-v1 pipeline records "Layer 1" as the one root layer its sync hid.
 - `insert_paint` at `top` gives a `PaintLayer` named "Paint" (`phase1-layer-stack-events` s14, both recordings, with `LayerStacksModelDataChanged`). Inside a content stack it gives a `PaintEffect` named "Paint" (`phase1-layer-node-kinds` s5). The native default name was "Layer".
-- The native evaluator creates no "Layer 1" and matches many Tier 0 texture goldens exactly, all recorded over Painter's "Layer 1". On those configurations an empty paint layer at the bottom of the stack changes no channel. `fill-layer-readback`'s Height export is compared on every texel by `tests/python/test_pyapi_tier0.py`, now with "Layer 1" present natively.
+- The native evaluator creates no "Layer 1" and matches many Tier 0 texture goldens exactly, all recorded over the reference program's "Layer 1". On those configurations an empty paint layer at the bottom of the stack changes no channel. `fill-layer-readback`'s Height export is compared on every texel by `tests/python/test_pyapi_tier0.py`, now with "Layer 1" present natively.
 - The plane store (phase1.5) holds a plane's texels in the channel's native format without coverage. Its `DecodePng` and `DecodeExr` read a bitmap as a plane format only when the layout matches exactly.
 
 The hypothesis "every Tier 0 golden was recorded with an empty Layer 1" holds for the 327 goldens created by `project.create`, under the reading above. Only these five probes show it directly, all on the default template and a single texture set. For the templated goldens and for meshes with several texture sets, the layer is inferred from `project.create`, not read back.
@@ -38,8 +38,8 @@ The hypothesis "every Tier 0 golden was recorded with an empty Layer 1" holds fo
 
 ## Alternatives Considered
 
-- **Keep "Layer 1" out (decision 105 §4).** Rejected now that an empty paint layer is evaluated. Every structure readback, sibling walk, selection and sync differed from Painter's.
-- **Accept an empty paint layer only at the bottom with Painter's defaults.** Rejected. The layer contributes nothing anywhere, as a fill without a source does, and refusing a rename or a hide of "Layer 1" would refuse Painter's own recorded pipeline (the wand sync hides it).
+- **Keep "Layer 1" out (decision 105 §4).** Rejected now that an empty paint layer is evaluated. Every structure readback, sibling walk, selection and sync differed from the reference program's.
+- **Accept an empty paint layer only at the bottom with the reference program's defaults.** Rejected. The layer contributes nothing anywhere, as a fill without a source does, and refusing a rename or a hide of "Layer 1" would refuse the reference program's own recorded pipeline (the wand sync hides it).
 - **Accept empty paint effects too.** Not done. No golden records the output of one, and their content and mask mixes would be inferred.
 - **Convert or resample bitmaps in the whole-bitmap operation.** Rejected: no recording fixes the rule.
 
@@ -47,5 +47,5 @@ The hypothesis "every Tier 0 golden was recorded with an empty Layer 1" holds fo
 
 - Removed exclusions: "Layer 1" in `tests/python/test_pyapi_tier0.py` and `test_pyapi_facade_tier0.py`; `s30` and `s88` in `test_pyapi_observed_layer_tier0.py`; `s14` in `test_pyapi_observed_tier0.py`.
 - Capability entries follow the trace (decision 112): `insert_paint`, `PaintLayerNode` (context `any`) and `NodeType.PaintLayer` move to what the compared replays exercise. The `bitmap-or-projection-content` gaps stay.
-- Tests that assumed an empty new stack change with it. The Assets3D adapter's sync now hides "Layer 1", as Painter's wand-v1 run records. MCP tests no longer use a paint layer as their example of a native release gap.
+- Tests that assumed an empty new stack change with it. The Assets3D adapter's sync now hides "Layer 1", as the reference program's wand-v1 run records. MCP tests no longer use a paint layer as their example of a native release gap.
 - Items still open: 2.3 (excluded: projected bitmaps), 2.5, 2.6, 2.7, 3.1–3.4, 3.6, 3.8, 4.1.

@@ -5,7 +5,7 @@ P2-TUNIC in `docs/dag.md` (critical path), the milestone that counts in the owne
 
 ## What Changes
 - Tunic v10 rebuilt in UzPainter through the typed MCP tools (the Assets3D client path) from the pipeline's stack JSON and resources with identical external mesh maps: per-layer bindings by content hash with explicit overrides (`F03 → M_piping_lining_v9`), never a global filename replacement; `replace_height` (Height blend override, LAY-03); the double-sided state.
-- Tunic v10 Tier 1 goldens recorded on the owner's machine with `tools/parity/recorder/*.py` through Painter's documented API (project state read while Painter is installed and replayed, owner Q6; no `.spp` reader), at least twice with oracle stability classified; blobs and the per-project migration readback in the private store, hashes in `parity/manifests/`.
+- Tunic v10 Tier 1 goldens recorded on the owner's machine with `tools/parity/recorder/*.py` through the reference program's documented API (project state read while the reference program is installed and replayed, owner Q6; no `.spp` reader), at least twice with oracle stability classified; blobs and the per-project migration readback in the private store, hashes in `parity/manifests/`.
 - Dump-and-rebuild: the rebuilt tunic dumped, rebuilt from the dump and its resources into a new project, and exported.
 - Tier 1 report `parity/reports/phase2/tunic-v10-tier1.json`: every exported map, save/reopen, dump-and-rebuild, the three separate results and the exceptions relied on (numbers only).
 - If recovery blocks on a schema or binding problem, that investigation moves earlier without dropping the smoke fixtures (`docs/roadmap.md` rule 4).

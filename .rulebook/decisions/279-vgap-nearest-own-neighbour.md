@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What was open:**
 - **Decision 270, open item (a): the V-gap position.** A ring texel whose own neighbours lie in two triangles that meet only at a UV vertex uses one of three positions: the higher-index triangle's extrapolation (104 texels per atlas probe), the lower-index one (1), or each tap through its own triangle (20). Together they cover 125 of 133 texels. No UV rule chose between them, and the moved atlas switched 4 of them.
@@ -27,7 +27,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
   - Wand: BaseColor, Roughness and Metallic (BRM) exact. Height is scored as decision 277's LP consistency (the L16F operand cannot be recovered from PNG 16) and, for comparison, as exact codes.
   - Exactly tied shares may take any order, as in decisions 275 and 277.
 - **The concave gate.** Decision 277's 10° is used only as a placeholder for diagnosis. θ₀ belongs to decision 278.
-- On the CPU with numpy and scipy: no Painter, no GPU and no writes to Assets3D. The scripts stay in private scratch, because they read oracle values.
+- On the CPU with numpy and scipy: no reference program, no GPU and no writes to Assets3D. The scripts stay in private scratch, because they read oracle values.
 
 ## Findings
 
@@ -42,7 +42,7 @@ This replaces the reference's "highest-index own triangle".
 
 **Sweep seams, weight level.** Each V-gap texel's decoded weights were classified as left triangle, right triangle or per-tap:
 
-| Box | Comparator picks left → Painter left / per-tap | Comparator picks right → Painter right | Contradictions |
+| Box | Comparator picks left → the reference program left / per-tap | Comparator picks right → the reference program right | Contradictions |
 |---|---|---|---|
 | `centred` | 4 / 4 | 199 | 0 |
 | `offcentre` | 0 / 1 | 206 | 0 |
@@ -83,7 +83,7 @@ The fan's triangles are separate UV islands. Their shared spoke is a seam edge.
 | `box320` | 91 / 207 | 132 | **195 / 207** | 6,573 / 6,966 |
 
 - **The boundary rounding.** On a V-gap, the fold of q into the other island lands exactly on a texel centre. So floor(f_u − ½) and ceil(f_v − ½) are decided by rounding.
-  - Below the base vertex, Painter always takes the lower side on both axes (52 of 52).
+  - Below the base vertex, the reference program always takes the lower side on both axes (52 of 52).
   - In the V, it takes either side depending on the copy.
   - This is decision 275's open item (b), the float32 recipe of f, now with 60 more sweep texels to fit. It was not fitted here.
 - **The 12 remaining `box320` texels** take q from the right triangle, but they also take a texel of the left island at (−2, −1). That texel would lie in a window around the ring texel in the left island. No fold of the right triangle's q gives that window. This is open.
@@ -121,7 +121,7 @@ Decision 277's rule gives, on its own pools, 5,465 all four and 6,242 Height con
 **The concave gate does not explain the island deficit.** Gating the whole island recovers only 157 of the 1,331 texels it loses against the gated own-triangle reach (4,133 → 4,290, against 5,464). The rest come from **distant seam edges**:
 - they are convex or shallow;
 - their fold maps q next to far texels;
-- they add far taps that Painter does not take.
+- they add far taps that the reference program does not take.
 
 Capping the reach by distance recovers them. The gate is still needed on top of the cap (4,540 without it).
 

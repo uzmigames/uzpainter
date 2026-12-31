@@ -8,7 +8,7 @@
 
 `phase3.2_proc-generator-families` certifies eight mesh-map generators. On 2026-11-10 one of them is exact: `generator/occlusion@2` (decision 424; calibration 40 of 40, held-out 8 of 8). Decisions 423 and 424 were accepted in the model panel's root review the same day. The other seven are release gaps, each with recorded evidence (decision 423 §4, `docs/analysis/proc-generator-families/02-calibration-2026-11-09.md` §3). Each has a different blocker, and none of the blockers is inside this task:
 
-- **Dirt, Metal Edge Wear and Mask Builder - Legacy.** The seed alone changes their output at the defaults. They need Painter's seeded grunge, which is the work of `phase3.2_proc-grunge-families`.
+- **Dirt, Metal Edge Wear and Mask Builder - Legacy.** The seed alone changes their output at the defaults. They need the reference program's seeded grunge, which is the work of `phase3.2_proc-grunge-families`.
 - **Curvature and Mask Editor.** Equal curvature inputs give unequal outputs, so these two apply a multi-scale filter of the curvature mesh map. No public source describes that filter.
   - It does not belong in `phase3.2_proc-filter-families`. That task certifies filter assets on layer content: Sharpen, grayscale conversion, Levels and Blur.
   - It is processing inside a generator, on a mesh map.

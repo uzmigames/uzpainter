@@ -7,9 +7,9 @@
 
 ## Context
 
-Decision 223 wrote `infinite` padding on UV-islanded texture sets under exception EXC-007 (version 1). That exception held the texels inside the UV islands exactly equal to Painter's, and let the padding texels outside them differ. The register recorded it as `approved_by: owner`. The owner had not said yes to it: he had answered "n sei oq quer dizer isso, fale com outros modelos disponiveis no 9 router" ("I don't know what this means; talk to the other models"), and decision 223 took that as a delegation to the model panel. The proposal delivery review flagged the record (`docs/analysis/proposal-delivery-review/03-governance-and-guardrails.md`, F-013): the register said the owner had approved a term he had not understood.
+Decision 223 wrote `infinite` padding on UV-islanded texture sets under exception EXC-007 (version 1). That exception held the texels inside the UV islands exactly equal to the reference program's, and let the padding texels outside them differ. The register recorded it as `approved_by: owner`. The owner had not said yes to it: he had answered "n sei oq quer dizer isso, fale com outros modelos disponiveis no 9 router" ("I don't know what this means; talk to the other models"), and decision 223 took that as a delegation to the model panel. The proposal delivery review flagged the record (`docs/analysis/proposal-delivery-review/03-governance-and-guardrails.md`, F-013): the register said the owner had approved a term he had not understood.
 
-**The owner's answer.** On 2026-10-18 the owner (André) was asked, in plain words: "Posso aceitar a margem diferente para fechar a Varinha?" ("Can I accept the different margin to close the Wand?"). The margin means the padding texels outside the UV islands, which would differ from Painter's while every texel inside the islands stays identical. He answered himself, verbatim:
+**The owner's answer.** On 2026-10-18 the owner (André) was asked, in plain words: "Posso aceitar a margem diferente para fechar a Varinha?" ("Can I accept the different margin to close the Wand?"). The margin means the padding texels outside the UV islands, which would differ from the reference program's while every texel inside the islands stays identical. He answered himself, verbatim:
 
 > "Não, tudo idêntico" (no, everything identical)
 
@@ -25,13 +25,13 @@ Decision 223 wrote `infinite` padding on UV-islanded texture sets under exceptio
 3. **Decision 223 is superseded in this part**, which covers its §1, §2, §3, §6, §7 (the lift) and §8. Its measurements stand. Its coverage-only rule (§4) is kept as a measured candidate only (item 4 below). The coverage mask, the `covered` bound scope and the `padding` block of the Tier 1 report stay. The report keeps publishing the covered and uncovered statistics of each map, which is what the exact hunt reads.
 4. **`infinite` padding on a UV-islanded set is refused again before writing** (R-090).
    - `CheckPadding` (`src/export/padding.cpp`) refuses it with `NotYetSupported` in step 1 of `EncodeExport`, before anything is evaluated or written.
-   - The message names the cause (Painter's ring across UV seams, at seam corners and at poles is not identified, and the best-known rule misses its padding texels by up to 59,150 PNG 16 codes, decision 220). It also names the owner (`phase1.25_pilot-wand` item 2.7), recording R-090 and this decision.
+   - The message names the cause (the reference program's ring across UV seams, at seam corners and at poles is not identified, and the best-known rule misses its padding texels by up to 59,150 PNG 16 codes, decision 220). It also names the owner (`phase1.25_pilot-wand` item 2.7), recording R-090 and this decision.
    - No case is lifted: no recording shows the rule exact on any islanded set, not even on straight edges alone. The refusal is lifted only when item 2.7 makes the rule exact.
    - The writer stays behind the refusal. `ApplyPadding` and `EncodeFile` write it only when a caller asks for `InexactPadding::measure`. Only the `uzp-export-tests process` cases of the exact hunt ask for it. The export never does, and nothing inexact is written silently.
    - Decision 245 §1's "without the Normal under `infinite` (EXC-007)" no longer holds. On the Wand, any `infinite` export is refused, with or without the Normal. Its document maps export with `passthrough` only.
 5. **G1 needs both exact rules**:
    - exact `infinite` padding on UV islands (`phase1.25_pilot-wand` item 2.7);
-   - the exact island-edge Normal (decision 245: Painter's Height outside the islands).
+   - the exact island-edge Normal (decision 245: the reference program's Height outside the islands).
    
    The Wand's Tier 1 test still ends as an expected failure (decision 255). It now accepts either decided refusal: decision 245's, or this decision's. Any other refusal fails it.
 6. **Owner approval means the owner's own yes.**

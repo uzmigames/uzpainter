@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 15 of 15 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - The rays take 13 to 27 s of a bake of 24 to 53 s (`src/evaluator/PRODUCTION.md` section 4), so a GPU baker would save less than the steps after the rays, which `phase6_creature-bake` shortens.
 
 ## 1. Prerequisites
@@ -15,13 +15,13 @@
 
 ## 3. Tests
 - [ ] 3.1 `dx12_rt` vs `embree` on every Tier 2b fixture and usage: hit/coverage evidence first, then maps, texel for texel
-- [ ] 3.2 `dx12_rt` vs the private Painter CPU-bake goldens on the same fixtures
+- [ ] 3.2 `dx12_rt` vs the private reference CPU-bake goldens on the same fixtures
 - [ ] 3.3 Repeatability: two runs on the same build and GPU byte-identical
 - [ ] 3.4 Device without DXR Tier 1.1 (or the WARP adapter): explicit capability error, nothing published
 - [ ] 3.5 Qualification report in `parity/reports/phase4/` with exception proposals for any divergence
 
 ## 4. Acceptance
-- [ ] 4.1 Child acceptance met and reported to `phase4.3_dxr-baker`: `dx12_rt` qualified against Embree and the Painter goldens, or each divergence approved
+- [ ] 4.1 Child acceptance met and reported to `phase4.3_dxr-baker`: `dx12_rt` qualified against Embree and the reference goldens, or each divergence approved
 
 ## 5. Tail (docs + tests — check or waive with tailWaiver)
 - [ ] 5.1 Update or create documentation covering the implementation

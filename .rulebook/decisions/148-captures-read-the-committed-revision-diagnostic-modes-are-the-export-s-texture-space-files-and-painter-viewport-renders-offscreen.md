@@ -10,10 +10,10 @@ Task `phase2.2_preview-capture` implements `display.capture(path, mode, camera, 
 
 Facts on main:
 
-- `painter_viewport` (decision 134) is a deterministic compute pass: one sample per pixel, perspective rays from an eye and a basis, RGBA16F linear and RGBA16 display codes from the calibrated table. Its only display configuration is OCIO with Painter's substance config and `Default - sRGB`; anything else fails before GPU work with `unsupported_configuration ... (decision 038)`. It is a preview, never parity evidence.
+- `painter_viewport` (decision 134) is a deterministic compute pass: one sample per pixel, perspective rays from an eye and a basis, RGBA16F linear and RGBA16 display codes from the calibrated table. Its only display configuration is OCIO with the reference program's shipped config and `Default - sRGB`; anything else fails before GPU work with `unsupported_configuration ... (decision 038)`. It is a preview, never parity evidence.
 - Every project UzPainter creates is Legacy colour-managed (OCIO creation waits on phase1.15). Under OCIO the evaluator refuses every fill source, uniform colours included (phase1.15), and the export refuses the project (phase1.18). Today `painter_viewport` therefore renders only OCIO projects whose stacks have no fill source, and the export and its diagnostics run only on Legacy projects.
 - The Python API evaluates on a CPU evaluator (decision 111). The export and the views of decision 136 read the committed revision and refuse inside an open native Transaction. `materialMask/<uid>` is an export `diagnosticMap` source.
-- The render standard's `base_color` comparison pass is Painter's screen-space viewport "Base color / Single channel" display.
+- The render standard's `base_color` comparison pass is the reference program's screen-space viewport "Base color / Single channel" display.
 - `UzPainter.exe run --gpu-backend` creates no device until the first GPU operation (decision 111); the worker owns one engine.
 
 ### Model panel, one round (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5)
@@ -29,7 +29,7 @@ Facts on main:
 | C7. The worker's `capture` tool | PARTLY: GPU by mode; `painter_iray` before the path check; define `texture_set`/`stack`; contain every written file in the root | PARTLY: GPU by mode; conflicting selectors; return the file paths | AGREE |
 | C8. An unsupported configuration raises `UnsupportedInUzPainter` | AGREE | AGREE | AGREE |
 
-Every PARTLY point is adopted below, except a typed GPU-unavailable Python class (one vote): the refusal stays `RuntimeError` with the render layer's `gpu_backend_unavailable {backend, reason}` text, and the worker returns the `gpu_backend_unavailable` code as every GPU tool does. GPT's request to refuse non-square captures with a camera record until Painter's field-of-view orientation is measured was outvoted: the viewport is never parity evidence, and the assumption is recorded.
+Every PARTLY point is adopted below, except a typed GPU-unavailable Python class (one vote): the refusal stays `RuntimeError` with the render layer's `gpu_backend_unavailable {backend, reason}` text, and the worker returns the `gpu_backend_unavailable` code as every GPU tool does. GPT's request to refuse non-square captures with a camera record until the reference program's field-of-view orientation is measured was outvoted: the viewport is never parity evidence, and the assumption is recorded.
 
 ## Decision
 
@@ -48,8 +48,8 @@ Every PARTLY point is adopted below, except a typed GPU-unavailable Python class
    - It writes `path` (16-bit RGB PNG of the display codes) and `<stem>.exr` (RGB binary16 of the linear colour). Alpha is always 1 and is not written.
    - It renders today only OCIO projects with no fill sources (phase1.15, phase1.18).
 5. **Camera and sampling.**
-   - `camera` is a Painter camera record, validated as the display API does. Right, up and forward are `R·x`, `R·y` and `-R·z` with `R = Rx @ Ry @ Rz`, in Painter's Y-up scene space.
-   - `field_of_view` is used as the vertical angle. This is UzPainter's convention, not a measured Painter fact: square captures, such as the standard's 1200 × 1200, are unaffected.
+   - `camera` is a reference camera record, validated as the display API does. Right, up and forward are `R·x`, `R·y` and `-R·z` with `R = Rx @ Ry @ Rz`, in the reference program's Y-up scene space.
+   - `field_of_view` is used as the vertical angle. This is UzPainter's convention, not a measured reference fact: square captures, such as the standard's 1200 × 1200, are unaffected.
    - The default camera is the display state's default camera, else the preview's fit camera (`FitCamera`).
    - An orthographic camera raises `NotYetSupported`, because the pass casts perspective rays only. Its owner is the parent task, phase2.3_realtime-preview.
    - `size` is required. `samples` is absent or 1, and the receipt records 1, never the preset's Iray 256. `seed` is recorded and is not operative.
@@ -63,7 +63,7 @@ Every PARTLY point is adopted below, except a typed GPU-unavailable Python class
    - `backend` (`dx12` | `vulkan`; `cpu` for diagnostic modes), `adapter` and `driver` (DXGI user-mode version; both null on the CPU).
    - `samples`, `seed`, `camera` (null for diagnostic modes), `size`, `display_configuration` (`{mode, config_sha256, view}`; null for diagnostic modes).
    - `hashes` `{png, exr}`: the SHA-256 of the bytes written.
-8. **Adapter shim.** `_substance_painter.display.save_viewport(path, w, h, _)` calls `capture(path, "painter_viewport", size=(w, h))` and no longer rewrites its errors.
+8. **Adapter shim.** `_uzpainter.display.save_viewport(path, w, h, _)` calls `capture(path, "painter_viewport", size=(w, h))` and no longer rewrites its errors.
    - On the Legacy wand project, the pipeline's `capture` subcommand reaches the capture and fails with `UnsupportedInUzPainter ... unsupported_configuration`. This happens before any evaluation or device, writes nothing and leaves the revision unchanged.
    - The same shim, run through `UzPainter.exe run runner.py`, writes the PNG on the OCIO fixture. That fixture is opened natively in the call, because the facade, and so the adapter's session restore, refuses OCIO projects until phase1.15.
    - The pipeline subcommand's success path is a recorded scope split owned by phase1.15_compositor-colour-fits (OCIO creation, the facade's OCIO profile and fill evaluation) and phase1.18_export-engine (OCIO export).
@@ -82,6 +82,6 @@ Every PARTLY point is adopted below, except a typed GPU-unavailable Python class
 
 ## Consequences
 
-- No Painter recording is needed: captures are UzPainter-only, `painter_viewport` is never parity evidence, and the diagnostic modes equal UzPainter's own export.
+- No reference recording is needed: captures are UzPainter-only, `painter_viewport` is never parity evidence, and the diagnostic modes equal UzPainter's own export.
 - The task's tests run diagnostic modes on Legacy projects and `painter_viewport` on a hand-written OCIO bundle without fill sources. A freshness check of `painter_viewport` therefore mutates the display state (camera, environment rotation). Material changes are checked on the diagnostic modes.
 - Open: the screen-space Base-color viewport pass of the render standard has no owner in this task; the owner should assign it.

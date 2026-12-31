@@ -9,7 +9,7 @@ The 30-39 week roadmap is a hypothesis with no multi-week velocity data (all wor
 
 ## Decision
 
-Scope and order stay as planned. The Phase-1 pilot P1-WAND (Wand v1: instructions -> project -> evaluation -> PNG16 export -> comparison against Painter goldens) is the first schedule checkpoint, with its existing pass criteria (maps equal to the private goldens, byte-stable across two runs). When the pilot completes, pass or fail, the roadmap records a re-forecast of every remaining phase from the slice's measured wall-clock, failure causes and exception counts, labelling which estimates are measured from the slice and which remain extrapolated (bakers, procedurals and the path tracer are not validated by a compositor slice).
+Scope and order stay as planned. The Phase-1 pilot P1-WAND (Wand v1: instructions -> project -> evaluation -> PNG16 export -> comparison against reference goldens) is the first schedule checkpoint, with its existing pass criteria (maps equal to the private goldens, byte-stable across two runs). When the pilot completes, pass or fail, the roadmap records a re-forecast of every remaining phase from the slice's measured wall-clock, failure causes and exception counts, labelling which estimates are measured from the slice and which remain extrapolated (bakers, procedurals and the path tracer are not validated by a compositor slice).
 
 ## Alternatives Considered
 

@@ -30,7 +30,7 @@
 - [x] 5.3 Run tests and confirm they pass
 
 ## 6. Notes (scope splits and evidence)
-- Recordings: none. The typed tools run the native operations the `uzpainter` API already runs (shared through `src/python/edits.h`). The MCP layer is UzPainter's own control plane, and it reproduces no new Painter behaviour.
+- Recordings: none. The typed tools run the native operations the `uzpainter` API already runs (shared through `src/python/edits.h`). The MCP layer is UzPainter's own control plane, and it reproduces no new reference behaviour.
 - 1.1: left open on purpose, as phase2.5 left its own. phase2.4_supervisor-worker is merged on main but not accepted: its 4.1 waits on the Vulkan device cases (decision 121), the hosted CPU lane and G1. phase2.5_mcp-transport-registry is merged with its 1.1 open for the same reason. This task builds on their code on main.
 - 1.1 (decision 200, 2026-10-13): the hosted CPU lane is removed and no longer a condition of phase2.4, which waits on the Vulkan device cases (decision 121) and G1.
 - 1.1 (decision 221, 2026-10-13): the Vulkan device cases are no longer a condition of phase2.4_supervisor-worker; they are acceptance obligations of `phase3.1_vulkan-compute-parity` (items 3.4 and 4.1), which removes the acceptance cycle phase3.1 → phase2.10 → phase2.8 → phase2.4 → phase3.1. phase2.4 is held only by G1 (phase1.25_pilot-wand) through its children.
@@ -63,7 +63,7 @@
   - `mesh_reload` is a long, mutating job over the API's `MeshReloadCall`. `mesh_certificate` reads the import report.
 - 2.6: the phase2.5 hand-over is done. The capture's PNG is decoded by `_uzpainter_image.preview_png` (spng through `evaluator::DecodeBitmap`) and averaged down to a long edge of at most 512 px, as an 8-bit PNG block. `image {built, width, height, sha256, source_sha256}` describes it. The display, shader, camera and diagnostics tools were in place (decisions 038, 042, 132, 136).
 - 2.7:
-  - The six baking tools are registered with their schemas and declare `substance_painter.baking.*` or `uzpainter.baking.BakingParameters` release gaps (phase3.5_embree-bakers).
+  - The six baking tools are registered with their schemas and declare `uzpainter.baking.*` or `uzpainter.baking.BakingParameters` release gaps (phase3.5_embree-bakers).
   - The job and lease tools are phase2.3's and phase2.5's.
 - 2.8: the long typed tools (`project_create`, `project_save_as`, `mesh_reload`, `export`, `project_open`) take `wait`; `busy {job_id}` and `wait_idle {timeout}` are the admission's.
 - 2.9: `python/uzpainter_supervisor/resources.py`. `uzpainter://project/manifest` reads the new pipe method `worker/manifest`.

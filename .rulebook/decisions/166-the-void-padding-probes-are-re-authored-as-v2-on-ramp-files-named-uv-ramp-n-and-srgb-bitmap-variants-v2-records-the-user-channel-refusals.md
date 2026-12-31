@@ -8,8 +8,8 @@
 
 Decision 160 voided ten padding probes and refused `srgb-bitmap-variants`:
 
-- In `export-padding-tie-2048` and the nine `export-padding-ramp-{r1,r2,r15}-{p0,p25,p75}`, User0 exported a uniform (1, 1, 1). Painter named the imported `uv-ramp-1024.exr` and `uv-ramp-2048.exr` as `uv-ramp`, and the projection capture raised on a missing UV transformation. `uv-ramp-512.exr` worked. The likely cause is that Painter reads a four-digit file-name suffix from 1001 up as a UDIM tile.
-- `srgb-bitmap-variants` was refused at state step 33. Painter raised `ValueError: Invalid colorspace 'standard sRGB'` when the sRGB bitmap space was set on User1 (RGB8). The same space had worked on the sRGB8 channels.
+- In `export-padding-tie-2048` and the nine `export-padding-ramp-{r1,r2,r15}-{p0,p25,p75}`, User0 exported a uniform (1, 1, 1). The reference program named the imported `uv-ramp-1024.exr` and `uv-ramp-2048.exr` as `uv-ramp`, and the projection capture raised on a missing UV transformation. `uv-ramp-512.exr` worked. The likely cause is that the reference program reads a four-digit file-name suffix from 1001 up as a UDIM tile.
+- `srgb-bitmap-variants` was refused at state step 33. The reference program raised `ValueError: Invalid colorspace 'standard sRGB'` when the sRGB bitmap space was set on User1 (RGB8). The same space had worked on the sRGB8 channels.
 
 The store keeps one record per golden id, and the admitted void manifests are immutable (`tier0_semantics write` refuses to change a recorded golden). New requests therefore need new names.
 
@@ -25,7 +25,7 @@ The model panel was not consulted. The caller fixed the scope, and each change h
 ## Alternatives Considered
 
 - **Rename the old fixture files in place.** Rejected. The admitted void manifests name them by path and SHA-256, and those manifests are write-once.
-- **Move the user channels to a colour space they accept.** Rejected. The question is what Painter does with sRGB on those channels, and the refusal answers it.
+- **Move the user channels to a colour space they accept.** Rejected. The question is what the reference program does with sRGB on those channels, and the refusal answers it.
 
 ## Consequences
 

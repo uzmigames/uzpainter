@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **Where decision 281 left this.**
 - A **multi-facet tap** is a chain tap in a planar face that shares no edge with the face of τ, the ring texel's triangle.
@@ -15,7 +15,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 - Decision 281 named a true surface (geodesic) distance from the ring point as the next candidate.
 
 **This pass:**
-1. solves each multi-facet tap's distance from Painter's decoded weights;
+1. solves each multi-facet tap's distance from the reference program's decoded weights;
 2. tests the surface distances and the alternatives;
 3. looks for the float32 operation order;
 4. checks the result on the Wand.
@@ -25,7 +25,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 - **The Wand's setting.** It has 281's snapped coverage. Own taps with no hinge use 281's development unless a row says otherwise.
 - **Decoded weights.** The cube's taps and weights come from decision 270's fewest-tap decode. Weights in descending order give decision 268's 10-, 8- and 6-bit codes. A distance set is right when it gives the decoded tap order and all three codes. This test agrees with bit-exactness on every cube texel.
 - **Scoring.** The cube needs all 24 channels bit-exact. The Wand is scored as in decision 281: all four maps, and BaseColor, Roughness and Metallic (BRM) with Height LP-consistent.
-- **Setting.** CPU only (numpy): no Painter and no GPU. The scripts read oracle values, so they stay in private scratch (`pad284/`).
+- **Setting.** CPU only (numpy): no reference program and no GPU. The scripts read oracle values, so they stay in private scratch (`pad284/`).
 - **Out of scope.** The single-hinge concave distance (decision 282) was not touched.
 
 ## Findings
@@ -65,7 +65,7 @@ The new rule leaves 81 of the 133 multi-facet texels missing. They were classifi
 
 | Class | Texels |
 |---|---|
-| Painter's tap set differs from ours | 16 |
+| The reference program's tap set differs from ours | 16 |
 | 3 or 4 of the 4 taps are multi-facet, so the test cannot isolate their distances | 21 |
 | **Not a distance miss.** No distance for the multi-facet taps fits, so an own or single-hinge tap is wrong (q or τ, at the chart corners) | 37 |
 | A multi-facet distance would fit, needing 0.85 to 1.002 times the rule's | 7 |
@@ -96,7 +96,7 @@ The new rule leaves 81 of the 133 multi-facet texels missing. They were classifi
 
 **The conflict: one gutter seed.**
 - **The seed.** Ring texel (752, 1454) seeds a flood cell of 421,846 gutter texels. It is BaseColor-exact under decision 281's development and not under the rigid rotation.
-- **Why.** Its tap (249, 1994) lies across a 14.6° hinge (float32 dot 0.9676) beyond J's face. Painter's distance there is the development across that hinge (5.52·10⁻⁵ against the rigid 6.12·10⁻⁵).
+- **Why.** Its tap (249, 1994) lies across a 14.6° hinge (float32 dot 0.9676) beyond J's face. The reference program's distance there is the development across that hinge (5.52·10⁻⁵ against the rigid 6.12·10⁻⁵).
 - **The cube says the opposite.** There the rigid rotation is right across far-side hinges of 7.7° to 16°. Unfolding the hinges sharper than the gate loses 7 cube texels and all the Wand's ring gains.
 - **No gate separates the two.** No hinge-angle gate fits both meshes.
 

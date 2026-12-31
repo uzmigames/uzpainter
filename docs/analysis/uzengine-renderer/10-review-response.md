@@ -25,7 +25,7 @@ Engine paths are relative to `E:\UzmiGames\UzEngine\`; "HEAD" = `19ffb9b`, "WT" 
 
 | Finding | Severity | Verdict | Evidence (file:lines) | What changed and where |
 |---|---|---|---|---|
-| F01 — acceptance is output parity, roadmap is feature parity | blocker | **Forwarded** to architecture | `09` §1/§3 (feature list only); `runtime/shaders/runtime/postprocess/tonemap_ps.hlsl` HEAD 74-84 (passthrough mode); `gbuffer_ps.hlsl` HEAD 241-250 (specular-AA roughness change); owner decision `.rulebook/decisions/001-acceptance-criterion-output-parity-with-substance-painter.md` | Parity oracle, tolerances and reference corpus are architecture work. `09` gained a scope-limit paragraph stating the table is feature-level, excludes parity costs, and that parity is forwarded; `09` §3 step 3 now calls FLIP a measurement tool, not parity evidence. |
+| F01 — acceptance is output parity, roadmap is feature parity | blocker | **Forwarded** to architecture | `09` §1/§3 (feature list only); `runtime/shaders/runtime/postprocess/tonemap_ps.hlsl` HEAD 74-84 (passthrough mode); `gbuffer_ps.hlsl` HEAD 241-250 (specular-AA roughness change); owner decision `.rulebook/decisions/001-acceptance-criterion-output-parity-with-the-reference-program.md` | Parity oracle, tolerances and reference corpus are architecture work. `09` gained a scope-limit paragraph stating the table is feature-level, excludes parity costs, and that parity is forwarded; `09` §3 step 3 now calls FLIP a measurement tool, not parity evidence. |
 | F02 — source baseline unresolved, analysis not revision-pinned | blocker | **Partially accepted** | Conflict markers in 8 `runtime/` files (§4.1); `.git/MERGE_HEAD` = `9220973`, written 00:05:29; analysis files written 23:56-00:02 | Accepted: the analysis was not revision-pinned, and "done/tested/proven/reuse as-is" overstated source presence. Added a Baseline line to all nine files; replaced "proven"/"tested"/"already works"/"Reuse as-is" wording in `01` §5-§6, `02` §1/§6, `03` §1/§6, `09` G1. Snapshot-limited: `inspector_pass_validate.cpp`, cited by the review, has no markers and is no longer unmerged (resolved 00:18:11); the conflict set has changed since the review (§4.1). Pinning an immutable resolved baseline is forwarded (Q1). |
 | F03 — UZMS glTF conversion is a concrete 32/48-byte defect | blocker | **Accepted** | `mesh_importer.cpp` 734-739 (writes `sizeof(VertexPosNormUV)` = 32 B); `mesh_io.cpp` 135-153 (copies unchanged when `srcStride ≤ 48`), 171-173 (reads at 48 B), 186 (publishes 48); identical in HEAD and WT | `05` §1: the "Hypothesis (risk)" became **Fact (defect)** with the out-of-bounds arithmetic as Hypothesis; `05` §5 item 1 no longer calls it a small change; `09` G18 rewritten as a correctness prerequisite; `01` §6 moves `asset/formats` to "fixes". |
 | F04 — DXR 1.0 conflated with inline RayQuery | major | **Accepted** | `dx12_device.cpp` HEAD 307 / WT 336 (`RaytracingTier >= 1_0` only); `rhi_config.h` 28-30; no `RAYTRACING_TIER_1_1` query anywhere in `runtime/engine/` (grep); Microsoft DXR spec (inline ray tracing = Tier 1.1, SM6.5) | `03` §6: Tier 1.1/SM6.5 requirement and missing capability check; §8 split into pipeline RT and inline `RayQuery` rows; `09` G5, risk register and §3 step 3. |
@@ -151,7 +151,7 @@ Re-checked against HEAD and WT: C01-C04, C07-C09, C12-C14, C16, C18-C21, C23, C2
 | # | Question (short) | What the UzEngine code establishes | Still open |
 |---|---|---|---|
 | Q1 | Immutable resolved engine baseline | HEAD `19ffb9b` (2026-07-27) is clean; the checkout is mid-merge with `9220973` (PR #10, 2026-10-09) with 18 conflict blocks in 8 `runtime/` files (§4.1). No resolved commit containing the merge exists yet. | Which commit to pin, and whether generated shaders/binaries are rebuilt from it. |
-| Q2 | Painter build, settings and reference corpus | Nothing in UzEngine. | Entirely open. |
+| Q2 | Reference build, settings and reference corpus | Nothing in UzEngine. | Entirely open. |
 | Q3 | Literal equality vs tolerance | FLIP pass/threshold output exists (`uzengine.cpp` `FLIP_JSON`); it is a metric, not a criterion. | Criteria per stage. |
 | Q4 | Adapt preview vs separate reference mode | Engine has its own tonemap (passthrough mode, HEAD `tonemap_ps.hlsl` 74-84), specular-AA roughness change (`gbuffer_ps.hlsl` HEAD 241-250), TAA and auto-exposure. | Reference renderer definition. |
 | Q5 | Bake projection semantics | No bake kernels, cage or hit-selection code exists; only RT primitives and `RayQuery` shaders for GI. | Entirely open. |
@@ -171,7 +171,7 @@ Re-checked against HEAD and WT: C01-C04, C07-C09, C12-C14, C16, C18-C21, C23, C2
 
 ## 10. Not verified
 
-- No build, run, GPU validation or Painter comparison; all consequences of defects (F03, F05, F06, F09, F12) remain Hypotheses about runtime effect.
+- No build, run, GPU validation or reference comparison; all consequences of defects (F03, F05, F06, F09, F12) remain Hypotheses about runtime effect.
 - The DXR Tier 1.1 / SM6.5 requirement for inline ray tracing is taken from the Microsoft DXR specification as cited by the review; not re-fetched here.
 - Ledger rows not listed in §7 were accepted as the review states them without re-opening the source.
 - The conflict list in §4.1 is a snapshot of a tree that someone is actively resolving; re-run the search before relying on it.

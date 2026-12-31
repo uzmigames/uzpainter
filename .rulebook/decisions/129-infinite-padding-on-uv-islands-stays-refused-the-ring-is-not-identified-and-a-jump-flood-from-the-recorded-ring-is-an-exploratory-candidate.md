@@ -11,7 +11,7 @@ Item 2.7 of `phase1.25_pilot-wand` asks for an exact fit of `infinite` padding o
 - the order of the passes;
 - the sphere's pole wedges.
 
-This record is a partial, factual one. The mechanism stays undetermined. The work was time-boxed (about 2 hours, plus one bounded correction pass after two Codex audits). It used only admitted goldens and private-store blobs, on the CPU, without Painter. Only numbers are given here.
+This record is a partial, factual one. The mechanism stays undetermined. The work was time-boxed (about 2 hours, plus one bounded correction pass after two Codex audits). It used only admitted goldens and private-store blobs, on the CPU, without the reference program. Only numbers are given here.
 
 **Comparison level.** A map matches only if every channel of every texel matches exactly:
 - OpenEXR 32f: the uint32 bit patterns of the float32 values. The loader's float64 arrays were checked to round-trip to float32 exactly first.
@@ -90,9 +90,9 @@ This is **conditional on the oracle ring.** The values copied into the gutter ar
 |---|---|---|---|
 | seam-256: every channel, step and recording, plus seam-field-256 | 40 | Same geometry as the fit, so the index map is not independent | 0 |
 | bevelled cube | 32 | Not used for any choice | 0 |
-| sphere | 32 | Not used for any choice | 3 each: (4,2), (8,1), (9,1) by the pole; Painter's value there is another seed's |
+| sphere | 32 | Not used for any choice | 3 each: (4,2), (8,1), (9,1) by the pole; the reference program's value there is another seed's |
 | islands | 84 | Fitting evidence: it decided "no wrap in propagation" | 6 each (Height 5); every one an exact distance tie |
-| seam-1024 and seam-field-1024 | 40 | Fitting evidence: inspected before | 7 each, at (0..3, 48..50); Painter's value comes from a slightly farther seed (squared distance 288369 against 287912) |
+| seam-1024 and seam-field-1024 | 40 | Fitting evidence: inspected before | 7 each, at (0..3, 48..50); the reference program's value comes from a slightly farther seed (squared distance 288369 against 287912) |
 
 The cube and the sphere are the only sets independent of the choices made. They share the seed-construction rule with the fit.
 
@@ -110,14 +110,14 @@ This tests only decision 090's order (right, left, up, down, then the diagonals)
 2. **Recorded as an exploratory, conditional candidate only.** Given the oracle ring (the 8-neighbour ring taken with x wrap):
    - a jump flood without wrap in propagation, under any of the twelve orderings, leaves 0 texels on 72 maps (40 seam-256, 32 cube);
    - it leaves 3 per map on the sphere, 5-6 on the islands and 7 on seam-1024.
-   - Whether Painter uses a jump flood, a copy dilation or something else is not determined.
+   - Whether the reference program uses a jump flood, a copy dilation or something else is not determined.
 3. **Open.** Each of these blocks 2.7 on its own:
    - **(a)** Building the ring: the across-seam sample position and its quantisation for both islands, and the order or simultaneity of the two rings' writes.
    - **(b)** The propagation rule. The residuals of the candidate above (3, 6 and 7 texels) must reach zero, and the rule must be validated on data that took no part in choosing it.
    - **(c)** The pole texels on the sphere.
 
    Fitting (a) alone does not close 2.7.
-4. **Future probes.** These are a specification for the owner's Painter session, not authorisation to use Painter. They are **exploratory**: they discriminate the hypotheses named below, but no promise is made that they settle the rule. Owner: `phase1.25_pilot-wand` item 2.7.
+4. **Future probes.** These are a specification for the owner's reference session, not authorisation to use the reference program. They are **exploratory**: they discriminate the hypotheses named below, but no promise is made that they settle the rule. Owner: `phase1.25_pilot-wand` item 2.7.
 
    **P-ramp: discriminating ring models.**
 

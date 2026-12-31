@@ -23,7 +23,7 @@ No model panel was consulted: these are test-design choices with no scope conseq
 
 ## Decision
 
-1. **The gate compares UzPainter with itself.** Rebuild equality reads no Painter golden. The wand tests therefore do not skip on a missing R9 golden; they run wherever the asset repository and `zig` are present. The admitted golden's manifest replaces the request once it exists (`job_manifest()`). The items stay unchecked while the prerequisite P1-WAND is open.
+1. **The gate compares UzPainter with itself.** Rebuild equality reads no reference golden. The wand tests therefore do not skip on a missing R9 golden; they run wherever the asset repository and `zig` are present. The admitted golden's manifest replaces the request once it exists (`job_manifest()`). The items stay unchecked while the prerequisite P1-WAND is open.
 2. **Resources come from the project itself.** The rebuild reads the files that `export-bundle` writes for the original project, renamed `<sha256><ext>`. Bundle `res/` plus `meshmaps/` is the layout `rebuild_from_recipe` reads (decision 122). This proves that the dump and the project's stored resources are enough.
 3. **Both projects are exported by the pinned export script.** The rebuilt project is saved in the work directory and carried as the adapter session. The pinned export script runs on it unchanged, with only its `out` repointed to a second folder.
 4. **Report.** `parity/schema/recipe-rebuild-report.json` (`uzpainter/parity/recipe-rebuild-report/1`) holds:

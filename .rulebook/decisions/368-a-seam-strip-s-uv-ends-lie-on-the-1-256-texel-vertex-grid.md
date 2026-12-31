@@ -8,7 +8,7 @@
 
 The `island` diagnostic (own-island far taps turned from the J of every open window that holds
 them) fixes 343 ring texels on the Wand kernel probe and adds 2 new ones. One of the 2 is not a
-frame case: Painter's bins there need a second window, through a seam whose run our strip map
+frame case: the reference program's bins there need a second window, through a seam whose run our strip map
 never discovers.
 
 - The seam ends at a UV joint bent about 2.8 degrees.
@@ -29,7 +29,7 @@ untested grid choice. So the probe `export-padding-joint-bend` was authored to t
 - It was recorded on 12.2.0 (Legacy) with r1 and r2 and admitted (`8cd9fe11`). The template is
   RGB32F, the covered source is kept bit for bit, and all four `infinite` exports are identical.
 
-Target texels matching Painter bit for bit, of 470 (`tools/parity/fit/padding_joint_bend_score.py`):
+Target texels matching the reference program bit for bit, of 470 (`tools/parity/fit/padding_joint_bend_score.py`):
 
 | Model | Matches |
 | --- | ---: |

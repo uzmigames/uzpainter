@@ -3,7 +3,7 @@
 
 ## 2. Implementation
 - [x] 2.1 Vendor `mikktspace.c` from upstream with its licence; compute per-corner tangents and signs
-- [x] 2.2 Implement the `PerVertex` and `PerFragment` frame rules (unset = PerVertex (Painter default, decision 031); PerFragment on request), with the OpenGL (+Y) convention from the P0-NORMAL verdict
+- [x] 2.2 Implement the `PerVertex` and `PerFragment` frame rules (unset = PerVertex (the reference program default, decision 031); PerFragment on request), with the OpenGL (+Y) convention from the P0-NORMAL verdict
 - [x] 2.3 Implement the certificate corner and face counters (non-finite/zero normals, zero tangents/bitangents, degenerate TBN, flipped handedness, coincident opposite faces, zero-area and flipped UV triangles, n-gons triangulated)
 - [x] 2.4 Implement the per-set UV metrics (outside 0–1, overlap px, islands, density px/cm, anisotropy, gap and border px) in the mesh module without the GPU
 - [x] 2.5 Compute `status` pass|warn|fail, store the certificate with the mesh hash, and never modify the mesh
@@ -26,4 +26,4 @@
 
 ## Hosted CPU lane evidence
 
-- Run 38100063195 on commit 8e5f3bc (2026-10-11): `tests/mesh/test_mesh_certificate.py`, `test_mesh_import.py` and `test_mesh_reload.py` all passed on the hosted CPU lane (the Painter comparison skips there with oracle_unavailable; its evidence is the local run). The run's two `tests/store` failures come from a partial commit of the store task and are fixed in 4c75222.
+- Run 38100063195 on commit 8e5f3bc (2026-10-11): `tests/mesh/test_mesh_certificate.py`, `test_mesh_import.py` and `test_mesh_reload.py` all passed on the hosted CPU lane (the reference comparison skips there with oracle_unavailable; its evidence is the local run). The run's two `tests/store` failures come from a partial commit of the store task and are fixed in 4c75222.

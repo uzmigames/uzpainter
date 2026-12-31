@@ -7,7 +7,7 @@
 ## Context
 
 The Tunic v10 could not reach its Tier 1 comparison for two reasons.
-- **Its inputs.** Part of the original inputs is lost (decisions 194, 215; `parity/reports/phase2/tunic-v10-input-inventory.md`). Today 8 masks and the Normal are originals; the other 9 masks, the AO and the low are substitutes of the current round. That round, `phase2/tier1/tunic-v10-current`, was recorded in Painter (record `3165bacb…`, decision 300 item 7) and rebuilt through the typed MCP tools (state and recipe passed, export refused, commit 31f271ce). Decision 300 item 8 makes it the Tunic's comparison basis only on the owner's own yes.
+- **Its inputs.** Part of the original inputs is lost (decisions 194, 215; `parity/reports/phase2/tunic-v10-input-inventory.md`). Today 8 masks and the Normal are originals; the other 9 masks, the AO and the low are substitutes of the current round. That round, `phase2/tier1/tunic-v10-current`, was recorded in the reference program (record `3165bacb…`, decision 300 item 7) and rebuilt through the typed MCP tools (state and recipe passed, export refused, commit 31f271ce). Decision 300 item 8 makes it the Tunic's comparison basis only on the owner's own yes.
 - **Its UV islands.** As on the Wand, production refuses the islanded export: the Normal on the islands (decision 245) and the `infinite` padding there (decision 259). The Wand passes under its own exception, EXC-010 (decision 395), which covers no other piece. Decision 396 §4 left each pilot to rely on an owner exception of its own, through the measure export, or to wait on `phase3.1_export-island-padding`.
 
 **The owner's answers** (André, 2026-11-03, pt-BR, verbatim).
@@ -18,7 +18,7 @@ Question 1:
 
 He chose "Aceito a base nova (Recomendado)". The option read:
 
-> "O Tunic passa a comparar com a rodada atual, que já foi capturada no Painter e reconstruída via MCP. Destrava a task 2.10."
+> "O Tunic passa a comparar com a rodada atual, que já foi capturada no programa de referência e reconstruída via MCP. Destrava a task 2.10."
 
 Question 2:
 
@@ -72,7 +72,7 @@ The Tunic's set is 4096 px. The measure mode bypasses only decisions 245's and 2
 - **Two defects of the direct route, found and fixed on the way.** It had never run on real UzPainter.
   - The Tier 1 runner ran the sync even after a failed create, so the create's error was hidden (`runner.built`).
   - The native save after the sync called `save_as` onto the open project, which UzPainter's store refuses ("use save()"). It now saves that file with `save` (Full) (`NATIVE_SAVE_CODE`, `tests/adapters/assets3d/wand.py`).
-  - The fixture also sets `OCIO` to Painter's substance configuration, which the manifest applies by environment variable and the native create checks by hash.
+  - The fixture also sets `OCIO` to the reference program's shipped configuration, which the manifest applies by environment variable and the native create checks by hash.
 
 What this run establishes for phase2.10: items 2.1, 2.3, 2.4, 2.8, 3.2 and 3.3 hold. Items 2.5, 3.1, 3.4 and 3.5 wait on the 4096-px scaling. Item 1.1 waits on `phase2.9_pilot-belt` alone.
 

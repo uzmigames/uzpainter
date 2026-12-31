@@ -16,7 +16,7 @@ The stack, bottom up, on a 256 x 256 plane:
 
 Every source is magnified 16 times by the default bilinear filter, with Repeat.
 
-Decision 214 found that the evaluator did not refuse a colour bitmap on a one-channel tile. It read the red component (41 and 23 of 255 on BaseMetalness, where Painter writes 59 and 63). That path also served 16-bit colour bitmaps, L16 and L32F channels, Nearest and minification, none of them recorded. It was silent wrong output.
+Decision 214 found that the evaluator did not refuse a colour bitmap on a one-channel tile. It read the red component (41 and 23 of 255 on BaseMetalness, where the reference program writes 59 and 63). That path also served 16-bit colour bitmaps, L16 and L32F channels, Nearest and minification, none of them recorded. It was silent wrong output.
 
 Measured (counts only; every comparison against both recordings):
 
@@ -35,7 +35,7 @@ Measured (counts only; every comparison against both recordings):
 5. **Normal.** The grey bitmap on Normal (RGB16F) stays refused by the evaluator (`evaluator:unsupported_source`: a Normal-channel bitmap must be RGB). It was not fitted within the time box.
 6. **Other goldens.** A scan of every public manifest for a colour PNG bound on a one-channel channel finds three more, each 16-bit field A on Height: `export-bit-depth` s3 (1:1, opacity 0.5), `export-padding-sphere` and `export-padding-bevelled-cube`.
    - No test evaluates those Height maps today.
-   - On `export-bit-depth` s3, Painter's Height follows the component mean, not red. It agrees with the mean to within 3e-4, after the constant offset of the lower layer. So the 16-bit case is recorded there, but it is not fitted exactly here.
+   - On `export-bit-depth` s3, the reference program's Height follows the component mean, not red. It agrees with the mean to within 3e-4, after the constant offset of the lower layer. So the 16-bit case is recorded there, but it is not fitted exactly here.
 
 The data does not distinguish the order of the three additions or how the division by 3 is done. Every variant of that float32 arithmetic gives the same binary16.
 

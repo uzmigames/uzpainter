@@ -34,4 +34,4 @@ Decision 130 moves the compositor's colour fits out of `phase1.14_compositor-cor
 - Affected specs: `compositor`
 - Affected code: `src/evaluator/sources.*`, `support.cpp`, `dag.cpp`, `evaluate.cpp`, `python/uzpainter_facade/colour.py`, `nodes.py`, `tools/capabilities/compositor-capabilities.json`, `tests/evaluator/`, `tests/python/`
 - Breaking change: NO
-- User benefit: bitmaps in every colour space and OCIO projects composite as in Painter.
+- User benefit: bitmaps in every colour space and OCIO projects composite as in the reference program.

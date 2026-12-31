@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Configuration compiled into a typed plan
-Painter's export configuration SHALL be accepted verbatim and compiled into a typed plan before any GPU work; every parameter MUST be defined after resolution or the configuration SHALL be rejected as invalid.
+The reference program's export configuration SHALL be accepted verbatim and compiled into a typed plan before any GPU work; every parameter MUST be defined after resolution or the configuration SHALL be rejected as invalid.
 
 #### Scenario: Unresolved parameter
 Given a configuration whose map has no `bitDepth` from its preset or any matching rule

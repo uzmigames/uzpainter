@@ -1,19 +1,19 @@
 # Material channels: codec, destination capture and channel rules, 2026-11-11 (phase3.3_procedural-families item 2.16)
 
-Painter `12.2.0+js-api.1.1.20`, Legacy colour management, under the Assets3D Painter lock (seq 2384 to 2385). This note follows `02-material-channel-survey-2026-11-11.md` §4. Counts only: every capture and export is private (`%LOCALAPPDATA%/UzPainter/snapshot-recordings/`, the survey under the recorder's private work root), and no Painter pixel or parameter value is published.
+The reference program `12.2.0+js-api.1.1.20`, Legacy colour management, under the Assets3D reference lock (seq 2384 to 2385). This note follows `02-material-channel-survey-2026-11-11.md` §4. Counts only: every capture and export is private (`%LOCALAPPDATA%/UzPainter/snapshot-recordings/`, the survey under the recorder's private work root), and no reference pixel or parameter value is published.
 
 **Outcome: steps 1, 2 and 4 are implemented; step 3, the same-session golden, is not recorded. The support check still refuses a material fill's channels other than Height, now naming the missing golden. Item 2.16 is not ticked.**
 
 ## 1. What is implemented
 
-- **Codec (step 1).** A colour parameter is the seam's tagged colour `{type, working_space, components, alpha}` (`procedural/seam.h` `ParamJson`), as Painter reads it back in the source's context. Metadata holding a colour is schema `/5`, which also records the space the material source reads each colour in. Scalar entries keep `/1` to `/4` and their bytes. Commit `5fc9f43a`.
+- **Codec (step 1).** A colour parameter is the seam's tagged colour `{type, working_space, components, alpha}` (`procedural/seam.h` `ParamJson`), as the reference program reads it back in the source's context. Metadata holding a colour is schema `/5`, which also records the space the material source reads each colour in. Scalar entries keep `/1` to `/4` and their bytes. Commit `5fc9f43a`.
 - **Destination capture (step 2).** The multi-output request with `"usage": "MATERIAL"` captures on the destination's own mesh and texture set resolution. Each stored signature must equal the destination's own request (`SnapshotSetRequest`) in its view.
 - **Channel rules (step 4).** The provider composes each active channel of a material fill, on the CPU and DX12 lanes (`docs/procedural-snapshots.md` "Material sources"):
   - BaseMetalness and SpecularRoughness: ((k >> 4) 255 + 2047) >> 12 of k = round(65535 x);
   - BaseColor: round(255 v) of the binary16 view;
   - Normal: (tz16 r, tz16(1 - g), tz16 b), composed as Normal over the empty stack;
   - Height: unchanged (decision 416).
-  - The support check's layout gate admits only the fill alone over the empty stack, at opacity 1 in Painter's default modes, with no mask or effect. It is checked on every edit of the stack.
+  - The support check's layout gate admits only the fill alone over the empty stack, at opacity 1 in the reference program's default modes, with no mask or effect. It is checked on every edit of the stack.
 - **Authored evidence.** `tests/procedural/test_material_channel_rules.py` exports an authored capture through both lanes. The lanes are byte-equal, and every channel equals its rule.
 
 ## 2. The captures (first session, 16:12 to 16:15)
@@ -32,20 +32,20 @@ Painter `12.2.0+js-api.1.1.20`, Legacy colour management, under the Assets3D Pai
 - The step that raised is not identified. The command now reports the step of a host error (`stage`), and the session script captures each material into its own project.
 - The goldens were not recorded, because the session stopped at that capture.
 
-## 3. Painter stopped starting cleanly
+## 3. The reference program stopped starting cleanly
 
 Four later launches failed:
 
-- Painter exited before its remote endpoint answered.
-- Painter dropped the connection during the first capture's bridge.
-- Painter dropped the connection while the session waited for its shelf crawl.
-- Painter exited during a 90 s idle wait before any call.
+- The reference program exited before its remote endpoint answered.
+- The reference program dropped the connection during the first capture's bridge.
+- The reference program dropped the connection while the session waited for its shelf crawl.
+- The reference program exited during a 90 s idle wait before any call.
 
-Painter's log ends at its startup crawl or at the Substance 3D Assets web panel. Two runs end with `"Uncaught exception : bad allocation"` from Painter itself. A 60 s idle launch with no call stayed up once. Painter 12.2.0 is unchanged (no update), and the machine had 80 GB of free memory and 22 GB of free VRAM. This is outside UzPainter. The lock was released (seq 2385) so that nothing is held while blocked.
+The reference program's log ends at its startup crawl or at the vendor's asset library web panel. Two runs end with `"Uncaught exception : bad allocation"` from the reference program itself. A 60 s idle launch with no call stayed up once. The reference program 12.2.0 is unchanged (no update), and the machine had 80 GB of free memory and 22 GB of free VRAM. This is outside UzPainter. The lock was released (seq 2385) so that nothing is held while blocked.
 
 ## 4. Diagnostic: the captures against the survey's instance
 
-The survey (15:13) and the first session (16:12) are two Painter sessions. Under decision 431 §2 this comparison gates nothing. It is reported only.
+The survey (15:13) and the first session (16:12) are two reference sessions. Under decision 431 §2 this comparison gates nothing. It is reported only.
 
 | Material | Comparison | Differs |
 |---|---|---|
@@ -54,7 +54,7 @@ The survey (15:13) and the first session (16:12) are two Painter sessions. Under
 | felt | rules on the capture vs the survey's material fill exports: BaseColor codes, BaseMetalness, Height, SpecularRoughness | 0 each |
 | leather grain | the same for BaseColor codes, BaseMetalness, Normal, SpecularRoughness | 0 each |
 
-- So these two materials gave the same outputs in two Painter sessions. This is unlike the seeded grunges of decision 431, which differed by a few texels.
+- So these two materials gave the same outputs in two reference sessions. This is unlike the seeded grunges of decision 431, which differed by a few texels.
 - The rules, as implemented, reproduce the survey's material fills from a capture made in another session.
 
 ## 5. The L8 views are not all exact 16-bit values

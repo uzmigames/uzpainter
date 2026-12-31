@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Offline One-Folder Distribution
-The release SHALL be one folder for Windows 10/11 x64 that runs on a clean, offline machine without Python, Painter, Blender, the Vulkan SDK or the Windows SDK, and MUST NOT write into its install folder.
+The release SHALL be one folder for Windows 10/11 x64 that runs on a clean, offline machine without Python, the reference program, Blender, the Vulkan SDK or the Windows SDK, and MUST NOT write into its install folder.
 
 #### Scenario: Clean machine run
 Given a clean offline Windows 11 x64 machine with a DX12 GPU and the release folder copied to it
@@ -29,8 +29,8 @@ Given the lock lists `dxil.dll` with redistribution "not confirmed"
 When the release inventory check runs
 Then packaging fails and names the entry
 
-### Requirement: No Adobe Content Or Oracle Data In The Release
-The release folder MUST contain no Adobe binary, asset, preset, capture or documentation text and no file whose hash appears in the private oracle store index; every shipped preset and asset MUST carry a valid provenance record.
+### Requirement: No vendor Content Or Oracle Data In The Release
+The release folder MUST contain no vendor binary, asset, preset, capture or documentation text and no file whose hash appears in the private oracle store index; every shipped preset and asset MUST carry a valid provenance record.
 
 #### Scenario: Shipped preset without provenance
 Given an export preset in `assets\export-presets\` without its `.provenance.json`

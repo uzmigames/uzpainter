@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 26 of 26 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites
@@ -21,7 +21,7 @@
 - [ ] 3.5 Export presets validated by their consumers (INT-11 matrix, Unreal Engine 5.6, external UzEngine fixture, glTF) with SpecularWeight and other consumer gaps reported
 - [ ] 3.6 Size census vs the matched `.spp` reported per project against the 10 % candidate budget, and the budget ratified by the owner with the census in hand
 - [ ] 3.7 Build identity: `phase5.2_packaging`, `phase5.4_parity-report` and `phase5.5_clean-history` name the same build hash, dependency lock and released tree
-- [ ] 3.8 Publication criteria of `docs/licensing-and-clean-room.md` §5 hold: clean history, inventory and attribution complete, no Adobe-derived content, private oracle store excluded
+- [ ] 3.8 Publication criteria of `docs/licensing-and-clean-room.md` §5 hold: clean history, inventory and attribution complete, no vendor-derived content, private oracle store excluded
 - [ ] 3.9 Settling check: no gate fixture marked `not_migratable` without an owner scope decision in the capability manifest and gate record
 - [ ] 3.10 Assets3D governance amendment of `phase3.1_assets3d-cutover` signed and referenced
 

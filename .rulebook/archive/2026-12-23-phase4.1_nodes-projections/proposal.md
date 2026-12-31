@@ -9,7 +9,7 @@
 - **`Warp` projection**: the documented warp parameters of the fill projection API, evaluated from the UV raster's position and normal maps; semantics fitted from Tier 0 goldens.
 - **Symmetry**: mirror and radial symmetry from `phase3.4_smart-projections` applied to these modes wherever the documented parameters allow it; a combination without an exact golden stays an explicit gap.
 - **Semantics record**: formulas, public sources and residuals added to `parity/semantics/projections.json` (numbers only).
-- **API**: both modes in `fill_set` for `uzpainter`, the `substance_painter` facade (documented symbols only, CLR-03) and the MCP stack family; set→get readback; the `NotYetSupported` path removed only for the combinations proven by goldens.
+- **API**: both modes in `fill_set` for `uzpainter`, the `uzpainter` facade (documented symbols only, CLR-03) and the MCP stack family; set→get readback; the `NotYetSupported` path removed only for the combinations proven by goldens.
 
 ## Dependencies
 - DAG input (through the parent): `phase2.10_pilot-tunic-recovery`.
@@ -22,6 +22,6 @@ Part of the P4-NODES gate (Tier 0 extended; manifest updated). This child is acc
 
 ## Impact
 - Affected specs: `compositor` (warp and UV-set projections)
-- Affected code: mesh import (secondary UV sets, hashes, certificate), UV raster pass, projection kernels, fill projection model, `uzpainter`/`substance_painter` packages, MCP `fill_set`, capability manifest, `parity/semantics/projections.json`
+- Affected code: mesh import (secondary UV sets, hashes, certificate), UV raster pass, projection kernels, fill projection model, `uzpainter`/`uzpainter` packages, MCP `fill_set`, capability manifest, `parity/semantics/projections.json`
 - Breaking change: NO (existing mesh hashes gain secondary-UV entries only for meshes that have them)
-- User benefit: the remaining documented projection modes are available with Painter's results
+- User benefit: the remaining documented projection modes are available with the reference program's results

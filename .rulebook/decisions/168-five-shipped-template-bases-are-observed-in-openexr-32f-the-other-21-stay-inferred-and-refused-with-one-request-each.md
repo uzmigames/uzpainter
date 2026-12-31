@@ -30,11 +30,11 @@ The coordinator's brief settled the scope: lift the refusal only where the data 
 2. **Twenty-one bases stay `inferred` and refused**, naming decision 126 and this item: 16 at 48107, OpenPBR - Fuzz and OpenPBR - Subsurface Scattering at 59397, and Maxwell, Non-PBR and VrayMtl Specular Glossiness at 14330.
 3. **One request per remaining template** (`recording_requests.REMAINING_BASE_TEMPLATES`). Each `export-template-base-<template>` is decision 157's template-base golden: an empty project on the plane, BaseColor and Specular at OpenEXR 32f and PNG 16, each export done twice, under Legacy. They are listed in `parity/RECORDER.md` §11.4. When one is admitted, its template's entry becomes `observed`, after its value is checked against the candidate.
 4. **Evidence and tests.**
-   - `test_observed_template_bases_equal_painter_files` (`tests/export/test_export_encoders.py`) writes the empty base of each of the six goldens through `WriteExport`, at every export step. That is 18 files: OpenEXR 32f, plus PNG 16 for the three new goldens. Each must be byte-identical to Painter's r1 and r2.
+   - `test_observed_template_bases_equal_painter_files` (`tests/export/test_export_encoders.py`) writes the empty base of each of the six goldens through `WriteExport`, at every export step. That is 18 files: OpenEXR 32f, plus PNG 16 for the three new goldens. Each must be byte-identical to the reference program's r1 and r2.
    - The refusal tests and the `srgb8-inferred-template-base` conformance case move from Unreal Engine to Blender, which is still inferred.
 
 ## Consequences
 
 - BaseColor and Specular of the five templates export exactly at every format the evaluator writes.
-- Item 2.6 stays open. It closes when the 21 requests are recorded and admitted. Owner action: one Legacy Painter session (§11.4), about 21 small goldens.
+- Item 2.6 stays open. It closes when the 21 requests are recorded and admitted. Owner action: one Legacy reference session (§11.4), about 21 small goldens.
 - The capability context `srgb8-inferred-template-base` stays a release gap. Its notes now name the five observed templates.

@@ -6,7 +6,7 @@
 
 ## Context
 
-The Wand v1 is gate G1's pilot. On 2026-10-18 the owner ruled that its maps must be identical to Painter's everywhere ("tudo idêntico"), padding included. Exact `infinite` padding on UV islands is item 2.7 of `phase1.25_pilot-wand`.
+The Wand v1 is gate G1's pilot. On 2026-10-18 the owner ruled that its maps must be identical to the reference program's everywhere ("tudo idêntico"), padding included. Exact `infinite` padding on UV islands is item 2.7 of `phase1.25_pilot-wand`.
 
 **The full model** is decisions 267–291 combined. Decision 291 gives it as "stack S": decisions 282 (a)–(c), 285 (b)–(c) and 288 (d)–(e) on `tests/export/padding_reference.py` at main (decisions 278–281 integrated), with decision 285's clamped gutter flood. Its Wand counts are 5,877 all-four ring texels of 6,334. Decision 290 (tile border) does not apply: the Wand's islands span rows 53–1994 and columns 53–751.
 
@@ -23,13 +23,13 @@ The Wand v1 is gate G1's pilot. On 2026-10-18 the owner ruled that its maps must
 - **Scoring.**
   - On the Wand: BaseColor, Roughness and Metallic (BRM) must be exact. Height is scored exact and as decision 277's LP consistency, because the PNG 16 Height has several L16F preimages.
   - On the probes: all 24 channels bit-exact, per texel against decision 291's stack S.
-- **Setting.** On the CPU with numpy and scipy, in about two hours. No Painter, no GPU, no `src/` change. The scripts stay in private scratch because they read oracle values. Clean room: black-box fits of our own recordings only.
+- **Setting.** On the CPU with numpy and scipy, in about two hours. No reference program, no GPU, no `src/` change. The scripts stay in private scratch because they read oracle values. Clean room: black-box fits of our own recordings only.
 
 ## Findings
 
 ### 1. Every Wand miss under stack S belongs to a named class
 
-**Gutter.** Given Painter's own ring values, the clamped flood matches Painter on all 3,679,663 gutter texels. So every gutter miss is inherited from a ring miss: 108,001 under stack S.
+**Gutter.** Given the reference program's own ring values, the clamped flood matches the reference program on all 3,679,663 gutter texels. So every gutter miss is inherited from a ring miss: 108,001 under stack S.
 
 **The 457 all-four ring misses.** Classes are assigned in the order of the table; a texel goes to the first class it fits.
 
@@ -142,15 +142,15 @@ Decision 285 (f) asked whether its clamped flood also explains decision 287's 28
 | Skipped (decision 287) | 6,334 / 6,334 | 3,679,635 / 3,679,663 | 3,435,905 | 592 |
 | **Clamped (decision 285)** | 6,334 / 6,334 | **3,679,663 / 3,679,663** | 3,435,912 | **1** |
 
-r1 and r2 give the same counts. So the Wand's Normal outside the islands is at the 16-bit noise floor everywhere: the covered round trip of the recovery is also within 1 code, with 506,003 of 508,307 exact. Decision 276's 4,370 ties, which were computed on Painter's own recovered ring, were not rescored.
+r1 and r2 give the same counts. So the Wand's Normal outside the islands is at the 16-bit noise floor everywhere: the covered round trip of the recovery is also within 1 code, with 506,003 of 508,307 exact. Decision 276's 4,370 ties, which were computed on the reference program's own recovered ring, were not rescored.
 
 ### 5. What G1 needs for the five Wand maps to be identical
 
 | Item | Status | Blocked on |
 |---|---|---|
 | **BaseColor, Roughness, Metallic: the ring** | 144 misses outside the Height-operand class: 119 multi-facet, 15 `mixed-gates`, 7 near-tie, 2 curved, 1 reach | Decision 284 open item (a): a far-side-hinge probe, the owner's call. The rest have no recording blocker. |
-| **BaseColor, Roughness, Metallic: the gutter** | follows the ring exactly (clamped flood, 0 misses given Painter's ring) | the ring |
-| **Height: the ring** | 293 Height-only texels, BRM-exact and LP-consistent | Decision 283's `phase1/tier1/wand-v1-float` recording, pending the Assets3D Painter lock. It is not in the private store as of this pass. |
+| **BaseColor, Roughness, Metallic: the gutter** | follows the ring exactly (clamped flood, 0 misses given the reference program's ring) | the ring |
+| **Height: the ring** | 293 Height-only texels, BRM-exact and LP-consistent | Decision 283's `phase1/tier1/wand-v1-float` recording, pending the Assets3D reference lock. It is not in the private store as of this pass. |
 | **Height: the gutter** | follows the ring | the ring |
 | **Normal: the ring** | decision 287's copy of the nearest covered 8-neighbour, 6,334 of 6,334 within 1 code | the 16-bit form of the mesh-map combination, decision 276 item 4 (b): needs decision 276 item 5's recording (mesh map, Height and Normal content on islands, `Normal_OpenGL` OpenEXR 32f `infinite`) |
 | **Normal: the gutter** | decision 276: the mesh map at the texel on the padded mesh-free normal. With decision 285's clamped reads, 3,679,663 of 3,679,663 within 1 code (finding 4) | the same 1-code form, decision 276 item 4 (b) |

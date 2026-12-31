@@ -6,11 +6,11 @@
 
 ## Context
 
-Decision 091 §7 requested recording R-091: the export cases the plan still refuses. Decision 092 §5 requested R-092: AO_Mixed's operands, the converted maps on other templates and at fractional coverage, and View_2D's view state. Only the agent holding the Assets3D Painter lock may record them.
+Decision 091 §7 requested recording R-091: the export cases the plan still refuses. Decision 092 §5 requested R-092: AO_Mixed's operands, the converted maps on other templates and at fractional coverage, and View_2D's view state. Only the agent holding the Assets3D reference lock may record them.
 
 Measured constraints:
 
-- The documented API (Painter 12.1.5 python-doc inventory) has no call that renames a texture set and none that adds a stack. None of the 26 shipped templates has two stacks (template capture).
+- The documented API (the reference program 12.1.5 python-doc inventory) has no call that renames a texture set and none that adds a stack. None of the 26 shipped templates has two stacks (template capture).
 - The recorder saved every r2 project as `golden.spp`, so `$project` could never hold dots.
 - AO_Mixed's best model (decision 092) misses r1 at 11 distinct (mesh map code a, channel code C, opacity) cases. They come from the recorded maps, where a is grey A's code at texel x and C is grey B's code at texel y:
   - at opacity 0.5: (127, 0), (240, 33 + 34k) for k = 0-6, and (224, 254);
@@ -21,10 +21,10 @@ The model panel was consulted once under the owner's delegation (cx/gpt-6-astra,
 | Claim | Verdicts |
 |---|---|
 | C1 R-091 probe groups (naming, mixes, keys, alpha, dotted) | PARTLY x2: colliding maps need distinct payloads; mixed valid/error exports and fixed-name entries in both orders; a black-only control beside white (adopted) |
-| C2 `project.file_name`, default `golden` | AGREE x1, PARTLY x1: a stem only, never a path (adopted, validated before Painter is touched) |
+| C2 `project.file_name`, default `golden` | AGREE x1, PARTLY x1: a stem only, never a path (adopted, validated before the reference program is touched) |
 | C3 the layered-set collision stays open | AGREE x2 |
 | C4 the renamed set through the UI operator, read back through `name()`/`original_name` | PARTLY x2: gate on the API readback and record nothing forged; probe the new and the old root separately (adopted) |
-| C5 AO_Mixed isolation on grid6x4 with an EXR twin | PARTLY x2: add PNG 8 for Painter's own 8-bit write; check that the codes are sampled as authored (adopted: the `-8bit` twin, constant-fixture tests) |
+| C5 AO_Mixed isolation on grid6x4 with an EXR twin | PARTLY x2: add PNG 8 for the reference program's own 8-bit write; check that the codes are sampled as authored (adopted: the `-8bit` twin, constant-fixture tests) |
 | C6 converted maps at fractional coverage | PARTLY x2: name the ten maps; define every set; use spare sets for duplicates and deeper stacks (adopted) |
 | C7 three other templates | PARTLY x2: an explicit channel plan per template and a group set; export the native channels (adopted) |
 | C8 View_2D view state | PARTLY x2: a repeated default golden and a PNG 16 baseline; lights and sampling stay unprobed (adopted) |
@@ -37,7 +37,7 @@ The model panel was consulted once under the owner's delegation (cx/gpt-6-astra,
    - The UI operator's sheet gains `Texture Set List/Name (<texture set>)`. The operator renames the set with a guarded double click and Enter. The name is read back through the documented `TextureSet.name` and `original_name` (a string at runtime) before r1 and after the reopen. Any other value refuses the golden.
    - `ChannelType` Diffuse, Specular and Glossiness join the vocabulary.
 2. **Goldens** (`tools/parity/tier0_semantics/current.py`: `r091_goldens`, `r092_goldens`, `export_probes_renamed`). New fixtures: `grey-<code>.png` (constant greys for code 0, 33, 127, 143, 173, 224, 240, 254, 255), `grid2x2.dotted.obj`, and the probe recipes under `export-probes/r091-*/`. `sky-patch.exr` is reused.
-3. **Recorded and admitted.** Painter `12.1.5+js-api.1.1.20` (current envelope), Legacy colour management, one Painter session, r1 (same session) and r2 (after save and reopen). Admitted with `store record --run`; `store verify` exits 0. Manifests are under `parity/envelopes/painter-12.1.5_js-api.1.1.20/manifests/tier0/`.
+3. **Recorded and admitted.** The reference program `12.1.5+js-api.1.1.20` (current envelope), Legacy colour management, one reference session, r1 (same session) and r2 (after save and reopen). Admitted with `store record --run`; `store verify` exits 0. Manifests are under `parity/envelopes/painter-12.1.5_js-api.1.1.20/manifests/tier0/`.
 
 | Golden | Maps | r1 = r2 | r1 != r2 on | Private record (SHA-256) |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ The model panel was consulted once under the owner's delegation (cx/gpt-6-astra,
 
 4. **Stability.**
    - Step A equals step B in every recording of every golden.
-   - All differences between r1 and r2 are deterministic. A first pass in the same process (separate projects) reproduced all 22 API goldens output for output. A freshly started Painter process reproduced both recordings of `ao-mixed-isolation`, its float twin, `virtual-maps-coverage`, `view-2d-state-default` and `export-probes-r091-alpha`.
+   - All differences between r1 and r2 are deterministic. A first pass in the same process (separate projects) reproduced all 22 API goldens output for output. A freshly started reference process reproduced both recordings of `ao-mixed-isolation`, its float twin, `virtual-maps-coverage`, `view-2d-state-default` and `export-probes-r091-alpha`.
    - r1 is the exact target (decision 032), and no exception is added.
    - The r1/r2 differences are at fractional coverage (opacity below 1, masks, groups) and on AO_Mixed. In the dotted golden, `$project` is `Untitled` in r1.
    - `tier0-stability.md` was regenerated with no fit re-run: 120 goldens, 92 stable.
@@ -95,17 +95,17 @@ The model panel was consulted once under the owner's delegation (cx/gpt-6-astra,
      - `$textureSet` is the new name, and `$sceneMaterial` is the original name (`renamed0_s0_c`).
      - An export root naming the original name raises `ValueError` ("provided rootPath "s0" does not exist").
    - **AO_Mixed.**
-     - PNG 8, PNG 16 / 257 and EXR × 255 are equal on every texel: Painter's AO_Mixed is its 8-bit write.
+     - PNG 8, PNG 16 / 257 and EXR × 255 are equal on every texel: the reference program's AO_Mixed is its 8-bit write.
      - The misses depend on operand values, not on texel position:
        - the constant mesh map 240 under grey B at 0.5 misses every texel of the seven missed rows;
        - with the roles swapped, the misses move to the transposed texels;
        - a uniform channel misses where its constant-bitmap twin does.
      - At a = 1 (mesh map 255), r1 is the model at both opacities. With no layer, and at opacity 1, there are no misses.
    - **PNG 8 encoding** (`ao-mixed-isolation-8bit`, 40 distinct 8-bit grey files).
-     - Painter's row filter is the smallest sum of min(b, 256 - b) over all five PNG filters, ties to the earlier, on 40 of 40 files. Up is the most frequent filter.
-     - zlib level 6 with Z_FILTERED reproduces 32 of the 40 IDAT streams from Painter's own filtered rows.
+     - The reference program's row filter is the smallest sum of min(b, 256 - b) over all five PNG filters, ties to the earlier, on 40 of 40 files. Up is the most frequent filter.
+     - zlib level 6 with Z_FILTERED reproduces 32 of the 40 IDAT streams from the reference program's own filtered rows.
      - The phase1.16 encoder (decision 089: None, Sub and Paeth only) re-encodes 39 of these files differently. Its PNG16 and OpenEXR 32f files, those of these goldens included, stay byte-identical (1301 PNG and 557 EXR files).
-   - **Converted maps.** On `PBR - Specular Glossiness` Painter writes only View_2D of the ten, beside the native channels.
+   - **Converted maps.** On `PBR - Specular Glossiness` the reference program writes only View_2D of the ten, beside the native channels.
    - **View_2D.**
      - It depends on the environment. Tone mapping (Linear, ACES) and the 3D camera leave it unchanged, and a second project in the same session reproduces it.
      - Sets with identical uniform inputs are equal. Sets with identical bitmap inputs (s4, s5) differ.
@@ -115,12 +115,12 @@ The model panel was consulted once under the owner's delegation (cx/gpt-6-astra,
 
 - **Leaving the renamed set open.** Rejected: the UI rename was qualified live, and its documented readback gates it.
 - **Adding a stack through the UI.** Rejected for now: it needs a material-layering shader change and a stack-creation path that was never qualified.
-- **Recording only PNG 16 and EXR for AO_Mixed.** Rejected: the PNG 8 twin shows Painter's own 8-bit write.
+- **Recording only PNG 16 and EXR for AO_Mixed.** Rejected: the PNG 8 twin shows the reference program's own 8-bit write.
 
 ## Consequences
 
 - Phase1.15's follow-up can lift these refusals of decision 091 on recorded evidence: mixed groups, stray `)`, third and cross-entry collisions, the reversed case-only order, `defaultMap`-only maps, absent mixes, mixed error exports, undocumented keys, srcChannel A at partial coverage, dotted names and a renamed set's `$sceneMaterial`.
 - The AO_Mixed fit (decision 092) can now be judged on isolated operands. The converted-map lift (decision 092 §2) has its coverage and template recordings, and still needs the evaluator's channel coverage.
-- Phase1.16's PNG encoder is not exact on Painter's 8-bit grey PNGs. `tests/export/test_export_encoders.py` (`test_painter_files_reencode_byte_for_byte`, `test_published_export_processing_reproduces`) fails on those 39 files until the encoder (`src/export/png_writer`, not touched here) takes the five-filter rule and the remaining zlib cases are explained.
-- `tests/export/tier0.py` counts View_2D's refusal ("Painter's 2D view render", decision 092) as a release gap beside R-090 and R-092.
+- Phase1.16's PNG encoder is not exact on the reference program's 8-bit grey PNGs. `tests/export/test_export_encoders.py` (`test_painter_files_reencode_byte_for_byte`, `test_published_export_processing_reproduces`) fails on those 39 files until the encoder (`src/export/png_writer`, not touched here) takes the five-filter rule and the remaining zlib cases are explained.
+- `tests/export/tier0.py` counts View_2D's refusal ("the reference program's 2D view render", decision 092) as a release gap beside R-090 and R-092.
 - Still open: the layered-set collision, and View_2D's light and sampling state.

@@ -6,7 +6,7 @@
 
 ## Context
 
-The Codex audit of phase1.24 found a P2 bug in the Assets3D adapter's session carry (`adapters/assets3d/runner.py`). The runner wrote `substance_painter.project.file_path()` into the session file as the next call's project. That is the path as the script named it.
+The Codex audit of phase1.24 found a P2 bug in the Assets3D adapter's session carry (`adapters/assets3d/runner.py`). The runner wrote `uzpainter.project.file_path()` into the session file as the next call's project. That is the path as the script named it.
 
 - **Trigger.** A script calls `os.chdir(work)`, then `save_as("A.uzp")`. The session names `A.uzp`, relative.
 - **Why it breaks.** Every call is a new `UzPainter.exe run` process started by `client.py` with no working-directory override, so it runs in the client's directory, not in `work`.
@@ -24,7 +24,7 @@ The native session already holds the right value. Since phase1.24, `Session::Ope
 
 ## Alternatives Considered
 
-- **Make the native `file_path()` absolute.** Rejected: the facade's `file_path()` reproduces Painter's, and what Painter returns after a relative `save_as` is unrecorded.
+- **Make the native `file_path()` absolute.** Rejected: the facade's `file_path()` reproduces the reference program's, and what the reference program returns after a relative `save_as` is unrecorded.
 - **Wrap `open` and `save_as` in the runner to remember the path.** Rejected: it duplicates what the native session already records, and it misses a project opened or saved through `uzpainter.project` directly.
 - **Give the client's `subprocess.run` the script's last directory.** Rejected: the directory the script ended in is not the one it saved in.
 

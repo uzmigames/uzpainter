@@ -1,4 +1,4 @@
-# 289. Three far-side hinge probes test how the infinite ring measures a far tap beyond a hinge of the far island (rigid rotation, development, or decision 282's per-hinge gate), and a fourth isolates decision 291's window side; designed, recording pending (the Painter lock stayed held)
+# 289. Three far-side hinge probes test how the infinite ring measures a far tap beyond a hinge of the far island (rigid rotation, development, or decision 282's per-hinge gate), and a fourth isolates decision 291's window side; designed, recording pending (the reference lock stayed held)
 
 **Status**: accepted
 **Date**: 2026-10-19
@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **Decision 284, open item (a).** A *multi-facet* far tap lies in a face K of the far island that shares no edge with the face of τ, the ring texel's triangle. Two meshes disagreed on the hinges between the far triangle J's face and K's face:
 - on `bevelled-cube-256` the rigid rotation about the seam edge E is right across far-side hinges of 7.7° to 16°;
@@ -19,7 +19,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 
 **Decision 282** landed while this pass ran, from the existing recordings. Its rule: a hinge is unfolded only when the float32 dot of its faces' unit normals is at most 0.985, which is decision 278's gate. Otherwise the tap keeps its 3D position. This holds hinge by hinge along decision 281's development path. It reconciles the cube (bevel hinges below the gate, so rigid) and the Wand (14.6°, above it, so developed).
 
-**Decision 291** then found that the cube's remaining bevel-seam misses, and 20 to 49 atlas texels, depend on which side of decision 275's 3 × 3 window boundary the far point f falls when f lies exactly on a boundary in real arithmetic. Painter's side is a float32 rounding that no recipe tried reproduces; its open item (a) asks for an exact-arithmetic probe. The coordinator asked for that probe in the same batch.
+**Decision 291** then found that the cube's remaining bevel-seam misses, and 20 to 49 atlas texels, depend on which side of decision 275's 3 × 3 window boundary the far point f falls when f lies exactly on a boundary in real arithmetic. The reference program's side is a float32 rounding that no recipe tried reproduces; its open item (a) asks for an exact-arithmetic probe. The coordinator asked for that probe in the same batch.
 
 This decision designs probes that test decision 282's rule independently. Each family varies one property of decision 284's question at a time, and a third request sweeps far-side hinges on both sides of the gate. The model panel was not consulted: the coordinator fixed the goal, the budget and the dimensions, so the choices left are parameters.
 
@@ -62,7 +62,7 @@ This decision designs probes that test decision 282's rule independently. Each f
 **A fourth request, `export-padding-window-side`** (144 copies, decision 291's open item (a)). The generator is `request_fixtures.SideCopy`, `side_copies`, `side_layout` and `window_side`.
 - **The geometry.** Each copy is a flat seam pair (A and B 4 × 4 cm, separate UV islands, 1 texel per cm). The oblique island's UV map is a proper rotation by a Pythagorean angle (3-4-5, 5-12-13, 8-15-17, 7-24-25, both ways round and both signs of the sine), so its exact cosine and sine are rational.
 - **The targets.** B's translation is chosen in exact arithmetic so that, for two of A's ring texels beyond the seam, f_u − ½ and f_v − ½ are integers: f lies exactly on a window boundary.
-- **Why Painter's side shows.** The oblique UVs are not dyadic. Their written float32 values put f a few 10⁻⁵ texel to one side, the size of decision 291's observed flip offsets (up to 2.24·10⁻⁵).
+- **Why the reference program's side shows.** The oblique UVs are not dyadic. Their written float32 values put f a few 10⁻⁵ texel to one side, the size of decision 291's observed flip offsets (up to 2.24·10⁻⁵).
 - **The sweeps.** B is turned with A's box at two sub-texel offsets, and A is turned with B axis-aligned. Each is in three diagonal and vertex orders: the other quad diagonal, and each triangle's vertex list rotated by one. Each copy's offset is the first, in a fixed search order of odd sixteenths of a texel, that keeps every texel centre at least 1/64 texel from every edge in all three orders. That is beyond decision 281's 1/256 coverage snap.
 - **The test** (`test_window_side_copies_put_far_points_on_window_boundaries`) checks:
   - the coverage and that 1/64 margin;
@@ -70,7 +70,7 @@ This decision designs probes that test decision 282's rule independently. Each f
   - that A and B are flat and share their two seam vertices;
   - that each target's f is on a boundary exactly in fractions, and within 10⁻⁴ texel through the written mesh;
   - that every copy has non-dyadic UVs.
-- **On our own model,** 222 ring texels give different chains on the two sides of the boundary, 171 of the 288 targets among them (`sidecheck.py`). The kernel codes then read Painter's side directly from the decoded taps.
+- **On our own model,** 222 ring texels give different chains on the two sides of the boundary, 171 of the 288 targets among them (`sidecheck.py`). The kernel codes then read the reference program's side directly from the decoded taps.
 
 **Every copy is also read from B's side.** B's ring texels beyond the seam take τ in K. E then lies on J, not on τ's face, and the far taps in A are two hinges away.
 
@@ -81,19 +81,19 @@ This decision designs probes that test decision 282's rule independently. Each f
 - the written float32 positions bend the far face by the hinge's angle (within 5·10⁻³°; thin bands round), on the near face's normal side exactly when the angle is positive;
 - the box is exact.
 
-**The design was checked on our own model** (no oracle values). It used `tests/export/padding_reference.py` at main, with a subclass whose tap distance follows each candidate rule (private scratch `pad289/fit289.py`). Painter's export was simulated under one rule, and every rule was scored against it.
+**The design was checked on our own model** (no oracle values). It used `tests/export/padding_reference.py` at main, with a subclass whose tap distance follows each candidate rule (private scratch `pad289/fit289.py`). The reference program's export was simulated under one rule, and every rule was scored against it.
 - **The true rule is exact every time.** On every family it is exact on all multi-facet texels.
 - **The families separate the rules.** On each 31-copy family, between 92 and 285 multi-facet ring texels are exact under the true rule and not under the other one.
 - **At the gate.** On `gate-e20`, 48 texels separate a sub-gate rigid hinge and 40 a past-gate developed one.
 - **Small angles show little.** Rigid and developed distances differ only in second order of the angle. Below 4° almost no codes change; from 10° up, about 4 texels per copy do.
 - **Three families have no multi-facet tap in our model, by design.**
-  - In `seam`, K is outside the far island, so decision 275's window excludes it. Painter taking K's texels would show that this rule is wrong.
+  - In `seam`, K is outside the far island, so decision 275's window excludes it. The reference program taking K's texels would show that this rule is wrong.
   - In `eflat`, A and J are coplanar, so the reference merges them into one face.
   - In `own`, the taps are own taps, which separate only raw 3D from the development.
 
 ### 2. Recording: pending
 
-The Painter lock was held by `Claude/horse-bake`, another session, from 15:07 to 16:07 on 2026-10-19. It was checked about every 5 minutes, never freed, and was never touched. No Painter process was started, nothing was recorded, and no lock was acquired or released.
+The reference lock was held by `Claude/horse-bake`, another session, from 15:07 to 16:07 on 2026-10-19. It was checked about every 5 minutes, never freed, and was never touched. No reference process was started, nothing was recorded, and no lock was acquired or released.
 
 The requests are written:
 - requests under `parity/envelopes/painter-12.1.5_js-api.1.1.20/requests/tier0/semantics/`;
@@ -106,7 +106,7 @@ The requests are written:
 | `hinge-single.obj` | 216 | 6,912 | `a5bd8026cf100cf0d9609594cc378908abc567bcc119c981833bb3c3a348d0f4` |
 | `window-side.obj` | 144 | 4,632 | `c53d3bb0bac2eae818cc58fca670cb63664137c82e16a4d0dd7bda1dd1b8d612` |
 
-**Estimated Painter time:** under 2 minutes for all four, inside the 10-minute cap. Decision 278's three probes of the same size took 42 s and 23 s with Painter open.
+**Estimated reference time:** under 2 minutes for all four, inside the 10-minute cap. Decision 278's three probes of the same size took 42 s and 23 s with the reference program open.
 
 **How to record them.** One Legacy session under the Assets3D lock, as in `parity/RECORDER.md` §11.1 step 3.
 1. Record each request with `python -m tools.parity.recorder record`.
@@ -131,5 +131,5 @@ The session driver, void and stability check and fit are ready in private scratc
   - **(d)** E outside τ's face (`ecurve` and every B side).
   - **(e)** Own taps two faces away (`own`).
   - **(f)** Decision 282's single-hinge folds below the gate, from 0.5°.
-  - **(g)** Decision 291's open item (a): Painter's side of the far window at an exact boundary, across angles, offsets and vertex orders, for the float32 recipe of f.
+  - **(g)** Decision 291's open item (a): the reference program's side of the far window at an exact boundary, across angles, offsets and vertex orders, for the float32 recipe of f.
 - **The fit is decided now:** per copy and family, which of rigid, develop and decision 282's gate is bit-exact on the multi-facet ring texels. The Wand is then re-scored with decision 284's scripts. Owner of the recording: `phase1.25_pilot-wand` item 2.7.

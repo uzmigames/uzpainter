@@ -8,7 +8,7 @@
 
 Every child of `phase1.14_compositor-core` is archived. Its open work was item 3.1 (the final union run), item 4.1 (acceptance) and item 2.9.
 
-Item 2.9 was added by decision 117, following decision 108 §4. It records P20-A (fill channel defaults) and P20-B (dense sRGB decode). It then fits the facade's `DEFAULT_SOURCES`, `default_bitmap_space`, `available_bitmap_spaces` and float32 sRGB decode to them exactly. Neither recording exists, and both need the shared Painter instance.
+Item 2.9 was added by decision 117, following decision 108 §4. It records P20-A (fill channel defaults) and P20-B (dense sRGB decode). It then fits the facade's `DEFAULT_SOURCES`, `default_bitmap_space`, `available_bitmap_spaces` and float32 sRGB decode to them exactly. Neither recording exists, and both need the shared reference instance.
 
 Decision 108 §2 also made phase1.14 the owner of more colour work, with no checklist item:
 - the sRGB bitmap uses other than a 16-bit colour bitmap sampled 1:1 onto an sRGB8 channel: as a mask source, on another channel format, an 8-bit or grey bitmap, a resampled bitmap;

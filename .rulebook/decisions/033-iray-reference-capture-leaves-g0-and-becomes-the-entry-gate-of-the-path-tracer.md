@@ -5,7 +5,7 @@
 
 ## Context
 
-P0-FEAS-RENDER (Iray capture procedure and references) joins G0 in docs/dag.md, and G0 -> G1, but no Phase-1/2 work node depends on it; its only consumer is P3-PATHTRACER. 10 of its 14 settings rows need the owner at Painter's panels (parity/reports/phase0/iray-capture-procedure.md), so it holds the whole gate chain on owner time while blocking no code. Decided by the model panel under the owner's delegation of 2026-10-11 (panel: cx/gpt-6-astra, cx/gpt-5.6-sol, kimi/kimi-k3, xai/grok-4.5 via 9router; review 2 ACCEPT, 2 ACCEPT-WITH-CHANGE, changes merged). Analysis: docs/analysis/multi-model-review/.
+P0-FEAS-RENDER (Iray capture procedure and references) joins G0 in docs/dag.md, and G0 -> G1, but no Phase-1/2 work node depends on it; its only consumer is P3-PATHTRACER. 10 of its 14 settings rows need the owner at the reference program's panels (parity/reports/phase0/iray-capture-procedure.md), so it holds the whole gate chain on owner time while blocking no code. Decided by the model panel under the owner's delegation of 2026-10-11 (panel: cx/gpt-6-astra, cx/gpt-5.6-sol, kimi/kimi-k3, xai/grok-4.5 via 9router; review 2 ACCEPT, 2 ACCEPT-WITH-CHANGE, changes merged). Analysis: docs/analysis/multi-model-review/.
 
 ## Decision
 
@@ -19,4 +19,4 @@ Remove the edge P0-FEAS-RENDER -> G0. P0-FEAS-RENDER stays a Phase-0 work packag
 
 ## Consequences
 
-G0 no longer waits for owner time at the Iray panels; the Phase-0 Iray work continues in parallel. Path-tracer tasks (phase3.4_path-tracer-transport onward) keep a hard entry gate. Owner action still pending and flagged, not blocking: the operator session at Painter's Iray panels.
+G0 no longer waits for owner time at the Iray panels; the Phase-0 Iray work continues in parallel. Path-tracer tasks (phase3.4_path-tracer-transport onward) keep a hard entry gate. Owner action still pending and flagged, not blocking: the operator session at the reference program's Iray panels.

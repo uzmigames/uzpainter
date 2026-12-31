@@ -1,9 +1,10 @@
 """Citation extraction and matching against the approved-source index.
 
-A citation is a mention of a source in a document: a `docs/analysis/` file, an Adobe install
-path (`PAINTER\\...`), an Assets3D path (`A3D\\...`), a UzEngine path (`runtime/...` or
-`E:\\UzmiGames\\UzEngine`), a URL, an author-year reference (`Kajiya 1986`), an italic title
-(`*Iray Settings*`) or a named specification or SDK (`OpenPBR Surface specification`).
+A citation is a mention of a source in a document: a `docs/analysis/` file, a path in the
+reference program's install (`REFERENCE\\...`), an Assets3D path (`A3D\\...`), a UzEngine path
+(`runtime/...` or `E:\\UzmiGames\\UzEngine`), a URL, an author-year reference (`Kajiya 1986`),
+an italic title (`*Iray Settings*`) or a named specification or SDK
+(`OpenPBR Surface specification`).
 
 Two kinds of mention are not uses of a source:
 - a prohibition: the sentence forbids the source (`never`, `not`, `off-limits`, ...);
@@ -35,7 +36,7 @@ ANALYSIS_RE = re.compile(
     r"|[\w-]+-astra-(?:review|verification)\.md"
     r"|clean-room-redactions\.md)"
 )
-PAINTER_RE = re.compile(r"PAINTER(?:\\\\|\\|/)[^\s`)|,;\"']*")
+REFERENCE_RE = re.compile(r"REFERENCE(?:\\\\|\\|/)[^\s`)|,;\"']*")
 A3D_RE = re.compile(r"A3D(?:\\\\|\\|/)[^\s`)|,;\"']*")
 UZENGINE_ROOT_RE = re.compile(r"E:(?:\\\\|\\|/)UzmiGames(?:\\\\|\\|/)UzEngine[^\s`)|,;\"']*", re.I)
 ASSETS3D_ROOT_RE = re.compile(r"E:(?:\\\\|\\|/)UzmiGames(?:\\\\|\\|/)Assets3D[^\s`)|,;\"']*", re.I)
@@ -190,7 +191,7 @@ def extract_line(
         for match in ANALYSIS_RE.finditer(raw):
             for resolved in resolve_analysis(match.group(1), names):
                 yield cite("analysis", "docs/analysis/" + resolved)
-        for regex in (PAINTER_RE, A3D_RE, UZENGINE_ROOT_RE, ASSETS3D_ROOT_RE):
+        for regex in (REFERENCE_RE, A3D_RE, UZENGINE_ROOT_RE, ASSETS3D_ROOT_RE):
             for match in regex.finditer(raw):
                 yield cite("path", match.group(0))
         for match in UZENGINE_PATH_RE.finditer(raw):

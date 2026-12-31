@@ -8,7 +8,7 @@
 - [x] 2.4 phase0.6_procedural-feasibility accepted: residuals published; go/no-go for Phase 3 scope
 - [x] 2.5 phase0.9_oracle-envelope accepted: environment record on every admitted golden; Tier 0 stability study published; canary procedure tested (decision 034)
 - [x] 2.6 phase0.9_normal-convention-fixture accepted: convention and per-fragment frame settled with evidence
-- [x] 2.7 Indirect items confirmed accepted through the joined items: phase0_owner-decisions, phase0.2_parity-contract, phase0.3_painter-oracle-recorder, phase0.5_private-oracle-store, phase0.5_vendor-render-core
+- [x] 2.7 Indirect items confirmed accepted through the joined items: phase0_owner-decisions, phase0.2_parity-contract, phase0.3_reference-oracle-recorder, phase0.5_private-oracle-store, phase0.5_vendor-render-core
 
 ## 3. Gate record
 - [x] 3.1 Moved out of G0 with the Iray leg (decision 033): the cross-check of phase0.8_render-reference-fits ray-query results against the phase0.7_toolchain-probes `selftest` report belongs to P0-FEAS-RENDER, the entry gate of P3-PATHTRACER

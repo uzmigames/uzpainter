@@ -1,11 +1,11 @@
 # Proposal: phase0.6_tier0-semantics-goldens
 
 ## Why
-The compositor reproduces Painter's layer-stack semantics, but most of what decides its outputs is undocumented: blend formulas and the space they operate in, where values are quantised, stack base values, mask precision, group semantics with masks, content-effect order, levels clamping, the `BilinearHQ` kernel, the height→normal methods and the `AO_Mixed` operator. `docs/architecture/04-layer-stack-and-compositing.md` §9 lists these as what Tier 0 must settle before the kernels are frozen, and under the clean-room policy the only permitted way to learn them is black-box observation of Painter's outputs through its documented API (`docs/licensing-and-clean-room.md` §1.2; decision 002). Exact equality (Q1, decision 017) needs every golden recorded at least twice so oracle stability can be measured (`14-parity-testing.md` §2). PRD G-04, LAY-01, LAY-04, LAY-05, LAY-10, ARC-04, CLR-01, CLR-05. Child of `phase0.8_tier0-goldens` (implements D3, D13).
+The compositor reproduces the reference program's layer-stack semantics, but most of what decides its outputs is undocumented: blend formulas and the space they operate in, where values are quantised, stack base values, mask precision, group semantics with masks, content-effect order, levels clamping, the `BilinearHQ` kernel, the height→normal methods and the `AO_Mixed` operator. `docs/architecture/04-layer-stack-and-compositing.md` §9 lists these as what Tier 0 must settle before the kernels are frozen, and under the clean-room policy the only permitted way to learn them is black-box observation of the reference program's outputs through its documented API (`docs/licensing-and-clean-room.md` §1.2; decision 002). Exact equality (Q1, decision 017) needs every golden recorded at least twice so oracle stability can be measured (`14-parity-testing.md` §2). PRD G-04, LAY-01, LAY-04, LAY-05, LAY-10, ARC-04, CLR-01, CLR-05. Child of `phase0.8_tier0-goldens` (implements D3, D13).
 
 ## What Changes
 - UzmiGames-authored synthetic meshes (plane, sphere, bevelled cube) with UVs and provenance, and independently authored bitmap inputs (16-bit gradients, height ramps, an AO mesh-map bitmap), described in the public manifest `parity/manifests/phase0/tier0-semantics.json`.
-- UzmiGames-written instruction sequences (documented API only, run by the recorder of `phase0.3_painter-oracle-recorder`) and private goldens for the `04-…` §9 list:
+- UzmiGames-written instruction sequences (documented API only, run by the recorder of `phase0.3_reference-oracle-recorder`) and private goldens for the `04-…` §9 list:
   - blend modes: two uniform fills per documented `BlendingMode` member over value and opacity sweeps, on each channel storage format in use; asymmetric stacks confirming the bottom-up evaluation order (`04-…` §2);
   - quantisation points: the stack of three 1/3-opacity fills per channel format (`04-…` §4), plus uniform-colour ramps in each documented colour space for the sRGB transfer fit;
   - stack base values per template (empty-project export);
@@ -20,7 +20,7 @@ The compositor reproduces Painter's layer-stack semantics, but most of what deci
 - Excluded here and owned by the packages that name them: export padding/dithering/resize, quad triangulation, triplanar/planar/spherical/cylindrical projections, compare mask and colour selection (`14-…` §3 Tier 0 rows; `docs/dag.md` task decomposition rule).
 
 ## Dependencies
-- Prerequisites: `phase0.3_painter-oracle-recorder` (P0-RECORDER), `phase0.5_private-oracle-store` (P0-STORE).
+- Prerequisites: `phase0.3_reference-oracle-recorder` (P0-RECORDER), `phase0.5_private-oracle-store` (P0-STORE).
 - Parent: `phase0.8_tier0-goldens` (P0-TIER0) closes only when this child passes.
 - Successors: `phase0.7_tier0-stability-fits` (stability and fits computed from these goldens), `phase1.14_compositor-core` children (kernels tested against them).
 
@@ -31,4 +31,4 @@ Every `04-…` §9 item has a golden set on the synthetic meshes, recorded at le
 - Affected specs: tier0
 - Affected code: `parity/manifests/phase0/tier0-semantics.json`, authored fixture meshes and bitmaps, recorder instruction sequences; private store contents
 - Breaking change: NO
-- User benefit: every undocumented compositing rule is observed on Painter's own outputs before a kernel depends on it
+- User benefit: every undocumented compositing rule is observed on the reference program's own outputs before a kernel depends on it

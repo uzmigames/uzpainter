@@ -6,11 +6,11 @@
 
 ## Context
 
-Decision 145 §3 specifies one Tier 0 recording, `tier0/semantics/srgb-bitmap-variants`, which settles every sRGB bitmap use that stays refused. The request had to be authored so that the next Painter session only runs it. Writing it out showed four gaps between the specification and what can be recorded:
+Decision 145 §3 specifies one Tier 0 recording, `tier0/semantics/srgb-bitmap-variants`, which settles every sRGB bitmap use that stays refused. The request had to be authored so that the next reference session only runs it. Writing it out showed four gaps between the specification and what can be recorded:
 
 - **Nine sets on an eight-set grid.** The decision names sets s0 to s8 (nine) on the 4x2 grid, which has eight.
 - **Two bitmaps on one channel.** s1 to s3 put field A and `srgb8-ramp` on BaseColor in the same set. A second fill at opacity 1 in Normal hides the first.
-- **A refusal that must be kept.** s5 attempts `set_color_space(sRGB)` on a mask fill effect's grey source and keeps Painter's refusal if it refuses. The recorder applies a state step once and refuses the whole golden when Painter raises (decision 100).
+- **A refusal that must be kept.** s5 attempts `set_color_space(sRGB)` on a mask fill effect's grey source and keeps the reference program's refusal if it refuses. The recorder applies a state step once and refuses the whole golden when the reference program raises (decision 100).
 - **Spaces the recorder cannot set.** s6 to s8 set the Legacy Linear and Legacy sRGB spaces. The recorder sets a bitmap's space only from `GenericColorSpace` (`sRGB`, `Working`, `Raw`).
 
 The model panel was not consulted. Each gap has one reading that keeps the decision's intent, and none changes what is observed.
@@ -25,8 +25,8 @@ The model panel was not consulted. Each gap has one reading that keeps the decis
    Both are set to sRGB, and the decision's UV projection applies to the fill. The wrap is Repeat, so the fill covers every texel and no template base shows through.
 3. **s4.** The L channels User2 (L8) and User4 (L16) take grey A, and the colour channels take field A. Decision 048 makes an L channel take the grey fixture. Every source is set to sRGB.
 4. **An attempted `set_color_space` (recorder vocabulary).**
-   - The state call `substance_painter.source.SourceBitmap.set_color_space` takes `node_step` (an `insert_fill` step), `channel` (null for a mask fill effect) and `color_space`.
-   - What Painter raises is caught inside Painter. The record's effective defaults hold `set_color_space.<step>` as `applied: true`, or as `applied: false` with the exception's type and message. The golden is still recorded.
+   - The state call `uzpainter.source.SourceBitmap.set_color_space` takes `node_step` (an `insert_fill` step), `channel` (null for a mask fill effect) and `color_space`.
+   - What the reference program raises is caught inside the reference program. The record's effective defaults hold `set_color_space.<step>` as `applied: true`, or as `applied: false` with the exception's type and message. The golden is still recorded.
    - s5 uses it. The mask covers a uniform BaseColor (0.2, 0.5, 0.8), sRGB.
 5. **Legacy bitmap spaces (recorder vocabulary).** A bitmap's `color_space` may be `LegacyColorSpace.Linear` or `LegacyColorSpace.sRGB`. A qualified name keeps a bare `sRGB` the generic member. Any consumer that does not know the qualified tag refuses it as unrecorded (`BitmapColourSpaceOf`), so nothing reads it as the fitted sRGB. Uniform colours keep the generic spaces only.
 6. **A projection capture (recorder vocabulary).** `FillLayerNode.get_projection_parameters` is a texture-job capture taking `node_step` (an `insert_fill` step). It records a fill's projection without setting it first. Decision 129's padding probes need it to record the default filtering.
@@ -41,8 +41,8 @@ The model panel was not consulted. Each gap has one reading that keeps the decis
 ## Consequences
 
 ### Positive
-- `srgb-bitmap-variants` is committed and recordable without code changes in the Painter session (Session L of `parity/RECORDER.md` §11).
-- The recorder vocabulary gains the three calls above, with fake-Painter tests (`tests/parity/recorder/test_texture_captures.py`).
+- `srgb-bitmap-variants` is committed and recordable without code changes in the reference session (Session L of `parity/RECORDER.md` §11).
+- The recorder vocabulary gains the three calls above, with fake-reference tests (`tests/parity/recorder/test_texture_captures.py`).
 
 ### Negative
 - The fit owner (phase1.15 item 2.2) reads s1 to s3's 8-bit bitmap from Emissive, not BaseColor. Both are sRGB8 material channels with the same decode and encode (decisions 126 and 145).

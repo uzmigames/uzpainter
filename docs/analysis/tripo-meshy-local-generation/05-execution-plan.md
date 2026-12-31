@@ -89,7 +89,7 @@
 
 ## Not in scope
 
-- Texture generation: the pipeline paints in Painter/UzPainter.
+- Texture generation: the pipeline paints in the reference program/UzPainter.
 - Training a generator. One 4090 cannot train a foundation model of this kind. Fine-tuning is worth considering only if phase 2 shows a narrow, repeated failure and licensed 3D data exists for it ([06](06-model-panel.md), claim 13).
 - Replacing Meshy multi-view before Pixal3D multi-view has proven itself.
 - Any change to UzPainter.

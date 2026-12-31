@@ -10,7 +10,7 @@ Decision 426 left two candidate exceptions for the owner: Sharpen (`filter/sharp
 
 > "voce precisa conversar com as outras IAs c isso e aceitavel ou nao"
 
-**The panel.** Two rounds through `python -m tools.model_panel --deadline 180`. Each model got only public reasoning and the aggregate statistics of decision 426 and `docs/analysis/proc-filter-families/02-calibration-2026-11-10.md`: no Painter value, texel or private record hash. Every reply came back `completed` with finish reason `stop`.
+**The panel.** Two rounds through `python -m tools.model_panel --deadline 180`. Each model got only public reasoning and the aggregate statistics of decision 426 and `docs/analysis/proc-filter-families/02-calibration-2026-11-10.md`: no reference value, texel or private record hash. Every reply came back `completed` with finish reason `stop`.
 
 | Model (reply id) | R1 Sharpen | R1 Levels | R1 governance | R2 Sharpen | R2 domain | R2 spent held-out |
 |---|---|---|---|---|---|---|
@@ -56,7 +56,7 @@ Decision 426 left two candidate exceptions for the owner: Sharpen (`filter/sharp
 
    The question to put to him, in plain words (pt-BR):
 
-   > "Sharpen: em alguns texels, só onde a conta cai exatamente no meio entre dois níveis de 16 bits, o UzPainter pode ficar 1 nível (1/65535) acima ou abaixo do Painter; todo o resto fica idêntico. Vale só para as intensidades testadas (0, 0.2, 0.25, 0.4, 0.63, 1, 2.71, 4); outras são recusadas. A exceção cai quando medirmos o arredondamento da GPU. Aprova? (Sim/Não)"
+   > "Sharpen: em alguns texels, só onde a conta cai exatamente no meio entre dois níveis de 16 bits, o UzPainter pode ficar 1 nível (1/65535) acima ou abaixo do the reference program; todo o resto fica idêntico. Vale só para as intensidades testadas (0, 0.2, 0.25, 0.4, 0.63, 1, 2.71, 4); outras são recusadas. A exceção cai quando medirmos o arredondamento da GPU. Aprova? (Sim/Não)"
 
 ## Alternatives Considered
 

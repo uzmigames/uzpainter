@@ -6,7 +6,7 @@
 
 ## Context
 
-Item 2.7 of `phase1.25_pilot-wand` asks for a bit-exact fit of `infinite` padding on UV-islanded sets. Decision 197 identified the gutter: a jump flood, bit-exact on all 11 probes when it is seeded with Painter's ring. It left open the sign of the ring offset. Every straight-edge ring texel sits ±25·2⁻¹⁵ (512) or ±24·2⁻¹⁵ (1024, 2048) of a texel off the weighted mean, along the edge, and never at zero.
+Item 2.7 of `phase1.25_pilot-wand` asks for a bit-exact fit of `infinite` padding on UV-islanded sets. Decision 197 identified the gutter: a jump flood, bit-exact on all 11 probes when it is seeded with the reference program's ring. It left open the sign of the ring offset. Every straight-edge ring texel sits ±25·2⁻¹⁵ (512) or ±24·2⁻¹⁵ (1024, 2048) of a texel off the weighted mean, along the edge, and never at zero.
 
 This pass tested the three hypotheses the brief named:
 1. **H1.** The ring is a bilinear sample of the covered texture at the ring texel's centre projected onto the UV edge in float32.
@@ -31,7 +31,7 @@ The test set is the 17,508 straight-edge ring texels, those with exactly three c
 
 There are also 120 corner-adjacent ring channels, with one side and one diagonal covered neighbour.
 
-Everything ran on the CPU from the private store, without Painter, within a 2-hour time box. Comparison is on float32 bit patterns. Only counts are recorded here, and the scripts stay in private scratch (`pad206/`). The meshes are `parity/fixtures/tier0-semantics/meshes/tie.obj` and `seam-ramp-*.obj`.
+Everything ran on the CPU from the private store, without the reference program, within a 2-hour time box. Comparison is on float32 bit patterns. Only counts are recorded here, and the scripts stay in private scratch (`pad206/`). The meshes are `parity/fixtures/tier0-semantics/meshes/tie.obj` and `seam-ramp-*.obj`.
 
 ## Findings
 
@@ -48,7 +48,7 @@ Sign agreement is counted only where the hypothesis predicts a nonzero along-edg
 
 **H1 and H2.**
 - Every candidate is exact on the tie, r1 and r2 geometry. Their UVs are dyadic, so the float32 projection carries no error, and therefore no sign.
-- Where an error exists (r15), it agrees with Painter's sign only at chance.
+- Where an error exists (r15), it agrees with the reference program's sign only at chance.
 - H1 reproduces the perpendicular channel, because the masked bilinear keeps the covered centre. H2 does not: its perpendicular value lands on the edge, half a texel outside that centre.
 
 **H3.**
@@ -65,7 +65,7 @@ Sign agreement is counted only where the hypothesis predicts a nonzero along-edg
   - With f = √2 − 1, only 48 of 120 match.
   - With a single rounding to the grid, only 96 of 120 match.
   - The double rounding explains the corner values in [0.25, 0.5) that decision 197 saw as ±1 anomalies: 13,574 at 512, 6,786 at 1024 and 3,394 at 2048, in units of 2⁻²⁴.
-- **Straight edges: the along channel is bit-exact on 17,508 of 17,508.** The model is the centre ± E·2⁻¹⁵/N, with Painter's sign and one constant E for every resolution, with E between 24.75 and 25.0.
+- **Straight edges: the along channel is bit-exact on 17,508 of 17,508.** The model is the centre ± E·2⁻¹⁵/N, with the reference program's sign and one constant E for every resolution, with E between 24.75 and 25.0.
   - With E = 24.5: 16,764 match.
   - With E = 25.1: 12,936 match.
 - **The perpendicular channel** is the covered centre on every texel.
@@ -105,7 +105,7 @@ The source is some other per-island quantity.
 1. `infinite` padding on islanded sets stays refused before writing (`padding.h`, `NotYetSupported` naming R-090).
    - Item 2.7 stays unchecked.
    - No production code, semantics entry, capability, conformance case or golden-comparison test changes.
-   - **Why.** The ring is exact only given Painter's sign, so no full padding golden can be reproduced. The brief gated the full-padding and seam checks on an exact ring, so they were not run.
+   - **Why.** The ring is exact only given the reference program's sign, so no full padding golden can be reproduced. The brief gated the full-padding and seam checks on an exact ring, so they were not run.
 2. **Rejected, with the counts above:**
    - H1: projection onto the UV edge, then sampling (9 variants);
    - H2: gradient extrapolation (4 variants);

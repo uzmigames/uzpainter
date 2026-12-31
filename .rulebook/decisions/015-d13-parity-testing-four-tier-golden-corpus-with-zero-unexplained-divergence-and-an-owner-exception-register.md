@@ -6,11 +6,11 @@
 
 ## Context
 
-Decision 001 demands output parity; Painter's own 16F channels drift across sessions; the community bridge's defects make bridge-recorded recipes untrustworthy (05-resolution.md D13).
+Decision 001 demands output parity; the reference program's own 16F channels drift across sessions; the community bridge's defects make bridge-recorded recipes untrustworthy (05-resolution.md D13).
 
 ## Decision
 
-Goldens recorded only through Painter's documented API by UzmiGames recorder scripts and stored privately (hashes in-repo, blobs in a private store); Tier 0 semantics, Tier 1 recipes, Tier 2 procedurals/bakes, Tier 3 renders. Acceptance: equal native decoded values and the agreed render output; every divergence fails unless an owner-approved, versioned exception covers that domain and metric; explained differences still fail without one; diagnostics never grant exceptions. Oracle stability, UzPainter repeatability and equality are reported separately; goldens change only with reviewed provenance; CPU and GPU CI lanes; failure injections. See docs/architecture/14-parity-testing.md.
+Goldens recorded only through the reference program's documented API by UzmiGames recorder scripts and stored privately (hashes in-repo, blobs in a private store); Tier 0 semantics, Tier 1 recipes, Tier 2 procedurals/bakes, Tier 3 renders. Acceptance: equal native decoded values and the agreed render output; every divergence fails unless an owner-approved, versioned exception covers that domain and metric; explained differences still fail without one; diagnostics never grant exceptions. Oracle stability, UzPainter repeatability and equality are reported separately; goldens change only with reviewed provenance; CPU and GPU CI lanes; failure injections. See docs/architecture/14-parity-testing.md.
 
 ## Alternatives Considered
 

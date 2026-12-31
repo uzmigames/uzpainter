@@ -28,7 +28,7 @@ In each golden the differing texels are the same in every file. Each one lies wh
 
 **Instability evidence.** Both goldens have a repeat of r1 that agrees with r1 while r2 differs:
 - Within each recording, the repeat export of the unstable map equals the first export byte for byte. In `export-ocio-encode`, probe 50 repeats step 46 and probe 51 repeats step 47. In `srgb-bitmap-variants-v2`, steps 79, 81 and 83 repeat 78, 80 and 82.
-- The OCIO twin also has a reproduction in another process. `export-ocio-encode-legacy` is a separate project, recorded on 2026-10-12 in Painter session `15cd71a3…`. `export-ocio-encode` was recorded on 2026-10-13 in session `efd9f704…`. Their r1 and r2 PNG 8 and OpenEXR 32f files are identical blobs. Their PNG 16 files differ only by the measured OCIO PNG 16 encode (decision 190).
+- The OCIO twin also has a reproduction in another process. `export-ocio-encode-legacy` is a separate project, recorded on 2026-10-12 in reference session `15cd71a3…`. `export-ocio-encode` was recorded on 2026-10-13 in session `efd9f704…`. Their r1 and r2 PNG 8 and OpenEXR 32f files are identical blobs. Their PNG 16 files differ only by the measured OCIO PNG 16 encode (decision 190).
 - `srgb-bitmap-variants-v2`'s s5 (a uniform colour under a layer mask) is recorded by no other golden.
 
 **Decision 032 has no rule for two goldens in one domain.** Register entries match a comparison by tier and domain. Every in-force entry whose bounds hold covers it.
@@ -68,7 +68,7 @@ In each golden the differing texels are the same in every file. Each one lies wh
 - **Widen EXC-006 version 2 to both twins.** Rejected: Legacy would become one code looser, and the OCIO comparisons would pass through Legacy's entry.
 - **Add EXC-008 on the same domain, unscoped.** Rejected: both entries would be in force on both twins.
 - **Per-format entries** (PNG 16, PNG 8 and OpenEXR bounds apart). Not taken: decision 032 asks for one entry per golden. Every r1 comparison is exact, so a defect in any format already fails against r1.
-- **Ask for a new Painter recording first.** Not needed: the r1 repeats are in the admitted records. For OCIO, a second Painter process also reproduces r1 and r2.
+- **Ask for a new reference recording first.** Not needed: the r1 repeats are in the admitted records. For OCIO, a second reference process also reproduces r1 and r2.
 
 ## Consequences
 

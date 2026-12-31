@@ -66,7 +66,7 @@ Everything below was measured on that GPU through Vulkan with `tools/parity/vk_s
   - guard-bit final rounding with either tie rule;
   - exponent alignment per pair or per level;
   - alternative exponent choices per probe.
-- A one-ulp float32 error can move a 16-bit code across a write boundary. A replica built now would therefore differ from Painter on ordinary dark bitmaps.
+- A one-ulp float32 error can move a 16-bit code across a write boundary. A replica built now would therefore differ from the reference program on ordinary dark bitmaps.
 
 Model panel under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5, 2026-10-11):
 
@@ -85,7 +85,7 @@ Model panel under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok
    - Items 2.2-2.4, 3.1, 3.2 and 4.1 of phase1.9 stay open.
    - No exception-register entry and no approximate mode is proposed.
 2. **Gates 1 and 2 are recorded as measured, with the sample sizes above.** They are not proven over the whole key space. The tables are pinned to the RTX 4090 and driver 617.14 and are not acquired before gate 3 passes.
-3. **Next step: measure the multi-probe accumulator.** This means designed dial experiments over the probe count, the weight unit (1/512 against 1/1024), the exponent gap and the parity of each probe's sum. It is measurement on the recording GPU; no Painter recording is needed.
+3. **Next step: measure the multi-probe accumulator.** This means designed dial experiments over the probe count, the weight unit (1/512 against 1/1024), the exponent gap and the parity of each probe's sum. It is measurement on the recording GPU; no reference recording is needed.
    - If that still yields no consistent rule, the owner chooses between two options:
      - a domain restriction with portable admission criteria, qualified against the hardware offline, never at run time;
      - keeping the refusal permanently.

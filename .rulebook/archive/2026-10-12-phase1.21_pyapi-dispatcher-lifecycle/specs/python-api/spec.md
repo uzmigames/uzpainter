@@ -5,10 +5,10 @@
 
 #### Scenario: Open a project
 Given a closed project file
-When a script calls `substance_painter.project.open(path)`
+When a script calls `uzpainter.project.open(path)`
 Then the call returns before loading finishes, `is_busy()` is true, and `ProjectOpened` is followed by `ProjectEditionEntered` only when evaluation is ready
 
-### Requirement: Events In Painter's Order On The Dispatcher Thread
+### Requirement: Events In the reference program's Order On The Dispatcher Thread
 Events SHALL be delivered on the Python dispatcher thread after the committed transition, in the order recorded by the Tier 0 event-order probes, and MUST still be delivered after the originating script returned.
 
 #### Scenario: Handler outlives its script

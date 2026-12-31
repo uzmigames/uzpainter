@@ -3,7 +3,7 @@
 
 ## 2. Decision records
 - [x] 2.1 Decision 017 (Q1 exact equality, owner-approved exception register, no preset tolerances) exists, status accepted, text matches `docs/open-questions.md` Q1
-- [x] 2.2 Decision 018 (Q2 Painter's Iray as render target, clean-room path tracer on DXR and Vulkan RT) exists, status accepted, matches Q2; decision 008 marked superseded by 018
+- [x] 2.2 Decision 018 (Q2 the reference program's Iray as render target, clean-room path tracer on DXR and Vulkan RT) exists, status accepted, matches Q2; decision 008 marked superseded by 018
 - [x] 2.3 Decision 019 (Q5 capability manifest, brush strokes out of scope) exists, status accepted, matches Q5; decision 004 marked superseded by 019
 - [x] 2.4 Decision 020 (Q6 rebuild through the documented API, no `.spp` reader) exists, status accepted, matches Q6
 - [x] 2.5 Decision 021 (Q8 zero UzEngine dependency, vendored render core, own build) exists, status accepted, matches Q8; decision 014 marked superseded by 021

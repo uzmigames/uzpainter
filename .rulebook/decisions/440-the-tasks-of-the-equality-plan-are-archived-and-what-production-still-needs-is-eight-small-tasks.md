@@ -6,7 +6,7 @@
 
 ## Context
 
-Decision 439 moved 52 open tasks of the earlier goal, equality with Substance Painter, to the author folder `waiting`. Asked about them on 2026-12-23, the owner ordered: "arquiva e cria tasks do que ainda n foi implementado q faz sentido implementar" (archive them and create tasks for what is not implemented yet and makes sense to implement).
+Decision 439 moved 52 open tasks of the earlier goal, equality with the reference program, to the author folder `waiting`. Asked about them on 2026-12-23, the owner ordered: "arquiva e cria tasks do que ainda n foi implementado q faz sentido implementar" (archive them and create tasks for what is not implemented yet and makes sense to implement).
 
 What makes sense was read from what the creatures of Assets3D still do outside UzPainter: the scripts copied from one creature to the next, the steps that start Blender, and the painters' findings of 2026-12-23.
 

@@ -4,32 +4,32 @@
 
 1. **Recommendation:** disposition of D1–D14: **0 agree, 9 agree with changes, 5 disagree**; the five disagreements are D1, D2, D4, D8 and D9.
 2. **Recommendation:** replace my CMake/MSVC-first position with Claude's **Zig-first integration**, because the inspected MSVC target excludes essential rendering and job sources.
-3. **Recommendation:** adopt Claude's **Embree CPU-first** choice over an initial custom BVH, without promising cross-machine determinism or Painter-equivalent sampling.
+3. **Recommendation:** adopt Claude's **Embree CPU-first** choice over an initial custom BVH, without promising cross-machine determinism or reference-equivalent sampling.
 4. **Recommendation:** adopt **Wand v1 → Belt v5 → Tunic v10**, with procedural/native-bake feasibility investigated early and separate multi-set coverage.
 5. **Recommendation:** adopt Claude's four-tier corpus organization and explicit intermediate-format tests; retain equality unless the owner explicitly approves a bounded exception.
 6. **Recommendation:** retain a supervisor/worker boundary, SQLite project storage, behavioral API compatibility and an explicit gate for proprietary content.
-7. **Hypothesis:** neither a GLSL port nor independent numerical calibration currently proves render parity; neither access to source nor ownership of Painter establishes the necessary permissions.
+7. **Hypothesis:** neither a GLSL port nor independent numerical calibration currently proves render parity; neither access to source nor ownership of the reference program establishes the necessary permissions.
 8. **Fact (C, entire file; A, entire file):** this critique compares the two round-1 positions; it does not incorporate the concurrent reconciliation.
 
 ### Evidence notation and scope
 
 **Recommendation:** read **Fact** as an observation supported by the named source, **Hypothesis** as an inference or unmeasured claim, and **Recommendation** as a proposed decision or future verification. Unconfirmed capabilities remain **not confirmed**. Tests below are proposed settlement evidence, not tests performed in this round.
 
-**Fact (source paths):** the following aliases expand to these exact locations; section/finding identifiers following an alias narrow the citation. `P`, `U`, `AS` and `AD` respectively denote `E:/UzmiGames/UzPainter`, `E:/UzmiGames/UzEngine`, `E:/UzmiGames/Assets3D`, and `C:/Program Files/Adobe/Adobe Substance 3D Painter`.
+**Fact (source paths):** the following aliases expand to these exact locations; section/finding identifiers following an alias narrow the citation. `P`, `U`, `AS` and `AD` respectively denote `E:/UzmiGames/UzPainter`, `E:/UzmiGames/UzEngine`, `E:/UzmiGames/Assets3D`, and `<reference install>`.
 
 | Alias | Evidence path |
 |---|---|
 | C | `P/docs/analysis/architecture-discussion/01-claude-proposal.md` |
 | A | `P/docs/analysis/architecture-discussion/02-astra-position.md` |
-| Decision 1 | `P/.rulebook/decisions/001-acceptance-criterion-output-parity-with-substance-painter.md` |
-| SP1 | `P/docs/analysis/substance-parity/01-python-api-inventory.md` |
-| SP2 | `P/docs/analysis/substance-parity/02-layer-stack-model.md` |
-| SP3 | `P/docs/analysis/substance-parity/03-baking.md` |
-| SP4 | `P/docs/analysis/substance-parity/04-export.md` |
-| SP5 | `P/docs/analysis/substance-parity/05-project-and-spp.md` |
-| SP6 | `P/docs/analysis/substance-parity/06-mcp-tools-inventory.md` |
-| SP7 | `P/docs/analysis/substance-parity/07-parity-matrix.md` |
-| AP2 | `P/docs/analysis/assets3d-pipeline/02-painter-usage.md` |
+| Decision 1 | `P/.rulebook/decisions/001-acceptance-criterion-output-parity-with-the-reference-program.md` |
+| SP1 | `P/docs/analysis/reference-parity/01-python-api-inventory.md` |
+| SP2 | `P/docs/analysis/reference-parity/02-layer-stack-model.md` |
+| SP3 | `P/docs/analysis/reference-parity/03-baking.md` |
+| SP4 | `P/docs/analysis/reference-parity/04-export.md` |
+| SP5 | `P/docs/analysis/reference-parity/05-project-and-spp.md` |
+| SP6 | `P/docs/analysis/reference-parity/06-mcp-tools-inventory.md` |
+| SP7 | `P/docs/analysis/reference-parity/07-parity-matrix.md` |
+| AP2 | `P/docs/analysis/assets3d-pipeline/02-reference-usage.md` |
 | AP3 | `P/docs/analysis/assets3d-pipeline/03-bake-settings.md` |
 | AP4 | `P/docs/analysis/assets3d-pipeline/04-painting-recipes-and-materials.md` |
 | AP5 | `P/docs/analysis/assets3d-pipeline/05-export-and-consumers.md` |
@@ -43,7 +43,7 @@
 | UE6 | `P/docs/analysis/uzengine-renderer/06-thirdparty-and-image-io.md` |
 | UE7 | `P/docs/analysis/uzengine-renderer/07-build-and-packaging.md` |
 | T1–T4 | `P/docs/analysis/technology-options/01-python-embedding-and-packaging.md`, `02-texture-compression-and-containers.md`, `03-project-container-format.md`, `04-mcp-server-options.md` |
-| RS | `P/docs/analysis/reviews/substance-parity-astra-review.md` |
+| RS | `P/docs/analysis/reviews/reference-parity-astra-review.md` |
 | RP | `P/docs/analysis/reviews/assets3d-pipeline-astra-review.md` |
 | RE | `P/docs/analysis/reviews/uzengine-renderer-astra-review.md` |
 | RT | `P/docs/analysis/reviews/technology-options-astra-review.md` |
@@ -60,7 +60,7 @@
 
 **(c) Arguments**
 
-**Fact (`U/runtime/engine/rhi/dx12/dx12_command_list.cpp`, `DX12CommandList::FatalErrorLoop`, approximately lines 1068–1086):** repeated RHI errors lead to crash reporting and `std::abort()`. **Fact (`U/runtime/engine/rhi/dx12/dx12_fence.cpp`, `DX12Fence::WaitCPU`, approximately lines 70–95):** the watchdog reports prolonged waits and the device-removal reason, but its timeout loop has no termination deadline. These are concrete failure paths in our own engine, independent of any Adobe crashes.
+**Fact (`U/runtime/engine/rhi/dx12/dx12_command_list.cpp`, `DX12CommandList::FatalErrorLoop`, approximately lines 1068–1086):** repeated RHI errors lead to crash reporting and `std::abort()`. **Fact (`U/runtime/engine/rhi/dx12/dx12_fence.cpp`, `DX12Fence::WaitCPU`, approximately lines 70–95):** the watchdog reports prolonged waits and the device-removal reason, but its timeout loop has no termination deadline. These are concrete failure paths in our own engine, independent of any vendor crashes.
 
 **Hypothesis:** with C's topology an abort terminates MCP together with the document, and a stuck GPU operation can prevent the in-process document owner from completing work. SEH/minidumps diagnose a crash; they do not make arbitrary native heap corruption recoverable. Checkpoints preserve committed progress, not the transport connection or the pending job's outcome. CPU document survival after every device-removal path is not confirmed by these sources.
 
@@ -84,7 +84,7 @@
 
 **Fact (RS, inventory recount):** 572 is the inventory's physical row count, including setters and grouped/note rows, not a proven count of unique public callable symbols. **Recommendation:** maintain an explicit symbol/behavior capability manifest instead of using that number as the completeness criterion.
 
-**Fact (SP1; SP2; Decision 1; user product requirements):** the public Python API lacks general stroke authoring, while the requested product includes Painter functionality and AI operation. **Hypothesis:** a fills-only milestone can replace many current recipes, but absence from Adobe's Python API cannot establish that a painting instruction is impossible or outside the product. Native AI stroke commands and preservation of existing raster state remain separate requirements.
+**Fact (SP1; SP2; Decision 1; user product requirements):** the public Python API lacks general stroke authoring, while the requested product includes reference functionality and AI operation. **Hypothesis:** a fills-only milestone can replace many current recipes, but absence from the vendor's Python API cannot establish that a painting instruction is impossible or outside the product. Native AI stroke commands and preservation of existing raster state remain separate requirements.
 
 **(d) Revised position — Recommendation:** omit actual human widget construction and panel manipulation. Preserve script context, output-affecting lifecycle/events, non-UI plugin execution and the required JS behaviors, through a documented compatibility subset or explicit migration adapter. Unsupported syntax must fail before mutation. A native counterpart alone should be advertised as migration support, not unchanged-script compatibility. Allow staged delivery, but list strokes and any deferred output-affecting features as open release gates rather than redefining full replacement.
 
@@ -98,11 +98,11 @@
 
 **(c) Arguments**
 
-**Fact (SP2; C, D3; A, D3):** both proposals cover the twelve node kinds, thirty-two listed blend modes, channel-specific behavior, groups, effect ordering and anchors. C makes the decision between high-precision intermediate evaluation and Painter-like per-node storage quantization especially explicit. **Recommendation:** adopt that explicit experimentally selected evaluator profile; it is stronger than leaving quantization points implicit in a general high-precision implementation.
+**Fact (SP2; C, D3; A, D3):** both proposals cover the twelve node kinds, thirty-two listed blend modes, channel-specific behavior, groups, effect ordering and anchors. C makes the decision between high-precision intermediate evaluation and reference-like per-node storage quantization especially explicit. **Recommendation:** adopt that explicit experimentally selected evaluator profile; it is stronger than leaving quantization points implicit in a general high-precision implementation.
 
 **Hypothesis:** a generic alpha-composition equation does not prove every blend/group/pass-through/height/normal interaction. Public blend definitions are candidate formulas; undocumented ordering, color space and quantization require oracle evidence. Viewport GLSL cannot automatically establish layer-compositor semantics, and the source-provenance decision in D6 also applies to copied constants or expressions in D3.
 
-**Fact (C, D3 and roadmap; SP2, UV tiles):** C models tile identity but restricts the first workflow to the default tile. **Recommendation:** that is acceptable milestone scheduling, not completed UV-tile parity. Preserve explicit texture-set/stack/tile addressing, mask `None` versus channel sources, resource hashes and per-node aliases from the first schema. Stable native IDs should be a documented UzPainter guarantee, not an assumed persistence guarantee of Painter's session objects.
+**Fact (C, D3 and roadmap; SP2, UV tiles):** C models tile identity but restricts the first workflow to the default tile. **Recommendation:** that is acceptable milestone scheduling, not completed UV-tile parity. Preserve explicit texture-set/stack/tile addressing, mask `None` versus channel sources, resource hashes and per-node aliases from the first schema. Stable native IDs should be a documented UzPainter guarantee, not an assumed persistence guarantee of the reference program's session objects.
 
 **(d) Revised position — Recommendation:** merge the typed model and C's intermediate-format experiment with my dependency/revision model. Keep semantic evaluator versions in the project because changing a kernel can change old projects' appearance. Certify single-tile workflows first while retaining multi-tile behavior as a required release gate. Use public formulas and permitted oracle experiments unless the separate shader/source route is cleared.
 
@@ -120,11 +120,11 @@
 
 **Recommendation:** a frozen asset's identity must include graph/resource version, effective parameters and defaults, seed, output channel, output resolution, bit depth/color space and all relevant mesh-map/tile/projection inputs. Capture all required outputs, not just a color thumbnail. Mark the node as a frozen snapshot with an explicit supported signature. Retain it as authoritative data when regeneration is unavailable; parameter edits outside that signature cannot silently remain a bitmap.
 
-**Fact (official [Adobe Developer Terms of Use](https://www.adobe.com/go/developer-terms), dated June 18, 2024, sections 4.1(A), 5 and 22.1):** the published terms contemplate distribution of the Substance Engine under conditions; the developer-tools distribution right is subject to approval. **Hypothesis:** an applicable commercial arrangement, SDK access and approval for UzPainter are not confirmed. This evidence refutes an unconditional claim that the engine is inherently non-redistributable, without establishing that UzmiGames may distribute it. Sections 6.9 and 6.16 also require review for this particular integration and use of AI; their applicability cannot be settled by architecture preference.
+**Fact (official vendor Developer Terms of Use, dated June 18, 2024, sections 4.1(A), 5 and 22.1):** the published terms contemplate distribution of the graph Engine under conditions; the developer-tools distribution right is subject to approval. **Hypothesis:** an applicable commercial arrangement, SDK access and approval for UzPainter are not confirmed. This evidence refutes an unconditional claim that the engine is inherently non-redistributable, without establishing that UzmiGames may distribute it. Sections 6.9 and 6.16 also require review for this particular integration and use of AI; their applicability cannot be settled by architecture preference.
 
-**Fact (official [Adobe General Terms](https://www.adobe.com/legal/terms.html), sections 3.6 and 17; [Substance 3D Assets terms](https://www.adobe.com/go/substance3dassets), sections 3.1–3.3):** the published terms distinguish content use from standalone redistribution and contain restrictions relevant to modification, reverse engineering and certain uses of outputs. **Hypothesis:** which agreement governs each installed starter asset, downloaded asset, capture and oracle experiment is not confirmed. A finished textured model and a reusable replacement library of grunges or smart materials are different distribution cases; baking an asset into a bitmap does not automatically remove its provenance or restrictions. Mere AI operation of a deterministic painter should not be assumed equivalent to training a model, or automatically exempt from applicable terms.
+**Fact (official vendor General Terms, sections 3.6 and 17; vendor asset library terms, sections 3.1–3.3):** the published terms distinguish content use from standalone redistribution and contain restrictions relevant to modification, reverse engineering and certain uses of outputs. **Hypothesis:** which agreement governs each installed starter asset, downloaded asset, capture and oracle experiment is not confirmed. A finished textured model and a reusable replacement library of grunges or smart materials are different distribution cases; baking an asset into a bitmap does not automatically remove its provenance or restrictions. Mere AI operation of a deterministic painter should not be assumed equivalent to training a model, or automatically exempt from applicable terms.
 
-**Hypothesis:** C's bounded HLSL corpus is a useful implementation plan, but its proposed nonzero error thresholds do not prove the current equality requirement. A small mesh/parameter sweep is evidence for those samples, not arbitrary graphs. A licensed evaluator could improve procedural coverage but would still need version, engine-backend, input and output calibration; it would not supply Painter's entire compositor or viewport.
+**Hypothesis:** C's bounded HLSL corpus is a useful implementation plan, but its proposed nonzero error thresholds do not prove the current equality requirement. A small mesh/parameter sweep is evidence for those samples, not arbitrary graphs. A licensed evaluator could improve procedural coverage but would still need version, engine-backend, input and output calibration; it would not supply the reference program's entire compositor or viewport.
 
 **(d) Revised position — Recommendation:** retain three explicitly separate routes: a confirmed distributable runtime if available; independently implemented, certified resource families; and permitted frozen snapshots for exact historical-state preservation. Keep the runtime adapter option open while availability and terms are investigated. Treat arbitrary editable `.sbsar` support as unresolved until demonstrated. Accept C's concrete resource-family inventory as the starting corpus, extended with parameter boundaries, seeds, resolutions, channel outputs and actual mesh maps. No route may claim full replacement by silently substituting a visually similar material.
 
@@ -132,45 +132,45 @@
 
 ### D5 — Bake backend
 
-**(a) Claude's position — Fact (C, D5):** CPU Embree first, all ten bakers behind one interface, DXR later, external Blender maps accepted, with asynchronous jobs and Painter-style parameters/events.
+**(a) Claude's position — Fact (C, D5):** CPU Embree first, all ten bakers behind one interface, DXR later, external Blender maps accepted, with asynchronous jobs and reference-style parameters/events.
 
 **(b) Agreement level — Recommendation: agree with changes.**
 
 **(c) Arguments**
 
-**Recommendation:** Claude's Embree-first choice is stronger than my initial custom-BVH direction. Use an established intersection library and spend implementation effort on Painter-compatible ray generation, cages, matching, samples, coverage, filtering, normalization and reduction. Retain a backend interface so a custom implementation is possible if evidence eventually requires it.
+**Recommendation:** Claude's Embree-first choice is stronger than my initial custom-BVH direction. Use an established intersection library and spend implementation effort on reference-compatible ray generation, cages, matching, samples, coverage, filtering, normalization and reduction. Retain a backend interface so a custom implementation is possible if evidence eventually requires it.
 
-**Fact (`AD/embree3.dll`, file-version metadata):** the installed library reports version 3.13.5. **Hypothesis:** presence in Painter's installation does not prove which bakers use it, which settings they use, or whether it serves another component such as Iray. Embree 4 is not the installed Embree 3 build. Common ancestry of an intersection library is not proof of bake equality.
+**Fact (`AD/embree3.dll`, file-version metadata):** the installed library reports version 3.13.5. **Hypothesis:** presence in the reference program's installation does not prove which bakers use it, which settings they use, or whether it serves another component such as Iray. Embree 4 is not the installed Embree 3 build. Common ancestry of an intersection library is not proof of bake equality.
 
-**Fact (upstream [Embree 4.4.0 license](https://github.com/RenderKit/embree/blob/v4.4.0/LICENSE.txt) and [versioned README](https://raw.githubusercontent.com/RenderKit/embree/v4.4.0/README.md)):** Embree is Apache-2.0 licensed; its build configuration has ISA and tasking choices, including TBB, PPL and internal tasking, and warns about fast-math. **Recommendation:** acquire an upstream dependency with its notices, rather than extracting Adobe's DLL. Select and pin the tested version/configuration; 4.4.0 is evidence for these options, not a version already qualified for UzPainter.
+**Fact (upstream [Embree 4.4.0 license](https://github.com/RenderKit/embree/blob/v4.4.0/LICENSE.txt) and [versioned README](https://raw.githubusercontent.com/RenderKit/embree/v4.4.0/README.md)):** Embree is Apache-2.0 licensed; its build configuration has ISA and tasking choices, including TBB, PPL and internal tasking, and warns about fast-math. **Recommendation:** acquire an upstream dependency with its notices, rather than extracting the vendor's DLL. Select and pin the tested version/configuration; 4.4.0 is evidence for these options, not a version already qualified for UzPainter.
 
 **Hypothesis:** deterministic sample IDs, fixed seeds and ordered reductions can make our bake implementation reproducible on a defined configuration. Cross-machine bit identity remains unconfirmed because ISA dispatch, intersection edge cases, compiler math and floating-point environment also matter. CPU-first removes the DXR requirement for baking; it does not mean every Windows machine supports the chosen Embree build or the GPU compositor.
 
-**Fact (SP3; RS, F05; C, D5):** C correctly distinguishes stored cube-project parameters from fresh-project defaults and preserves the dynamic property model. **Recommendation:** adopt this distinction unchanged. Preserve all ten map domains and mapped cage/match/AA parameters; external normal/AO equivalence must never certify native bake parity. Record the Painter backend actually used for each golden instead of choosing an easier reference after a mismatch.
+**Fact (SP3; RS, F05; C, D5):** C correctly distinguishes stored cube-project parameters from fresh-project defaults and preserves the dynamic property model. **Recommendation:** adopt this distinction unchanged. Preserve all ten map domains and mapped cage/match/AA parameters; external normal/AO equivalence must never certify native bake parity. Record the reference backend actually used for each golden instead of choosing an easier reference after a mismatch.
 
 **(d) Revised position — Recommendation:** Embree CPU first; DXR only after capability checks and independent qualification under the same semantic baker interface. Keep fixed sample addressing and reduction order, explicit working units, cancellation boundaries, per-map diagnostics and the compatibility `StopSource`/events distinct from the richer native job API. Do not promise universal CPU determinism or use similarity of ray libraries to waive calibration.
 
-**(e) Settlement evidence — Recommendation:** bake analytic fixtures and real high/low/cage assets with controlled reference settings; repeat across thread counts, supported CPUs/ISAs and save/reopen. Compare first-hit/coverage diagnostics before AO/curvature/normal maps. Qualify packaging without an installed Painter or developer environment. Measure DXR separately; a faster backend must meet the same approved output contract.
+**(e) Settlement evidence — Recommendation:** bake analytic fixtures and real high/low/cage assets with controlled reference settings; repeat across thread counts, supported CPUs/ISAs and save/reopen. Compare first-hit/coverage diagnostics before AO/curvature/normal maps. Qualify packaging without an installed reference program or developer environment. Measure DXR separately; a faster backend must meet the same approved output contract.
 
 ### D6 — Viewport parity, source provenance and rendering
 
-**(a) Claude's position — Fact (C, D6):** port Painter viewport GLSL to a dedicated HLSL forward renderer on UzEngine; retain a separate UzEngine preview and exclude Iray from the proposed parity target.
+**(a) Claude's position — Fact (C, D6):** port reference viewport GLSL to a dedicated HLSL forward renderer on UzEngine; retain a separate UzEngine preview and exclude Iray from the proposed parity target.
 
 **(b) Agreement level — Recommendation: agree with changes.**
 
 **(c) Arguments**
 
-**Fact (`AD/resources/starter_assets/shaders/pbr-metal-rough.glsl`, `open-pbr.glsl`, headers; `AD/resources/shader-doc/lib-pbr.html`, header):** the installed shader sources/documented library carry an `ADOBE CONFIDENTIAL` notice and ownership/restriction text. **Fact (official [Painter Shader API](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/scripting-and-development/shader-api-reference/shader-api)):** shader authors supply material shader code within Painter's rendering environment. **Hypothesis:** visibility of that fragment interface and its helpers does not establish permission to redistribute a replacement renderer or disclosure of all host-side sampling, texture processing and display behavior.
+**Fact (`AD/resources/starter_assets/shaders/pbr-metal-rough.glsl`, `open-pbr.glsl`, headers; `AD/resources/shader-doc/lib-pbr.html`, header):** the installed shader sources/documented library carry an `CONFIDENTIAL` notice and ownership/restriction text. **Fact (official reference Shader API):** shader authors supply material shader code within the reference program's rendering environment. **Hypothesis:** visibility of that fragment interface and its helpers does not establish permission to redistribute a replacement renderer or disclosure of all host-side sampling, texture processing and display behavior.
 
 | Route | Technical assessment and remaining uncertainty |
 |---|---|
 | **Hypothesis — direct GLSL-to-HLSL port** | Access to expressions can reduce formula inference. It creates an evident source-provenance/derivative-work question and still leaves GLSL/HLSL numerical differences, texture sampling, IBL preprocessing, host parameters, precision and color management to reproduce. No measured implementation effort or parity result exists. |
-| **Hypothesis — independent implementation from public mathematical references** | Public BRDF/color/tangent formulas plus permitted oracle tests avoid deliberate copying of Adobe expressions. Exact constants, filtering and host behavior may need more experiments. The achievable error and extra cost are unmeasured; “necessarily lower parity” is not established. Public availability of Adobe's own confidential-marked code is not independent provenance. |
+| **Hypothesis — independent implementation from public mathematical references** | Public BRDF/color/tangent formulas plus permitted oracle tests avoid deliberate copying of vendor expressions. Exact constants, filtering and host behavior may need more experiments. The achievable error and extra cost are unmeasured; “necessarily lower parity” is not established. Public availability of the vendor's own confidential-marked code is not independent provenance. |
 | **Recommendation — controlled independent-development process** | If the owner selects a formal clean-room route, separate behavior/specification gathering from implementation, preserve provenance and use implementers who have not studied the restricted code where that process requires it. Both architects have already inspected source; calling our subsequent rewrite “clean room” would not establish that separation. |
 
 **Recommendation:** apply the contract review in D4 to oracle calibration as well as copied code. Independent derivation can address expression provenance; it does not automatically answer contractual restrictions on use of the reference software or outputs. This is a technical exposure assessment, not a conclusion about enforceability or the owner's applicable agreement.
 
-**Fact (AP2, shader-identity qualification; RP, Q6; C, D6):** channel names and double-sided parameters do not confirm the active shader; C labels an inference about `open-pbr` as Fact while citing a source that marks it Hypothesis. **Fact (AP6):** the pipeline's render evidence includes Iray/Cycles comparison practices. **Recommendation:** agree on an actual captured Painter viewport profile before excluding Iray from acceptance. A proposed 1200-square, White Soft, Linear profile is a useful test specification, not proof that it reproduces the existing review profile.
+**Fact (AP2, shader-identity qualification; RP, Q6; C, D6):** channel names and double-sided parameters do not confirm the active shader; C labels an inference about `open-pbr` as Fact while citing a source that marks it Hypothesis. **Fact (AP6):** the pipeline's render evidence includes Iray/Cycles comparison practices. **Recommendation:** agree on an actual captured reference viewport profile before excluding Iray from acceptance. A proposed 1200-square, White Soft, Linear profile is a useful test specification, not proof that it reproduces the existing review profile.
 
 **Hypothesis:** a dedicated forward parity path avoids unrelated deferred-renderer postprocessing, so I retain our common architectural choice. Neither the “few hundred lines” estimate nor categorical impossibility of pixel equality across GPUs is established. RGBA16F is a candidate intermediate, not a proven match to the reference's precision. Hidden-HWND startup evidence does not prove service/CI operation without a desktop; genuine offscreen capture still needs qualification.
 
@@ -180,7 +180,7 @@
 
 ### D7 — Export and downstream consumers
 
-**(a) Claude's position — Fact (C, D7):** accept Painter export JSON and preset semantics, implement lossless/source formats plus packed engine presets, and verify compressed artifacts through consumers.
+**(a) Claude's position — Fact (C, D7):** accept the reference program export JSON and preset semantics, implement lossless/source formats plus packed engine presets, and verify compressed artifacts through consumers.
 
 **(b) Agreement level — Recommendation: agree with changes.**
 
@@ -194,7 +194,7 @@
 
 **Fact (UE4; RE, normal/opacity findings):** RG normal reconstruction and the fixed-PBR opacity sampler impose domain/channel requirements. **Recommendation:** use BC7 albedo with the required alpha interpretation, BC5 RG normals only within the verified reconstruction domain, linear ORM and explicit scalar metadata. Test normal handedness, positive-Z assumptions, mip filtering, roughness filtering and alpha coverage. Avoid filename-based inference of linear versus sRGB data.
 
-**Fact (C, D7):** several Painter file formats are deferred. **Recommendation:** label this an initial supported-format subset; any required format remains a release gate. glTF packing and Unreal DDS support need the actual preset/importer contract, not an assumption that all ORM-looking images are interchangeable.
+**Fact (C, D7):** several reference file formats are deferred. **Recommendation:** label this an initial supported-format subset; any required format remains a release gate. glTF packing and Unreal DDS support need the actual preset/importer contract, not an assumption that all ORM-looking images are interchangeable.
 
 **(d) Revised position — Recommendation:** adopt C's JSON resolution detail and memory-encoder route; retain my distinction between lossless canonical maps and lossy delivery, and require full consumer-channel closure. Export errors must identify unsupported fields/formats before committing a partial output set. Publish each file's effective preset, channel mapping, precision, color interpretation and compression settings.
 
@@ -233,7 +233,7 @@
 
 ### D9 — Python compatibility and asynchronous semantics
 
-**(a) Claude's position — Fact (C, D9):** expose a synchronous `uzpainter` API with a `substance_painter` shim that emits immediate events, pumps callbacks on API calls and accepts computation-control calls without effect.
+**(a) Claude's position — Fact (C, D9):** expose a synchronous `uzpainter` API with a `uzpainter` shim that emits immediate events, pumps callbacks on API calls and accepts computation-control calls without effect.
 
 **(b) Agreement level — Recommendation: disagree.**
 
@@ -241,7 +241,7 @@
 
 **Recommendation:** agree on the two namespaces, typed errors, fresh native getter state and the distinction between native jobs and the compatibility `StopSource`. C's explicit treatment of detached parameter edits and native readback is valuable and should be retained. The disagreement is observable behavior, not naming or whether a convenience API may block.
 
-**Fact (SP1, `application` and `event` tables; `AD/resources/python/modules/substance_painter/application.py`):** computation enablement has status accessors, a disabling context manager and a status-changed event. **Fact (C, D2 and D9):** C promises no silent no-ops in D2, then makes `enable_engine_computations` a no-op in D9. Lazy evaluation does not reproduce the observable status/event contract without an explicit state model.
+**Fact (SP1, `application` and `event` tables; `AD/resources/python/modules/<module>/application.py`):** computation enablement has status accessors, a disabling context manager and a status-changed event. **Fact (C, D2 and D9):** C promises no silent no-ops in D2, then makes `enable_engine_computations` a no-op in D9. Lazy evaluation does not reproduce the observable status/event contract without an explicit state model.
 
 **Hypothesis:** synchronous create/open plus immediate callback dispatch changes reentrancy, readiness and exception timing. Pumping only on the next API call can strand a callback registered by a script that returns and waits for completion without another API call. Current recipe coverage does not establish compatibility for the broader mirrored modules or future AI scripts. Preserve actual lifecycle ordering rather than manufacturing an EditionEntered notification before the relevant readiness condition.
 
@@ -281,15 +281,15 @@
 
 **Fact (UE5; RE, F03/F11):** the reviewed cooking path includes mesh selection/processing unsuitable for blindly preserving every texturing input, and the cooked UZMS-to-runtime path has a documented 32/48-byte layout mismatch. **Recommendation:** adopt C's raw low/high import boundary; this is shared ground. Position-only high-poly ingestion and bake acceleration construction must not pass through the existing opaque fixed-stride BLAS helper unchanged.
 
-**Fact (SP5, project settings table; RS, V46):** Painter documents centimeters as its unit and `mesh_unit_scale` zero/None as using the file unit. **Recommendation:** an internal meter representation is fine, but “metres as given” is not a complete compatibility rule. Translate declared/file units and the Painter parameter semantics explicitly; preserve the effective scale in the reference manifest. Test cage and ray distances after transformation.
+**Fact (SP5, project settings table; RS, V46):** the reference program documents centimeters as its unit and `mesh_unit_scale` zero/None as using the file unit. **Recommendation:** an internal meter representation is fine, but “metres as given” is not a complete compatibility rule. Translate declared/file units and the reference parameter semantics explicitly; preserve the effective scale in the reference manifest. Test cage and ray distances after transformation.
 
 **Hypothesis:** “no re-triangulation” correctly protects already triangulated production meshes, but polygonal OBJ/FBX inputs still require a specified triangulation rule or explicit rejection. Material display names can collide; material identity and object/group identity need separate representation. A one-to-one relation between sets and materials is a semantic mapping, not permission to merge equal-looking names.
 
 **Fact (AP2; SP2):** multi-set body assets and UV-tile behavior are separate coverage requirements. **Recommendation:** preserve all objects/transforms, per-corner UV/normal seams, material IDs and mirrored tangent handedness. On reload, remap by stable identities and invalidate dependent maps/caches with a machine-readable report. Reject ambiguous remaps rather than silently attach an old stack to another surface. Avoiding `.uzmesh` in painting does not waive its layout defect if the selected engine export/preview validation later consumes that route.
 
-**(d) Revised position — Recommendation:** adopt the raw import architecture, with explicit unit/triangulation/tangent/material contracts and dependency-aware reload. Use MikkTSpace plus the recorded Painter per-fragment convention as a target, not proof that tangents match automatically. Add multi-object and multi-set fixtures before interpreting pilot success as format support. Treat high-poly RAM/VRAM estimates as unconfirmed until peak parsing, BVH and staging allocations are measured.
+**(d) Revised position — Recommendation:** adopt the raw import architecture, with explicit unit/triangulation/tangent/material contracts and dependency-aware reload. Use MikkTSpace plus the recorded the reference program per-fragment convention as a target, not proof that tangents match automatically. Add multi-object and multi-set fixtures before interpreting pilot success as format support. Treat high-poly RAM/VRAM estimates as unconfirmed until peak parsing, BVH and staging allocations are measured.
 
-**(e) Settlement evidence — Recommendation:** compare imported corner streams and shading for mirrored UVs, hard edges, negative OBJ indices, nontriangles, duplicate material names, instances, unit transforms and multiple texture sets. Run reload/reorder/rename fixtures that preserve or deliberately reject bindings. Compare a baked normal across Painter, UzPainter and the actual consumer using the same triangulation and tangent profile.
+**(e) Settlement evidence — Recommendation:** compare imported corner streams and shading for mirrored UVs, hard edges, negative OBJ indices, nontriangles, duplicate material names, instances, unit transforms and multiple texture sets. Run reload/reorder/rename fixtures that preserve or deliberately reject bindings. Compare a baked normal across the reference program, UzPainter and the actual consumer using the same triangulation and tangent profile.
 
 ### D12 — Engine integration, build and packaging
 
@@ -335,9 +335,9 @@
 
 **Recommendation:** use exact integer/ID/coverage checks where specified; use float ULP/absolute/relative and normal angular diagnostics with correct domains; report AO/height scale, color-space and alpha/edge metrics explicitly. For renders, report perceptual error alongside pixel/region differences under a fixed camera/environment/display profile. Qualify compression separately from canonical textures. A perceptual pass must not conceal a different instruction or missing channel.
 
-**Fact (C, D13; UE2/UE3; RE):** WARP support for the required path is proposed, not demonstrated. **Recommendation:** CPU CI should cover schema, API, storage and CPU bake; run shader/render parity on a qualified GPU. Add WARP as another backend only after feature/output qualification, not as evidence that a physical-GPU golden must match automatically. Golden changes may also be necessary to correct a proven bad fixture, not only when Painter changes version; require explicit reviewed provenance rather than silent regeneration.
+**Fact (C, D13; UE2/UE3; RE):** WARP support for the required path is proposed, not demonstrated. **Recommendation:** CPU CI should cover schema, API, storage and CPU bake; run shader/render parity on a qualified GPU. Add WARP as another backend only after feature/output qualification, not as evidence that a physical-GPU golden must match automatically. Golden changes may also be necessary to correct a proven bad fixture, not only when the reference program changes version; require explicit reviewed provenance rather than silent regeneration.
 
-**(d) Revised position — Recommendation:** adopt the four tiers and the acceptance sentence above. Publish the exact certified corpus/profile and each explicit exception. Release fails on any required unsupported behavior or unapproved difference. Keep oracle stability, UzPainter repeatability and equality to Painter as three separate results.
+**(d) Revised position — Recommendation:** adopt the four tiers and the acceptance sentence above. Publish the exact certified corpus/profile and each explicit exception. Release fails on any required unsupported behavior or unapproved difference. Keep oracle stability, UzPainter repeatability and equality to the reference program as three separate results.
 
 **(e) Settlement evidence — Recommendation:** establish repeatability distributions and exact-input manifests, then ask the owner to approve any specifically justified exception. Demonstrate that each proposed threshold detects intentional defects in its domain, including sparse seam/alpha errors. No broad “close enough” rule should be inferred from one unstable export or from a good-looking render.
 
@@ -353,9 +353,9 @@
 
 | Fixture | What the recorded version exercises; what it does not establish |
 |---|---|
-| **Fact (AP2, section 6) — 11-Varinha v1** | One 2048 texture set; uniform fills/bitmap masks and external Blender normal/AO in the modern sync workflow. No Painter bake is recorded; absence of a record is not proof that it never ran. **Recommendation:** use it for import, resource binding, basic composition, export and save/reopen. |
+| **Fact (AP2, section 6) — 11-Varinha v1** | One 2048 texture set; uniform fills/bitmap masks and external Blender normal/AO in the modern sync workflow. No reference bake is recorded; absence of a record is not proof that it never ran. **Recommendation:** use it for import, resource binding, basic composition, export and save/reopen. |
 | **Fact (AP2, section 6; AP4, belt v5 row) — 23-Cinto v5** | One 2048 set and `base_tex` leather swatches with roughness adjustments. **Recommendation:** add the production masks/swatch workflow and spatial coverage checks. Do not confuse v5 with earlier belt/bracer procedural Leather Damaged recipes, or treat imported masks as proof of native 3D generator masks. |
-| **Fact (AP2; AP4, approved recovery) — 18-Tunica v10** | One 4096 set, 22 fills, cloth/lining groups, Height behavior and C07/F03 using different recovered piping resources; Blender normal and recorded Painter auxiliary maps. **Recommendation:** prove per-layer resource identity, group composition, recovery and double-sided render state. External maps do not prove native high-poly baking. |
+| **Fact (AP2; AP4, approved recovery) — 18-Tunica v10** | One 4096 set, 22 fills, cloth/lining groups, Height behavior and C07/F03 using different recovered piping resources; Blender normal and recorded reference auxiliary maps. **Recommendation:** prove per-layer resource identity, group composition, recovery and double-sided render state. External maps do not prove native high-poly baking. |
 | **Fact (AP2; AP4) — locked bracers and historical hat v5** | Bracers use Leather Damaged/Bronze Armor and mesh-dependent masks; historical hat v5 records procedural relief/generators. **Recommendation:** use them early to test the proprietary-content and 3D-mask feasibility assumptions that the first three pieces can hide. |
 | **Fact (AP2; AP4; RP) — current hat v8** | A bitmap sync stack with 43 layers in five groups, added SpecularWeight and retained historical project state. **Recommendation:** use it for current channel/export and layer-state coverage; do not label its current visible recipe equivalent to the older procedural hat. Its artistic approval remains separate. |
 | **Fact (AP2, body row) — body v6b and its recorded dependencies** | Three named 4096 texture sets, per-set maps and smart/sync history. **Recommendation:** use it for multi-set routing, resource closure, native-map comparisons, memory and save/reopen stress. Neither the wand, belt nor tunic supplies this coverage. |
@@ -380,7 +380,7 @@
 
 5. **Fact (C, D4 option analysis; official developer terms cited in D4):** the categorical non-redistributability premise is too strong. **Recommendation:** replace it with “UzPainter's SDK access, applicable terms, approval, compatible version and redistribution rights are not confirmed.” An authorized DLL dependency would not inherently violate a one-folder standalone requirement. **Hypothesis:** availability for this product remains unresolved, so neither categorical rejection nor assumed entitlement is justified.
 
-6. **Fact (C, executive summary/D5; installed `AD/embree3.dll`; upstream documentation cited in D5):** the installed library is Embree 3.13.5; C proposes another major version and states CPU availability too broadly. **Hypothesis:** that presence neither proves Painter's baker implementation nor bit identity on arbitrary machines. **Recommendation:** state the qualified CPU/ISA/build matrix and test repeatability; preserve the valid CPU-first rationale without turning it into a universal guarantee.
+6. **Fact (C, executive summary/D5; installed `AD/embree3.dll`; upstream documentation cited in D5):** the installed library is Embree 3.13.5; C proposes another major version and states CPU availability too broadly. **Hypothesis:** that presence neither proves the reference program's baker implementation nor bit identity on arbitrary machines. **Recommendation:** state the qualified CPU/ISA/build matrix and test repeatability; preserve the valid CPU-first rationale without turning it into a universal guarantee.
 
 7. **Fact (C, D6; AP2, shader-identity qualification; RP, render-contract findings):** `open-pbr` is promoted to a confirmed current/default reference although its cited pipeline evidence marks identity as inferred. **Recommendation:** capture the actual project shader and render state before selecting the profile. The proposed neutral profile and Iray exclusion are owner choices, not facts recovered from the current assets.
 
@@ -408,15 +408,15 @@
 
 1. **Recommendation — equality contract (C-Q1; A-Q2):** what exact comparison domains define acceptance: native decoded maps/render pixels, encoded-file bytes where relevant, and which reference machine/backend? If a controlled oracle is unstable, who may approve a specific bounded exception, on what evidence, and with what versioned record? Until then, retain equal output with no implicit allowance.
 
-2. **Recommendation — render reference (C-Q12; A-Q1):** is the binding render result the actual Painter real-time viewport or the current Iray review path? Confirm the captured shader, HDRI, camera, tone/display/color-management state and comparison profile rather than assuming `open-pbr` from channel names. If Iray remains required, which demonstrated route should resolve that unclosed capability?
+2. **Recommendation — render reference (C-Q12; A-Q1):** is the binding render result the actual reference real-time viewport or the current Iray review path? Confirm the captured shader, HDRI, camera, tone/display/color-management state and comparison profile rather than assuming `open-pbr` from channel names. If Iray remains required, which demonstrated route should resolve that unclosed capability?
 
 3. **Recommendation — shader implementation and oracle use (C-Q2/C-Q5; shader/oracle part of A-Q3):** after applicable agreements and permissions are established, choose a licensed direct port or independently sourced implementation with an appropriate provenance process. Can the licensed reference installation and exact resources remain available for authorized golden recording, migration and disputed-fixture investigation through certification? Confirm the permitted use of oracle inputs/outputs separately from permission to redistribute code or content.
 
-4. **Recommendation — procedural engine and asset distribution (C-Q3/C-Q4; procedural part of A-Q3):** investigate a distributable Substance Engine arrangement or fund independent certification of the required resource families; which route and dependency budget should be pursued? Separately establish permitted internal captures, compatibility aliases/names and redistribution of source assets, smart-material recipes and frozen outputs. What is the disposition of unsupported editable resources? An art substitution changes the instruction/output contract and requires its own recorded decision.
+4. **Recommendation — procedural engine and asset distribution (C-Q3/C-Q4; procedural part of A-Q3):** investigate a distributable graph Engine arrangement or fund independent certification of the required resource families; which route and dependency budget should be pursued? Separately establish permitted internal captures, compatibility aliases/names and redistribution of source assets, smart-material recipes and frozen outputs. What is the disposition of unsupported editable resources? An art substitution changes the instruction/output contract and requires its own recorded decision.
 
-5. **Recommendation — milestone versus full release scope (C-Q8; scope part of A-Q3):** may an initial release explicitly support a bounded recipe subset while strokes, arbitrary proprietary graphs, UV tiles, projections, instances or other output-affecting domains remain visibly uncertified? Identify what must be complete before calling the product a full Painter replacement; do not infer an exemption from the absence of an Adobe Python entry point.
+5. **Recommendation — milestone versus full release scope (C-Q8; scope part of A-Q3):** may an initial release explicitly support a bounded recipe subset while strokes, arbitrary proprietary graphs, UV tiles, projections, instances or other output-affecting domains remain visibly uncertified? Identify what must be complete before calling the product a full reference replacement; do not infer an exemption from the absence of a vendor Python entry point.
 
-6. **Recommendation — migration and preserved state (A-Q5):** is verified extraction/reconstruction of existing `.spp` projects acceptable, including hidden layers, authoritative raster state, resource bindings and render settings, or is direct native `.spp` reading required? Either route must prove output/state closure and leave subsequent standalone operation independent of Painter.
+6. **Recommendation — migration and preserved state (A-Q5):** is verified extraction/reconstruction of existing `.spp` projects acceptable, including hidden layers, authoritative raster state, resource bindings and render settings, or is direct native `.spp` reading required? Either route must prove output/state closure and leave subsequent standalone operation independent of the reference program.
 
 7. **Recommendation — pilot and corpus gates (C-Q7; A-Q4):** ratify Wand v1 → Belt v5 → early approved-Tunic v10 recovery, with early locked-bracer/historical-hat procedural feasibility, current hat v8 channel coverage and body v6b multi-set coverage. Confirm which exact versions are immutable reference fixtures and keep software certification separate from their existing artistic, alpha and rig approval status.
 
@@ -430,7 +430,7 @@
 
 12. **Recommendation — script trust (A-Q9):** should arbitrary Python be a trusted opt-in local capability or run inside an independently enforced restricted environment? What functionality must remain available through typed MCP with Python disabled? A path allowlist for normal tools does not settle this execution boundary.
 
-13. **Recommendation — pipeline cutover governance (C-Q14):** which software/corpus/consumer gates authorize the later pipeline cutover, and when should the Assets3D rule requiring painting in Substance be amended? Keep the existing production rule until the selected gate is met; changing it is a later integration action, outside this critique's write scope.
+13. **Recommendation — pipeline cutover governance (C-Q14):** which software/corpus/consumer gates authorize the later pipeline cutover, and when should the Assets3D rule requiring painting in the reference program be amended? Keep the existing production rule until the selected gate is met; changing it is a later integration action, outside this critique's write scope.
 
-**Fact (this round's source inspection and artifact scope):** this document records architecture analysis and proposed measurements. No engine, Painter or Blender build/run, bridge operation or Assets3D collaboration post was performed; this round writes only `P/docs/analysis/architecture-discussion/04-astra-critique.md`.
+**Fact (this round's source inspection and artifact scope):** this document records architecture analysis and proposed measurements. No engine, the reference program or Blender build/run, bridge operation or Assets3D collaboration post was performed; this round writes only `P/docs/analysis/architecture-discussion/04-astra-critique.md`.
 

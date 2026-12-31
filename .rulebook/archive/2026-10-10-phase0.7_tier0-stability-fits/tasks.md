@@ -1,5 +1,5 @@
 ## 1. Prerequisites
-- [x] 1.1 Prerequisites accepted: phase0.3_painter-oracle-recorder, phase0.5_private-oracle-store, phase0.6_tier0-semantics-goldens, phase0.6_tier0-defaults-templates, phase0.6_tier0-api-probes
+- [x] 1.1 Prerequisites accepted: phase0.3_reference-oracle-recorder, phase0.5_private-oracle-store, phase0.6_tier0-semantics-goldens, phase0.6_tier0-defaults-templates, phase0.6_tier0-api-probes
 
 ## 2. Implementation
 - [x] 2.1 Stability comparison tool under `tools/parity/fit/`: decode each golden's recordings at native depth, compare them, and compute max |Δ|, mean |Δ| and differing-texel count; readbacks compared for equality

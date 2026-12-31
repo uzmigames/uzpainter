@@ -18,9 +18,9 @@ The facts it starts from:
 - The document is copy-on-write. A revision is an immutable `shared_ptr<const Project>`, and a transaction edits a private copy that it publishes as the next revision. A published revision creates an operation record and marks the project as needing saving.
 - The evaluator's cache keys every node output by a subtree hash. Hiding one layer leaves every prefix below it unchanged, so those tiles are served from the cache.
 - A layer's mask is mono, independent of the channel, and stored at 16 bits.
-- Painter has no ID channel. ID is a baked mesh map (`MeshMapUsage::ID`).
-- Painter 12.1's templates name the roughness and metallic channels `SpecularRoughness` and `BaseMetalness`. No template has a legacy `Roughness` or `Metallic` channel.
-- In the owner's stacks a material is a root group or fill layer whose mask is the material mask: bitmap fill effects in the mask (`02-painter-usage.md`).
+- The reference program has no ID channel. ID is a baked mesh map (`MeshMapUsage::ID`).
+- The reference program 12.1's templates name the roughness and metallic channels `SpecularRoughness` and `BaseMetalness`. No template has a legacy `Roughness` or `Metallic` channel.
+- In the owner's stacks a material is a root group or fill layer whose mask is the material mask: bitmap fill effects in the mask (`02-reference-usage.md`).
 - The owner's region script (`board_ref_vs_render.py`) computes L = mean(R, G, B), numpy percentiles 10/50/90, the median of S = (max − min) / max(max, 1) on 8-bit values, and the pixel count.
 
 The model panel was consulted twice (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5).
@@ -60,6 +60,6 @@ On saturation: the owner's `max(max, 1)` acts on 8-bit integers, where max is ei
 
 ## Consequences
 
-- No Painter recording is needed. An isolated map is an ordinary evaluation of another stack, under the parity the evaluator already has.
+- No reference recording is needed. An isolated map is an ordinary evaluation of another stack, under the parity the evaluator already has.
 - The diagnostics inherit the evaluator's refusals, for example the virtual normal maps at resolutions other than 256 (phase1.12).
 - Nested-material regions follow the product rule. A material that spans several ID colours reports the minority as ID leaks, and that is for the consumer to judge.

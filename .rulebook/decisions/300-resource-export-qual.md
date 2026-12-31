@@ -6,11 +6,11 @@
 
 ## Context
 
-The two G2 pilots lack original inputs (decisions 192, 194, 215 and 260). The lost bitmaps survive only inside the pilots' Painter projects, as PROJECT resources. A `.spp` reader is forbidden. The Codex supervisor's joint decision SUP-008 (`tmp/claude-supervision.json`, under the owner's delegation of 2026-10-19, "e pra vc tomar as desicoes junto com o claude, para de me perguntar") finds:
+The two G2 pilots lack original inputs (decisions 192, 194, 215 and 260). The lost bitmaps survive only inside the pilots' reference projects, as PROJECT resources. A `.spp` reader is forbidden. The Codex supervisor's joint decision SUP-008 (`tmp/claude-supervision.json`, under the owner's delegation of 2026-10-19, "e pra vc tomar as desicoes junto com o claude, para de me perguntar") finds:
 
 - Neither the Python API documentation nor the JavaScript API 1.1.20 documentation offers original-byte resource extraction. `alg.resources.getResourceInfo.filePath` is optional metadata.
 - A texture (channel or composite) export, `mapexport.saveMeshMap` and `fileIO.urlToLocalFile` are not resource extraction.
-- The Assets window's Export resource is documented for shelf resources ("in the Substance Painter shelf you can right click to export the resource", Adobe's *Layer instancing for VFX scenes*, A-HELP-GUIDE). What it does on a PROJECT resource is not documented.
+- The Assets window's Export resource is documented for shelf resources ("in the reference shelf you can right click to export the resource", the vendor's *Layer instancing for VFX scenes*, A-HELP-GUIDE). What it does on a PROJECT resource is not documented.
 
 Measured facts:
 
@@ -31,7 +31,7 @@ Measured facts:
 | Claim | GPT | Kimi | Grok |
 |---|---|---|---|
 | C1 Twelve authored cases, imported as PROJECT resources with a name and group, each bound to a fill layer | AGREE (it qualifies the tested cases, not every file of a class; read back PROJECT location) | PARTLY (the Sash's Normal and AO are resources too; cover their form) | PARTLY (the pilots bind masks and mesh maps; qualify those uses) |
-| C2 Conditions A (sources present) and B (sources deleted, project reopened) | PARTLY (restart Painter for B: process caches) | PARTLY (also reopen a moved copy) | AGREE |
+| C2 Conditions A (sources present) and B (sources deleted, project reopened) | PARTLY (restart the reference program for B: process caches) | PARTLY (also reopen a moved copy) | AGREE |
 | C3 Pass: one file after the fence; SHA-256, size; SHA-1 = version = original's; version stable | AGREE (reject links; pixels never rescue a byte mismatch) | PARTLY (a sidecar or zero-byte file must fail; record the file name) | AGREE |
 | C4 Outcomes EXACT, PARTIAL, RE-ENCODED, SOURCE-DEPENDENT, UNAVAILABLE, INCONCLUSIVE | PARTLY (PARTIAL qualifies the tested forms, not whole classes) | PARTLY (cap re-runs, keep every failed run) | PARTLY (the pilots need every form their resources have) |
 | C5 Each pilot file accepted only if its SHA-1 equals the readback's version | PARTLY (the 6-hex prefix only corroborates; opening pilot copies amends decision 029's protocol explicitly) | PARTLY (select by URL, not name) | AGREE |
@@ -41,7 +41,7 @@ Measured facts:
 Every condition is adopted below:
 
 - **Cases and binding.** A 13th case has Blender's Normal form. Each case is bound the way its pilot kind is bound: a layer mask's fill, the Normal or AO mesh map, or BaseColor.
-- **Condition B.** It runs in a freshly started Painter process, on a moved copy of the project.
+- **Condition B.** It runs in a freshly started reference process, on a moved copy of the project.
 - **PROJECT location.** It is required for an exact result.
 - **What PARTIAL qualifies.** It qualifies forms, not classes.
 - **Re-runs.** They are capped.
@@ -68,8 +68,8 @@ Every condition is adopted below:
      - a baseline JPEG.
    - **The files.** Twelve are committed in `parity/fixtures/resource-export/` (299,189 bytes). The 2048 px mask is generated at run time by a stored-deflate encoder, so its bytes are the same on every zlib.
    - **Pins.** Each case is pinned by SHA-256, SHA-1 and size. `python -m tools.parity.recorder.resource_qualification fixtures` checks the pins.
-3. **The run.** The command is `resource-export-qual`, in `__main__.py`, `resource_qualification.py`, `painter_resources.py` and `painter_ui.py`. It follows the UI-oracle protocol of decisions 029 and 039: out-of-process UI Automation, real clicks guarded to land on Painter's own window, the Painter lock held, and every log, survey and image kept private.
-   1. **Setup.** OCIO with Painter's substance configuration. The recorder:
+3. **The run.** The command is `resource-export-qual`, in `__main__.py`, `resource_qualification.py`, `painter_resources.py` and `painter_ui.py`. It follows the UI-oracle protocol of decisions 029 and 039: out-of-process UI Automation, real clicks guarded to land on the reference program's own window, the reference lock held, and every log, survey and image kept private.
+   1. **Setup.** OCIO with the reference program's shipped configuration. The recorder:
       - creates a throwaway project on the authored plane;
       - imports each case as a project resource, with usage TEXTURE and the name `uzp_rq_<case>_<SHA-1[:6]>` in the group `uzp_rq300` (the sync's form);
       - binds each case as its pilot kind is bound;
@@ -81,7 +81,7 @@ Every condition is adopted below:
    3. **Between the conditions.** The recorder:
       - closes the project;
       - deletes every staged source;
-      - stops Painter and starts a fresh process (`--launch`; the session id must change);
+      - stops the reference program and starts a fresh process (`--launch`; the session id must change);
       - copies the project to a new folder and opens that copy;
       - checks that `list_project_resources` lists every case again.
    4. **Condition `B_source_removed`.** The same exports, chosen by the reopened URL. This mirrors the pilots: their sources are gone, and their projects are reopened.
@@ -113,7 +113,7 @@ Every condition is adopted below:
    | `INCONCLUSIVE` | a step not completed, or B not in a fresh process | not an outcome: fix the locators from the private surveys and run again. At most two more runs; every run's evidence is kept. A third inconclusive run counts as `UNAVAILABLE` | as Sash |
 
 6. **The pilot export, only after `EXACT`, or after `PARTIAL` with the pilot forms qualified.** This is a separate request, authored then. It amends decision 029's "throwaway projects from authored fixtures only" for this step alone, in the way decision 194 opens a migration golden.
-   - **The project.** Painter opens a hash-checked private copy of the stored pilot project: Sash `0691cc12…`, Tunic `c43db46a…`. It never opens the original.
+   - **The project.** The reference program opens a hash-checked private copy of the stored pilot project: Sash `0691cc12…`, Tunic `c43db46a…`. It never opens the original.
    - **The exports.** Each resource is chosen by its URL from the readback: decision 215's for the Tunic, a new Sash migration readback for the Sash.
    - **The gate.** An exported file is accepted as an original only if its SHA-1 equals that binding's recorded version. The `_<SHA-1[:6]>` in a sync-made name only corroborates.
    - **Storage.** An accepted file goes into the private store by SHA-256 (decision 144). The rebuild fixtures then resolve it from the store, never from Assets3D. A file that fails is not recovered.
@@ -123,7 +123,7 @@ Every condition is adopted below:
      - the Sash: `painter_create.py`, `painter_layer_stack.py sync` with `stack-sash.json`, and `painter_export.py`, under decision 099's two adaptations;
      - the Tunic: the unchanged sync with the stack working copy and the F03 override (decision 194), on a project the recorder creates, with decision 194's export configuration.
    - **The mesh.** It is a file we hold: the piece's low, exported from the stored `.blend` by a committed deterministic script.
-   - **Pins.** Every input is pinned and stored before Painter runs:
+   - **Pins.** Every input is pinned and stored before the reference program runs:
      - originals recovered by item 6, where qualified and SHA-1-verified;
      - otherwise, inputs generated now and named as substitutes. The Tunic's nine masks come from the unchanged `garment_material_masks.py`.
      - arguments files re-authored with the values the stored project shows.
@@ -134,13 +134,13 @@ Every condition is adopted below:
 
 ## Runs (2026-10-23)
 
-The first run on Painter `12.2.0+js-api.1.1.20` under Substance OCIO is `INCONCLUSIVE`; the derived aggregate report is `parity/reports/phase2/resource-export-qualification.md`. Every one of the 26 attempted exports stopped before export with `Painter's Assets window: 0 docks and 0 tabs found`. No file or format was qualified. Condition B did use a different process and all imported source paths were verified absent; all thirteen sources remain hash-verified in private preservation.
+The first run on the reference program `12.2.0+js-api.1.1.20` under reference OCIO is `INCONCLUSIVE`; the derived aggregate report is `parity/reports/phase2/resource-export-qualification.md`. Every one of the 26 attempted exports stopped before export with `the reference program's Assets window: 0 docks and 0 tabs found`. No file or format was qualified. Condition B did use a different process and all imported source paths were verified absent; all thirteen sources remain hash-verified in private preservation.
 
 The report's thirteen `Version = SHA-1 at import: no` results are literal metadata comparisons, not missing-export placeholders. All imported versions end in `.image`; twelve have exactly the authored file's SHA-1 before that suffix. The 2048 grey PNG differs even before the suffix: its pinned, generated and preserved file SHA-1 is `2cb6e295c061d472e092d465a98874ec4b7b151c`, while the imported version is `8e7fbcb94d4fe07884803ff686f737bd8e0d5604.image`. The same version is stable after reopen. No version-normalisation rule or identity exception is accepted here; the large-mask discrepancy is an independent unresolved qualification issue.
 
 Read-only follow-up on the same disposable project initially found no descendants through pywinauto's `FindAll` enumeration. Bringing the window forward, waiting, and requesting Qt accessibility did not change it. A Windows MSAA and UIA TreeWalker control then exposed the cause: `Alg::PaintViewer` raises `E_FAIL` during descendant traversal, making the global `FindAll` wrapper return an empty list. Traversing separate branches and recording that error recovers 928 controls, including the Window menu; a screen capture confirms that menu opens. DPI is 96, and the UIA rectangle excludes the frame/title area included by `GetWindowRect` and `PrintWindow`. Private images show Assets hidden. This is a locator/enumeration failure, not evidence that Export resource is absent, re-encoded or source-dependent. No retry has been consumed; fix and validate the locator without exporting before another qualification attempt. No pilot originals were opened and no baseline changed.
 
-Further disposable-project controls restored Assets through Window > Views > Assets and located all thirteen imported resources. A bounded public UIA worker confirmed the resource popup is `QMenu` with control type `Window`, not a missing action: it contains enabled `Export resource...`. Its rectangle extends below the main-window rectangle, so main-window containment incorrectly rejected it. Popup discovery now checks visibility; clicks resolve the actual HWND under the item and require the same Painter PID plus a Menu control or a Window control of class QMenu. The resource action uses that same guard. A subsequent guarded click opened the native `#32770` folder picker, `Choose export directory`, with Edit `1152`, accept button `1` and cancel button `2`; production cancellation succeeded without saving. Bulk enumeration returned 19 main-window children in that state, so no dialog-enumeration workaround was added. These controls do not qualify any export or consume a qualification retry; the version discrepancies remain unresolved.
+Further disposable-project controls restored Assets through Window > Views > Assets and located all thirteen imported resources. A bounded public UIA worker confirmed the resource popup is `QMenu` with control type `Window`, not a missing action: it contains enabled `Export resource...`. Its rectangle extends below the main-window rectangle, so main-window containment incorrectly rejected it. Popup discovery now checks visibility; clicks resolve the actual HWND under the item and require the same reference PID plus a Menu control or a Window control of class QMenu. The resource action uses that same guard. A subsequent guarded click opened the native `#32770` folder picker, `Choose export directory`, with Edit `1152`, accept button `1` and cancel button `2`; production cancellation succeeded without saving. Bulk enumeration returned 19 main-window children in that state, so no dialog-enumeration workaround was added. These controls do not qualify any export or consume a qualification retry; the version discrepancies remain unresolved.
 
 The first qualification retry, started at `2026-10-23T09:38:26Z`, completed with **RE_ENCODED**. Twelve cases wrote one re-encoded file in each condition; the 2048 grey case opened the enabled Export resource folder picker but wrote no file within the recording timeout in either condition. No error message was recorded for that case. All twelve A/B export pairs are byte-identical to each other, but none equals its authored source. TGA and JPEG became PNG. Nine cases have equal decoded texels in both conditions; `png8-grey-linear`, `png16-rgb-linear` and `jpeg-rgb-srgb` do not. The 2048 case has no texel comparison. Equal decoded texels do not recover original bytes or qualify a form.
 
@@ -148,10 +148,10 @@ Both sessions have distinct verified identities, all thirteen source paths were 
 
 The independent documented BaseMesh route is being investigated for effective geometry, not original file-byte recovery. `parity/reports/phase2/base-mesh-export-control.md` (commit `416916ac`) records 18 successful authored-fixture exports, repeatability and measured position/normal changes. It neither proves the Tunic's delivered FBX equivalent to its saved mesh nor restores the missing OBJ's identity. Original-file identity and item 2.8 remain open.
 
-The `rec-batch` agent runs it in its next Painter window, with the Assets3D lock held. No Painter may be running: `--launch` starts it, restarts it for B, and stops it. Painter must stay visible on screen. In PowerShell, from the repository root:
+The `rec-batch` agent runs it in its next reference window, with the Assets3D lock held. No reference program may be running: `--launch` starts it, restarts it for B, and stops it. The reference program must stay visible on screen. In PowerShell, from the repository root:
 
 ```powershell
-$env:OCIO = "C:\Program Files\Adobe\Adobe Substance 3D Painter\resources\ocio\substance\config.ocio"
+$env:OCIO = "<reference install>\resources\ocio\<config>\config.ocio"
 python -m tools.parity.recorder resource-export-qual --launch --operator ui
 python -m tools.parity.recorder resource-export-qual-analyse <run directory printed above> --report parity/reports/phase2/resource-export-qualification.md
 ```
@@ -164,7 +164,7 @@ python -m tools.parity.recorder resource-export-qual-analyse <run directory prin
 
 The Codex supervisor's joint findings SUP-018 and SUP-019 (`tmp/claude-supervision.json`) found defects in the merged run (cc55850). The UI recording was held until they were fixed. These changes amend items 3, 4 and 5; the byte, SHA-256, SHA-1, PROJECT-location and version checks are unchanged.
 
-- **The window of the started process (SUP-018).** The UI operator is made only after `--launch` has started Painter, inside the run's `try`/`finally`. Before, it was made first, so it failed when Painter was closed, or bound an unrelated window that already existed. `PainterUi(pid=...)` binds only the main window of the process the launcher started (`PainterLauncher.pid`), and refuses a window of any other process. After the restart between the conditions, it binds the new process's window.
+- **The window of the started process (SUP-018).** The UI operator is made only after `--launch` has started the reference program, inside the run's `try`/`finally`. Before, it was made first, so it failed when the reference program was closed, or bound an unrelated window that already existed. `PainterUi(pid=...)` binds only the main window of the process the launcher started (`PainterLauncher.pid`), and refuses a window of any other process. After the restart between the conditions, it binds the new process's window.
 - **The dialog's file name (SUP-018).** A native save dialog's proposed name is used only if it is a simple file name that resolves to a new file directly inside the private target (`painter_ui.contained_file`). These are refused: an empty name, `.` and `..`, absolute, rooted, drive-relative and UNC paths, separators, parent paths, wildcards, stream colons, device names, and trailing dots or spaces. A refused name cancels the dialog and refuses the step, and nothing is saved.
 - **Source removal for B (SUP-019).** After the restart and before B opens the moved copy, the recorder records every staged path and whether it is absent (`sources_absent`). A source that is still present refuses the run. `analyse` qualifies B only when `sources_removed` is literally true and `sources_absent` names every case, each absent (`sources_removed_verified`). Otherwise the verdict is `INCONCLUSIVE`, with no qualified forms.
 - **The verdicts (SUP-019).**
@@ -178,12 +178,12 @@ The Codex supervisor's joint findings SUP-018 and SUP-019 (`tmp/claude-supervisi
 
 Condition B now moves the thirteen staged sources into a separate private `preserved-sources/` directory instead of deleting them. Each file is checked against its pinned SHA-256 before and after the move, and private evidence records its preserved path, SHA-256 and size. The imported `sources/<file name>` paths must still all be absent immediately before B opens the moved project; any reappearance refuses the run. The fresh-process requirement and every export-byte/version check remain unchanged.
 
-This tests the same source-path absence: committed authored fixtures already remained elsewhere even under the original deletion procedure. Preserved paths are never supplied to Painter. Physical destruction of the authored bytes is not required. The existing 35 qualification tests pass, including restored-source refusal, with added checks that preserved files retain their pinned bytes. No pilot project or baseline changes follow from this preparation.
+This tests the same source-path absence: committed authored fixtures already remained elsewhere even under the original deletion procedure. Preserved paths are never supplied to the reference program. Physical destruction of the authored bytes is not required. The existing 35 qualification tests pass, including restored-source refusal, with added checks that preserved files retain their pinned bytes. No pilot project or baseline changes follow from this preparation.
 
 ## Alternatives Considered
 
 - **Reading the resource bytes through `getResourceInfo.filePath` or `urlToLocalFile`.** Rejected (SUP-008): that is metadata or path conversion.
-- **A texture export of a fill bound to the mask.** Rejected: it is Painter's rendered output, not the original bytes.
+- **A texture export of a fill bound to the mask.** Rejected: it is the reference program's rendered output, not the original bytes.
 - **Qualifying directly on the pilot projects.** Rejected: the operation must first be shown exact on files whose bytes we hold.
 - **Treating pixel equality as recovery.** Rejected: acceptance needs the original bytes, and the SHA-1 is the per-file proof.
 - **Asking the owner to choose the route.** Rejected: the delegation and SUP-008 settle it, and only the baseline change needs his yes.

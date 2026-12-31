@@ -6,7 +6,7 @@
 
 ## Context
 
-Task phase0.7_tier0-semantics-ui-cases was written from the 12.1.0 observations of phase0.6: the "second height→normal method" was assumed to be a project setting, the height→normal strength a shader setting (04 §6, from older public help), and `BlendingMode.PassThrough` absent at runtime. Measured on Painter 12.1.5 on 2026-10-11 by reading the UI Automation tree out of process and hashing exports (decision 029, under the Assets3D Painter lock):
+Task phase0.7_tier0-semantics-ui-cases was written from the 12.1.0 observations of phase0.6: the "second height→normal method" was assumed to be a project setting, the height→normal strength a shader setting (04 §6, from older public help), and `BlendingMode.PassThrough` absent at runtime. Measured on the reference program 12.1.5 on 2026-10-11 by reading the UI Automation tree out of process and hashing exports (decision 029, under the Assets3D reference lock):
 
 - The method is a per-texture-set combo in Texture Set Settings > Channels, "Height to normal method": `Sharp` (the default of a new project) and `Smooth (Sobel)`. A real click changes the exported `Normal_OpenGL` map; switching back restores it byte for byte; it survives save and reopen. No documented API reads or sets it. Project Configuration holds no such setting.
 - No height→normal strength control exists: Texture Set Settings (every section; per-channel menus list only formats), Shader Settings of the default `open-pbr` instance and of `pbr-metal-rough-with-alpha-test`, Project Configuration, Edit > Settings and a Height fill's Properties were searched.
@@ -28,7 +28,7 @@ The model panel ruled on 2026-10-11 under the owner's delegation (cx/gpt-6-astra
 ## Decision
 
 1. The sheet names the method per texture set as `Texture Set Settings/Height to normal method (<texture set>)`, valued `Sharp` or `Smooth (Sobel)`. Both methods are recorded explicitly on the sphere, the bevelled cube and a 4x2 plane grid. The existing default-method goldens stay as they are.
-2. Painter 12.1.5 has no height→normal strength setting, so item 2.3 is met by a height-amplitude sweep per method on the 4x2 grid. The sweep is the authored height ramps at fill opacity 1 (default), 0.75, 0.5, 0.25 and 0.1, and as 2, 3 and 4 copies stacked in LinearDodge. Height (EXR 32f) is exported next to the normals. The manifests say that no strength setting exists, and this decision records the surrogate. It is not a claim that the two are the same thing.
+2. The reference program 12.1.5 has no height→normal strength setting, so item 2.3 is met by a height-amplitude sweep per method on the 4x2 grid. The sweep is the authored height ramps at fill opacity 1 (default), 0.75, 0.5, 0.25 and 0.1, and as 2, 3 and 4 copies stacked in LinearDodge. Height (EXR 32f) is exported next to the normals. The manifests say that no strength setting exists, and this decision records the surrogate. It is not a claim that the two are the same thing.
 3. A group's `Passthrough` is set in the Layers panel per channel. The sheet names it `Layers/Blending mode (step <n>, <channel>)` = `Passthrough`. Each value is verified twice: by the widget (`Pthr`, mapped to its menu label) after the channel selector reads back the channel, and by the documented `Node.get_blending_mode`. The recorder never sets the undocumented runtime spelling.
 4. `group-passthrough-masks` uses the group-masks stack on a 4x2 grid. s0-s3 hold Passthrough with no mask, a group mask, a child mask and both masks. s4-s7 hold the same four stacks with the group in Normal, set through the API.
 5. Texture goldens run without `OCIO` (Legacy), like the corpus they are compared with.
@@ -43,4 +43,4 @@ The model panel ruled on 2026-10-11 under the owner's delegation (cx/gpt-6-astra
 
 ## Consequences
 
-The three UI-only cases leave the release-gap list once their fits are made. The 04 §6 statement about a shader strength is corrected. A future Painter version that adds a strength control re-opens item 2.3. The plane-strength goldens are save-reopen-unstable at opacities 0.75 and 0.1 (decision 032).
+The three UI-only cases leave the release-gap list once their fits are made. The 04 §6 statement about a shader strength is corrected. A future reference version that adds a strength control re-opens item 2.3. The plane-strength goldens are save-reopen-unstable at opacities 0.75 and 0.1 (decision 032).

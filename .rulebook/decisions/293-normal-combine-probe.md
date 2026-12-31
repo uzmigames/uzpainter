@@ -6,18 +6,18 @@
 
 ## Context
 
-Outside the islands, Painter's virtual Normal is the bound Normal mesh map F at the texel, combined with the padded mesh-free normal M of the texel's flood seed (decision 276 §2). The ring copies M from the nearest covered 8-neighbour (decision 287). With decision 285's clamped flood, the Wand's Normal outside the islands is within 1 code of this rule everywhere (decision 292 §4). Two parts are still open:
+Outside the islands, the reference program's virtual Normal is the bound Normal mesh map F at the texel, combined with the padded mesh-free normal M of the texel's flood seed (decision 276 §2). The ring copies M from the nearest covered 8-neighbour (decision 287). With decision 285's clamped flood, the Wand's Normal outside the islands is within 1 code of this rule everywhere (decision 292 §4). Two parts are still open:
 
 - **(b) the float32 form** (decision 276 item 4 (b)). The padded quantity could be the encoded normal fma(M, ½, ½), the unit vector M, or the separate height and channel normals. The gutter's combination could also take each of these forms.
   - The Wand's 16-bit codes pin the structure only to within 1 code: 4,966 of 6,334 ring texels are exact.
   - No float32 recording has a bound mesh map on islands.
 - **(c) the order** (decision 276 item 4 (c)) when a set has both a mesh map and Normal-channel content. No recording has that.
   - Inside the islands the order is recorded (decision 079, F1): N = n(RNM(n(RNM(F, Hn)), C)). Here RNM is reoriented normal mapping, n is normalisation, Hn is the Sharp height normal and C is the channel normal.
-  - Outside the islands, Painter could use F ⊕ M with M = n(RNM(n(RNM(flat, Hn)), C)), which decision 276 §2 implies. It could also use the in-island order on separately padded Hn and C, or another order.
+  - Outside the islands, the reference program could use F ⊕ M with M = n(RNM(n(RNM(flat, Hn)), C)), which decision 276 §2 implies. It could also use the in-island order on separately padded Hn and C, or another order.
 
 Decision 276 item 5 names the recording that closes both: an islanded mesh, a bound 16-bit Normal mesh map, Height and Normal-channel content on the islands, and `Normal_OpenGL` as OpenEXR 32f with `infinite` padding, recorded r1 and r2. Decision 292 lists it as G1's last Normal blocker outside the islands.
 
-The coordinator's brief was to keep it to one or two small Tier 0 requests, at most 512 px and 2 minutes of Painter. It had to use the existing machinery and controlled content that can be solved texel by texel.
+The coordinator's brief was to keep it to one or two small Tier 0 requests, at most 512 px and 2 minutes of the reference program. It had to use the existing machinery and controlled content that can be solved texel by texel.
 
 **Binding a Normal mesh map needs no recorder change.** `TextureSet.set_mesh_map_resource` is already in the vocabulary (`parity/RECORDER.md` §2), with an optional `texture_set`; without one it binds every set. Its readback `get_mesh_map_resource` reports every set's binding. `export-bit-depth` and `export-presets-*` bind normal-b this way.
 
@@ -55,8 +55,8 @@ One Legacy golden at 256 px in OpenGL, from `recording_requests.padding_normal_c
 ### 2. What each region separates
 
 **The two sets share coverage, ring and flood.** Decision 287's ring and decision 197's flood with decision 285's clamped reads depend only on texels.
-- `uzp_nc_free` therefore gives, at every texel, the padded encoded mesh-free normal that Painter wrote. It is a bit-exact copy of the seed's value (decisions 276 §2 and 287 §5), read straight from the recording.
-- `uzp_nc_mesh` gives Painter's combination of F at the same texel with that same padded quantity.
+- `uzp_nc_free` therefore gives, at every texel, the padded encoded mesh-free normal that the reference program wrote. It is a bit-exact copy of the seed's value (decisions 276 §2 and 287 §5), read straight from the recording.
+- `uzp_nc_mesh` gives the reference program's combination of F at the same texel with that same padded quantity.
 - Each gutter texel of the mesh set is then one equation, with every operand known: F (authored), the free set's value at the same texel, and the seed's Hn and C (from the model and the authored bitmaps).
 
 | Island (both sets) | `uzp_nc_mesh` | `uzp_nc_free` | Separates |
@@ -76,9 +76,9 @@ One Legacy golden at 256 px in OpenGL, from `recording_requests.padding_normal_c
 
 ### 3. Recording
 
-**Pending.** It goes into the next Painter session. The `wt/rec-batch` agent holds the queue and records it.
+**Pending.** It goes into the next reference session. The `wt/rec-batch` agent holds the queue and records it.
 
-- **The command.** It runs in a Legacy session (no `OCIO`, no `PAINTER_ACE_CONFIG`), under the Assets3D Painter lock, as in `parity/RECORDER.md` §11.1 step 3:
+- **The command.** It runs in a Legacy session (no `OCIO`, no `PAINTER_ACE_CONFIG`), under the Assets3D reference lock, as in `parity/RECORDER.md` §11.1 step 3:
 
   ```powershell
   python -m tools.parity.recorder record parity/envelopes/painter-12.1.5_js-api.1.1.20/requests/tier0/semantics/export-padding-normal-combine.json
@@ -89,7 +89,7 @@ One Legacy golden at 256 px in OpenGL, from `recording_requests.padding_normal_c
   - the covered texels are not exactly 9,216 per set;
   - the exported Normal channel is not (0.5, 0.5, 1) on every covered texel of the two top islands;
   - or it is (0.5, 0.5, 1) on a covered texel of the two bottom islands.
-- **Painter time.** One 256 px project with two sets and eight export calls: well under 2 minutes, on the scale of decision 278's 12 s recordings.
+- **Reference time.** One 256 px project with two sets and eight export calls: well under 2 minutes, on the scale of decision 278's 12 s recordings.
 - **Admission.**
   1. Admit it with `python -m tools.parity.store record parity/envelopes/painter-12.1.5_js-api.1.1.20/manifests/tier0/semantics/export-padding-normal-combine.json --run <run>`.
   2. Add the name to `recording_requests.ADMITTED`.

@@ -6,7 +6,7 @@
 
 ## Context
 
-Task phase1.22 adds `UzPainter.exe run <script.py>` (01-overview §4, 02-runtime-topology §1, 10-python-api §2), which the pipeline adapter (phase1.23) calls in place of Painter's `execute_python`. The architecture fixes the contract (`result` as JSON with the captured stdout and stderr; an uncaught exception as a structured failure with its traceback) but leaves open the command line, the output framing, the meaning of exit code 3 and what `--gpu-backend` does when no Phase 1 Python call uses the GPU.
+Task phase1.22 adds `UzPainter.exe run <script.py>` (01-overview §4, 02-runtime-topology §1, 10-python-api §2), which the pipeline adapter (phase1.23) calls in place of the reference program's `execute_python`. The architecture fixes the contract (`result` as JSON with the captured stdout and stderr; an uncaught exception as a structured failure with its traceback) but leaves open the command line, the output framing, the meaning of exit code 3 and what `--gpu-backend` does when no Phase 1 Python call uses the GPU.
 
 Measured facts:
 
@@ -46,12 +46,12 @@ The model panel: cx/gpt-6-astra and xai/grok-4.5 answered. kimi/kimi-k3 returned
    - Task item 3.3 is checked as a **recorded scope split**. Under `--gpu-backend vulkan` the test proves that the host runs, that create, save and reopen succeed, and that the GPU calls refuse before any change.
    - The `gpu_backend_unavailable` refusal itself is tested with the first Python call that uses the GPU: phase2.1_supervisor-ipc-worker item 2.6 for the backend policy, phase2.2_preview-capture for `render.capture`.
 5. **`capabilities`.** `UzPainter.exe capabilities` prints the shipped `capabilities.json` as one `UZP_JSON:` line. `uzpainter.capabilities` offers `profile()` (`"painter-12.1-api-0.3.7"`), `manifest()` and `entry(symbol, context="any")`, all reading the same file beside the executable. The pyapi-tests install ships the file too.
-6. **Facade save state (refines decision 107 §7).** Consecutive `set_name` calls on one node, with no other edit between them, form one edit, as Painter's recording shows.
+6. **Facade save state (refines decision 107 §7).** Consecutive `set_name` calls on one node, with no other edit between them, form one edit, as the reference program's recording shows.
    - When such a run ends on the name it started from, and the project needed no saving before the run, `needs_saving()` is false again.
    - Every other edit call keeps decision 107's rule. Re-binding the same mesh map stays unsaved.
    - The rule covers renames only, as recorded. Whether other setters that restore a saved value behave the same is unrecorded (recording **P22-C**).
 7. **Facade fixes from the R10 recordings** (decision 112 compares `phase1-create-settings`, `-delete-node` and `-resource-update`):
-   - `get_node_by_uid` of a deleted node raises Painter's `ValueError("This node is not valid")`.
+   - `get_node_by_uid` of a deleted node raises the reference program's `ValueError("This node is not valid")`.
    - `update_layer_stack_resource` returns the replaced identifiers, as documented and recorded, not nodes.
    - Replacing a resource bound as a mesh map raises `NotYetSupported` before any change, until recording **P22-A**.
 
@@ -65,7 +65,7 @@ The model panel: cx/gpt-6-astra and xai/grok-4.5 answered. kimi/kimi-k3 returned
 - **Report printed before the drain** (the old runner). Rejected by the panel: late output leaked outside the report.
 - **Creating the device at start, as the worker does.** Rejected: every pipeline script would take the machine's GPU slot for nothing.
 - **`gpu_backend_unavailable` before `NotYetSupported`.** Rejected: an agent would switch backends to reach a feature that does not exist.
-- **Content comparison for `needs_saving()`.** Rejected: no native call compares documents, and nothing records Painter comparing values.
+- **Content comparison for `needs_saving()`.** Rejected: no native call compares documents, and nothing records the reference program comparing values.
 
 ## Consequences
 

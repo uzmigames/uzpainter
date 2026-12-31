@@ -87,10 +87,10 @@ That is 10-100 samples per hour. It is enough to try several seeds for each piec
 **Evidence:**
 - UzPainter allows "Only one GPU run at a time on the machine" (`CLAUDE.md:69`), and the pipeline's own scheduling lives in the app, not in OS schedulers (`CLAUDE.md`, Commands).
 - UzPainter pytest binaries (`UzPainter.exe`, `uzp-store-tests.exe`) were running while this was measured (`ps`).
-- The 4090 also runs Blender bakes and Painter work.
+- The 4090 also runs Blender bakes and reference work.
 
 **Impact:**
-- A generation job that holds about 20 GB cannot overlap with a GPU test suite, a Painter session or a Blender GPU bake.
+- A generation job that holds about 20 GB cannot overlap with a GPU test suite, a reference session or a Blender GPU bake.
 - The generation client has to follow the same one-GPU-run rule: check for a running `pytest tests/evaluator` or `union_run` first, and run in the background with a completion notice.
 - Batches should be scheduled from inside the app, not with OS cron-style tools.
 

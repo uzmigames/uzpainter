@@ -8,12 +8,12 @@
 
 Task phase1.23 builds the UzmiGames adapter. It lets the Assets3D scripts `painter_create.py`, `painter_layer_stack.py` and `painter_export.py` drive UzPainter byte-unchanged (10 §2, §6). Measured facts:
 
-- **One transport for every call.** The pipeline calls every Painter script through `painter_layer_stack.py`: `sync`, `smart` and `capture` build code; `run FILE` reads a file. Its only transport is `execute(code)`, which runs `[MCP_PYTHON, CLIENT, "execute_python", args.json]` with two hard-coded module globals.
+- **One transport for every call.** The pipeline calls every reference script through `painter_layer_stack.py`: `sync`, `smart` and `capture` build code; `run FILE` reads a file. Its only transport is `execute(code)`, which runs `[MCP_PYTHON, CLIENT, "execute_python", args.json]` with two hard-coded module globals.
 - **The community bridge.** It executes the code in `{"params": {}}` and returns `{"success": true, "data": result}` with `default=str`.
-- **One process per call.** Painter is one persistent process: create saves a project, sync edits it unsaved, and export saves and exports it. `UzPainter.exe run` is one process per call, and it closes the project with the native close, which keeps every committed revision (decisions 105, 111).
+- **One process per call.** The reference program is one persistent process: create saves a project, sync edits it unsaved, and export saves and exports it. `UzPainter.exe run` is one process per call, and it closes the project with the native close, which keeps every committed revision (decisions 105, 111).
 - **Measured with the pinned bytes on the wand v1 inputs.** Create returns its result in 1.5 s and sync in 4.3 s through the carried session.
 - **The wand's export is refused before writing.** The 16-bit BaseColor (an sRGB8 channel at PNG 16) is refused with `NotYetSupported` naming R-090 (decision 103, owner phase1.25 item 2.6).
-- **Re-running create fails.** Running `painter_create.py` again onto its existing `dst` raises `ProjectError`, because native `save_as` refuses an existing file. Painter's behaviour there is unrecorded.
+- **Re-running create fails.** Running `painter_create.py` again onto its existing `dst` raises `ProjectError`, because native `save_as` refuses an existing file. The reference program's behaviour there is unrecorded.
 - **Phase 1 capability gaps.** `smart` deletes and inserts nodes before it reaches `insert_smart_mask` and `resource.search`, both release gaps. `capture` changes nothing before the private `save_viewport` call, and capture mode `painter_viewport` is a release gap.
 - **Work decision 097 left to the adapter.** It chooses the consumers' route, rebases `manifest_files` under the Assets3D root, and supplies the app version and build. The native export already passes the version and build.
 
@@ -42,14 +42,14 @@ The model panel answered in one round: cx/gpt-6-astra, kimi/kimi-k3 and xai/grok
    - A call that leaves an untitled project open fails with `AdapterSessionError`, keeping the script's `result`.
    - Selection, UI mode and collapsed state are not carried.
    - Tests read back the context URLs, the uids, `needs_saving()` and the content across calls. The carry ends with phase2.1's persistent worker.
-4. **Missing capabilities (C4, amended).** A shim in the runner serves `_substance_painter.display.save_viewport`, installed into `sys.modules` for adapter runs only. It calls `uzpainter.render.capture(mode="painter_viewport")` and, until phase2.2_preview-capture delivers that mode, raises `NotYetSupported` naming the mode.
+4. **Missing capabilities (C4, amended).** A shim in the runner serves `_uzpainter.display.save_viewport`, installed into `sys.modules` for adapter runs only. It calls `uzpainter.render.capture(mode="painter_viewport")` and, until phase2.2_preview-capture delivers that mode, raises `NotYetSupported` naming the mode.
    - The host refuses `smart` before any call, naming "smart presets" (phase3.6_smart-presets-projections).
    - The gate reads `capabilities.json` and opens only when every symbol it needs is `supported`.
-   - Code sent through `run FILE` is not gated: a missing call raises where it is reached, as Painter's contract has it (10 §5).
+   - Code sent through `run FILE` is not gated: a missing call raises where it is reached, as the reference program's contract has it (10 §5).
 5. **Exports (C5, adopted 2 to 1; the residual recorded).** The consumers keep the fixed-name copy in `exportPath`. Before the call succeeds, the runner verifies the copy of the run's last export into each folder against its receipt: the journal's generation, completeness, and every file's size and SHA-256.
    - `exports[]` returns each receipt's `manifest_files` rebased under `UZP_ASSETS3D_ROOT`, or null with the reason.
    - The app version and build come from the native export.
-   - **Residual (GPT):** reads after the call are not locked. Assets3D's Painter lock serialises export and consumption. The pinned-generation route for consumers that can change belongs to phase3.1_assets3d-cutover.
+   - **Residual (GPT):** reads after the call are not locked. Assets3D's reference lock serialises export and consumption. The pinned-generation route for consumers that can change belongs to phase3.1_assets3d-cutover.
 6. **Fixture (C6, amended).** The wand fixture loads the committed R9 request manifest with the recorder's loader, so every input is hash-checked. It stages the inputs into a mirror of the Assets3D tree, along with the session file.
    - It maps exactly the two hard-coded arguments paths, through `UZP_ASSETS3D_OPEN_REDIRECTS`, to copies whose Assets3D paths name the mirror. This is decision 099's adaptation (a).
    - The reply lists every redirect applied.
@@ -66,7 +66,7 @@ The model panel answered in one round: cx/gpt-6-astra, kimi/kimi-k3 and xai/grok
 
 - **Replacing `execute()` (the recorder's 099 4b).** Rejected: it skips the script's own reply handling.
 - **Waiting for phase2.1's persistent worker.** Rejected: Phase 1 would have no adapter.
-- **Running every call in one native `Transaction`, so a failing `smart` rolls back.** Rejected: it changes Painter's partial-commit contract for every script.
+- **Running every call in one native `Transaction`, so a failing `smart` rolls back.** Rejected: it changes the reference program's partial-commit contract for every script.
 - **Opening the gate on `pending-evidence`.** Rejected (Kimi, GPT): the symbol is unverified, and the gated code mutates first.
 - **The locked or pinned reader for the Blender consumers.** Not possible with unchanged consumers. Recorded as the residual.
 

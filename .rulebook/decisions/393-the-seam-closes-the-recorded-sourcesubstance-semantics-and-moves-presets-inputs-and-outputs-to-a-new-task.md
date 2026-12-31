@@ -2,7 +2,7 @@
 
 **Status**: accepted
 **Date**: 2026-11-02
-**Related Tasks**: phase3.1_proc-backend-seam, phase3.2_source-substance-presets-inputs, phase3.3_procedural-families
+**Related Tasks**: phase3.1_proc-backend-seam, phase3.2_source-graph-presets-inputs, phase3.3_procedural-families
 
 ## Context
 
@@ -13,7 +13,7 @@ Item 2.6 covers the `SourceSubstance` semantics of `05-procedural-content.md` §
 | Clause | Evidence |
 | --- | --- |
 | `get_parameters`, `set_parameters` | Exact, traced compared replay of both recordings of three probes, 138 operations (decisions 112, 361) |
-| Booleans as int | Booleans probe fill steps exact; Painter's refusal text equal |
+| Booleans as int | Booleans probe fill steps exact; the reference program's refusal text equal |
 | Unservable value refuses before mutation | Authored facade test, revision unchanged (`test_pyapi_substance_sources.py`). This is authored, not recorded, evidence. |
 | `get_properties`, `get_preset_list`, `image_inputs` (list), `image_outputs`, `active_output`, `resource_id` | Same traced replay; capability entries supported |
 | `resolution`: ResolutionOverride constraints | 46 readbacks equal both recordings |
@@ -44,7 +44,7 @@ The four 9router models (gpt-6-astra, gpt-6.1-sol, grok-4.6, kimi-k3) gave GO on
 ## Decision
 
 1. **Item 2.6 is checked as a recorded scope split.** Its note lists the evidenced clauses above. It names `apply_preset`, the image-input `get_source`/`set_source`/`reset_source`/`remove_source`, `output_mapping` and `mask_output` as moved. Nothing claims they are done.
-2. **The moved clauses belong to `phase3.2_source-substance-presets-inputs`.** That task's prerequisite is this task. It owns the recorder operations, the recording, the capture-domain extension and the traced replay. The capability entries of the moved methods stay release-gap until that replay.
+2. **The moved clauses belong to `phase3.2_source-graph-presets-inputs`.** That task's prerequisite is this task. It owns the recorder operations, the recording, the capture-domain extension and the traced replay. The capability entries of the moved methods stay release-gap until that replay.
 3. **The parent gate waits.** `phase3.3_procedural-families` lists the new task as a mandatory child, so §7 is complete only when that task is accepted.
 4. **Item 3.2 is checked on its own evidence.**
 5. **Item 1.1 is checked as a recorded prerequisite split.** The note names `phase2.10_pilot-tunic-recovery` as not accepted. Nothing claims it is.

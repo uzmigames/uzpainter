@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 22 of 22 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites
@@ -14,7 +14,7 @@
 - [ ] 2.5 P4-TILES accepted (`phase4.5_uv-tiles`, with `phase4.3_tiles-workflow`, `phase4.4_tiles-per-tile-resolution`, `phase4.4_tiles-export-filters`)
 
 ## 3. Criteria evidence
-- [ ] 3.1 Hat v8 Tier 1 equal: every exported map equal to the private Painter goldens; SpecularWeight consumer gap reported in the receipts
+- [ ] 3.1 Hat v8 Tier 1 equal: every exported map equal to the private reference goldens; SpecularWeight consumer gap reported in the receipts
 - [ ] 3.2 Body v6b Tier 1 equal on all three sets; memory admission, save/reopen and size census measured and referenced
 - [ ] 3.3 UV tiles Tier 0/1 on the UDIM fixture
 - [ ] 3.4 Tier 0 corpus extended to the new node, effect and source kinds and passing

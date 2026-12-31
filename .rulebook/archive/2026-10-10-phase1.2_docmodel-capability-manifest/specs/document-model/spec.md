@@ -17,9 +17,9 @@ When the generator runs
 Then generation fails naming the entry
 
 ### Requirement: Documented symbols only
-Every entry in the `substance_painter` context SHALL cite the public API documentation anchor that documents it, and the manifest MUST contain no brush-stroke symbol.
+Every entry in the `uzpainter` context SHALL cite the public API documentation anchor that documents it, and the manifest MUST contain no brush-stroke symbol.
 
 #### Scenario: Entry without a documentation anchor
-Given an inventory entry in the `substance_painter` context without a documentation anchor in `evidence`
+Given an inventory entry in the `uzpainter` context without a documentation anchor in `evidence`
 When the generator validates the inventory
 Then the entry is rejected and generation fails

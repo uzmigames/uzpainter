@@ -40,5 +40,5 @@ Decision 131 §2 names R-131 as the settling recording for AO_Mixed if the R-092
 - The request becomes a separately versioned recording operation for the owner, after operation-v2 and P22-B.
 - File authorship:
   - Codex: `tools/parity/tier0_semantics/recording_requests.py`, the request `parity/envelopes/painter-12.1.5_js-api.1.1.20/requests/tier0/semantics/ao-mixed-grid.json` and `tests/parity/recorder/test_ao_mixed_request.py`.
-  - Codex's independent validation: `tests/parity/test_ao_mixed_grid_contract.py`. It is a structural contract check of the request (the request JSON equals the generator's output, and the referenced inputs' bytes match their SHA-256). It is neither a fake replay nor observed Painter evidence.
+  - Codex's independent validation: `tests/parity/test_ao_mixed_grid_contract.py`. It is a structural contract check of the request (the request JSON equals the generator's output, and the referenced inputs' bytes match their SHA-256). It is neither a fake replay nor observed reference evidence.
   - Claude: this decision.

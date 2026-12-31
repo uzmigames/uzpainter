@@ -24,8 +24,8 @@ Measured facts (read-only survey of Assets3D at d13c4d4 and of the drives, 2026-
 | 13-Grimorio v4 | masks, `painter_layer_stack.py sync` and `base_tex`, but the project was created interactively (no pinned create or export) | `.spp` v4, `.blend` v6, maps | masks (`_tmp/claude/g`), colour sources (`_tmp/astra-grimorio`) | 1, 2048 | 59 | none, but not the pinned pipeline |
 | 19 and 20 Ombreiras v9 | one-off scripts (`create19v9.py`, now lost with the archive) | `stack_v9.json`, rules, iron swatches, low and high `.blend`, normal, `.spp` | create and export scripts, masks | 1, 2048 | 102 | not the pinned pipeline |
 | 24-Tiras-Peito-Gema v4 | one-off scripts (lost) | `stack24v4.json`, `masks24.py`, low `.blend`, `.spp` | masks, leather swatch | 1, 2048 (1024 delivered) | 150 | not the pinned pipeline |
-| 21 and 22 Bracers | interactive Painter: smart materials (`.spsm`), curvature generators | `.spp`, maps | the round's working folder | 1, 2048 | 23 and 96 | smart materials and generators (refused) |
-| 00-Corpo v6b | interactive Painter: grunges, Edges Uber and Occlusion generators | `.spp`, maps | not applicable | 3, 4096 | 219, 691, 343 | procedural resources and generators (refused) |
+| 21 and 22 Bracers | interactive reference program: smart materials (`.spsm`), curvature generators | `.spp`, maps | the round's working folder | 1, 2048 | 23 and 96 | smart materials and generators (refused) |
+| 00-Corpo v6b | interactive reference program: grunges, Edges Uber and Occlusion generators | `.spp`, maps | not applicable | 3, 4096 | 219, 691, 343 | procedural resources and generators (refused) |
 | 11-Varinha v3 | wand11-v1 | not applicable | not applicable | 1, 2048 | 4 | the Wand itself, pilot 1 |
 | 12-Varinha-Osso, 14-Lanterna | never painted | not applicable | not applicable | not applicable | not applicable | not applicable |
 
@@ -39,7 +39,7 @@ Measured facts (read-only survey of Assets3D at d13c4d4 and of the drives, 2026-
 | C4 Keep the Belt generator; move the phase2.9 runner, test and task text to the sash; keep the MCP-only round; the task stays open with its blockers | PARTLY (keep the Belt history; the Tier 1 and MCP gates stay separate) | PARTLY (track the independent blockers apart) | AGREE |
 | C5 Offer the owner the Tunic route (decision 194): a migration golden from the sash's pinned `.spp`, without choosing it | PARTLY (a separate, owner-approved route; it is not the script-created golden) | PARTLY (it tests less: the owner must know the trade-off) | AGREE |
 
-Every condition is adopted below. Kimi's resource inventory needs a Painter session and is left to the next one.
+Every condition is adopted below. Kimi's resource inventory needs a reference session and is left to the next one.
 
 ## Decision
 
@@ -54,7 +54,7 @@ Every condition is adopted below. Kimi's resource inventory needs a Painter sess
    - the sash's git-ignored files: `25-Faixa-Cintura-v5.spp` (`0691cc12…`), `.blend` (`4c770d1d…`), FBX and GLB, the BaseColor, Normal, Roughness, Metallic and Height maps, the normal bake copy (`ec05be82…`), the two reference crops in `Textures/Swatches/`, `report.json`, and `manifests/v5.json` and `v5.input.json`;
    - the five committed pins: `painter_create.py`, `painter_export.py`, `stack-sash.json`, `painter_layer_stack.py`, `Pipeline/production/run.py`.
 
-   The `.spp` is the only known remaining place that may hold the sash's masks, as Painter resources. That is not a proven recovery source, and nothing is extracted from it.
+   The `.spp` is the only known remaining place that may hold the sash's masks, as reference resources. That is not a proven recovery source, and nothing is extracted from it.
 5. **Tests and runner.** `tests/parity/tier1/belt_v5` moves to `tests/parity/tier1/sash_v5`. It is the Wand's runner over `phase2/tier1/sash-v5`, with the report `parity/reports/phase2/tier1-sash-v5.json` and the round report `parity/reports/phase2/sash-v5-mcp-round.json`. Both skip with the reason until the request exists.
    - The regions are the hem group's `M_hem`. The cloth group has no mask and counts in the whole-map numbers only.
    - The Belt generator and its tests stay, since they still work if the folder returns.
@@ -67,7 +67,7 @@ Every condition is adopted below. Kimi's resource inventory needs a Painter sess
 ## Blockers, tracked apart (no item is checked on stand-in evidence)
 
 - **Lost inputs (owner):** restore the round folder or name a backup. Then run `script_run manifest --pilot sash --store` and commit the request. This blocks 2.1, and through it 2.2-2.4, 3.1-3.4 and 4.1.
-- **Recording (owner's Painter session):** record the sash request (r1, r1-repeat, r2) and admit it. This blocks 2.2, 3.1 and 4.1.
+- **Recording (owner's reference session):** record the sash request (r1, r1-repeat, r2) and admit it. This blocks 2.2, 3.1 and 4.1.
 - **`infinite` padding (phase1.25 item 2.7):** independent of the inputs. Every pilot export is refused until it lands.
 - **Prerequisites (1.1):** phase1.25 and phase2.8 are not accepted.
 

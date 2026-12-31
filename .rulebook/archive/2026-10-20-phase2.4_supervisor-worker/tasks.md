@@ -27,7 +27,7 @@
 - [x] 5.3 Run tests and confirm they pass
 
 ## 6. Notes (scope splits and evidence)
-- Recordings: none. The supervisor is UzPainter's own control plane; no Painter behaviour is reproduced.
+- Recordings: none. The supervisor is UzPainter's own control plane; no reference behaviour is reproduced.
 - 1.1-1.4: left open on purpose. phase1.25_pilot-wand (G1) is not accepted. The three children are merged on main, and each stays open only on G1 and the hosted CPU lane (their item 4.1, whose results are attached here).
 - 2.1: the children's MCP tests that settle a 02 §7 case carry `@pytest.mark.settling(<case>)`. `tests/supervisor/test_settling.py` adds the missing cases: kill inside a save's commit and inside a compaction, disconnect and reconnect, the three-way failure comparison, `python_disabled`, `gpu_backend_unavailable`, and the overhead benchmark. `UZP_SUPERVISOR_BACKEND` selects the backend. The Vulkan worker has no device before phase3.1 (decision 121), so on Vulkan every GPU-free case runs (decision 150).
 - 2.2: 50 `run_python` calls per snippet (a read, and one fill-layer insert) against the same source run in one `UzPainter.exe run` script, 3 warm-up calls each. Overhead medians: 12.6 and 17.9 ms on Vulkan, 11.3 and 14.2 ms on DX12. The Debug build is named by its hash, and no threshold is set (decision 150).

@@ -5,7 +5,7 @@ UzPainter architecture decisions require concrete, sourced comparison of technol
 
 ## What Changes
 Four source-cited analysis documents delivered in `docs/analysis/technology-options/`:
-- `01-python-embedding-and-packaging.md` — CPython embeddable, pybind11, nanobind, PyInstaller, Substance Painter approach
+- `01-python-embedding-and-packaging.md` — CPython embeddable, pybind11, nanobind, PyInstaller, the reference program approach
 - `02-texture-compression-and-containers.md` — BC7 encoders, KTX2, DDS, PNG/TIFF, Unreal Engine ORM requirements
 - `03-project-container-format.md` — SQLite (corrected from hypothesis), ZIP+JSON, Zstandard, OpenRaster, USDZ
 - `04-mcp-server-options.md` — Official Python/TypeScript SDKs, C++ community options, tool/resource/prompt declarations, job handling

@@ -6,13 +6,13 @@
 
 ## Context
 
-`05-procedural-content.md` §4 defines `SnapshotBackend`: a raster the user's own Painter produced for the user's own project, served only for a request whose full signature matches exactly, stored in that project's `.uzp` and never shipped or copied into another project. `09-project-file-format.md` §1 and §2 store snapshots as authoritative raster planes with a `plane_id`, and their signatures in the manifest. Items 2.1 to 2.4 of `phase3.2_proc-snapshot-backend` implement this offline; item 2.5 (`uzpainter assets snapshot`, recording through Painter) and test 3.1 (byte-equal to a private Painter export) need Painter and stay open.
+`05-procedural-content.md` §4 defines `SnapshotBackend`: a raster the user's own reference program produced for the user's own project, served only for a request whose full signature matches exactly, stored in that project's `.uzp` and never shipped or copied into another project. `09-project-file-format.md` §1 and §2 store snapshots as authoritative raster planes with a `plane_id`, and their signatures in the manifest. Items 2.1 to 2.4 of `phase3.2_proc-snapshot-backend` implement this offline; item 2.5 (`uzpainter assets snapshot`, recording through the reference program) and test 3.1 (byte-equal to a private reference program export) need the reference program and stay open.
 
 Facts at the start:
 
 - The seam (decision 324 §10) already tries a snapshot backend first. Its signature (`procedural/seam.h`) was a hand-built string with no output id and no project settings, and nothing stored it yet.
 - Raster planes (`store/planes.h`) belong to paint nodes. Every plane rule (integrity, compaction reachability, revert, `inspect`, `export-bundle`, the bundle import) walks the manifest's `plane_versions` bindings.
-- Codex holds `tools/parity/` while it admits Painter recordings, so the repository guard cannot get a snapshot rule now.
+- Codex holds `tools/parity/` while it admits reference recordings, so the repository guard cannot get a snapshot rule now.
 
 The coordinator's brief fixed the rules: serve on an exact signature match only, otherwise `unavailable`; no resampling or extrapolation; a snapshot is migration data only. No model panel ran: the forks below follow from §4, decision 222 and the plane design of 09 §1.
 
@@ -35,7 +35,7 @@ Code: `src/procedural/seam.{h,cpp}` (`SignatureJson`), `src/procedural/admission
    - `ProceduralRequest` gains `outputId` (`SourceSubstance.active_output`, empty for an asset with one output) and `settings`. `UseContext` gains the same two fields, and `RequestFor` copies them.
 2. **The settings that affect evaluation.**
    - `EvaluationSettings(ProjectSettings)` names `normal_map_format`, `tangent_space`, `mesh_unit_scale`, `color_management.mode`, `color_management.config_hash`, `color_management.working_space` and `color_management.io_rules_sha256` (the SHA-256 of the rules' canonical JSON).
-   - Assumption: Painter's documentation does not say which settings a generator reads. The list holds every setting that can change a procedural's texels. A longer list can only make a match rarer, never wrong.
+   - Assumption: the reference program's documentation does not say which settings a generator reads. The list holds every setting that can change a procedural's texels. A longer list can only make a match rarer, never wrong.
 3. **Storage (item 2.3).**
    - The manifest's top-level `procedural_snapshots` holds one entry per snapshot, keyed by its signature hash: {`signature`, `project_uuid`, `plane`, `plane_versions`}.
    - The entry holds its plane exactly as a mask-stack paint object does, and `ManifestPaintPlanes` reads the entries beside the paint objects. Every plane rule therefore covers snapshots unchanged: the digest, revert, compaction, integrity, `inspect`, `export-bundle` and the bundle import.
@@ -84,7 +84,7 @@ replacement therefore changes the signature even when its class and UV tile coun
 `RecordSnapshotExport` checks the destination UUID, revision and all these settings before
 decoding the actual PNG/EXR and submitting one transaction. It preserves native codes and
 refuses precision conversion, resampling and non-finite export samples. This is an ingestion
-boundary, not evidence that a composited Painter export isolates a procedural source.
+boundary, not evidence that a composited the reference program export isolates a procedural source.
 The real-source recording CLI and its isolation controls remain open under item 2.5.
 
 Recording additionally requires the document's own UUID and its commit sink to
@@ -127,10 +127,10 @@ widened certified domain follows. Tests cover signed 2^53 adjacent integers,
 both int64 extremes, product and expansion overflow, and product underflow.
 
 
-- Item 2.5 (`uzpainter assets snapshot`) now records through the owner's Painter and the fixed shipped bridge, using isolated embedded CPython. No separate Python executable is required. Its initial domain is the exact authored full-UV plane at 128-square, scalar f32/raw, Legacy/OpenGL/PerVertex/scale 1, singleton source output, scalar effective defaults and no image inputs. The full layer tree, formats, projection and ownership are checked around two paired L32F/RGB32F exports. Every component must be bit-equal, and the saved project's exact signature must serve the same bytes after reopening. This is a frozen capture recipe, not certification of the underlying asset. `docs/procedural-snapshots.md` defines the command and domain.
+- Item 2.5 (`uzpainter assets snapshot`) now records through the owner's reference program and the fixed shipped bridge, using isolated embedded CPython. No separate Python executable is required. Its initial domain is the exact authored full-UV plane at 128-square, scalar f32/raw, Legacy/OpenGL/PerVertex/scale 1, singleton source output, scalar effective defaults and no image inputs. The full layer tree, formats, projection and ownership are checked around two paired L32F/RGB32F exports. Every component must be bit-equal, and the saved project's exact signature must serve the same bytes after reopening. This is a frozen capture recipe, not certification of the underlying asset. `docs/procedural-snapshots.md` defines the command and domain.
 - A private capture pin is `uzasset://snapshot/<sha256 of the complete observed versioned ResourceID>@1`. It is not a library alias. The literal ResourceID, effective parameters, recorder hashes, identity and exports stay in the private receipt; no captured value is shipped. Unsupported shapes and contexts refuse before any store mutation.
 - The seam's callers (item 2.6 and phase3.3) resolve `UseContext::outputId` and `settings` from the document. `EvaluationSettings` gives the settings.
-- The repository guard covers project-private snapshot payloads (task item 3.4); the recorder provenance scan also covers the shipped snapshot bridge and its separately auditable Painter-side source.
+- The repository guard covers project-private snapshot payloads (task item 3.4); the recorder provenance scan also covers the shipped snapshot bridge and its separately auditable reference-side source.
 
 Mesh identity correction (2026-10-23): `EvaluationSettings(project)` now hashes
 the nonempty mesh import report after removing its `source` metadata. This
@@ -141,4 +141,4 @@ regressions reproduced that stale-snapshot match before the fix and now reject
 it, while a source filename change keeps the signature. Historical snapshots
 are retained; signatures without this identity cannot serve a project carrying
 a nonempty effective import report and need recapture. The 40 snapshot backend,
-recording-boundary and bridge tests pass; no new Painter capture is claimed.
+recording-boundary and bridge tests pass; no new reference capture is claimed.

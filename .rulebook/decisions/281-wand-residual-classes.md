@@ -1,4 +1,4 @@
-# 281. The Wand's remaining infinite-padding misses, classified: Painter's coverage snaps UV vertices to 1/256 texel, a tap with no hinge to the ring face is moved along the fewest-hinge face path, and the gutter is decision 197's flood up to 81 seed ties
+# 281. The Wand's remaining infinite-padding misses, classified: the reference program's coverage snaps UV vertices to 1/256 texel, a tap with no hinge to the ring face is moved along the fewest-hinge face path, and the gutter is decision 197's flood up to 81 seed ties
 
 **Status**: accepted
 **Date**: 2026-10-19
@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding (item 2.7 of `phase1.25_pilot-wand`) is the critical path, and the Wand is the G1 pilot.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding (item 2.7 of `phase1.25_pilot-wand`) is the critical path, and the Wand is the G1 pilot.
 
 **Where main stood (22acbc8, the measured C++ ring).** Every count in this decision is against 22acbc8. Decision 280, which landed while this pass ran, gets 28 more all-four texels from its tap-count fix. Its tie order and that fix were not combined with the rules here.
 
@@ -29,7 +29,7 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
   - Height is scored as decision 277's LP consistency, because it is L16F behind PNG 16 and its exact operand cannot be recovered.
   - The orders of exactly tied shares (relative 10⁻⁹) were all enumerated.
 - **Probes.** `bevelled-cube-256` and `sphere-256` (decision 266), all 24 channels bit-exact.
-- **Setting.** CPU only (numpy and scipy): no Painter and no GPU. The scripts read oracle values, so they stay in private scratch (`pad281/`).
+- **Setting.** CPU only (numpy and scipy): no reference program and no GPU. The scripts read oracle values, so they stay in private scratch (`pad281/`).
 
 ## Findings
 
@@ -57,34 +57,34 @@ What the classes mean:
 - **Most are well clear of a code boundary.** 276 differ by one sRGB8 code. On all but 4 channel cases, the blended linear value lies more than 10³ float32 ulps from the code threshold, so the blend itself differs.
 - **27 cannot be a blend error.** All their BaseColor taps are equal, so the chain can only copy that value: their tap set is wrong.
 - **Roughness and Metallic cannot catch these errors.** Their taps are constant on 2,784 of the 6,334 ring texels, so they pass weight errors that BaseColor shows.
-- **The operand and the store are right.** Decision 274's operand (the sRGB8 decode) and its store (the thresholds, then the OCIO PNG 16 table) are confirmed. One texel, (567, 1934) channel B, lands exactly on threshold 56|57. Painter gives 56, but it lies in the reach-cap class, so it is not evidence either way.
+- **The operand and the store are right.** Decision 274's operand (the sRGB8 decode) and its store (the thresholds, then the OCIO PNG 16 table) are confirmed. One texel, (567, 1934) channel B, lands exactly on threshold 56|57. The reference program gives 56, but it lies in the reach-cap class, so it is not evidence either way.
 
-### 3. Painter's coverage snaps UV vertices to 1/256 texel
+### 3. The reference program's coverage snaps UV vertices to 1/256 texel
 
 - **The two texels.** Ring texels (448, 442) and (454, 548) lie 0.0009 and 0.00015 texels outside a triangle edge.
-- **The rule.** Painter covers both. Snapping each vertex's texel-space UV to the nearest 1/256 texel before the edge test gains exactly these 2 texels. It loses none, and no texel centre lies on a snapped edge. This matches the 8-bit sub-pixel vertex precision of a hardware rasteriser.
+- **The rule.** The reference program covers both. Snapping each vertex's texel-space UV to the nearest 1/256 texel before the edge test gains exactly these 2 texels. It loses none, and no texel centre lies on a snapped edge. This matches the 8-bit sub-pixel vertex precision of a hardware rasteriser.
 - **Other grids fail.** 1/512 gains 1 texel, 1/1024 none, and 1/128 gains 4, 3 of which are exact ring texels.
-- **The probes.** The snap leaves `bevelled-cube-256` and `sphere-256` coverage equal to Painter's (0 differences).
+- **The probes.** The snap leaves `bevelled-cube-256` and `sphere-256` coverage equal to the reference program's (0 differences).
 - **The effect.** The 2 covered texels are new seeds. Their 8-neighbours become new ring texels, whose flood cells (4,418 and about 453 gutter texels) carried values that no seed of ours had.
 
 ### 4. The gutter is decision 197's flood: inherited misses, then 81 seed ties
 
 **At main** there were 1,271,630 all-four gutter misses. With our seeds, every one of our gutter texels copies its jump-flood seed, and that seed is an exact nearest seed on all but 5 texels.
 
-| Map | Gutter misses | Inherited (Painter's value = Painter's value at our seed) | Seed differs |
+| Map | Gutter misses | Inherited (the reference program's value = the reference program's value at our seed) | Seed differs |
 |---|---|---|---|
 | BaseColor | 1,220,999 | 1,216,045 | 4,954 |
 | Roughness | 84,776 | 80,336 | 4,440 |
 | Metallic | 91,897 | 88,418 | 3,479 |
 | Height | 330,421 | 325,980 | 4,441 |
 
-- **Given Painter's own ring values,** 4,954 gutter texels (0.135%) differ.
+- **Given the reference program's own ring values,** 4,954 gutter texels (0.135%) differ.
 - **With finding 3's coverage, 83 remain:**
-  - 81 are **exact flood-seed ties**: an equidistant seed carries Painter's value;
+  - 81 are **exact flood-seed ties**: an equidistant seed carries the reference program's value;
   - 2 take a non-equidistant seed.
 - **So every other gutter miss is inherited from a ring miss.**
 
-**The tie-break was fitted, and nothing beats the current flood.** Each variant was scored as the number of gutter texels that differ given Painter's seed values:
+**The tie-break was fitted, and nothing beats the current flood.** Each variant was scored as the number of gutter texels that differ given the reference program's seed values:
 
 | Variant | Differing texels |
 |---|---|

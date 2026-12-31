@@ -1,7 +1,7 @@
 {
   "id": 314,
   "slug": "314-gltf-preset",
-  "title": "The glTF PBR Metal Roughness preset is written by hand from the glTF 2.0 specification, answers to its Painter name, and is refused until recording R-314 confirms its layout",
+  "title": "The glTF PBR Metal Roughness preset is written by hand from the glTF 2.0 specification, answers to its reference program name, and is refused until recording R-314 confirms its layout",
   "status": "accepted",
   "date": "2026-10-19",
   "relatedTasks": [

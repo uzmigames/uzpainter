@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: Painter-Shaped Bake Parameters
+### Requirement: reference-Shaped Bake Parameters
 The bake parameter API SHALL expose `BakingParameters.common()`, `baker(usage)`, `set({Property: value})` and `Property.{value,name,short_name,label,widget_type,enum_values,enum_value,properties}` with key names, labels, widget types, enum labels and ranges equal to the Tier 0 discovery goldens, and enum integers MUST come from `enum_values()` labels.
 
 #### Scenario: Property metadata probe
@@ -11,7 +11,7 @@ When the probe reads `baker(MeshMapUsage.AO).keys()` and each property's `label(
 Then every value MUST equal the Tier 0 API-probe golden exactly
 
 ### Requirement: Authored Defaults With Provenance
-`assets/defaults/baking.json` MUST be authored by UzmiGames with a provenance entry per key (public page or hash of the private observation), and every value MUST equal the private Painter 12.1.0 defaults capture in a local run on the owner's machine (decision 028).
+`assets/defaults/baking.json` MUST be authored by UzmiGames with a provenance entry per key (public page or hash of the private observation), and every value MUST equal the private reference program 12.1.0 defaults capture in a local run on the owner's machine (decision 028).
 
 #### Scenario: Default drift
 Given an entry of `assets/defaults/baking.json` whose value differs from the private capture it cites
@@ -32,7 +32,7 @@ When a bake is requested
 Then the request MUST fail with a capability error before any work and nothing is bound
 
 ### Requirement: Shared Bake Semantics
-The ray-cast core SHALL implement name matching with the three suffixes and `FilterMethod`, `LowAsHigh`, custom and distance-based cages, `IgnoreBackface`, `SubSampling` coverage accumulation and `DilationWidth`/`ApplyDiffusion` applied to the baked map only with RAW kept; the `Automatic` cage MUST be reported as a release gap until established against Painter.
+The ray-cast core SHALL implement name matching with the three suffixes and `FilterMethod`, `LowAsHigh`, custom and distance-based cages, `IgnoreBackface`, `SubSampling` coverage accumulation and `DilationWidth`/`ApplyDiffusion` applied to the baked map only with RAW kept; the `Automatic` cage MUST be reported as a release gap until established against the reference program.
 
 #### Scenario: Dilation keeps RAW
 Given a bake with `DilationWidth` 8

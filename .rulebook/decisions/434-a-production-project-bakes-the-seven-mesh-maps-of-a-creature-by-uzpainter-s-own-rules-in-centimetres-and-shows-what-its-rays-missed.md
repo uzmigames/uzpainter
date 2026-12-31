@@ -8,7 +8,7 @@
 
 Decision 433 lets a production project bind the bakes of Normal, AO and ID. A creature's masks also read Curvature, Position and Thickness, and its tools read WorldSpaceNormal. Position and WorldSpaceNormal were cast and never published, because no recording fixes their file format (decision 337). Thickness kept one record per ray, bounded at 2^26 rays, which a 4096 map exceeds with four rays a texel (decision 341). Curvature had no baker.
 
-Two more things stopped a real creature. Its files are in metres with turned objects, as Blender writes them: a Normal bake refused the turned low, and Painter's ranges for the ray distances are fractions of the bounding box, so a cage of 0.3 cm could not be stored. And the texels whose rays met nothing were counted but could not be seen.
+Two more things stopped a real creature. Its files are in metres with turned objects, as Blender writes them: a Normal bake refused the turned low, and the reference program's ranges for the ray distances are fractions of the bounding box, so a cage of 0.3 cm could not be stored. And the texels whose rays met nothing were counted but could not be seen.
 
 UzmiGames' own Toolbox bakes the same maps (`bake.maps`), and the accepted creatures were painted with them.
 
@@ -17,7 +17,7 @@ UzmiGames' own Toolbox bakes the same maps (`bake.maps`), and the accepted creat
 1. **Own rules, in one file.** `src/bake/production_maps.h` states a rule for each of the four maps, for the neutral values of misses and for the averages of sub-samples and dilation. Only a request of the production profile reaches them. The rays, samples, matching and part order are the exact bakers'.
 2. **The conventions are the ones the masks already read** (`src/procedural/generators.h`) and the Toolbox writes: Curvature 0.5 flat and above where convex; Thickness bright where thick; Position 0 to 1 over the box, x to R, y to G, z to B; WorldSpaceNormal 0.5 n + 0.5 in scene axes. The files hold 16 bits.
 3. **Rays are reduced to one value per texel as they are cast,** so a map costs the same memory with any number of rays.
-4. **Distances in centimetres.** A production project accepts a distance above Painter's range. With its relative switch off it is in centimetres, converted by the unit the mesh file states. With the switch on, the bake refuses such a number and names the switch: 0.3 of a creature's size would otherwise be a silent, wrong cage.
+4. **Distances in centimetres.** A production project accepts a distance above the reference program's range. With its relative switch off it is in centimetres, converted by the unit the mesh file states. With the switch on, the bake refuses such a number and names the switch: 0.3 of a creature's size would otherwise be a silent, wrong cage.
 5. **Turned objects bake.** The low's tangent frames follow their object into the scene.
 6. **Misses are neutral, counted and drawn.** They are never filled from neighbours, so a hole in the high surface stays visible. The receipt names their number and the hash of their picture; `uzpainter.baking.misses` and `save_miss_image` give both to a script.
 7. **Nothing is certified.** The bake receipt lists every usage under `uncertified` with its rule, the bindings keep `parity_status`, the export receipts list the maps as decision 433 does, and no capability entry becomes `supported`.

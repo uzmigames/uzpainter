@@ -22,7 +22,7 @@ When UzPainter evaluates the same fixtures
 Then every decoded mask equals its golden at native depth
 
 ### Requirement: Hat v8 Sharpen Instances Equal
-Every Sharpen instance in the hat v8 recipe SHALL evaluate equal to Painter with its recorded parameters, in content and mask contexts.
+Every Sharpen instance in the hat v8 recipe SHALL evaluate equal to the reference program with its recorded parameters, in content and mask contexts.
 
 #### Scenario: Recorded parameter set
 Given a hat v8 Sharpen instance with its recorded parameters

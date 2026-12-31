@@ -8,7 +8,7 @@
 
 Phases 1 and 2 waited on the Wand (gate G1). Its Tier 1 comparison cannot pass texel for texel in two places:
 - the padding texels outside the UV islands, on all five maps (`infinite` padding, `phase1.25_pilot-wand` item 2.7, still not exact after decisions 261 to 368);
-- the Normal's island-edge texels: covered texels with an uncovered 8-neighbour, whose height-to-normal stencil reads Painter's padded Height outside the islands (decisions 223 Result, 245, 263, 308). On the whole-tile path there are 1,071 of them.
+- the Normal's island-edge texels: covered texels with an uncovered 8-neighbour, whose height-to-normal stencil reads the reference program's padded Height outside the islands (decisions 223 Result, 245, 263, 308). On the whole-tile path there are 1,071 of them.
 
 Every other covered texel matches on all five maps (decisions 286, 308, 366).
 

@@ -1,6 +1,6 @@
 # Snapshots inside mask stacks, 2026-11-10 (phase3.3_procedural-families item 2.15)
 
-Painter `12.2.0+js-api.1.1.20`, Legacy colour management, two Painter sessions under the Assets3D Painter lock (seq 2376 to 2377). The requests were committed before the sessions (`f4072e7b`, `daf48bf1`; code `tools/parity/tier0_semantics/snapshot_in_mask.py`). Each golden was recorded twice (r1; r2 after save and reopen) with `python -m tools.parity.recorder.launch_record`, admitted, verified, and its inbox run deleted. Numbers below come from `python -m tools.parity.fit.snapshot_in_mask`. Every map is a private oracle in the owner's store; no Painter value is published.
+The reference program `12.2.0+js-api.1.1.20`, Legacy colour management, two reference sessions under the Assets3D reference lock (seq 2376 to 2377). The requests were committed before the sessions (`f4072e7b`, `daf48bf1`; code `tools/parity/tier0_semantics/snapshot_in_mask.py`). Each golden was recorded twice (r1; r2 after save and reopen) with `python -m tools.parity.recorder.launch_record`, admitted, verified, and its inbox run deleted. Numbers below come from `python -m tools.parity.fit.snapshot_in_mask`. Every map is a private oracle in the owner's store; no reference value is published.
 
 **Outcome: not exact. Item 2.15 stays open.** The support check still refuses a generator effect and a snapshot mask source before mutation. The capability entry `SourceSubstance` `compositor:snapshot-in-mask` stays a release gap. Two separate facts block exact serving. Each needs a choice that is not this item's to make.
 
@@ -17,7 +17,7 @@ Both goldens use the destination of the 2.13/2.14 captures (store record `grunge
   - Metal Edge Wear, then `rock` Multiply;
   - Dirt, then the bitmap `grey-a` Subtract 0.9;
   - Dirt (seed 2) Normal 0.5 over a White mask.
-- `tier0/semantics/snapshot-in-mask-sources` (the separating recording, made in a fresh Painter session): each of those eight sources alone at Normal 1 in a black mask.
+- `tier0/semantics/snapshot-in-mask-sources` (the separating recording, made in a fresh reference session): each of those eight sources alone at Normal 1 in a black mask.
 
 ## 2. Results
 
@@ -59,9 +59,9 @@ The texels that remain under `fma` match the instability above: the fresh sessio
 
 ## 3. What this separates
 
-- **Fact:** inside a mask, Painter reads a procedural source as its 16-bit code, and the mask is the recorded 16-bit mask (masks-levels.json `mask-precision`). Nothing new is needed there, except the mix's rounding below.
-- **Fact:** `fma(r - m, alpha, m)` leaves 30 fewer mismatching texels than the evaluator's two-rounding mix, on LinearDodge 0.14 and Subtract 0.9. **Hypothesis:** Painter's mask effect mix is one fused multiply-add. To confirm it, the existing mask goldens would need to be replayed with that mix before anything changes. At opacity 0.5 the two forms are equal.
-- **Blocker 1, the 16-bit read (decision 423 §3):** the mask reaches the channel as G(k), not as float32(k / 65535). On an L32F channel the evaluator's read differs on up to 43 783 of 65 536 texels. Exact composites need G for every code below 32 768. That means either a UzmiGames measurement of the recording GPU's 16-bit texture conversion, or a 65 536-entry table, which decision 423 rejects because it ships Painter outputs. That choice is the owner's. No tried closed form reproduces G: rounding to 24 fractional bits still misses 5 398 of the codes seen.
-- **Blocker 2, cross-session instability (new):** Painter does not reproduce its own seeded grunges and generators across sessions on a few texels, by up to 23 codes. A snapshot is byte-equal to the Painter session that captured it, but no snapshot predicts every texel of another session. Exact parity against an independent Painter recording of a seeded source therefore needs a comparison rule this item cannot set. Options include a same-session reference, or an exception that only the owner may approve. `grunge/rock`, `grunge/dirt-large`, Dirt (seed 2) and Metal Edge Wear were stable here.
+- **Fact:** inside a mask, the reference program reads a procedural source as its 16-bit code, and the mask is the recorded 16-bit mask (masks-levels.json `mask-precision`). Nothing new is needed there, except the mix's rounding below.
+- **Fact:** `fma(r - m, alpha, m)` leaves 30 fewer mismatching texels than the evaluator's two-rounding mix, on LinearDodge 0.14 and Subtract 0.9. **Hypothesis:** the reference program's mask effect mix is one fused multiply-add. To confirm it, the existing mask goldens would need to be replayed with that mix before anything changes. At opacity 0.5 the two forms are equal.
+- **Blocker 1, the 16-bit read (decision 423 §3):** the mask reaches the channel as G(k), not as float32(k / 65535). On an L32F channel the evaluator's read differs on up to 43 783 of 65 536 texels. Exact composites need G for every code below 32 768. That means either a UzmiGames measurement of the recording GPU's 16-bit texture conversion, or a 65 536-entry table, which decision 423 rejects because it ships reference outputs. That choice is the owner's. No tried closed form reproduces G: rounding to 24 fractional bits still misses 5 398 of the codes seen.
+- **Blocker 2, cross-session instability (new):** the reference program does not reproduce its own seeded grunges and generators across sessions on a few texels, by up to 23 codes. A snapshot is byte-equal to the reference session that captured it, but no snapshot predicts every texel of another session. Exact parity against an independent reference recording of a seeded source therefore needs a comparison rule this item cannot set. Options include a same-session reference, or an exception that only the owner may approve. `grunge/rock`, `grunge/dirt-large`, Dirt (seed 2) and Metal Edge Wear were stable here.
 
 No decision record, exception, tolerance or capability change was made.

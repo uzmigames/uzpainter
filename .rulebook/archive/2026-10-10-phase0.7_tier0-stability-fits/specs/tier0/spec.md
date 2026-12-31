@@ -3,18 +3,18 @@
 ### Requirement: Oracle stability classified
 Every Tier 0 golden's recordings MUST be compared at native decoded depth, and each channel type, classified by measured storage format, SHALL be reported as `stable` or `unstable` with max |Δ|, mean |Δ| and differing-texel count; an unstable golden MUST NOT be admitted as an exact golden.
 
-#### Scenario: Painter reproduces itself
+#### Scenario: the reference program reproduces itself
 Given two recordings of a blend-sweep golden that are byte-identical
 When the stability comparison runs
 Then the golden is classified `stable` and admitted
 
-#### Scenario: Painter does not reproduce itself
+#### Scenario: the reference program does not reproduce itself
 Given two recordings of a golden that differ in some texels
 When the stability comparison runs
 Then the golden is classified `unstable` with its statistics, is not admitted as exact, and its statistics are kept as exception evidence
 
 ### Requirement: Clean-room fits with residuals
-Each published fit in `parity/semantics/` MUST name its formula, parameters, colour space, clamping, public source, the golden hashes used and its residual at storage precision; it SHALL NOT contain recorded Painter values.
+Each published fit in `parity/semantics/` MUST name its formula, parameters, colour space, clamping, public source, the golden hashes used and its residual at storage precision; it SHALL NOT contain recorded reference values.
 
 #### Scenario: Blend-mode fit published
 Given the `Multiply` sweep goldens and the W3C Compositing and Blending Level 1 candidate

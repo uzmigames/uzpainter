@@ -28,13 +28,13 @@ All measurements below ran on the RTX 4090 with driver 617.14 through Vulkan, on
 
 **Gate 4.** The C++ replica (`src/evaluator/texture_unit.h`, through `uzp-evaluator-tests texture-unit`) equals the GPU on 960 000 of 960 000 samples (`tables.py validate`). The 48 sets vary:
 - texture sides from 32 to 1024, and uniform 16-bit, dark 16-bit and 8-bit texels;
-- biases 0 and -1.5 (Painter's two), repeat and clamp;
+- biases 0 and -1.5 (the reference program's two), repeat and clamp;
 - random, near-isotropic and 9-bit-bin-edge footprints from a quarter texel to twice the texture, ratios 1 to 11;
 - both signs and axes, and ddx and ddy swapped.
 
 Gradient cross terms up to 1e-5 of the major component change nothing on the hardware.
 
-**Painter's arithmetic, refined.** Decision 060's model was found on footprints below LOD 1. The decision-078 recordings were planned as validation data, and they separated four further rules. Running the GPU's sampler with these rules reproduces every value of the seven minifying goldens, except 9 one-code values of BilinearHQ at 7.3 degrees, which stay refused.
+**The reference program's arithmetic, refined.** Decision 060's model was found on footprints below LOD 1. The decision-078 recordings were planned as validation data, and they separated four further rules. Running the GPU's sampler with these rules reproduces every value of the seven minifying goldens, except 9 one-code values of BilinearHQ at 7.3 degrees, which stay refused.
 - **The rotation** is applied as S R. The angle float32(degrees) float32(pi/180), its cosine and its sine are float32.
 - **The translation** is m02 = (m00 t_u + m01 t_v) + 1/2, in float32 operations from t = -1/2 - o.
 - **The v gradient** has the sign of +v: ddy = (m01, m11)/W.
@@ -48,7 +48,7 @@ Model panel under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok
 
 | Claim | Verdicts |
 |---|---|
-| C1: gate 4 passes; pin to RTX 4090, driver 617.14 and the sampler state; a driver change re-runs the validation | AGREE x1, PARTLY x2. It is a tested-domain result, not a proof over every cell. Report table coverage and an exponent sweep. Biases other than 0 and -1.5 are untested, and Painter uses only those two. |
+| C1: gate 4 passes; pin to RTX 4090, driver 617.14 and the sampler state; a driver change re-runs the validation | AGREE x1, PARTLY x2. It is a tested-domain result, not a proof over every cell. Report table coverage and an exponent sweep. Biases other than 0 and -1.5 are untested, and the reference program uses only those two. |
 | C2: adopt the refined arithmetic and disclose that the 078 goldens were fitted | PARTLY x3. For that arithmetic the 078 goldens are now regression evidence. User 6 is a thin held-out. Add a fresh recording that is never fitted. |
 | C3: lift the refusal only for rotations by multiples of 90 degrees, square power-of-two bitmaps, square sets, Repeat and RepeatNone; magnification unchanged | AGREE x1, PARTLY x2. The predicate must be exact and enforced at run time, with refusal tests. |
 | C4: no exception entry; manifest supported for that context, release gap for the rest | AGREE x2, PARTLY x1. The manifest notes must state the exact predicate and the pin. |
@@ -56,12 +56,12 @@ Model panel under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok
 ## Decision
 
 1. **Gate 4 passes on the tested domain.** The replica, its tables and the rules above are the recording GPU's texture unit for axis-aligned gradients. They are pinned to the RTX 4090, driver 617.14, Vulkan, a float32 texture with linear filters and mips, and maxAnisotropy 4. After a driver or GPU change, `tables.py validate` must pass before the support is used, and `tables.py measure` re-acquires the tables if it does not.
-2. **Painter's arithmetic around the unit is the refined model above.** It refines decision 060. For that arithmetic the decision-078 goldens are fitted regression evidence. The held-out evidence is `resample-uv` user 6 and the hardware validation of the unit.
+2. **The reference program's arithmetic around the unit is the refined model above.** It refines decision 060. For that arithmetic the decision-078 goldens are fitted regression evidence. The held-out evidence is `resample-uv` user 6 and the hardware validation of the unit.
 3. **The refusal is lifted for one domain only:** bilinear minification at a rotation that is a multiple of 90 degrees, of a square power-of-two bitmap on a square set, with Repeat or RepeatNone. `CheckSampling` refuses every other minifying case with `evaluator:unsupported_source`, and the `sources` case tests those refusals. The magnifying path keeps its double UV.
 4. **The capability manifest records the split.** `compositor:minification` is supported with the eight goldens. `compositor:minification-rotated` is a release gap. No exception entry is proposed.
 5. **Follow-ups that do not block this decision:**
    - a per-cell coverage report of the validation;
-   - one fresh recording, never fitted, of axis-aligned minification at new scales, offsets and bitmap sizes. This is an owner action at Painter.
+   - one fresh recording, never fitted, of axis-aligned minification at new scales, offsets and bitmap sizes. This is an owner action at the reference program.
 
 ## Alternatives Considered
 

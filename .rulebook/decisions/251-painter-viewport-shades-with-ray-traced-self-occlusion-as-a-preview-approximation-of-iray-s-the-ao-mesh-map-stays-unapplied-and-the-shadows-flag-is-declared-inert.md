@@ -12,13 +12,13 @@ The owner looked at a `painter_viewport` capture of the Wand (e2e s3, revision 1
 
 `E:\UzmiGames\Assets3D\Pipeline\render\Render-Comparison-Standard.json`, SHA-256 `2ec4281f…be5`, unchanged since decisions 038 and 132:
 
-- **v2 `common`** sets Painter's realtime-viewport shadow controls: `checks.shadows` false (line 29), `shadowmode` "Lightweight" (25), `shadowopacity` 100 (17), `ground_shadow` 1.0 (21) with `ground_enabled` false (33). Exposure 0, rotation 0, environment opacity 0, blur 0, infinite sphere.
+- **v2 `common`** sets the reference program's realtime-viewport shadow controls: `checks.shadows` false (line 29), `shadowmode` "Lightweight" (25), `shadowopacity` 100 (17), `ground_shadow` 1.0 (21) with `ground_enabled` false (33). Exposure 0, rotation 0, environment opacity 0, blur 0, infinite sphere.
 - **`ref_match` v3** is identical except `checks.shadows` true (304) and clear colour 141,142,148. Its status is "documented equivalent, NOT live-verified". Its limits say "Realtime viewport uses prefiltered IBL and its own shadow approximation; Iray is the closer match to Cycles" (319), and "no floor/contact shadow" (328).
-- **These shadow controls act only on Painter's realtime viewport.** Recorded on Painter 12.1.5: "Environment opacity 0, blur 0 and shadows off act only on the realtime viewport, and Painter disables them in Iray mode" (`parity/reports/phase0/iray-capture-procedure.md` §2). Adobe's Environment-settings help page agrees ("Enable / Disable rendering of shadows in the viewport"). It does not document the algorithm.
-- **The lit comparison pass is Iray**, 256 samples at 1200 × 1200 (lines 36, 52-66, 148-152). Iray is a path tracer, so every Iray reference contains the mesh's own geometric occlusion, in both presets: diffuse and specular self-shadowing from the whole environment, the brightest region included. With the ground off there is never a shadow on a floor. The `base_color` pass is Painter's unlit Base-color view, where shadows play no part.
+- **These shadow controls act only on the reference program's realtime viewport.** Recorded on the reference program 12.1.5: "Environment opacity 0, blur 0 and shadows off act only on the realtime viewport, and the reference program disables them in Iray mode" (`parity/reports/phase0/iray-capture-procedure.md` §2). The vendor's Environment-settings help page agrees ("Enable / Disable rendering of shadows in the viewport"). It does not document the algorithm.
+- **The lit comparison pass is Iray**, 256 samples at 1200 × 1200 (lines 36, 52-66, 148-152). Iray is a path tracer, so every Iray reference contains the mesh's own geometric occlusion, in both presets: diffuse and specular self-shadowing from the whole environment, the brightest region included. With the ground off there is never a shadow on a floor. The `base_color` pass is the reference program's unlit Base-color view, where shadows play no part.
 - **The standard pins no AO setting**: no AO intensity, no AO mesh-map toggle, no specular occlusion, no horizon fading. The hashed read-back of the open-pbr shader panel has no such parameter either (`iray-references.md` §5).
-- **The AO mesh map is unrecorded as a shading input.** The Wand's Painter project binds a Blender AO bake as its AO mesh map (`wand11-v1/painter_create.py`). Adobe documents only that the baked AO and the AO channel are mixed by Multiply or Replace. It does not say which renderer applies the result to shading. A 2022 community reply about the older Adobe Standard Material says Iray ignores the AO texture. The repo records AO only as the export map `AO_Mixed` (`parity/semantics/ao-mixed.json`; decision 131). The Wand's albedo already carries painted occlusion (mask `M_ao_albedo`, `wand_masks_v3.py:172`).
-- **No reference can check occlusion today.** All 23 Iray goldens are single convex meshes with no ground and no mesh maps; `iray-noise-floor.md` §5 defers concavity to the Phase 3 production references (phase3.6 items 2.1-2.2, not captured). No lit Painter realtime-viewport image exists, and no capture route for one is qualified (decision 039).
+- **The AO mesh map is unrecorded as a shading input.** The Wand's reference project binds a Blender AO bake as its AO mesh map (`wand11-v1/painter_create.py`). The vendor documents only that the baked AO and the AO channel are mixed by Multiply or Replace. It does not say which renderer applies the result to shading. A 2022 community reply about the older vendor Standard Material says Iray ignores the AO texture. The repo records AO only as the export map `AO_Mixed` (`parity/semantics/ao-mixed.json`; decision 131). The Wand's albedo already carries painted occlusion (mask `M_ao_albedo`, `wand_masks_v3.py:172`).
+- **No reference can check occlusion today.** All 23 Iray goldens are single convex meshes with no ground and no mesh maps; `iray-noise-floor.md` §5 defers concavity to the Phase 3 production references (phase3.6 items 2.1-2.2, not captured). No lit reference realtime-viewport image exists, and no capture route for one is qualified (decision 039).
 
 ### What `painter_viewport` computes today (main 265c5d6)
 
@@ -38,7 +38,7 @@ Kimi's first attempts failed with an upstream connect timeout on 9router. It ans
 
 | Claim | GPT | Kimi | Grok |
 |---|---|---|---|
-| C1 Diagnosis: the standard's parity target shows Iray's path-traced self-occlusion; there is no floor shadow (ground off); the `shadows` flag is Painter-realtime-only and inert in Iray; no AO setting is pinned; the viewport has no occlusion | PARTLY | AGREE | AGREE |
+| C1 Diagnosis: the standard's parity target shows Iray's path-traced self-occlusion; there is no floor shadow (ground off); the `shadows` flag is reference-realtime-only and inert in Iray; no AO setting is pinned; the viewport has no occlusion | PARTLY | AGREE | AGREE |
 | C2 Implement now: ray-traced visibility in `painter_viewport` as ratio estimators on the existing diffuse and specular terms (environment-importance + cosine samples for diffuse, GGX VNDF samples for specular), unoccluded pixels unchanged | DISAGREE | PARTLY | PARTLY |
 | C3 A deterministic CPU-built BVH traversed in the same compute pass, reusing decision 178's watertight test; no DXR/Vulkan ray queries now | PARTLY | PARTLY | PARTLY |
 | C4 Fixed per-pixel sample counts (proposed 32 diffuse, 16 specular), pixel-keyed scramble, captures keep `samples = 1`, no accumulation | PARTLY | PARTLY | PARTLY |
@@ -81,14 +81,14 @@ Kimi's first attempts failed with an upstream connect timeout on 9router. It ans
 - **Screen-space or horizon AO, or cosine-only AO (Grok).** Neither gives shadows from the environment's bright regions, which is what the owner misses. Screen-space AO also misses occluders off screen or behind the hit, and changes with the view. Grok's underlying concern, that the cost is unproven, is met by choosing the counts by measurement (C4).
 - **Honouring `shadows` as a preview toggle, off giving today's image (Grok, one vote).**
   - The flag is off under `common`, so the owner's default view would stay shadowless.
-  - It would also model Painter's realtime viewport, which 07 §6 says the preview does not model.
+  - It would also model the reference program's realtime viewport, which 07 §6 says the preview does not model.
   - GPT and Kimi kept visibility always on, with the flag's lack of effect declared at runtime.
 - **A `NoEffect` return value from `set_shadows` (Kimi).** The setter's signature mirrors the rest of the display API. The receipt and `state()` carry the declaration instead.
 - **Half-resolution visibility, or different counts for the window and for captures (Kimi).** The window and the captures share `SceneOf` and the kernel. If the time budget is missed, the counts drop for both.
 
 ## Decision
 
-1. **What UzPainter lacks.** Under the standard, the parity target (Iray) shows the mesh's own geometric occlusion of environment light: self-shadowing of diffuse and specular, the soft shadows of the environment's bright regions, and contact darkening between the mesh's parts. `painter_viewport` has none of it. The standard has no ground, so there is no floor shadow to add. Painter's realtime `shadows`, `shadowmode` and `shadowopacity` act only on Painter's realtime viewport, which is not a target (07 §6). No AO or specular-occlusion setting is pinned.
+1. **What UzPainter lacks.** Under the standard, the parity target (Iray) shows the mesh's own geometric occlusion of environment light: self-shadowing of diffuse and specular, the soft shadows of the environment's bright regions, and contact darkening between the mesh's parts. `painter_viewport` has none of it. The standard has no ground, so there is no floor shadow to add. The reference program's realtime `shadows`, `shadowmode` and `shadowopacity` act only on the reference program's realtime viewport, which is not a target (07 §6). No AO or specular-occlusion setting is pinned.
 
 2. **Implemented now in `painter_viewport`: ray-traced visibility, approximating Iray's occlusion in the preview.**
    - **Rays.** Each camera hit casts visibility rays against every triangle of the scene, all texture sets included. There is one bounce and no interreflection: this is visibility only, not light transport. Camera-ray visibility (the tile bins, decision 178) is unchanged.
@@ -103,7 +103,7 @@ Kimi's first attempts failed with an upstream connect timeout on 9router. It ans
      - Directions below the geometric facet are left out of both sums.
      - A zero or non-finite denominator gives a ratio of 1, and each ratio is clamped to [0, 1].
      - Where nothing is occluded, the numerator is computed by the same operations in the same order as the denominator, so the ratio is exactly 1 and the pixel is unchanged. This is verified by comparing images (Consequences).
-   - **Properties.** The estimators are consistent but biased, an approximation for the preview. Their sources are Pharr, Jakob and Humphreys (PBRT 4th ed.), Veach 1997 and Heitz 2018, all already listed for `painter_iray` in 07 §3.1. Nothing comes from Painter, whose shader library is quarantined.
+   - **Properties.** The estimators are consistent but biased, an approximation for the preview. Their sources are Pharr, Jakob and Humphreys (PBRT 4th ed.), Veach 1997 and Heitz 2018, all already listed for `painter_iray` in 07 §3.1. Nothing comes from the reference program, whose shader library is quarantined.
 
 3. **How the rays are traced: a software BVH in the same compute pass.**
    - **Building.** The CPU builds a BVH of world-space triangles with binned SAH in a deterministic order: small leaves, and a depth cap at which the build makes a leaf. It is cached by mesh reference and transform, rebuilt only when the mesh changes, and uploaded as a raw buffer like the pass's other inputs.
@@ -122,7 +122,7 @@ Kimi's first attempts failed with an upstream connect timeout on 9router. It ans
 
 5. **The AO mesh map and the AO channel are not applied.**
    - **Why.**
-     - Whether Painter's realtime viewport or Iray (open-pbr) darkens shading with them is unrecorded.
+     - Whether the reference program's realtime viewport or Iray (open-pbr) darkens shading with them is unrecorded.
      - A baked AO of the same mesh, multiplied on top of ray-traced visibility, would count the occlusion twice.
      - The standard pins no AO setting.
      - The Wand's albedo already carries its painted occlusion.
@@ -133,7 +133,7 @@ Kimi's first attempts failed with an upstream connect timeout on 9router. It ans
      - If Iray applies AO, `painter_iray` models it and `painter_viewport` follows in a new decision.
 
 6. **The `shadows` flag stays inert in `painter_viewport`, and this is declared, not silent.**
-   - **Why inert.** `painter_viewport` approximates `painter_iray` (07 §6), and Painter disables the flag in Iray mode. Visibility is therefore always on, under `common` and under `ref_match`.
+   - **Why inert.** `painter_viewport` approximates `painter_iray` (07 §6), and the reference program disables the flag in Iray mode. Visibility is therefore always on, under `common` and under `ref_match`.
    - **Setter and getter.** `set_shadows` keeps accepting only the active preset's value (decisions 042, 132). `render.display.state()` reports that the flag has no effect on `painter_viewport`.
    - **Receipt.**
      - The receipt records the requested flag and its effect (none) outside `render_state_digest`.
@@ -146,7 +146,7 @@ Kimi's first attempts failed with an upstream connect timeout on 9router. It ans
    - **What it is for.** The visibility term is meant to give the preview its depth cues. That it brings the preview quantitatively closer to Iray is not claimed: bias, noise, painted occlusion and the split-sum lobes can all keep it apart.
    - **Where faithful occlusion comes from.** It remains `painter_iray`'s: phase3.4 item 2.6 (environment importance sampling), item 2.7 (next-event estimation with MIS over BLAS/TLAS ray queries) and the Phase 3 production Iray references (phase3.6 items 2.1-2.2).
    - **Shared code.** Phase 3 may reuse the preview's environment distribution code, but it keeps its own evidence.
-   - **Not a target.** Painter's own realtime shadow approximation (the Lightweight mode and the rest) is not reproduced and is not a target.
+   - **Not a target.** The reference program's own realtime shadow approximation (the Lightweight mode and the rest) is not reproduced and is not a target.
 
 8. **Owner.**
    - **The task.** The work is a new item 2.4 of `phase2.3_realtime-preview`, the open P2-PREVIEW parent, which already took decision 148's orthographic gap as item 2.3. It is built on branch `wt/viewport-shadows` (worktree `E:\UzmiGames\UzPainter-wt\shadows`).
@@ -156,7 +156,7 @@ Kimi's first attempts failed with an upstream connect timeout on 9router. It ans
 ## Alternatives Considered
 
 - **Leave the viewport unoccluded until `painter_iray`.** Rejected. The owner's preview would stay flat for all of Phase 3, and the gap was undeclared.
-- **Multiply the AO mesh map into the SH diffuse (cheapest).** Rejected for now. Its semantics in Painter's renderers are unrecorded, and it double-counts with ray-traced visibility (item 5 of this decision settles it by a recording).
+- **Multiply the AO mesh map into the SH diffuse (cheapest).** Rejected for now. Its semantics in the reference program's renderers are unrecorded, and it double-counts with ray-traced visibility (item 5 of this decision settles it by a recording).
 - **Hardware inline ray queries now.** Rejected. That pulls Phase 3 BLAS/TLAS infrastructure forward, ahead of the task sequence.
 - **Screen-space or cosine-only AO, and honouring `shadows` as a toggle.** Rejected; see "Not adopted" above.
 
@@ -177,7 +177,7 @@ The evidence for item 2.4. These are UzPainter-against-UzPainter checks, never p
 - **For the owner's eye.** The Wand capture before and after, under the same state as the owner's image. It is preview evidence only.
 - **Time.** The ladder's times and noise, as in item 4 of this decision.
 
-Owner-only action: none. The AO recording of decision 5 is a Painter recording for phase3.5 (owner at Painter's UI), not needed for item 2.4.
+Owner-only action: none. The AO recording of decision 5 is a reference recording for phase3.5 (owner at the reference program's UI), not needed for item 2.4.
 
 ## Amendment (review of item 2.4, 2026-10-13)
 
@@ -189,4 +189,4 @@ The review of branch `wt/viewport-shadows` found that the specular estimator of 
 - **Not self-hits.** In the 1024-ray render no pixel has a ratio of 0, and the darkened pixels' diffuse ratios were 0.97-1.0, so no ray origin is buried in a shell.
 - **Counts (item 4).** The ladder is extended to (64, 32), (128, 64) and (256, 128). The counts are the smallest pair that meets the `0.5 / sqrt(N)` noise bound for both ratios on the concave fixture, provided its window-size render of the Wand fits the 200 ms period. That pair is (128, 64): specular 0.051 at 64 rays (bound 0.0625), diffuse 0.028 at 128 rays (bound 0.044), 170 ms at 660 × 600 in the Debug build. The bound is not loosened (an interim `N_eff = N / 4` was removed).
 - **Unchanged.** There is still no accumulation across frames and no filter. The samples stay keyed by the pixel alone, and unoccluded pixels stay byte-identical. The receipt's `visibility` record now states 128 and 64.
-- **The owner's remark.** This item gives self-occlusion only. Under the standard there is no floor to cast on, and the AO mesh map stays unapplied (item 5). The full-frame Wand therefore looks almost unchanged; the darkening is visible in close crops of the ferrule and pommel steps. Whether the crevice darkening of Painter's realtime viewport, which comes from the AO map, belongs in UzPainter's renderers stays item 5's recording (phase3.5 item 3.3).
+- **The owner's remark.** This item gives self-occlusion only. Under the standard there is no floor to cast on, and the AO mesh map stays unapplied (item 5). The full-frame Wand therefore looks almost unchanged; the darkening is visible in close crops of the ferrule and pommel steps. Whether the crevice darkening of the reference program's realtime viewport, which comes from the AO map, belongs in UzPainter's renderers stays item 5's recording (phase3.5 item 3.3).

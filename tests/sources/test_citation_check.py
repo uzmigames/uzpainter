@@ -31,16 +31,21 @@ def test_architecture_documents_are_checked(repo_root: Path) -> None:
     ("kind", "text", "key", "expected"),
     [
         ("path", r"A3D\...\18-Tunica\report.json", "A3D/Creatures/M/18-Tunica/report.json", True),
-        ("path", r"PAINTER\resources\mdl\\", "PAINTER/resources/mdl/**", True),
+        ("path", r"REFERENCE\resources\mdl\\", "REFERENCE/resources/mdl/**", True),
         (
             "path",
-            r"PAINTER\resources\python-doc\**\*.html",
-            "PAINTER/resources/python-doc/**",
+            r"REFERENCE\resources\python-doc\**\*.html",
+            "REFERENCE/resources/python-doc/**",
             True,
         ),
         ("path", "runtime/build.zig:1-12", "UzEngine/runtime/**", True),
         ("path", r"E:\UzmiGames\UzEngine", "E:/UzmiGames/UzEngine", True),
-        ("path", r"PAINTER\resources\shader-doc\lib-pbr.html", "PAINTER/resources/mdl/**", False),
+        (
+            "path",
+            r"REFERENCE\resources\shader-doc\lib-pbr.html",
+            "REFERENCE/resources/mdl/**",
+            False,
+        ),
         ("url", "https://www.sqlite.org/atomiccommit.html", "https://www.sqlite.org/", True),
         ("author-year", "Kajiya 1986", "Kajiya 1986", True),
         ("named", "the BSD-3 MDL SDK", "MDL SDK", True),
@@ -91,7 +96,7 @@ def test_uncleared_analysis_stays_restricted(sandbox: Sandbox, build_index: Inde
     sandbox.write(ANALYSIS, "# Notes\n")
     sandbox.commit()
     index_text = build_index(quarantined_analyses=[ANALYSIS])
-    problems = check_doc(sandbox, index_text, f"Painter facts: `{ANALYSIS}`.")
+    problems = check_doc(sandbox, index_text, f"Program facts: `{ANALYSIS}`.")
     assert len(problems) == 1
     assert "quarantined" in problems[0]
     assert check_doc(sandbox, index_text, f"See `{ANALYSIS}`, historical context only.") == []
@@ -105,10 +110,10 @@ def test_analysis_missing_from_index_fails(sandbox: Sandbox, build_index: IndexB
 
 
 def test_quarantined_path_only_in_prohibition(sandbox: Sandbox, build_index: IndexBuilder) -> None:
-    index_text = build_index(quarantined=[("Q-MDL", "`PAINTER/resources/mdl/**`")])
-    used = check_doc(sandbox, index_text, "Lobes come from `PAINTER\\resources\\mdl\\x.mdl`.")
+    index_text = build_index(quarantined=[("Q-MDL", "`REFERENCE/resources/mdl/**`")])
+    used = check_doc(sandbox, index_text, "Lobes come from `REFERENCE\\resources\\mdl\\x.mdl`.")
     assert len(used) == 1 and "quarantined" in used[0]
-    forbidden = "Painter's MDL files (`PAINTER\\resources\\mdl\\`) are never opened."
+    forbidden = "The program's MDL files (`REFERENCE\\resources\\mdl\\`) are never opened."
     assert check_doc(sandbox, index_text, forbidden) == []
 
 

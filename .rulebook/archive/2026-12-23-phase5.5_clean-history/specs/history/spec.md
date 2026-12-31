@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Published History Carries No Pre-Sanitisation Or Oracle Content
-Every blob reachable from every ref to be published MUST pass the private-record guard, the redaction-list scan, the Adobe-signature scan, the oracle-hash scan and the off-limits-content scan with zero findings before the repository is made public.
+Every blob reachable from every ref to be published MUST pass the private-record guard, the redaction-list scan, the vendor-signature scan, the oracle-hash scan and the off-limits-content scan with zero findings before the repository is made public.
 
 #### Scenario: Redacted passage in an old blob
 Given a candidate history in which one intermediate commit still contains a passage listed in the redaction record
@@ -34,8 +34,8 @@ Given no recorded owner authorisation
 When the API inventory is paraphrased and the release tree is scanned
 Then both proceed as normal edits and reads
 
-### Requirement: No Adobe Documentation Text In The Published Tree
-The published tree MUST NOT contain Adobe documentation text; the API inventory SHALL keep symbol names, signatures and enum members and MUST describe them in UzmiGames' own words.
+### Requirement: No vendor Documentation Text In The Published Tree
+The published tree MUST NOT contain vendor documentation text; the API inventory SHALL keep symbol names, signatures and enum members and MUST describe them in UzmiGames' own words.
 
 #### Scenario: Inventory description check
 Given the paraphrased API inventory

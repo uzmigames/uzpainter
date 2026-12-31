@@ -19,7 +19,7 @@ When no owner-approved exception covers it
 Then the report MUST mark it failed and P3-SMART MUST NOT be accepted
 
 ### Requirement: Smart Presets Publication Rule
-Every shipped smart preset SHALL be an independently designed UzmiGames recipe with a provenance record for itself and every family and resource it uses; observed Adobe preset trees, parameter collections and readbacks MUST NOT appear in the repository or the distribution.
+Every shipped smart preset SHALL be an independently designed UzmiGames recipe with a provenance record for itself and every family and resource it uses; observed vendor preset trees, parameter collections and readbacks MUST NOT appear in the repository or the distribution.
 
 #### Scenario: Release content check
 Given the release candidate's `assets/` folder and repository tree

@@ -6,7 +6,7 @@
 
 ## Context
 
-Wand item 2.7 remains open under production refusals 245/259. The 27 recorded kernel probes leave 2,951 differing ring coordinates under decision 356. The current Painter 12.2.0 envelope refresh preserves every export-padding and Wand golden exactly. A synthetic quantization-boundary probe and recorded own-tap chains distinguish geometric distances from the existing box-normalised float32 comparator distances.
+Wand item 2.7 remains open under production refusals 245/259. The 27 recorded kernel probes leave 2,951 differing ring coordinates under decision 356. The current reference program 12.2.0 envelope refresh preserves every export-padding and Wand golden exactly. A synthetic quantization-boundary probe and recorded own-tap chains distinguish geometric distances from the existing box-normalised float32 comparator distances.
 
 ## Decision
 
@@ -36,4 +36,4 @@ The later rigid J/tau diagnostic improves on the geometric candidates above: J i
 
 Restricting J/tau to a unique shortest path, one chart crossing and at least two exactly parallel internal tau-chart hinges gives 2,713 corpus residuals (228 fixed, zero new), tau-prism 134, and unchanged Wand 85/49. This restriction was formulated after broad K/tau regressed cube; the 27 probes are reused regression evidence, not independent certification. The hinge-count cutoff lacks causal justification and is not promoted. Both J/tau variants leave three of 96 mixed-tau controls differing and all 80 single-far controls exact. Sixteen mathematical controls pass; recorded fold-gate comparisons disagree on zero triangle pairs across 27 probes. No production change or acceptance follows.
 
-Full aggregate results and source/evidence hashes: `parity/reports/phase1/padding-direct-plane-diagnostic.md`. Next: freeze predictions for a fresh one/two-hinge by regular/slender control with matched endpoint planes and rigid duplicates before Painter capture. Private coordinates and weights remain outside the repository; item 2.7 and refusals 245/259 stay open.
+Full aggregate results and source/evidence hashes: `parity/reports/phase1/padding-direct-plane-diagnostic.md`. Next: freeze predictions for a fresh one/two-hinge by regular/slender control with matched endpoint planes and rigid duplicates before reference capture. Private coordinates and weights remain outside the repository; item 2.7 and refusals 245/259 stay open.

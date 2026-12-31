@@ -10,13 +10,13 @@
 `phase3.1_export-island-padding` (decision 396) owns the exact `infinite` padding on UV-islanded texture sets, the exact Height outside the islands that the virtual Normal's island-edge texels read, and the lift of the two production refusals: `CheckPadding` (decision 259) and `CheckIslandNormal` (decision 245). Until then production refused both on every asset, so no islanded asset had a conformant delivery; the Wand, Tunic and Sash Tier 1 evidence was written only by the diagnostic measure export (decision 286) under their own exceptions (EXC-010, EXC-011 v3, EXC-012).
 
 Where the padding stands (task notes through cf4c215e, decisions 408 to 410):
-- Every covered texel is exact on every recorded islanded golden: the padding writes uncovered texels only, and decision 408's coverage equals Painter's on every recorded coverage probe (islands 256, fold tie, Tunic 4096; 0 wrong).
+- Every covered texel is exact on every recorded islanded golden: the padding writes uncovered texels only, and decision 408's coverage equals the reference program's on every recorded coverage probe (islands 256, fold tie, Tunic 4096; 0 wrong).
 - 80 of 104 listed `infinite` golden files are exact r1 and r2 (`export-padding` 28 of 28, every seam golden); the bevelled cube and the sphere are not (ring 2,132 and 824 texels).
 - The kernel probes still differ on 2,415 ring texels: exact-tie sides at seam ends on Pythagorean folds (the end-overhang sweep: a tie break below 1/64 texel that no float32 model reproduces), multi-facet chains, window-side ties, poles, and the cube, sphere and kernel-probe residuals.
 - The virtual Normal's covered island-edge texels still differ: Wand 42 values, Sash 880, Tunic 25,393 (decisions 245, 263; item 2.2).
 
 **The owner's answer** (André, 2026-11-09, relayed by the coordinator session). Asked how to unblock the islanded exports, he chose, verbatim, **"Liberar com exceção"** (release under an exception). The terms relayed with that choice:
-- production may export UV-islanded texture sets with `infinite` padding, where every covered texel is exact and only the padding ring and gutter texels outside the UV coverage may differ from Painter;
+- production may export UV-islanded texture sets with `infinite` padding, where every covered texel is exact and only the padding ring and gutter texels outside the UV coverage may differ from the reference program;
 - the remaining exact-padding classes (exact-tie sides at seam ends on Pythagorean folds, multi-facet chains, window-side ties, poles; the cube, sphere and kernel-probe residuals) move to a later task.
 
 **Scope limit.** He approved only texels outside the coverage. The virtual Normal's covered island-edge texels are not included: `CheckIslandNormal` stays, and a combined virtual Normal on an islanded set stays refused in production until he decides separately.

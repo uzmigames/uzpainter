@@ -6,17 +6,17 @@
 
 ## Context
 
-Item 6.1 of `phase1.18_export-engine` took over everything phase1.16 refused (decision 090). Recording R-090 is now admitted on main (decision 101): `export-bit-depth`, `export-dither`, `export-resize`, `export-alpha-layouts`, `export-padding*` and `export-ocio-encode-legacy`. `export-presets-legacy` crashed Painter, and the OCIO preset and encode requests are not recorded. Painter is now in the owner's hands, so no new recording can be planned. Each fit was time-boxed at about 2 hours: exact, or refused.
+Item 6.1 of `phase1.18_export-engine` took over everything phase1.16 refused (decision 090). Recording R-090 is now admitted on main (decision 101): `export-bit-depth`, `export-dither`, `export-resize`, `export-alpha-layouts`, `export-padding*` and `export-ocio-encode-legacy`. `export-presets-legacy` crashed reference program, and the OCIO preset and encode requests are not recorded. The reference program is now in the owner's hands, so no new recording can be planned. Each fit was time-boxed at about 2 hours: exact, or refused.
 
-Measured on Painter's own files (numbers only; the files stay in the private store):
+Measured on the reference program's own files (numbers only; the files stay in the private store):
 
 - **PNG writer.** 8-bit grey files take the row filter with the least cost among all five filters, and compress with zlib's `Z_DEFAULT_STRATEGY`. Every other layout takes the least-cost filter among None, Sub and Paeth only, and compresses with `Z_FILTERED`. Both rules hold for every file: 76 of 76 8-bit grey files and 1773 of 1773 others. The phase1.16 encoder used the three-filter rule everywhere, and the two failing encoder tests on main came from that. Decoded and encoded again, every distinct file of the envelope is byte-identical: 1826 PNG and 823 OpenEXR. The OpenEXR files include HALF channels and the `A, Y` layout.
-- **Values.** Each processing rule was checked by encoding Painter's own OpenEXR 32f file of a map and comparing the result with Painter's other files of that map.
+- **Values.** Each processing rule was checked by encoding the reference program's own OpenEXR 32f file of a map and comparing the result with the reference program's other files of that map.
   - PNG 8 is `arith::WriteUnorm` at 8 bits of the 32f value.
   - OpenEXR 16f is the value rounded toward zero to a half.
   - A Height channel is written to PNG as `v * 0.5 + 0.5`, at 8 and 16 bits.
   - Result: 384 of 384 cases byte-identical (8 sets × 16 maps × PNG 8, PNG 16, OpenEXR 16f). The 16 maps are user and material channels plus the AO, Curvature, Position and normal_base mesh maps.
-  - The evaluator's read-out equals Painter's 32f files for the User channels, Height, SpecularRoughness and Normal on those sets. Normal_OpenGL, Normal_DirectX and normal_base are exact at PNG 8 and OpenEXR 16f.
+  - The evaluator's read-out equals the reference program's 32f files for the User channels, Height, SpecularRoughness and Normal on those sets. Normal_OpenGL, Normal_DirectX and normal_base are exact at PNG 8 and OpenEXR 16f.
 - **Mesh maps.** AO, Curvature and Position export the bound image's codes as their UNORM operands, at the set's size.
 - **Alpha.** L+A and RGB+A are written as they are. An alpha of 1 everywhere is dropped, so the file is L or RGB: 4 of 4 files.
 - **Dithering.** It changes nothing at PNG 16: 20 of 20 maps. At PNG 8 it is deterministic (the same-session repeat and r2 are identical), but it is not a threshold matrix: the threshold constraints contradict each other at 63449 of 65536 pixels, and no period from 2 to 128 fits. OpenEXR with dithering has no "off" twin recorded.

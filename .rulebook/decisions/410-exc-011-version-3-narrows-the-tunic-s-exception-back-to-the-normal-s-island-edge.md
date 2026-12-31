@@ -7,9 +7,9 @@
 
 ## Context
 
-Decision 401 widened EXC-011 to version 2 because three covered island-edge texels of the Tunic at 4096 px differed on BaseColor (5 values), Height (`Displacement_Raw`, 9) and Roughness (3): a coverage near-tie in which Painter counts each texel outside its island. Its §3 sent the exact tie rule to `phase3.1_export-island-padding`, which "narrows EXC-011 version 2 by a new version as it makes the edge exact, back to the Normal only and then to nothing (decision 398 §6)".
+Decision 401 widened EXC-011 to version 2 because three covered island-edge texels of the Tunic at 4096 px differed on BaseColor (5 values), Height (`Displacement_Raw`, 9) and Roughness (3): a coverage near-tie in which the reference program counts each texel outside its island. Its §3 sent the exact tie rule to `phase3.1_export-island-padding`, which "narrows EXC-011 version 2 by a new version as it makes the edge exact, back to the Normal only and then to nothing (decision 398 §6)".
 
-Decision 408 adopted the coverage rule that equals Painter's recorded coverage on every texel of the Tunic mesh at 4096 px (`export-padding-kernel-tunic-4096`: 4,222,246 covered texels, 0 wrong). The Tunic's Tier 1 node (`tests/parity/tier1/test_mcp_round.py::test_tunic_current_tier1_maps_equal_painter_under_exc011`, run on 2026-11-08 after 5ccd05d3; report statistics only):
+Decision 408 adopted the coverage rule that equals the reference program's recorded coverage on every texel of the Tunic mesh at 4096 px (`export-padding-kernel-tunic-4096`: 4,222,246 covered texels, 0 wrong). The Tunic's Tier 1 node (`tests/parity/tier1/test_mcp_round.py::test_tunic_current_tier1_maps_equal_painter_under_exc011`, run on 2026-11-08 after 5ccd05d3; report statistics only):
 
 | Map | Covered texels | Covered values differing (v2 run) | Now |
 | --- | ---: | ---: | ---: |
@@ -31,4 +31,4 @@ Every covered interior texel stays exact on all five maps; the rebuild stays byt
 ## Consequences
 
 - An island-edge difference on BaseColor, Height, Metallic or Roughness fails the Tunic's Tier 1 again, as under version 1.
-- The Wand (EXC-010) and the Sash (EXC-012) are unchanged: decision 408 changes no Wand texel at 2048 px, and the Sash's one newly covered texel equals Painter on every map (its covered bound, Normal's island edge apart, was already exact).
+- The Wand (EXC-010) and the Sash (EXC-012) are unchanged: decision 408 changes no Wand texel at 2048 px, and the Sash's one newly covered texel equals the reference program on every map (its covered bound, Normal's island edge apart, was already exact).

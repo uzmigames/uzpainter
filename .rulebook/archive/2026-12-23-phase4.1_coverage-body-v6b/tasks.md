@@ -1,6 +1,6 @@
 ## 0. Closed on 2026-12-23, not finished (decision 440)
 - 18 of 18 items were not done. Their boxes stay open below: nothing here says that they were.
-- The task belongs to the plan of being equal to Substance Painter, which decision 439 ended. The owner ordered it archived on 2026-12-23.
+- The task belongs to the plan of being equal to the reference program, which decision 439 ended. The owner ordered it archived on 2026-12-23.
 - Nothing production does today needs the rest of it.
 
 ## 1. Prerequisites
@@ -8,10 +8,10 @@
 
 ## 2. Implementation
 - [ ] 2.1 Classify every layer and effect of the three sets; import stroke-painted content as bitmaps where the documented export route preserves the output, otherwise record `not_migratable` with the reason and raise the owner scope question with `rulebook_task ask`
-- [ ] 2.2 Record the body v6b Painter oracle through the documented API twice; hashes in `parity/manifests/tier1/body-v6b.json`
+- [ ] 2.2 Record the body v6b reference oracle through the documented API twice; hashes in `parity/manifests/tier1/body-v6b.json`
 - [ ] 2.3 Rebuild body v6b in UzPainter: three 4096² sets in one project from the same stack JSON and resources with identical external mesh maps
 - [ ] 2.4 Instrument memory admission on the body: VRAM tile budget, live tiles, evictions and peak RAM/VRAM per set and per project
-- [ ] 2.5 Produce the size census: project bytes, external dependency bytes and retained history vs the matched `.spp` after Painter's documented compact-save, linked bytes counted on both sides
+- [ ] 2.5 Produce the size census: project bytes, external dependency bytes and retained history vs the matched `.spp` after the reference program's documented compact-save, linked bytes counted on both sides
 - [ ] 2.6 Record evaluation, export, save, reopen and compaction timings and peak memory for P5-PERF
 
 ## 3. Tests

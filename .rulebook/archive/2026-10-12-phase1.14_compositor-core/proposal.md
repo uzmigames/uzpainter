@@ -1,7 +1,7 @@
 # Proposal: phase1.14_compositor-core
 
 ## Why
-The compositor turns the document into channel rasters and is the heart of output parity: Wand v1 (G1) and every later pilot are accepted on exact map equality with Painter. Requirements: LAY-01…LAY-05, LAY-09, LAY-10, LAY-13, LAY-14, MAT-05, PRJ-03, PRJ-05, EXP-09, NFR-02, NFR-03, ARC-04, CLR-01 (`docs/prd.md`). Implements D3 (decision 005: Painter-semantic document with a tile/channel evaluator and a measured quantisation profile) with owner answer Q1 (decision 017: exact equality, a divergence passes only through an owner-approved exception) in `docs/architecture/04-layer-stack-and-compositing.md`; formulas are written from public literature and fitted to Tier 0 goldens recorded through Painter's documented API (`docs/architecture/14-parity-testing.md` §2, §3; CLR-01, CLR-02; `docs/licensing-and-clean-room.md`). DAG node P1-COMPOSITOR (`docs/dag.md`), on the critical path of `docs/roadmap.md` Phase 1.
+The compositor turns the document into channel rasters and is the heart of output parity: Wand v1 (G1) and every later pilot are accepted on exact map equality with the reference program. Requirements: LAY-01…LAY-05, LAY-09, LAY-10, LAY-13, LAY-14, MAT-05, PRJ-03, PRJ-05, EXP-09, NFR-02, NFR-03, ARC-04, CLR-01 (`docs/prd.md`). Implements D3 (decision 005: reference-semantic document with a tile/channel evaluator and a measured quantisation profile) with owner answer Q1 (decision 017: exact equality, a divergence passes only through an owner-approved exception) in `docs/architecture/04-layer-stack-and-compositing.md`; formulas are written from public literature and fitted to Tier 0 goldens recorded through the reference program's documented API (`docs/architecture/14-parity-testing.md` §2, §3; CLR-01, CLR-02; `docs/licensing-and-clean-room.md`). DAG node P1-COMPOSITOR (`docs/dag.md`), on the critical path of `docs/roadmap.md` Phase 1.
 
 This is the parent integration and acceptance task. Per the `docs/dag.md` task decomposition rule it is split into seven children with their own artifacts, fixtures and prerequisite edges; each child names the Tier 0 tests it owns, so the Phase 1 subset is not asked to pass later-feature tests early.
 
@@ -23,10 +23,10 @@ Out of the Phase 1 subset, raising `NotYetSupported` and listed as release gaps 
 - Downstream: `phase1.18_export-engine` (P1-EXPORT).
 
 ## Acceptance
-DAG gate of P1-COMPOSITOR: Tier 0 semantics exact for the implemented subset — every Tier 0 golden set owned by the seven children equals the private Painter goldens at the channel's storage precision in a local DX12 run on the owner's machine (decision 028; the local run report is the evidence), with no preset tolerance; a remaining difference passes only through an owner-approved entry in `parity/exceptions.json`. The parent closes only when all seven children are accepted.
+DAG gate of P1-COMPOSITOR: Tier 0 semantics exact for the implemented subset — every Tier 0 golden set owned by the seven children equals the private reference goldens at the channel's storage precision in a local DX12 run on the owner's machine (decision 028; the local run report is the evidence), with no preset tolerance; a remaining difference passes only through an owner-approved entry in `parity/exceptions.json`. The parent closes only when all seven children are accepted.
 
 ## Impact
 - Affected specs: `compositor`
 - Affected code: `src/evaluator/`, `src/evaluator/kernels/`, `assets/templates/`, `parity/semantics/`, `tests/evaluator/`
 - Breaking change: NO
-- User benefit: A tile-based evaluator whose Phase 1 subset reproduces Painter's channel values exactly and records the evidence for each rule.
+- User benefit: A tile-based evaluator whose Phase 1 subset reproduces the reference program's channel values exactly and records the evidence for each rule.

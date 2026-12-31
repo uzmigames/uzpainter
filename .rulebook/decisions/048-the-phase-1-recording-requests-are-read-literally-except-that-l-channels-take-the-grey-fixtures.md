@@ -6,12 +6,12 @@
 
 ## Context
 
-Two Phase 1 analyses ask for Painter recordings that only the agent holding Painter can make:
+Two Phase 1 analyses ask for reference recordings that only the agent holding the reference program can make:
 
 - `parity/reports/phase1/compositor-resample-gaps.md` §3 asks for `resample-uv-minify` and `resample-uv-impulse`, with a new 64x64 impulse fixture.
 - `parity/reports/phase1/compositor-float32-residual.md` asks for a diagnostic golden of the float32 order of a partly covered source-over.
 
-The recording agent of phase0.7_tier0-semantics-ui-cases made both while it held the Painter lock. Where the text left a choice open, the readings went to the model panel on 2026-10-11 under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5):
+The recording agent of phase0.7_tier0-semantics-ui-cases made both while it held the reference lock. Where the text left a choice open, the readings went to the model panel on 2026-10-11 under the owner's delegation (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5):
 
 | Reading | Verdicts |
 |---|---|
@@ -33,7 +33,7 @@ The recording agent of phase0.7_tier0-semantics-ui-cases made both while it held
 
 ## Alternatives Considered
 
-- Feed the L channels field-a and field-b literally (rejected by the panel majority: Painter's RGB-to-L conversion would be a second unknown in a diagnostic of rounding order).
+- Feed the L channels field-a and field-b literally (rejected by the panel majority: the reference program's RGB-to-L conversion would be a second unknown in a diagnostic of rounding order).
 - Rotate the impulse User7 like the minify User7 (rejected: the request lists only offsets for it).
 
 ## Consequences

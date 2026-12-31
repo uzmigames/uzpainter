@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **What is known.** Every ring value is an FMA lerp chain over quantised 1/d shares, bit-exact given the order of the taps (decisions 267, 268 and 270). The one unknown left is the **tie order**: which of two exactly equal shares leads the chain.
 
@@ -90,8 +90,8 @@ Each family is written three times. The UVs and faces are identical; only the bo
 
 ### 5. Recording
 
-**The session.** Legacy, under the Assets3D Painter lock (owner Claude), on 2026-10-19:
-- Painter was open from 11:23:09 to 11:24:14, about 65 s, and closed normally;
+**The session.** Legacy, under the Assets3D reference lock (owner Claude), on 2026-10-19:
+- The reference program was open from 11:23:09 to 11:24:14, about 65 s, and closed normally;
 - the six recordings took 30 s (11:23:23 to 11:23:53);
 - the lock was released afterwards.
 

@@ -1,9 +1,9 @@
-"""Verbatim-span check of inventory prose against Painter's admitted public API documentation.
+"""Verbatim-span check of inventory prose against the reference program's public API pages.
 
-`phase5.5_clean-history` items 2.1 and 5.3: the description prose of the Substance API
+`phase5.5_clean-history` items 2.1 and 5.3: the description prose of the reference API
 inventory is written in UzmiGames' own words, so no prose cell may reproduce a span of the
 public documentation (approved sources A-PYDOC and A-JSDOC, `docs/approved-sources.md`). The
-documentation is read at run time from the local Painter install; no documentation text is
+documentation is read at run time from the local reference install; no documentation text is
 stored in the repository.
 
 The comparison is deterministic and works on normalised words (lower case, runs of `[a-z0-9]`).
@@ -28,17 +28,16 @@ thresholds leave room for the short domain phrases ("of the Texture Set") that a
 description of the same API shares with the documentation.
 
 Two kinds of text are not prose and are cut out like code spans (decision 304, amendment of
-2026-10-19): the product and preset names of `NAME_ALLOWLIST`, which any text about the
-product has to spell as Adobe does (the edition label "<product> 12.1.0 python-doc (Python API
-0.3.5)" passes once its product name is cut), and runs made only of numbers (`(1.0, 1.0, 1.0)`,
-`0 / 0 / 0`), which are measured facts, not wording. A window or short cell counts only when it
-holds at least one word that is not a number.
+2026-10-19): the preset names of `NAME_ALLOWLIST`, which any text about the program has to spell
+as its vendor does (the product names left the list when they left the documents), and runs made
+only of numbers (`(1.0, 1.0, 1.0)`, `0 / 0 / 0`), which are measured facts, not wording. A window
+or short cell counts only when it holds at least one word that is not a number.
 
 Checked prose (`CHECKED_FILES`): every table cell of the Markdown files except the API-shape,
 citation and UI-label columns (`KEPT_COLUMNS`), every paragraph and list line outside their
-tables (headings are names), and the `notes` and `justification` text of each Painter symbol
-entry of the capability inventory (`JSON_PROSE_FIELDS`). The Markdown files are the Substance
-API inventory, the other substance-parity analyses (02 to 08), their Astra review and every
+tables (headings are names), and the `notes` and `justification` text of each symbol
+entry of the capability inventory (`JSON_PROSE_FIELDS`). The Markdown files are the reference
+API inventory, the other reference-parity analyses (02 to 08), their Astra review and every
 decision record.
 
 The full gate (no `--doc-root`, no FILE) checks `CHECKED_FILES` and needs both documentation
@@ -68,26 +67,25 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools.sources.naming import NAMING_PATH, load_naming
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
-INVENTORY_PATH = REPO_ROOT / "docs" / "analysis" / "substance-parity" / "01-python-api-inventory.md"
-CAPABILITY_INVENTORY_PATH = REPO_ROOT / "tools" / "capabilities" / "painter-api-inventory.json"
-SUBSTANCE_PARITY_DIR = INVENTORY_PATH.parent
-REVIEW_PATH = REPO_ROOT / "docs" / "analysis" / "reviews" / "substance-parity-astra-review.md"
+INVENTORY_PATH = REPO_ROOT / "docs" / "analysis" / "reference-parity" / "01-python-api-inventory.md"
+CAPABILITY_INVENTORIES = sorted((REPO_ROOT / "tools" / "capabilities").glob("*-api-inventory.json"))
+REFERENCE_PARITY_DIR = INVENTORY_PATH.parent
+REVIEW_PATH = REPO_ROOT / "docs" / "analysis" / "reviews" / "reference-parity-astra-review.md"
 DECISIONS_DIR = REPO_ROOT / ".rulebook" / "decisions"
 CHECKED_FILES = (
-    *sorted(SUBSTANCE_PARITY_DIR.glob("0[1-8]-*.md")),
+    *sorted(REFERENCE_PARITY_DIR.glob("0[1-8]-*.md")),
     REVIEW_PATH,
     *sorted(DECISIONS_DIR.glob("*.md")),
-    CAPABILITY_INVENTORY_PATH,
+    *CAPABILITY_INVENTORIES,
 )
 JSON_PROSE_FIELDS = ("notes", "justification")
 
-# Same convention as tests/capabilities and tests/parity/recorder: the variable names the
-# python-doc `objects.inv`; javascript-doc is its sibling folder in the install.
-PYTHON_DOC_ENV = "UZP_PAINTER_PYTHON_DOC"
-DEFAULT_OBJECTS_INV = Path(
-    r"C:\Program Files\Adobe\Adobe Substance 3D Painter\resources\python-doc\objects.inv"
-)
+# The variable names the python-doc `objects.inv`; javascript-doc is its sibling folder in the
+# install. Without it the install folder comes from the naming table (`tools/sources/naming.py`).
+PYTHON_DOC_ENV = "UZP_REFERENCE_PYTHON_DOC"
 
 RUN_WORDS = 6
 SHORT_MIN_WORDS = 3
@@ -95,8 +93,8 @@ COVER_GRAM = 4
 COVER_MIN_WORDS = 8
 COVER_LIMIT = 0.6
 
-# Columns that hold API shape (kept verbatim by design), citations or Painter's UI labels (names
-# a description has to spell as the UI does, `03-baking.md`), not description prose.
+# Columns that hold API shape (kept verbatim by design), citations or UI labels of the program
+# (names a description has to spell as the UI does, `03-baking.md`), not description prose.
 KEPT_COLUMNS = frozenset(
     {
         "symbol",
@@ -114,8 +112,6 @@ KEPT_COLUMNS = frozenset(
 # Names, not wording: each is cut out of the prose like a code span, so a run never bridges it.
 # Every entry is a whole name; no generic phrase belongs here.
 NAME_ALLOWLIST: dict[str, str] = {
-    "Adobe Substance 3D Painter": "product name (approved sources, edition label, provenance)",
-    "Substance 3D Painter": "product name without the vendor",
     "PBR Metallic Roughness": "name of a shipped export preset (`PredefinedExportPreset`)",
 }
 
@@ -162,8 +158,14 @@ class DocumentationError(Exception):
 
 def expected_doc_roots() -> dict[str, Path]:
     """The python-doc and javascript-doc folders the full gate compares against."""
-    objects_inv = Path(os.environ.get(PYTHON_DOC_ENV, str(DEFAULT_OBJECTS_INV)))
-    python_doc = objects_inv.parent
+    objects_inv = os.environ.get(PYTHON_DOC_ENV)
+    if objects_inv is not None:
+        python_doc = Path(objects_inv).parent
+    else:
+        install = load_naming(REPO_ROOT).install_folder()
+        if install is None:
+            raise DocumentationError(f"{NAMING_PATH} does not name the install folder")
+        python_doc = Path(install) / "resources" / "python-doc"
     return {"python-doc": python_doc, "javascript-doc": python_doc.parent / "javascript-doc"}
 
 

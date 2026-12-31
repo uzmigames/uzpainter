@@ -6,12 +6,12 @@
 
 ## Context
 
-Two requests ask for the same Painter observations:
+Two requests ask for the same reference observations:
 
 - the recording plan of 2026-10-12 (R1-R10, export processing, presets, OCIO encoding, the Wand v1 Tier 1 golden and extra API probes);
 - the phase1.16 request R-090 (`parity/reports/phase1/export-processing-encoders.md` §5, probes P1-P10).
 
-R1-R4 overlap P1-P10. The next Painter session must record everything in one pass, so every recording needs one authored manifest now, with its fixtures and recorder support (decision 099 gives the form).
+R1-R4 overlap P1-P10. The next reference session must record everything in one pass, so every recording needs one authored manifest now, with its fixtures and recorder support (decision 099 gives the form).
 
 ## Decision
 
@@ -54,7 +54,7 @@ Deviations from the requests, stated:
 - phase1.16 items 2.2-2.6, phase1.17 items 2.1-3.1, phase1.20's OCIO items and phase1.25 each get the recordings they wait on.
 
 ### Negative
-- `export-bit-depth` is large (378 steps). A state step Painter refuses refuses the whole golden; the runbook says what to do then.
+- `export-bit-depth` is large (378 steps). A state step the reference program refuses refuses the whole golden; the runbook says what to do then.
 
 ## Follow-ups
 - After each admission, move the golden from `recording_requests.requested_goldens` to `current.api_goldens` and delete its request file.

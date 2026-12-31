@@ -10,7 +10,7 @@ Native high-poly bake is an owner requirement; UzEngine checks only DXR Tier 1.0
 
 ## Decision
 
-Ten MeshMapUsage bakers behind IBaker; EmbreeBaker (upstream Embree 4.x, pinned build, deterministic sample addressing and reduction) is the v1 reference; DxrBaker is added later after capability checks and qualification. Painter's property model and parameter names are mirrored via the documented discovery API; current defaults are captured from a fresh Painter project. External mesh maps remain first-class; evidence maps (raw, hits, coverage, misses) never alter compatible maps; publication is atomic per input revision; linked-set settings are transactional. See docs/architecture/06-baking.md.
+Ten MeshMapUsage bakers behind IBaker; EmbreeBaker (upstream Embree 4.x, pinned build, deterministic sample addressing and reduction) is the v1 reference; DxrBaker is added later after capability checks and qualification. The reference program's property model and parameter names are mirrored via the documented discovery API; current defaults are captured from a fresh reference project. External mesh maps remain first-class; evidence maps (raw, hits, coverage, misses) never alter compatible maps; publication is atomic per input revision; linked-set settings are transactional. See docs/architecture/06-baking.md.
 
 ## Alternatives Considered
 
@@ -20,4 +20,4 @@ Ten MeshMapUsage bakers behind IBaker; EmbreeBaker (upstream Embree 4.x, pinned 
 
 ## Consequences
 
-New vendored dependency; cross-machine bit identity measured, not promised; Tier 2b against Painter's CPU baker.
+New vendored dependency; cross-machine bit identity measured, not promised; Tier 2b against the reference program's CPU baker.

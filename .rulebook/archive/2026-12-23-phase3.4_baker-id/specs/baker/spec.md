@@ -8,10 +8,10 @@ The `ID` baker SHALL support `ColorSource` Vertex Color, Material Color, File ID
 #### Scenario: Mesh ID with Random generator
 Given the bevelled cube with highs split into named meshes
 When `ID` is baked with `ColorSource` Mesh ID/Polygroup and `ColorGenerator` Random
-Then the map MUST equal the private Painter golden label for label
+Then the map MUST equal the private reference golden label for label
 
 ### Requirement: ID Tier 2b Equality
-ID maps MUST equal the Painter CPU goldens on the analytic fixtures and the wand and hat pairs with exact label equality and matching edge coverage; a difference MUST pass only through an owner-approved exception.
+ID maps MUST equal the reference CPU goldens on the analytic fixtures and the wand and hat pairs with exact label equality and matching edge coverage; a difference MUST pass only through an owner-approved exception.
 
 #### Scenario: Edge texel mismatch
 Given an ID map whose labels match except on one edge texel

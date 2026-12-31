@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
+On 2026-10-18 the owner ruled that the Wand must match the reference program everywhere, padding included. Exact `infinite` padding on UV islands (item 2.7 of `phase1.25_pilot-wand`) is the critical path.
 
 **Decision 275** fixed the seam ring's far window: the far island's covered texels in the 3 × 3 block around floor(f − ½) in v-up texel space. Its open item (a) was the Wand's 632 single-triangle seam texels that fail all four maps and that no chain over their 4 window taps reproduces, even with nearby level codes. A further 46 were fixed only by another 4-subset of the window.
 
@@ -16,19 +16,19 @@ On 2026-10-18 the owner ruled that the Wand must match Painter everywhere, paddi
 1. the far taps hold already-padded or bilinearly sampled values;
 2. the far point comes from another triangle, or from decision 273's arithmetic carried through the fold;
 3. the Wand has non-manifold seams, mirrored or overlapping UVs;
-4. Painter's coverage differs near these texels;
+4. The reference program's coverage differs near these texels;
 5. more than 4 taps or a fifth level.
 
 **The data and tools:**
 - the Wand v1's r1 PNG 16 maps (`wand-v1`) and its low-poly OBJ, read from the private store;
 - decision 275's Python port of `padding.cpp`'s ring geometry (`pad275/`, read only). It matches the C++ path on all 6,334 ring texels;
-- decision 275's scoring: a texel counts when some order of its exactly tied shares reproduces Painter's code. Each map is padded in its document format (decision 274).
+- decision 275's scoring: a texel counts when some order of its exactly tied shares reproduces the reference program's code. Each map is padded in its document format (decision 274).
 
-**How it ran.** On the CPU with numpy and scipy: no Painter, no GPU and no writes to Assets3D, within the 2-hour box. The scripts stay in private scratch (`pad277/`), because they read oracle values.
+**How it ran.** On the CPU with numpy and scipy: no reference program, no GPU and no writes to Assets3D, within the 2-hour box. The scripts stay in private scratch (`pad277/`), because they read oracle values.
 
 ## Findings
 
-### 1. The 632 sit on concave seam edges, and there Painter takes no far tap
+### 1. The 632 sit on concave seam edges, and there the reference program takes no far tap
 
 **Where the 632 are, by geometry:**
 - **Ruled out:**
@@ -92,7 +92,7 @@ The Wand's Height is a 16-bit float document channel (decision 274). Each PNG 16
 - 159 single-triangle seam texels;
 - 9 multi-triangle texels.
 
-**The consistency test.** Is there one value per covered tap, inside its code's preimage interval, that makes every ring texel's chain land in Painter's code interval? This is a linear program (LP): taps in code units within ±0.5, each ring value within ±0.55. It is solved elastically, with HiGHS, over all 6,334 ring texels at once.
+**The consistency test.** Is there one value per covered tap, inside its code's preimage interval, that makes every ring texel's chain land in the reference program's code interval? This is a linear program (LP): taps in code units within ±0.5, each ring value within ±0.55. It is solved elastically, with HiGHS, over all 6,334 ring texels at once.
 - Decision 275's rule: 836 ring texels are inconsistent.
 - The gated rule: **92**. The 6,242 others are consistent with the taps, weights and chain, with one shared operand per covered texel.
 
@@ -103,7 +103,7 @@ The Wand's Height is a 16-bit float document channel (decision 274). Each PNG 16
 
 Over the 5,887 single-triangle ring texels, the Height-inconsistent count goes from 734 (decision 275) to 35.
 
-**So on this mesh Height is exact only up to its unrecoverable operand.** Decision 275's "Height alone" fits, and the ±12-code search, scored codes against operands that are not Painter's.
+**So on this mesh Height is exact only up to its unrecoverable operand.** Decision 275's "Height alone" fits, and the ±12-code search, scored codes against operands that are not the reference program's.
 
 ### 4. What was not the cause
 

@@ -6,7 +6,7 @@
 
 ## Context
 
-`phase1.8_project-store` is the parent of P1-STORE. Its items 3.1-3.5 ask for the settling evidence of `docs/architecture/09-project-file-format.md` §7 "end to end on one store build". Item 3.6 asks for the census on tunic v10, hat v8 and body content. The four children are implemented. Their native suites already cover each §7 fault on its own, in three executables that each compile the same store sources with the test-only fault hooks. `phase1.7_store-inspect-census` produced `parity/reports/phase1/store-census.json` with `UzPainter.exe store-census`. That command reads only the `.spp` file sizes and never opens Painter. Children `phase1.6` and `phase1.7` wait only on the hosted CPU lane, which needs the owner's push.
+`phase1.8_project-store` is the parent of P1-STORE. Its items 3.1-3.5 ask for the settling evidence of `docs/architecture/09-project-file-format.md` §7 "end to end on one store build". Item 3.6 asks for the census on tunic v10, hat v8 and body content. The four children are implemented. Their native suites already cover each §7 fault on its own, in three executables that each compile the same store sources with the test-only fault hooks. `phase1.7_store-inspect-census` produced `parity/reports/phase1/store-census.json` with `UzPainter.exe store-census`. That command reads only the `.spp` file sizes and never opens the reference program. Children `phase1.6` and `phase1.7` wait only on the hosted CPU lane, which needs the owner's push.
 
 The model panel was consulted under the owner's delegation on 2026-10-11 (cx/gpt-6-astra, kimi/kimi-k3, xai/grok-4.5):
 
@@ -28,7 +28,7 @@ Overall: GPT and Grok PARTLY (approve with constraints), Kimi AGREE.
    - Strokes committed after a recovery are compared with pixels computed independently (`Stroke(Synthetic(seed), …)`).
    - Compaction is checked for what it keeps (retained states equal), for what it removes (collapsed revisions; full reachability of planes, versions and blobs) and for the bytes it saves.
 3. Corruption is applied to byte copies (`std::filesystem::copy_file`) of the closed project, so the layout is the original's.
-4. Item 3.6 reruns `UzPainter.exe store-census` with `src/store/census_inputs.json` on the build that ran items 3.1-3.5. Its numbers and `not_measured` lists go into `parity/reports/phase1/project-store.md`. `store-census.json` stays phase1.7's report, because the repository guard allows one census report per phase. No Painter is involved.
+4. Item 3.6 reruns `UzPainter.exe store-census` with `src/store/census_inputs.json` on the build that ran items 3.1-3.5. Its numbers and `not_measured` lists go into `parity/reports/phase1/project-store.md`. `store-census.json` stays phase1.7's report, because the repository guard allows one census report per phase. No reference program is involved.
 5. Items 2.3, 2.4 and 4.1 stay unchecked, as a policy hold, until the hosted CPU lane shows children `phase1.6` and `phase1.7` (and the new settle tests) green. The parent is not archived.
 
 ## Consequences

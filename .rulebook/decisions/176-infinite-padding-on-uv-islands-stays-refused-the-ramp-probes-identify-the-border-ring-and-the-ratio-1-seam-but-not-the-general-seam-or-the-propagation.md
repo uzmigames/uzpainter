@@ -12,7 +12,7 @@ Item 2.7 of `phase1.25_pilot-wand` asks for an exact fit of `infinite` padding o
 
 User0 is RGB32F and holds R = (x + 0.5)/N, G = (y + 0.5)/N. A padded texel therefore names the source position, or the mixture of positions, it was made from. Infinite exports are equal in r1 and r2 and between the two steps of each recording, so r1 step 10 is used throughout.
 
-The work was time-boxed at 2 hours, on the CPU, from the private store, without Painter. Only numbers are given here. Comparison is on float32 bit patterns, no tolerance. The scripts stay in private scratch (`pad176/`).
+The work was time-boxed at 2 hours, on the CPU, from the private store, without the reference program. Only numbers are given here. Comparison is on float32 bit patterns, no tolerance. The scripts stay in private scratch (`pad176/`).
 
 ## Findings
 

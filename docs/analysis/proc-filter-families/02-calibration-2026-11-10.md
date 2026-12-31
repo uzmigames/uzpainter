@@ -1,14 +1,14 @@
 # Filter calibration, 2026-11-10 (phase3.2_proc-filter-families items 2.1, 2.5, 2.6, 3.1)
 
-Painter `12.2.0+js-api.1.1.20`, Legacy colour management, one session under the Assets3D Painter lock (seq 2370 to 2371). Requests: `parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase3/proc-filters/` (`python -m tools.parity.proc_filters write`). Every golden was recorded twice (r1; r2 after save and reopen), admitted, verified (`python -m tools.parity.store verify`), and its inbox run deleted. Only numbers appear below. Every map is a private oracle in the owner's store.
+The reference program `12.2.0+js-api.1.1.20`, Legacy colour management, one session under the Assets3D reference lock (seq 2370 to 2371). Requests: `parity/envelopes/painter-12.2.0_js-api.1.1.20-env-a981b586eae7/requests/phase3/proc-filters/` (`python -m tools.parity.proc_filters write`). Every golden was recorded twice (r1; r2 after save and reopen), admitted, verified (`python -m tools.parity.store verify`), and its inbox run deleted. Only numbers appear below. Every map is a private oracle in the owner's store.
 
 ## 1. How a filter golden is recorded
 
-One Painter project per mesh and resolution (`tools/parity/proc_filters/requests.py`):
+One reference project per mesh and resolution (`tools/parity/proc_filters/requests.py`):
 
-- Every L32F User channel is a fill of one authored periodic 256 x 256 16-bit bitmap (`parity/fixtures/proc-filters/content-grey.png`), tiled resolution / 256 times, Nearest. That puts one bitmap texel on each texel, offset by half a tile, because Painter scales about the UV centre.
+- Every L32F User channel is a fill of one authored periodic 256 x 256 16-bit bitmap (`parity/fixtures/proc-filters/content-grey.png`), tiled resolution / 256 times, Nearest. That puts one bitmap texel on each texel, offset by half a tile, because the reference program scales about the UV centre.
 - User0 holds the content alone. Each case adds one content effect on its own channel: the starter filter found by `s:starterassets u:filter n:<name>=` with the case's parameters, or the native levels effect.
-- Painter then bakes World Space Normals with no dilation, to mark its UV coverage.
+- The reference program then bakes World Space Normals with no dilation, to mark its UV coverage.
 - Every map is exported as OpenEXR 32f with `passthrough` padding.
 - Recording took 6 to 16 s per golden, with no other bake.
 
@@ -33,7 +33,7 @@ Both have content as an L32F channel and a coverage input, with output in f32 mo
 
 The model was found on the diagnostic golden and confirmed on the calibration set (`tools/parity/proc_filters/sharpen_candidate.py`):
 
-- Painter's Sharpen is the four-neighbour Laplacian sharpening of Gonzalez and Woods, with Painter's `intensity` as the coefficient.
+- The reference program's Sharpen is the four-neighbour Laplacian sharpening of Gonzalez and Woods, with the reference program's `intensity` as the coefficient.
 - It computes on the content's 16-bit codes, wrapping at the texture border: y = x + intensity (4 x - ((n + s) + (e + w))) on x = F(k).
 - It writes the 16-bit code rint(clamp(y, 0, 1) 65535). The channel then stores I(I(F(code))).
 - At intensity 1, an unconstrained 7 x 7 least-squares fit gives exactly that kernel.
@@ -48,7 +48,7 @@ Certification (`python -m tools.parity.proc_cert certify parity/manifests/phase3
 
 **Every residual texel is a code midpoint.** Each residual texel is one 16-bit code off, at a texel where intensity x (4 k - the neighbours' codes) lies exactly halfway between two codes. An intensity of 0.2 or 0.4 never gives a midpoint, and neither does an integer intensity. The intensities 0.25, 0.63 and 2.71 do.
 
-On the sphere at 1024 with intensity 0.25, there are 52 224 midpoints. Painter rounds 49 868 of them down and 2 356 up.
+On the sphere at 1024 with intensity 0.25, there are 52 224 midpoints. Reference rounds 49 868 of them down and 2 356 up.
 
 None of these reproduces that split:
 
@@ -67,7 +67,7 @@ The native levels effect (`masks-levels.json` `levels`, `levels-clamp`; `tools/p
 
 Certification: **outcome fail, `calibrated`**. Calibration is 36 of 36 exact. Held-out is 6 of 8 exact. The report is `parity/reports/phase3/proc-cert/filter__levels@2/a278c3bef66e745b.json`, and the held-out set is spent.
 
-- The two residual cases are `interior-a`: gamma 1.7, output 0.05 to 0.9, no clamp, on the knob cube at 2048 (1 218 014 texels) and on Tunic v10 at 1024 (119 164 texels). The maximum is 32 f32 ULP. Painter's output lies 1 to 8 ULP below the candidate's, by a roughly constant relative factor of about -2.5e-7, which corresponds to an effective gamma of 1.7000006.
+- The two residual cases are `interior-a`: gamma 1.7, output 0.05 to 0.9, no clamp, on the knob cube at 2048 (1 218 014 texels) and on Tunic v10 at 1024 (119 164 texels). The maximum is 32 f32 ULP. The reference program's output lies 1 to 8 ULP below the candidate's, by a roughly constant relative factor of about -2.5e-7, which corresponds to an effective gamma of 1.7000006.
 - The other interior set, gamma 0.4 with output 0.2 to 0.95 and clamp, is exact. So are all calibration gammas (1, 0.125 and 8). Correct division in place of the reciprocal, other output forms, and the exact pow do not close the gap.
 - The calibration set has no gamma that is neither 1 nor a power of two with `clamp` off. That regime is what the held-out set exposed.
 - The residual was looked at in order to refit, so both `interior-a` cases are spent. They join the calibration set as regression cases (decision 222 §2), and the next candidate needs a new held-out set.
@@ -79,7 +79,7 @@ Certification: **outcome fail, `calibrated`**. Calibration is 36 of 36 exact. He
 | Filter | Separating evidence | Status |
 |---|---|---|
 | Grayscale Conversion | Its outputs lie on the 16-bit code grid. In `Channels Weights` mode, the weighted sum of F(k) stored at 16 bits misses 26 657 of 608 972 compared texels by one code (defaults) and 17 954 (BT.709 weights). `Average` mode is not the mean. | release gap: no Assets3D recipe uses it, so the harness has no recipe parameter set for its §6 matrix (decision 303) |
-| Blur | r1 and r2 differ on compared texels: by up to 6e-8 on 35 186 of them at its defaults, and on 4 838 at intensity 4. Eroding the coverage by 8 texels still leaves 33 392 differing, so this is not a coverage effect. Painter does not reproduce its own Blur across a save and reopen. | release gap: no recipe uses it, and save-reopen-unstable (decision 032 territory). The Tier 0 `effect-order` behaviour of decision 346 stands. |
+| Blur | r1 and r2 differ on compared texels: by up to 6e-8 on 35 186 of them at its defaults, and on 4 838 at intensity 4. Eroding the coverage by 8 texels still leaves 33 392 differing, so this is not a coverage effect. The reference program does not reproduce its own Blur across a save and reopen. | release gap: no recipe uses it, and save-reopen-unstable (decision 032 territory). The Tier 0 `effect-order` behaviour of decision 346 stands. |
 
 The Sharpen case on RGB in the same golden follows the Sharpen model on every compared unclamped value whose output code also occurs in the content (919 175 values, none differing).
 

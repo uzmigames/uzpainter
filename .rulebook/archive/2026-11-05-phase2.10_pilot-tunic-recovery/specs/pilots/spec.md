@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: Tunic v10 Maps Equal The Painter Goldens
-Every Tunic v10 map exported by UzPainter MUST equal the private Painter golden in native decoded values, unless an owner-approved exception in the register covers the difference.
+### Requirement: Tunic v10 Maps Equal The reference program Goldens
+Every Tunic v10 map exported by UzPainter MUST equal the private reference golden in native decoded values, unless an owner-approved exception in the register covers the difference.
 
 #### Scenario: Tunic v10 Tier 1
 Given the Tunic v10 stack JSON, resources, binding overrides and external mesh maps

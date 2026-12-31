@@ -1,10 +1,10 @@
 ## 1. Prerequisites
-- [x] 1.1 Prerequisites accepted: phase0.3_painter-oracle-recorder, phase0.5_private-oracle-store, phase0.7_render-reference-captures
+- [x] 1.1 Prerequisites accepted: phase0.3_reference-oracle-recorder, phase0.5_private-oracle-store, phase0.7_render-reference-captures
 
 ## 2. Implementation
 - [x] 2.1 Feasibility prototype transport from `07-preview-and-render-parity.md` §3.1–§3.2 sources, on the CPU and never shipped (`tools/parity/render_fits/`, decision 050): path tracing with NEE and MIS, environment importance sampling, Russian roulette, Owen-scrambled Sobol with a fixed seed, fixed per-pixel accumulation order; on the fixed pipeline's single convex meshes no light-carrying path has a second vertex, and the path loop is tested on a concave scene
 - [x] 2.2 Prototype layered BSDF of the default `open-pbr` instance (decision 042) from the MDL specification, OpenPBR and the cited papers, with a provenance note per formula and the variants the fits choose between
-- [x] 2.3 Camera of decision 046, the fixed pipeline's two environments by SHA-256, Painter's channel quantisation, the pixel filter and the display encoding of the fixed pipeline (OCIO Default - sRGB through Save Render 16-bit, fitted as binary16 then IEC 61966-2-1) in place of the analytic profile's Legacy `Linear` (decisions 038, 050)
+- [x] 2.3 Camera of decision 046, the fixed pipeline's two environments by SHA-256, the reference program's channel quantisation, the pixel filter and the display encoding of the fixed pipeline (OCIO Default - sRGB through Save Render 16-bit, fitted as binary16 then IEC 61966-2-1) in place of the analytic profile's Legacy `Linear` (decisions 038, 050)
 - [x] 2.4 Fit lobe variants and constants black-box against the admitted references (chosen on one chessboard half of the pixels, residuals on the held-out half and on held-out goldens); write `parity/semantics/iray.json` with public source and residual per entry
 - [x] 2.5 Record the transport evidence: the prototype's spectral-versus-RGB sensitivity on the saturated fixtures; caustic paths and maximum path depth, which the fixed pipeline's fixtures cannot discriminate, stated with the measured below-facet and depth differences
 - [x] 2.6 Measure UzPainter's error at S (term c) on the feasibility prototype from two seeds against its own k·S render, with a measurement that phase3.6 reruns on `painter_iray`

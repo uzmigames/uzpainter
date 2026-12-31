@@ -42,7 +42,7 @@ The panel ran one round. Its dossier and answers are in `tmp/scratch/vk-qual/pan
    - `QualifyVulkan`;
    - `CreateQualifiedVulkanDevice`.
 
-   Only the `selftest` Vulkan slice and `uzp-render-tests` call them. No Painter-visible output runs on Vulkan, and the capability manifest is unchanged: it has no Vulkan entry, and phase3.1 item 2.10 adds them with their tier evidence.
+   Only the `selftest` Vulkan slice and `uzp-render-tests` call them. No reference-visible output runs on Vulkan, and the capability manifest is unchanged: it has no Vulkan entry, and phase3.1 item 2.10 adds them with their tier evidence.
 2. **Selection.** The device judged is the one at the requested adapter index (default 0) of the vendored order. It is qualified or refused. No other device is tried, as the no-fallback rule of `02-runtime-topology.md` §1 requires. The queue is the first `GRAPHICS` family, and it must report `COMPUTE`. After creation, the device's UUID and queue family are compared with the ones judged. A mismatch is refused before anything is submitted.
 3. **Criteria** (`src/render/vulkan_qualification.{h,cpp}`). Each criterion is a named check with its required and found values. A refusal names every unmet criterion, before any `vkCreateDevice`.
    - Instance:
@@ -95,7 +95,7 @@ The panel ran one round. Its dossier and answers are in `tmp/scratch/vk-qual/pan
 
 ## Alternatives Considered
 
-- **Let `--gpu-backend vulkan` reach the new device now.** Rejected by all three models: it would produce Painter-visible output on a backend whose outputs nobody has compared.
+- **Let `--gpu-backend vulkan` reach the new device now.** Rejected by all three models: it would produce reference-visible output on a backend whose outputs nobody has compared.
 - **Pick the first qualified device.** Rejected: it silently changes which GPU produces outputs.
 - **Bound `vkDeviceWaitIdle` by a fence deadline.** Rejected: Vulkan offers no bounded device-idle wait, and claiming one would be untrue (GPT, SUP-044). Process isolation is the bound (item 3.4).
 - **Refuse API < 1.3 and keep the core 1.3 names.** Rejected: the instance asks for 1.2, so the core 1.3 names stay outside the effective API version even on a 1.3 device.

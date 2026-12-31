@@ -12,7 +12,7 @@ Decisions 105, 109 and 110 refused, or implemented provisionally, the host behav
 Each point below follows both recordings of its golden, and supersedes the clause it names.
 
 1. **Queued `ProjectEditionEntered`** (P21-F, all four recordings; P21-G s10 and r2 `start/events`). Supersedes decision 109 §3.
-   - In Painter, the busy pair and `ProjectCreated`/`ProjectOpened` carry the call's step marker. `ProjectEditionEntered` does not.
+   - In the reference program, the busy pair and `ProjectCreated`/`ProjectOpened` carry the call's step marker. `ProjectEditionEntered` does not.
    - `create` and `open` now return in edition and queue `ProjectEditionEntered` (`host.enter_edition`).
    - The replays deliver the queued events at the recorder's remote-call boundary (`observed_replay.call`, and the lifecycle replay's `call`).
    - Before the edition state changes again (a `close` right after `create`), the host first delivers what is still queued, so `ProjectEditionEntered` reads the state in which it was sent.
@@ -50,20 +50,20 @@ Each point below follows both recordings of its golden, and supersedes the claus
    - While computations are disabled, edits apply and `export_project_textures` completes with `Success` (s13). The facade does not wait for computations to be enabled again.
    - The export's events, all during the call, are `ExportTexturesAboutToStart` (not busy), then `BusyStatusChanged(1)`, then `ExportTexturesEnded` (busy), then `BusyStatusChanged(0)`.
 8. **`save_as` onto an existing project** (P23-A, `phase1-save-as-existing`). Supersedes decision 105 for the facade's saving.
-   - `substance_painter.project.save_as` replaces an existing closed target atomically, through the native private `_save_as_replace`. The replacement is opt-in in the facade only.
+   - `uzpainter.project.save_as` replaces an existing closed target atomically, through the native private `_save_as_replace`. The replacement is opt-in in the facade only.
    - The native `uzpainter.project.save_as` stays create-only.
    - `save_as_copy` stays create-only.
    - The refusal of `-journal`, `-wal` and `-shm` companions stays.
    - The public native `save_as` gets no Tier 0 credit for this private path.
 9. **Two file-output comparison rules** of the replays (`s<n>/files`). No other `files` output is excluded.
-   - (a) **Lock files.** Only the suffix `.lock` of the project's lock is mapped to Painter's `.painter_lock`. The lock's presence, base name, path and phase stay compared. The owner is the store's lock sidecar (`docs/architecture/09`, SAV-05).
-   - (b) **Export folders** (R10 s13; the owners are decisions 097 and 105). UzPainter publishes an export as a generation, so its folder holds more than Painter's.
-     - The declared publication metadata must be present, each file with a SHA-256: `current.json`, `fixed-names.journal.json`, `publication.lock`, and the generation's `plan.json` and `receipt.json`. Their content is not compared with Painter's.
-     - Each published copy in `generations/<id>/files/` must have Painter's file name and SHA-256.
-     - Every other file is compared exactly with Painter's list, by name and SHA-256, so an unknown extra file fails.
+   - (a) **Lock files.** Only the suffix `.lock` of the project's lock is mapped to the reference program's `.painter_lock`. The lock's presence, base name, path and phase stay compared. The owner is the store's lock sidecar (`docs/architecture/09`, SAV-05).
+   - (b) **Export folders** (R10 s13; the owners are decisions 097 and 105). UzPainter publishes an export as a generation, so its folder holds more than the reference program's.
+     - The declared publication metadata must be present, each file with a SHA-256: `current.json`, `fixed-names.journal.json`, `publication.lock`, and the generation's `plan.json` and `receipt.json`. Their content is not compared with the reference program's.
+     - Each published copy in `generations/<id>/files/` must have the reference program's file name and SHA-256.
+     - Every other file is compared exactly with the reference program's list, by name and SHA-256, so an unknown extra file fails.
 
 ## Consequences
 
 - `tests/python/test_pyapi_dispatcher.py` and `test_capability_conformance.py` follow these behaviours. The throttling getter and the two settings are no longer release gaps.
 - Each of these symbols becomes `supported` only once a compared replay proves it exact (decision 112).
-- The outputs that are still refused, Painter-unstable, or Painter's installation values are listed by name in the replays and in `parity/reports/phase1/python-api-facade.md` §7.
+- The outputs that are still refused, reference-unstable, or the reference program's installation values are listed by name in the replays and in `parity/reports/phase1/python-api-facade.md` §7.

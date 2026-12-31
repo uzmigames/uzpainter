@@ -30,7 +30,7 @@ When the closure check runs
 Then it fails and names the DLL and the importing binary
 
 ### Requirement: Clean-machine start
-The output folder SHALL start on a clean Windows 10/11 x64 machine without the Windows SDK, Vulkan SDK, Python or Painter installed.
+The output folder SHALL start on a clean Windows 10/11 x64 machine without the Windows SDK, Vulkan SDK, Python or the reference program installed.
 
 #### Scenario: Start without SDKs
 Given a clean Windows 10/11 x64 machine

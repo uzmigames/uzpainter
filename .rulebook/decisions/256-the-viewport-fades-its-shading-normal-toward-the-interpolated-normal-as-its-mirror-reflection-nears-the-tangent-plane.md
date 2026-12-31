@@ -10,7 +10,7 @@ The `painter_viewport` close-up of the Wand's tip gem (1920 × 1080, camera `03_
 
 The cause was found pixel by pixel (scratch `fix4/gem-lines`):
 
-- **Not the evaluated Normal.** Each of the 2,067 dark-line pixels was ray-cast to its UV. Under every one, the Height is 32767 (zero height) and Painter's recorded `Normal_OpenGL` (wand-v1 r1) equals the baked normal map to within one code. The texels lie on a baked facet ridge of the gem's island, a strong tilt (for example `t = (0.39, 0.83, 0.40)`), not on an island edge. The evaluator plays no part, and decision 245 is not involved.
+- **Not the evaluated Normal.** Each of the 2,067 dark-line pixels was ray-cast to its UV. Under every one, the Height is 32767 (zero height) and the reference program's recorded `Normal_OpenGL` (wand-v1 r1) equals the baked normal map to within one code. The texels lie on a baked facet ridge of the gem's island, a strong tilt (for example `t = (0.39, 0.83, 0.40)`), not on an island edge. The evaluator plays no part, and decision 245 is not involved.
 - **The viewport's normal rule.** The pass switched to the interpolated normal only where the perturbed normal faced away from the viewer. An approximate CPU replay of the shading frame put 1,867 of the 2,067 dark pixels within 2 px of a region where the perturbed normal faces away. They form the rim of that region. Just inside the rim, `n · v` falls toward 0. The view's mirror reflection then dips below the geometric tangent plane, and the dark lower environment is reflected. Just past the rim, the rule switched to the interpolated normal, which is much brighter. The result was a thin dark contour along the boundary.
 - **Measured on a fixture.** A plane under a uniform environment carries a normal map whose tilt sweeps from -80 to +80 degrees across u. With the old rule the centre row jumps by 0.224 (linear) between two neighbouring pixels, over a row range of 0.226.
 
@@ -66,7 +66,7 @@ The PARTLY verdicts set conditions, and this version meets each one:
 - **Revert to the old rule (D).** Rejected. It keeps a visible defect in a preview that makes no parity claim, while a clean fix exists.
 - **Blend on `s · v` instead of the reflection height.** Rejected. A normal that faces the viewer can still mirror the view below the surface. A CPU prototype of a swept tilt kept the old rule's darkest value there (0.084 at -85 degrees), where the reflection-height rule gives the fallback.
 - **Clamp `n · v` to a floor by bending `s` toward the view.** Rejected. It turns the thin lines into wide dark bands, because every back-facing region would then shade at the floor.
-- **Change the normal map or the evaluator.** Rejected. Under the lines, the evaluated Normal equals Painter's recorded export, so the texture is right.
+- **Change the normal map or the evaluator.** Rejected. Under the lines, the evaluated Normal equals the reference program's recorded export, so the texture is right.
 
 ## Consequences
 

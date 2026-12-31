@@ -1,7 +1,7 @@
 {
   "id": "2026-12-28T00-35-02-showcase-pictures-prove-which-program-painted-the-model-before-using-it",
   "title": "Showcase pictures: prove which program painted the model before using it",
-  "content": "Cause: the finest catalogue pictures of Assets3D include creatures painted in Substance Painter (Cinder Tick, Lasher, Gnawer, Shrike: a .spp in Final/). Fix: only a model with a .uzp in Final/, or whose docs say it was painted in UzPainter (Destrier: Docs/analysis/paint/coats.md), goes on the page. UzCatalog.exe --model M --mode wire|clay|cinematic --eye yaw,pitch,zoom --screenshot F gives matching views without a window in two seconds each; pictures in docs/media.",
+  "content": "Cause: the finest catalogue pictures of Assets3D include creatures painted in the reference program (Cinder Tick, Lasher, Gnawer, Shrike: a .spp in Final/). Fix: only a model with a .uzp in Final/, or whose docs say it was painted in UzPainter (Destrier: Docs/analysis/paint/coats.md), goes on the page. UzCatalog.exe --model M --mode wire|clay|cinematic --eye yaw,pitch,zoom --screenshot F gives matching views without a window in two seconds each; pictures in docs/media.",
   "source": "manual",
   "relatedTask": "phase6_release-folder",
   "tags": [],

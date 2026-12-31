@@ -6,7 +6,7 @@ The grunge, dirt, spots, scratches, rust, humidity and cracks procedurals that t
 
 | Recipe | File and key | What it records |
 |---|---|---|
-| Body v3 | `Creatures/Undead/Skeletal Mage/Models3D/00-Corpo/report.json` → `painting_v3.smart_layers` (Cranio, Tronco, Membros) | grunge masks by Painter name, their projection scale (`tiling`) and the Levels of the mask (`levels`); no source parameter and no seed |
+| Body v3 | `Creatures/Undead/Skeletal Mage/Models3D/00-Corpo/report.json` → `painting_v3.smart_layers` (Cranio, Tronco, Membros) | grunge masks by the reference program name, their projection scale (`tiling`) and the Levels of the mask (`levels`); no source parameter and no seed |
 | Hat | `Creatures/Undead/Skeletal Mage/Models3D/10-Chapeu/report.json` → `painter_recipe.node_details` | every procedural source with its parameters and `$randomseed`, read back through the documented `SourceSubstance.get_parameters` |
 | Bracer v1, belt v1 | `22-Bracal-Direito/report.json` → `painting.stack_top_to_bottom["CRAQ Couro craquelado"]`; `23-Cinto/report.json` → same key | the cracks grunge (no crack grunge is in the body or hat recipes) |
 | Sash v1 | `25-Faixa-Cintura/report.json` → `painting.stack_top_to_bottom["TRAMA Fios claros"]` | `fabric_linen` as a light-thread mask |
@@ -19,9 +19,9 @@ Assumptions:
 
 ## Assets
 
-Every asset is `uzasset://grunge/<id>@1`, usage `PROCEDURAL`, status `unavailable`. The Painter column is the name the alias will carry once the asset is `exact`. No alias is registered now: decision 324 lets an alias name only an `exact` asset.
+Every asset is `uzasset://grunge/<id>@1`, usage `PROCEDURAL`, status `unavailable`. The reference column is the name the alias will carry once the asset is `exact`. No alias is registered now: decision 324 lets an alias name only an `exact` asset.
 
-| UzPainter asset | UzPainter name | Painter asset (future alias) | Used by |
+| UzPainter asset | UzPainter name | Reference asset (future alias) | Used by |
 |---|---|---|---|
 | `grunge/rock` | UzPainter Rock Grunge | `grunge_rock` | body (3 sets) |
 | `grunge/stone-details` | UzPainter Stone Details Grunge | `grunge_stone_details` | body (3 sets) |
@@ -43,7 +43,7 @@ Every asset is `uzasset://grunge/<id>@1`, usage `PROCEDURAL`, status `unavailabl
 
 ## Recorded parameter sets
 
-The UzPainter parameter set of every asset is `balance`, `contrast`, `invert` and `tiling`, plus the extras named below (`src/procedural/grunges.h`). Painter's parameter names, ranges and labels are not discovered yet (item 2.2). The mapping below is by name only. It says which UzPainter parameter a recorded value would set; it does not claim the two have the same meaning. Item 2.2 confirms or replaces it, and calibration (item 2.4) fits it. A recorded parameter with no UzPainter counterpart is listed as such. A request that carries it is refused as outside the domain until the domain is revised.
+The UzPainter parameter set of every asset is `balance`, `contrast`, `invert` and `tiling`, plus the extras named below (`src/procedural/grunges.h`). The reference program's parameter names, ranges and labels are not discovered yet (item 2.2). The mapping below is by name only. It says which UzPainter parameter a recorded value would set; it does not claim the two have the same meaning. Item 2.2 confirms or replaces it, and calibration (item 2.4) fits it. A recorded parameter with no UzPainter counterpart is listed as such. A request that carries it is refused as outside the domain until the domain is revised.
 
 Seeds are the recorded `$randomseed`. "Not recorded" means the recipe file holds none.
 
@@ -93,6 +93,6 @@ Values are as recorded (float32 read back as doubles, e.g. 0.6000000238418579 fo
 
 ## What this inventory does not settle
 
-- Painter's parameter names, ranges, labels and defaults (item 2.2). The UzPainter domains in `assets/procedural/records/grunge.*@1.json` use UzPainter's own names and ranges until then.
+- The reference program's parameter names, ranges, labels and defaults (item 2.2). The UzPainter domains in `assets/procedural/records/grunge.*@1.json` use UzPainter's own names and ranges until then.
 - Whether a "ratio" variant (`ratio_bnw_spots_3`, `ratio_dirt_1`, `ratio_grunge_map_009`, `ratio_grunge_map_012`) differs from the plain asset. Only the ratio variants are recorded, and the inventory names one UzPainter asset for each.
 - The aliases themselves. They are registered in `assets/procedural/aliases.json` only when the asset is `exact` (decision 324).

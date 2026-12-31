@@ -3,7 +3,7 @@
   - Both archived (2026-11-05 and 2026-10-21).
 
 ## 2. Implementation
-- [x] 2.1 Record the private observed outputs: Painter's files for `Unreal Engine (Packed)` on a UzmiGames fixture project and the documented `list_output_maps()` result, stored in the private oracle store with hashes in `parity/manifests/`
+- [x] 2.1 Record the private observed outputs: the reference program's files for `Unreal Engine (Packed)` on a UzmiGames fixture project and the documented `list_output_maps()` result, stored in the private oracle store with hashes in `parity/manifests/`
 - [x] 2.2 Author `assets/export-presets/unreal-engine-packed.json` by hand from documented semantics (BaseColor+opacity, ORM linear, `Normal_DirectX`, Emissive)
 - [x] 2.3 Provenance record `assets/export-presets/unreal-engine-packed.provenance.json` with public sources, observed-output hashes, packing decisions and parity status
   - Done (2026-11-09, decision 422): see section "R-322 confirmation" below.
@@ -14,7 +14,7 @@
 - [x] 2.6 DDS header writer and the DDS variant: BC7 for BaseColor, ORM and Emissive, BC5 for Normal, through the BC encoder adapter
   - Done (2026-11-09, decision 422): the shipped variant (layout confirmed) publishes on an authored set in AO_Mixed's scope, each PNG 16 with its BC7/BC7_SRGB/BC5 DDS and the cook gap (`test_unreal_preset.py::test_shipped_preset_publishes_in_ao_mixed_scope`); UE import/cook stays item 3.3.
 - [x] 2.7 `_SpecularWeight` written as a separate map when the channel exists and listed as a consumer gap in the receipt
-  - Done (2026-11-09, decision 422): the shipped preset writes it on a stack with the channel, the receipt naming the SpecularWeight gap (`test_shipped_preset_publishes_in_ao_mixed_scope`); Painter's preset writes no such file (R-322), so it stays UzPainter's own extension (`defined`).
+  - Done (2026-11-09, decision 422): the shipped preset writes it on a stack with the channel, the receipt naming the SpecularWeight gap (`test_shipped_preset_publishes_in_ao_mixed_scope`); the reference program's preset writes no such file (R-322), so it stays UzPainter's own extension (`defined`).
 - [x] 2.8 UE 5.6 import fixture manifest `parity/manifests/consumers/unreal/wand-v1.json` and runner, run locally on the owner's machine (decision 028), consuming through the delivery adapter or publication lock
   - Done (2026-11-10): see section "UE 5.6 consumer fixture" below.
 
@@ -22,11 +22,11 @@
   - Not done. Moved whole on 2026-12-23 to `phase4.1_export-island-padding-exact` item 2.5, which waits (decision 439 §4). Until then each of these is refused before writing, as before.
 - [x] 2.10 (decision 131, from phase1.15_export-plan-compiler items 3.6, 4.1) Fit and implement the `AO_Mixed` virtual map (the ORM's R) exactly in the plan (`src/export/virtual_maps.cpp`) against recordings R-086a (`ao-mixed`, `ao-mixed-opacity` and its OpenEXR 32f twin) and the R-092 isolation goldens (`ao-mixed-isolation`, `-float`, `-8bit`), every texel of r1 at PNG 8, PNG 16 and OpenEXR 32f; the best model of decision 092 misses r1 at 31 values. If the isolation goldens do not identify the operator, record R-131 (decision 131 §2: the 256x256 grid of mesh-map and channel codes at the missed opacities and at opacity 1). Until then the plan refuses AO_Mixed before writing (also `phase3.2_uze-uzmat-preset`'s `<set>_orm`)
   - Done (2026-11-08, decision 411): the operand probe `ao-mixed-operand-probe` was authored, recorded and admitted (Legacy, current envelope, r1 and r2, 194 private records; inbox run deleted). The operator: mesh a' = (1 + a) - 1; channel c = fma(S, al, 1) - al over the white base (S written as an L16 code first and al the L16 opacity code, ties down, on L16; float32 on L32F; fills of one source compose with opacity 1 - prod(1 - opacity)); v = a' c, re-composited as (v - 1) + 1, 8-bit write. Exact on every r1 AO_Mixed export of all 13 admitted AO goldens at PNG 8, PNG 16 and OpenEXR 32f (`python -m tools.parity.fit.ao_mixed_scan`, counts only). The stored channel is not the operand, which is why every exported-operand model missed. Implemented in `src/export/virtual_maps.cpp` (`AoMixedOn`, `AoMixedRefusal`) and lifted only in decision 411's scope (legacy, default template, L16/L32F AO, 8/16-bit grey AO mesh map at 1:1, full UV coverage, no AO layer or one root Normal fill with a grey uniform or 8/16-bit grey bitmap at identity UV); everything else stays refused. Through the plan: 220 r1 exports of the PNG-input AO goldens equal, 0 differing; the 4 group/two-fill sets are refused. r2 differs from r1 on blended sets (deterministic, r2 = r3 = r4); r1 is the target (decision 032). Tests: `test_export_plan.py` (presence, AO scope, virtual-map goldens, published semantics, dry runs), `test_export_presets.py` glTF AO cases, `test_unreal_preset.py`, `test_uze_preset.py` and `test_tga_processing_candidate.py` AO cases, `tests/parity/test_ao_operand_probe.py`, `tests/parity/fit/test_ao_mixed_scan.py`; all pass.
-  - Widened (2026-11-09, decision 418): any UV coverage (covered texels exact on R-314's islanded cube goldens; the export pads the uncovered ones under `infinite`, EXC-013), no AO channel (c = 1, the new recording `ao-mixed-islands-ocio`), and OCIO with Painter's substance config for no AO channel, no AO layer or R-314's fill only (16-bit grey bitmap on L16 at opacity 1). Groups, several fills, OpenEXR inputs and decision 411's other refusals stay. Tests: `tests/export/test_ao_mixed_islands.py`, the AO scope and presence cases of `test_export_plan.py`, `test_export_presets.py::test_gltf_preset_plans_on_a_pilot_shaped_set`.
+  - Widened (2026-11-09, decision 418): any UV coverage (covered texels exact on R-314's islanded cube goldens; the export pads the uncovered ones under `infinite`, EXC-013), no AO channel (c = 1, the new recording `ao-mixed-islands-ocio`), and OCIO with the reference program's shipped config for no AO channel, no AO layer or R-314's fill only (16-bit grey bitmap on L16 at opacity 1). Groups, several fills, OpenEXR inputs and decision 411's other refusals stay. Tests: `tests/export/test_ao_mixed_islands.py`, the AO scope and presence cases of `test_export_plan.py`, `test_export_presets.py::test_gltf_preset_plans_on_a_pilot_shaped_set`.
   - Follow-up control (2026-10-23, authored only): `ao-mixed-mesh-float-product` compares PNG16/EXR mesh paths and an authored float32 product supplied through the mesh. Exact exported-operand preconditions and conditional predictions are frozen in `parity/reports/phase1/ao-mesh-product-control.md`. All 58 CPU controls/catalog tests pass, with Ruff/mypy green; capture and operator acceptance remain pending.
 
 ## 3. Tests
-- [x] 3.1 Output parity on wand v1, belt v5 and tunic v10: every preset file equals Painter's export of the same preset in decoded values
+- [x] 3.1 Output parity on wand v1, belt v5 and tunic v10: every preset file equals the reference program's export of the same preset in decoded values
   - Done (2026-11-10): `UZP_TIER1_PRODUCTION=1 pytest tests/parity/tier1/test_unreal_pilots.py`, 3 passed, under EXC-013 (padding) and EXC-014 (the Normal's island edge) only, as the receipts name them.
 - [x] 3.2 Consumer-matrix row 8 on wand v1, PNG/TGA variant: BaseColor sRGB, ORM linear, Normal as DirectX normal map, Emissive sRGB
   - Done (2026-11-10): Wand v1 PNG 16 and TGA 8, plus Sash v5 and Tunic v10 PNG 16. Emissive is checked on the authored set, since no pilot has one. See section "UE 5.6 consumer fixture".
@@ -35,7 +35,7 @@
   - 2026-12-22: each DDS receipt entry now states that fact (gap `import`, was `cook`: "UE 5.6 imports no block-compressed DDS") and tells the reader to give Unreal the PNG or TGA files. Decoded, each DDS is its PNG 16 within a mean loss of 0.11 to 0.27 8-bit codes (`test_dds_variant_publishes_receipts_with_the_import_gap`). The item's bindings still cannot hold in UE 5.6, so it stays open for the decision.
   - Closed 2026-12-23, answered with a negative: UE 5.6 imports no block-compressed DDS, so the bindings cannot hold and no BC data reaches its cook. The delivery to Unreal is PNG or TGA (3.2); the DDS receipts say so.
 - [x] 3.4 Defect detection: an ORM map with swapped G/B channels fails the packing check
-  - Done (2026-11-10): `test_unreal_r322_production.py` swaps G and B of the shipped preset's ORM and the comparison with Painter's r1 and r2 fails on R-322's covered texels (PNG 8 and TGA 8; 2 passed).
+  - Done (2026-11-10): `test_unreal_r322_production.py` swaps G and B of the shipped preset's ORM and the comparison with the reference program's r1 and r2 fails on R-322's covered texels (PNG 8 and TGA 8; 2 passed).
 - [x] 3.5 Fixed-name interruption test: interrupting each fixed-name copy and immediately running the UE import through its adapter yields one complete generation or fails before consumption (EXP-06)
   - Done (2026-11-10): `tests/export/test_unreal_consumer.py::test_interrupted_fixed_name_copy_then_ue_import` (6 passed) and `::test_a_damaged_generation_fails_before_ue_starts` (1 passed).
 - [x] 3.6 Provenance record validates against its schema on the local CPU lane (decision 200)
@@ -60,7 +60,7 @@ Item 2.6's CPU writer/cook is implemented in `src/export/dds.{h,cpp}` and
 `docs/DDS.md`, approved source `S-DDS-MS`. It writes DX10 BC5/BC7/BC7-sRGB,
 validates headers/mips/limits, reuses the existing mip/BC policies, and refuses
 negative-Z BC5 normals before compression. Canonical inputs retain their supplied
-green convention. No Painter/default/backend claim follows from these tests.
+green convention. No reference program/default/backend claim follows from these tests.
 
 `tests/export/test_dds_writer.py`: 56 CPU cases pass in Debug, ReleaseSafe,
 ReleaseFast and ReleaseSmall. Pillow 12.2.0 independently opens all generated
@@ -107,7 +107,7 @@ test process, without changing the external checkout or global Git config.
 
 Item 2.6 remains open for the shipped DDS preset variant: no admitted
 `Unreal Engine (Packed)` observation/provenance was found for items 2.1-2.3.
-The native opt-in does not impersonate Painter JSON or establish UE 5.6
+The native opt-in does not impersonate reference JSON or establish UE 5.6
 import/cook acceptance, and no task acceptance is claimed here.
 
 ## 8. AO_Mixed recording request (authorship only, 2026-10-20)
@@ -128,7 +128,7 @@ Validation: eight targeted tests pass (12.29 s), covering the operand/UV grid,
 node state, format repeats, committed request versus generator/input hashes,
 request schema/job parsing and the provenance guard. Ruff and mypy pass for
 the three Python files. Evidence: `tmp/scratch/r131/junit.xml` and
-`tmp/scratch/r131/evidence.json`. These are authorship checks, not a Painter
+`tmp/scratch/r131/evidence.json`. These are authorship checks, not a reference
 recording or output-parity verdict.
 
 ## 9. Preset, provenance and DDS variant, offline (2026-10-20, decision 322)
@@ -144,18 +144,18 @@ Delivered in 7f7db23e:
 
 Ticked:
 - **2.2.** Evidence: `test_unreal_preset_packs_the_documented_layout`.
-- **2.4.** Evidence: `test_unreal_presets_load_unconfirmed`. The Painter name and its URL resolve to `unreal-engine-packed`, which is then refused on R-322 as decision 095 requires.
+- **2.4.** Evidence: `test_unreal_presets_load_unconfirmed`. The reference program name and its URL resolve to `unreal-engine-packed`, which is then refused on R-322 as decision 095 requires.
 - **3.6.** Both records validate against the schema on the CPU lane. Evidence: `test_unreal_presets_load_unconfirmed` and `test_export_presets.py::test_provenance_records_are_complete`.
 
 Still open:
 - **2.1.** Recording R-322 is not made, and its request is not authored yet.
 - **2.3.** The record has no observed-output hashes until R-322 is admitted.
-- **2.5.** No TGA writer exists, because stb is not vendored, and Painter's TGA files are not recorded.
+- **2.5.** No TGA writer exists, because stb is not vendored, and the reference program's TGA files are not recorded.
 - **2.6 and 2.7.** The shipped presets cannot export: they are refused on R-322, and their ORM reads AO_Mixed.
 - **2.10.** AO_Mixed is unchanged and still refused.
-- **2.8, 3.1 to 3.5 and 4.1.** These need Painter, UE 5.6 or the fitted ORM.
+- **2.8, 3.1 to 3.5 and 4.1.** These need the reference program, UE 5.6 or the fitted ORM.
 
-The dry run, the DDS companions, the receipts and the SpecularWeight gap are exercised only on a test-only copy, `variant_presets`. That copy's provenance says `confirmed`, and its ORM R reads `ambientOcclusion`. This is not shipped-preset, Painter-parity or UE 5.6 evidence (the decision 318 pattern).
+The dry run, the DDS companions, the receipts and the SpecularWeight gap are exercised only on a test-only copy, `variant_presets`. That copy's provenance says `confirmed`, and its ORM R reads `ambientOcclusion`. This is not shipped-preset, reference-parity or UE 5.6 evidence (the decision 318 pattern).
 
 Validation, CPU only, Debug `uzp-export-tests` built with `-j2`:
 - First run, 18 node ids: 16 passed and 2 failed. The failures were test-side: a skeleton without Emissive, and an inline `dds` key that is NotYetSupported (undocumented), not a ValueError. Exit 1.
@@ -172,7 +172,7 @@ Logs: `tmp/scratch/ue-preset/run1.{log,xml}` and `run2.{log,xml}`. Ruff and mypy
 
 ## 10. AO_Mixed stability controls (2026-10-23, decision 131 amendment)
 
-The current Painter 12.2.0 envelope now admits `ao-mixed-grid-l32f` and
+The current reference program 12.2.0 envelope now admits `ao-mixed-grid-l32f` and
 `ao-mixed-grid-l16-reopen3`. Their private record hashes and aggregate results are
 recorded in decision 131's 2026-10-23 amendment. L16 r2, r3 and r4 are identical,
 while r1 differs in AO_Mixed despite identical channel and mesh exports. L32F
@@ -231,9 +231,9 @@ and `zig fmt --check build.zig` pass.
 and `ReleaseSmall`. The same 19 authored writer cases pass against each of those
 three binaries, in addition to the Debug pytest run.
 
-Item 2.5 stays open: Painter TGA processing/file evidence R-322 and export
+Item 2.5 stays open: reference TGA processing/file evidence R-322 and export
 integration remain unadmitted. The public export configuration still refuses
-TGA; no PNG processing rules were silently reused. No Painter or GPU ran, and
+TGA; no PNG processing rules were silently reused. No reference program or GPU ran, and
 no Unreal preset or consumer acceptance is claimed.
 
 ## 12. TGA recorder preparation (2026-10-23)
@@ -247,7 +247,7 @@ includes this reader. Storage encoding retains the documented source basis.
 
 Validation: 150 CPU capture/TGA/envelope regressions pass; Ruff, format and mypy
 pass on all five changed Python files. Independent review also decoded 30 native
-writer files byte-exactly. This prepares recording only; actual Painter metadata
+writer files byte-exactly. This prepares recording only; actual reference metadata
 compatibility, item 2.5 and R-322 acceptance remain open.
 
 ## 13. R-322 requests and shelf readiness (2026-10-23)
@@ -284,7 +284,7 @@ experiment. These limits grant no tolerance or acceptance.
 Both R-322 colour-session controls and the AO product control are admitted.
 The four-control live batch took 118.067 seconds; initial CPU analysis took
 4.885 seconds, including 3.148 seconds for R-322, with no retries or fitting.
-Shared Painter lock recovery was operator-authorized; owned processes ended
+Shared reference lock recovery was operator-authorized; owned processes ended
 and lock release committed after the separate SourceSubstance session.
 
 Per Legacy/OCIO session, matched PNG8/TGA8 compares 16 maps, reopen compares
@@ -312,7 +312,7 @@ refused. No task acceptance or capability promotion follows from admission.
 
 `uzp-export-tests tga-processing-candidate <templates> <spec.json> <candidate-png8.json> <out.tga>`
 (tests/export/export_test.cpp) is a diagnostic route in the test binary only. After `ParseSpec`
-it sets the project's template to the spec's. It then hydrates every fill's blending with Painter's
+it sets the project's template to the spec's. It then hydrates every fill's blending with the reference program's
 insert defaults (`ApplyDefaultBlending`, decision 115; now inline in `python/stack_sync.h`, with the
 same rule and callers) and applies the authored blending over them. It encodes the
 spec's single planned PNG 8 file in memory through the diagnostic measure export (`EncodeExport`
@@ -336,7 +336,7 @@ PNG 8 bytes `export-diagnostic` writes to disk. Pillow decodes the TGA and that 
 size, layout, alpha and orientation, code for code, and reruns are deterministic. Refusals keep the
 model fields and stages (Setup, AO_Mixed and TGA as typed blocked plan refusals, malformed
 configuration as ValueError). Default and authored blending are hydrated. The API default-blending
-test passed after the extraction. The comparison with the admitted Painter TGA8 oracles is the
+test passed after the extraction. The comparison with the admitted reference TGA8 oracles is the
 router's separate replay. Channel, alias and blending hydration are resolved; it waits on the documented `SourceBitmap` colour-space defaults (a probe the router is outlining), so no oracle replay has run. Item 2.5 stays open.
 
 ## 16. Observed bitmap default colour spaces for the R-322 setup (2026-10-25)
@@ -386,7 +386,7 @@ uniqueness and every identity check kept. In the second, the native candidate re
 the failure; no completed comparison report was retained. The classifier stays v2 (compile_plan
 only).
 
-Painter's `Emissive` is the legacy alias of `EmissionColor` (decision 295). Decision 126 is
+The reference program's `Emissive` is the legacy alias of `EmissionColor` (decision 295). Decision 126 is
 amended to cover `EmissionColor` exactly where R-090 recorded it: an sRGB8 channel under legacy
 colour management. The export follows the same sRGB8 rule. The base value comes from one channel
 default restricted to template `default`, legacy colour management and sRGB8, applied by the
@@ -394,7 +394,7 @@ evaluator, the export and the recipe with the project's own colour management. A
 `EmissionColor` in a PNG is now refused instead of written linear, and an sRGB8 one under OCIO
 stays refused.
 
-Evidence: R-090/P10 rebuilt with `EmissionColor` matches Painter byte for byte, 96 files and
+Evidence: R-090/P10 rebuilt with `EmissionColor` matches reference byte for byte, 96 files and
 192/192 comparisons. The domain controls and export refusals pass. A missing `preflight` default
 on `store::OpenOptions` (since b28e25e8) had stopped `uzp-store-inspect-tests` from compiling; it
 is fixed in the header. The 4 OCIO emissive TGA targets stay outside the supported domain (sRGB8
@@ -424,7 +424,7 @@ Mock pipeline checks retain every referenced byte through inbox copying, includi
 stable repeats that deduplicate content blobs. All 29 new CPU cases and 21 affected
 recorder/provenance regressions pass; Ruff/mypy pass.
 
-All five controls are captured and admitted, one attempt per run. The owned Painter
+All five controls are captured and admitted, one attempt per run. The owned reference
 process ended and its lock was released. Offline verification resolved and re-hashed
 all 30 export references: 15/15 r1/reopen-r2 encoded-file pairs have identical hashes,
 which also establishes identical bytes and pixels without another decode. All 5/5
@@ -489,7 +489,7 @@ checks are exact. Neither side contains non-finite samples. In all nine
 source/condition matrices, all 196608 EXR samples belong to the existing 256
 sRGB8 operands; the corresponding PNG8 indices and PNG16 table codes have zero
 mismatches. The difference is visible in the common reconstructed code across
-formats. This does not identify a causal Painter stage or distinguish decode16
+formats. This does not identify a causal reference stage or distinguish decode16
 from quantization/storage, and the candidate remains rejected.
 
 `tools/parity/ocio16_rejected_diagnostic.py` verifies the preserved inputs before
@@ -541,7 +541,7 @@ checks remain valid; mypy, Ruff and formatting passed. The separate preexisting
 P22-B route-index failure was corrected with real route/owner assertions in
 commit `fc611fdb`, keeping both getters pending-evidence.
 
-No Painter capture, export, fit or production change was performed in this
+No reference capture, export, fit or production change was performed in this
 offline slice. Runtime still needs the bounded owned-process runner and a
 successful capability gate for each state. Export requests are not authorized
 by this preparation; item 2.5/R-322 and broader acceptance remain open.
@@ -552,18 +552,18 @@ The owned-process runner is committed in `tools/parity/recorder/raw_capability_c
 It uses the shared canonical lock, PID/start identity and CREATE-bound UUID checks,
 closed-state reopen guards and sticky ownership-loss refusal. READY location and
 counts are recorded privately before the final ownership check. Runtime fixes
-distinguish only the exact known bridge executable from Painter and use the
+distinguish only the exact known bridge executable from the reference program and use the
 canonical CLI response envelope and documented `Astra/<session>` owner. No bridge
 is imported or executed; a narrowly pinned negative process classifier is the
 only provenance exception. Raw capture performs neither exports nor admission.
 
-The first `calibration-float` capability run completed in its own Painter, wrote
+The first `calibration-float` capability run completed in its own reference program, wrote
 two private records and passed the public manifest gate. Cleanup stopped its
 process and released the lock. The store admitted the immutable capture, but
 capability validation refused it: the sole raised output is first-round setup
 `s15/set_color_space`. The authored request passed `Raw`; the recorder's actual
 bitmap table accepts `GenericColorSpace.Raw`, so it refused before calling the
-Painter API. This is not evidence that Painter lacks Raw. The private capture
+reference API. This is not evidence that the reference program lacks Raw. The private capture
 report SHA-256 is `0794f01d5db214a03c1dbfa96e94f5a4fe9953e9413d863d20fa8a9a8b2488a8`.
 The original request and admitted manifest remain unchanged, and no capability,
 transfer, fit, export or production behavior is accepted by this run.
@@ -577,7 +577,7 @@ setter and the old short key refuses first. Sixty-eight affected cases passed;
 mypy, Ruff and formatting passed. V2 runtime admission remains a separate gate;
 export requests still require successful capability evidence for their state.
 
-The V2 `calibration-float` capability completed in its own Painter, passed the
+The V2 `calibration-float` capability completed in its own reference program, passed the
 public manifest gate and admitted two private references. Cleanup stopped the
 owned process and released the lock. The capture report SHA-256 is
 `61d18c52b03f07bdf10f8fd0286c601702a3b1149b187425f912467c7bcbfede`.
@@ -619,7 +619,7 @@ the capability validation report hashes to
 `a3560baa27c0573c3a48a1ef6427796fe602937087bb8045fe007809dbf1f674`.
 The same sequence stopped before launching the normalization FLOAT capture:
 the unchanged memory preflight refused insufficient commit headroom. PNG16 did
-not start. No Painter or lock remained, and that refusal is preserved. This is
+not start. No reference program or lock remained, and that refusal is preserved. This is
 not a Raw capability failure or authorization to lower the memory threshold.
 
 `tools/parity/ocio16_raw_export_gate.py` revalidates all three exact admitted V3
@@ -634,7 +634,7 @@ collection still requires a fully gated owned collector.
 After a fresh resource preflight recovered, REV372 captured and admitted the two
 remaining V3 capabilities without repeating calibration. Both normalization
 FLOAT and PNG16 validated in both rounds, with no exports; cleanup left no
-Painter and released the lock. Their validation reports hash respectively to
+reference program and released the lock. Their validation reports hash respectively to
 `af7c66c7cddc6ab5f907120cbed7a584e5885daae5e89db8a03506be926e976d` and
 `97f836d6869c7ed29ecf6c2e199fde258716365416f8378868cd849b6b51833c`.
 All three V3 capabilities now validate. Readout identity, the Color flag and
@@ -663,7 +663,7 @@ has run at this checkpoint; input equality, fits, Color flag and production pari
 remain separate open requirements.
 
 The subsequent owned REV375 calibration FLOAT export completed with two maps and
-four admitted private references. The collector stopped its own Painter and
+four admitted private references. The collector stopped its own reference program and
 released its lock. The native FLOAT32 post-admission validation passed both
 rounds, including exact uint32 pixel equality. Capture report SHA-256:
 `fd11ab768fffdcfa6d25c7de0484770e95a41b10d302e38af6be016a1bb44ae5`;
@@ -674,7 +674,7 @@ output stability for calibration only; input identity and production parity
 remain unestablished.
 
 REV377 then captured, admitted and validated normalization FLOAT and PNG16,
-one owned Painter at a time. Each has two exports and exact native-bit equality
+one owned reference program at a time. Each has two exports and exact native-bit equality
 between its rounds; both processes stopped and the lock is free. Their validation
 reports hash respectively to
 `5475b2cbf569ba73652bb73bf4699dddfd301989ceda04d3fcd9fbe0699f3280` and
@@ -774,27 +774,27 @@ Private report SHA-256:
 `67e3bd716285700247409a72fd9a0f702285358087369ed3632901164a57ea44`.
 
 ## Paused analysis (2026-11-02, front F, stopped by owner: phase 3 waits on phases 1-2)
-- Mesh-supplied AO_Mixed (mesh-float-product s2/s3) is exact on all 65,536 values with w = f32(1+v), top 12 fraction bits; the reopen behaviour is deterministic (r2 = r3 = r4 in `ao-mixed-grid-l16-reopen3`). Residual: where Painter forms a*c it lands 1-2 ulps below at a few operand pairs (L16 r1 grid 8/1/0/8; isolation r1 4-9 pairs); no single-rounding f32 form explains it. Next: a dense control of exact float operands within +-4 ulps of each 12-bit lattice point. No code change; item 2.10 open.
-- AO_Mixed fit attempt (2026-11-08, CPU only, r1). R-131 `ao-mixed-grid` is recorded and admitted in the current envelope (with the l32f, l16-reopen3, mesh-float-product and precomposed controls); no new recording was needed or made. Found: in the session that built it, an L16 AO channel enters AO_Mixed as the unquantized Normal blend over the white base, float32(C al) + float32(1 - al) with al the opacity's L16 code (ties down), not as the stored L16 code. With v = float32(a c) and the quantizer above (round to the 2^-23 grid, 12 bits, nearest code ties down), the grid's r1 misses fall from 31/37/0/31 to 8/0/0/8 per set at every export, and the R-086a opacity sweep's single-fill sets (PNG 16 and its EXR twin) to 2/8/0/1/0. Residual, everywhere the operands are bit-exact exports: 2 texels per set (l32f s0/s1/s3, mesh-float-product s0/s1, precomposed-y s0-s3), where Painter's product lands 1-3 float32 ulps below float32(a c). It is not a function of the exact product (two pairs in one binade need incompatible offsets), so it depends on the operand bits. Rejected on the informative texels: every algebraic rewrite of a c with up to 5 leaves over +, -, x, fma; the GPU's measured pow/log2/exp2; RGB-to-scalar conversions; truncated multipliers and operands (14-24 bits); uniform and relative offsets; x K then x 1/K round trips (RN and hardware reciprocal). A per-mesh-code ulp table fits all trusted sets but is not a model. The goldens do not identify the operator. Separating recording (not authored): a constant 1.0 mesh times an authored L32F channel placed at every 12-bit step +-4 ulps (channel-side transform); the mirror with an explicit white channel (mesh side and quantizer); fixed mesh codes times channels that put the exact product at step + t ulp, t in [-3, 3] by half ulps (operand transform versus product rounding); PNG 8 and OpenEXR 32f with immediate repeats. Diagnostic: `python -m tools.parity.fit.ao_mixed_scan` (counts only; `allowed_shifts` checks an operand transform). The plan is unchanged, AO_Mixed stays refused and item 2.10 stays open.
+- Mesh-supplied AO_Mixed (mesh-float-product s2/s3) is exact on all 65,536 values with w = f32(1+v), top 12 fraction bits; the reopen behaviour is deterministic (r2 = r3 = r4 in `ao-mixed-grid-l16-reopen3`). Residual: where the reference program forms a*c it lands 1-2 ulps below at a few operand pairs (L16 r1 grid 8/1/0/8; isolation r1 4-9 pairs); no single-rounding f32 form explains it. Next: a dense control of exact float operands within +-4 ulps of each 12-bit lattice point. No code change; item 2.10 open.
+- AO_Mixed fit attempt (2026-11-08, CPU only, r1). R-131 `ao-mixed-grid` is recorded and admitted in the current envelope (with the l32f, l16-reopen3, mesh-float-product and precomposed controls); no new recording was needed or made. Found: in the session that built it, an L16 AO channel enters AO_Mixed as the unquantized Normal blend over the white base, float32(C al) + float32(1 - al) with al the opacity's L16 code (ties down), not as the stored L16 code. With v = float32(a c) and the quantizer above (round to the 2^-23 grid, 12 bits, nearest code ties down), the grid's r1 misses fall from 31/37/0/31 to 8/0/0/8 per set at every export, and the R-086a opacity sweep's single-fill sets (PNG 16 and its EXR twin) to 2/8/0/1/0. Residual, everywhere the operands are bit-exact exports: 2 texels per set (l32f s0/s1/s3, mesh-float-product s0/s1, precomposed-y s0-s3), where the reference program's product lands 1-3 float32 ulps below float32(a c). It is not a function of the exact product (two pairs in one binade need incompatible offsets), so it depends on the operand bits. Rejected on the informative texels: every algebraic rewrite of a c with up to 5 leaves over +, -, x, fma; the GPU's measured pow/log2/exp2; RGB-to-scalar conversions; truncated multipliers and operands (14-24 bits); uniform and relative offsets; x K then x 1/K round trips (RN and hardware reciprocal). A per-mesh-code ulp table fits all trusted sets but is not a model. The goldens do not identify the operator. Separating recording (not authored): a constant 1.0 mesh times an authored L32F channel placed at every 12-bit step +-4 ulps (channel-side transform); the mirror with an explicit white channel (mesh side and quantizer); fixed mesh codes times channels that put the exact product at step + t ulp, t in [-3, 3] by half ulps (operand transform versus product rounding); PNG 8 and OpenEXR 32f with immediate repeats. Diagnostic: `python -m tools.parity.fit.ao_mixed_scan` (counts only; `allowed_shifts` checks an operand transform). The plan is unchanged, AO_Mixed stays refused and item 2.10 stays open.
 
 ## R-322 confirmation, TGA and the OCIO 16-bit route (2026-11-09, decision 422)
 
 - **2.1, 2.3.** R-322 (admitted 2026-10-24, records `313c261b…` Legacy and `fd227d2a…` OCIO) confirms the layout: four maps `$mesh_$textureSet_<map>(_$colorSpace)(.$udim)` (BaseColor RGB + A opacity, ORM R AO_Mixed G roughness B metallic, Normal_DirectX, Emissive), PNG 8, dithering on the Normal only, no padding (own parameters raise), no SpecularWeight. The preset and its DDS variant take those names and parameters (the variant dithers nothing); both provenance records (version 2) name the two records, layout `confirmed`; the alias accepts `?version=8339356058946582545.spexp`. `test_unreal_preset.py::test_unreal_layout_matches_private_r322` reads the private readbacks, file lists and TGA/PNG equality (counts only).
-- **2.5, TGA.** `fileFormat: tga`, `bitDepth: 8` writes the PNG 8 codes through `EncodeTga` (R-322: TGA 8 equals PNG 8 in decoded values, 16 pairs per session); another depth, L/LA, dithering, a resize and an all-opaque alpha are refused. On R-322's Legacy cube the shipped preset's PNG 8 and TGA 8 equal Painter's r1 and r2 on every covered texel, the Normal's island edge aside (EXC-014), the receipt naming EXC-013 for all four files and EXC-014 for the Normal (`tests/export/test_unreal_r322_production.py`, 2 passed).
-- **2.5, the RGB16 OCIO route (decision 190 gap).** Fitted exactly: the sRGB8 code a 16-bit sRGB code stores under OCIO is a step function, 255 breakpoints measured on `ocio16-bitmap-srgb-basecolor` (field-a B holds every code); `python -m tools.parity.fit.ocio16_srgb8_breakpoints verify` reproduces every file of the control and of its two independent cyclic permutations at PNG 8, PNG 16 and OpenEXR 32f, r1 and r2 (24/24, 0 misses), decision 406's three ties included, and R-322's BaseColor and Emissive on covered texels. The float32 before the store is not identified (no formula fits the RGB32F control), so the route is admitted only as the one Normal fill at opacity 1 of its channel (`OcioSoleFill`); every other use stays refused. Natively (`sources.h` `OcioSrgb16Code`, `OcioBitmapUseOf`; `evaluate.cpp` `OcioSrgb16Decoded`): `tests/export/test_ocio16_srgb_fill.py` writes the three controls through the production export equal to Painter on every sample (4 passed, the refusal at opacity 0.5 included). R-322's 16-bit Data/DataSigned/NormalXYZLeft fills under OCIO read as Legacy (its OCIO ORM, Normal and BaseColor alpha equal the Legacy twin's in every probe). `$colorSpace` and EmissionColor's sRGB encode under OCIO follow R-322.
+- **2.5, TGA.** `fileFormat: tga`, `bitDepth: 8` writes the PNG 8 codes through `EncodeTga` (R-322: TGA 8 equals PNG 8 in decoded values, 16 pairs per session); another depth, L/LA, dithering, a resize and an all-opaque alpha are refused. On R-322's Legacy cube the shipped preset's PNG 8 and TGA 8 equal the reference program's r1 and r2 on every covered texel, the Normal's island edge aside (EXC-014), the receipt naming EXC-013 for all four files and EXC-014 for the Normal (`tests/export/test_unreal_r322_production.py`, 2 passed).
+- **2.5, the RGB16 OCIO route (decision 190 gap).** Fitted exactly: the sRGB8 code a 16-bit sRGB code stores under OCIO is a step function, 255 breakpoints measured on `ocio16-bitmap-srgb-basecolor` (field-a B holds every code); `python -m tools.parity.fit.ocio16_srgb8_breakpoints verify` reproduces every file of the control and of its two independent cyclic permutations at PNG 8, PNG 16 and OpenEXR 32f, r1 and r2 (24/24, 0 misses), decision 406's three ties included, and R-322's BaseColor and Emissive on covered texels. The float32 before the store is not identified (no formula fits the RGB32F control), so the route is admitted only as the one Normal fill at opacity 1 of its channel (`OcioSoleFill`); every other use stays refused. Natively (`sources.h` `OcioSrgb16Code`, `OcioBitmapUseOf`; `evaluate.cpp` `OcioSrgb16Decoded`): `tests/export/test_ocio16_srgb_fill.py` writes the three controls through the production export equal to the reference program on every sample (4 passed, the refusal at opacity 0.5 included). R-322's 16-bit Data/DataSigned/NormalXYZLeft fills under OCIO read as Legacy (its OCIO ORM, Normal and BaseColor alpha equal the Legacy twin's in every probe). `$colorSpace` and EmissionColor's sRGB encode under OCIO follow R-322.
 - **AO_Mixed on the Alpha-blend template** (needed by R-322's Legacy ORM): R-314's Legacy cube equals the operator on every covered texel at PNG 16 and PNG 8, r1 and r2 (`test_ao_mixed_islands.py::test_ao_mixed_of_a_legacy_fill_on_the_alpha_blend_template`); admitted with no AO layer or an AO fill at opacity 1.
-- **Still open in 2.5.** The R-322 TGA diagnostic now runs every Legacy target and the OCIO Normal and ORM; the OCIO BaseColor stops at `missing_base_value` for Opacity, which the OCIO session adds as L8 to the default project's channels (EmissionColor, added as sRGB8, would stop the same way). Decision 407's strict xfail narrows to that exact refusal (`OcioAddedBaseUnrecorded`); the facade's `source-bitmap-defaults-unreal-ocio` replay xfails on the same gap. The request `tier0/semantics/ocio-added-channel-bases` (empty plane, OCIO, Opacity L8 and EmissionColor sRGB8 added, OpenEXR 32f and PNG 16) is authored; recording it needs the Painter lock.
+- **Still open in 2.5.** The R-322 TGA diagnostic now runs every Legacy target and the OCIO Normal and ORM; the OCIO BaseColor stops at `missing_base_value` for Opacity, which the OCIO session adds as L8 to the default project's channels (EmissionColor, added as sRGB8, would stop the same way). Decision 407's strict xfail narrows to that exact refusal (`OcioAddedBaseUnrecorded`); the facade's `source-bitmap-defaults-unreal-ocio` replay xfails on the same gap. The request `tier0/semantics/ocio-added-channel-bases` (empty plane, OCIO, Opacity L8 and EmissionColor sRGB8 added, OpenEXR 32f and PNG 16) is authored; recording it needs the reference lock.
 - **2.9** (dithering, resize, dilation paddings) is not touched this round.
 - **Tests run** (affected only): `test_unreal_preset.py` (13), `test_unreal_r322_production.py` (2), `test_ocio16_srgb_fill.py` (4), `test_ao_mixed_islands.py` (8), `test_export_plan.py` colour-space/format/AO cases, `test_export_presets.py`, `test_tga_processing_candidate.py`, `test_tga_capture_replay.py` (xfail as narrowed), `test_export_encoders.py::test_ocio_encode_equals_painter_files`, `tests/python/test_bitmap_defaults.py`, `test_compositor_sources_projection.py::test_sources_on_the_cpu`, `tests/parity/test_recording_requests.py`, `tests/parity/recorder/test_gltf_pilots.py`, `tests/parity/tier1/test_native_round_adapters.py` naming cases.
 
 ## Pilot goldens and the OCIO added-channel bases (2026-11-10)
 
-- **Painter.** The Assets3D Painter lock was free and no Painter was running (nothing of the ChibiKnight session to save or close). Lock taken as `Claude` (seq 2366), released after the four recordings (seq 2367); every Painter process started was this session's own and was stopped.
-- **Recorder fix.** The first `record-script --launch` of `wand-v1-unreal` refused at the closing export: the preset `resource://starter_assets/Unreal Engine (Packed)?version=8339356058946582545.spexp` was undefined. In a fresh OCIO Painter `starter_assets` was still crawling; once the crawl ended, `list_resource_export_presets` lists that URL. `run_config_export` (`tools/parity/recorder/script_run.py`) now runs the documented shelf gate `wait_catalog_ready` before a configuration that names a `resource://` preset (`tests/parity/recorder/test_shelf_readiness.py`, 4 new cases).
-- **Recorded and admitted (OCIO, `--launch`), inbox runs deleted:** `phase3/tier1/wand-v1-unreal` (26 private records), `sash-v5-unreal` (26), `tunic-v10-unreal` (11), each r1, r1-repeat and r2. Painter's `$mesh` is the stem of the job's OBJ, as the runner expands it: `11-Varinha-Madeira-v1_low`, `25-Faixa-Cintura-v5-low`, `18-Tunica-v10-low`; three maps each (`BaseColor_sRGB`, `OcclusionRoughnessMetallic_Raw`, `Normal_Raw`; no pilot has an Opacity, Emissive or SpecularWeight channel).
-- **`tier0/semantics/ocio-added-channel-bases`** recorded and admitted (golden record `1862eb70911dfb89616d0be288c434413be0fc30740c12ace1bb1c7d0e77242f`, 18 private records; inbox run deleted). Opacity L8 and EmissionColor sRGB8 added empty under OCIO export 1.0 (OpenEXR 32f) and 65535 (PNG 16) at every texel, both steps of r1 and r2. Entered in `assets/templates/channel-defaults.json`, each restricted to template `default`, its format and `colour_management: "ocio"`; the template loader accepts `"ocio"` (Painter's pinned substance configuration) and one format under distinct colour managements (`src/evaluator/templates.cpp`, EVALUATOR.md section 3).
+- **The reference program.** The Assets3D reference lock was free and no reference program was running (nothing of the ChibiKnight session to save or close). Lock taken as `Claude` (seq 2366), released after the four recordings (seq 2367); every reference process started was this session's own and was stopped.
+- **Recorder fix.** The first `record-script --launch` of `wand-v1-unreal` refused at the closing export: the preset `resource://starter_assets/Unreal Engine (Packed)?version=8339356058946582545.spexp` was undefined. In a fresh OCIO the reference program `starter_assets` was still crawling; once the crawl ended, `list_resource_export_presets` lists that URL. `run_config_export` (`tools/parity/recorder/script_run.py`) now runs the documented shelf gate `wait_catalog_ready` before a configuration that names a `resource://` preset (`tests/parity/recorder/test_shelf_readiness.py`, 4 new cases).
+- **Recorded and admitted (OCIO, `--launch`), inbox runs deleted:** `phase3/tier1/wand-v1-unreal` (26 private records), `sash-v5-unreal` (26), `tunic-v10-unreal` (11), each r1, r1-repeat and r2. The reference program's `$mesh` is the stem of the job's OBJ, as the runner expands it: `11-Varinha-Madeira-v1_low`, `25-Faixa-Cintura-v5-low`, `18-Tunica-v10-low`; three maps each (`BaseColor_sRGB`, `OcclusionRoughnessMetallic_Raw`, `Normal_Raw`; no pilot has an Opacity, Emissive or SpecularWeight channel).
+- **`tier0/semantics/ocio-added-channel-bases`** recorded and admitted (golden record `1862eb70911dfb89616d0be288c434413be0fc30740c12ace1bb1c7d0e77242f`, 18 private records; inbox run deleted). Opacity L8 and EmissionColor sRGB8 added empty under OCIO export 1.0 (OpenEXR 32f) and 65535 (PNG 16) at every texel, both steps of r1 and r2. Entered in `assets/templates/channel-defaults.json`, each restricted to template `default`, its format and `colour_management: "ocio"`; the template loader accepts `"ocio"` (the reference program's pinned reference configuration) and one format under distinct colour managements (`src/evaluator/templates.cpp`, EVALUATOR.md section 3).
 - **Xfails removed.** `test_r322_tga_capture_diagnostic` (decision 407's strict xfail) passes: complete, 32 of 32 targets classified (Legacy and OCIO: BaseColor, Emissive and ORM candidates `different` under the candidate's declared padding bypass, Normal `blocked` at compile_plan; a diagnostic, not parity). The facade's `source-bitmap-defaults-unreal-ocio` replay passes. Production parity of the preset on R-322's Legacy cube stays `test_unreal_r322_production.py` (covered texels equal).
-- **Pilot Tier 1 (item 3.1).** Wand v1, Sash v5 and Tunic v10: every covered texel of BaseColor and ORM equals Painter's r1; the Normal differs only on covered island-edge texels (EXC-014: 43, 872 and 25,382); uncovered texels are the padding (EXC-013); both rebuilds repeatable. 3 passed in 908 s (GPU, ReleaseFast `UzPainter.exe` built by the fixture).
+- **Pilot Tier 1 (item 3.1).** Wand v1, Sash v5 and Tunic v10: every covered texel of BaseColor and ORM equals the reference program's r1; the Normal differs only on covered island-edge texels (EXC-014: 43, 872 and 25,382); uncovered texels are the padding (EXC-013); both rebuilds repeatable. 3 passed in 908 s (GPU, ReleaseFast `UzPainter.exe` built by the fixture).
 - **Tests run (affected only):** `test_compositor_tile_dag.py::test_template_library`, `test_tga_capture_replay.py`, `tests/python/test_bitmap_defaults.py`, `test_pyapi_recipe.py::test_an_added_emissioncolor_takes_its_scoped_default_in_the_dump_and_rebuild`, `test_specularweight_base.py`, `test_unreal_r322_production.py`, `test_ocio16_srgb_fill.py` (85 passed); `tests/parity/recorder/test_shelf_readiness.py` and `test_gltf_sidecars.py` (35 passed); `tests/parity/test_recording_requests.py` (49 passed, 1 skipped); `test_unreal_r322_production.py` again after item 3.4's check (2 passed); `test_unreal_pilots.py` (3 passed). Ruff, format and mypy pass on the touched Python files.
 - **Still open.** 2.8, 3.2, 3.3 and 3.5 need a UE 5.6 project folder on the owner's machine (decision 028), which has not been named; nothing about UE import or cook is claimed. 2.9 (PNG 8 dithering of float channels and virtual normals, OpenEXR dithering, sRGB8 and virtual-normal downscales, the `color`, `transparent` and `diffusion` paddings) is an open fit: decisions 103 and 349 time-boxed it without a model; not attempted this round. 4.1 waits on the UE 5.6 fixture, so the task is not archived.
 

@@ -15,9 +15,9 @@ This pass tested hypotheses that decision 176 did not test:
 
 It also checked whether the offset is a bilinear sampling-position bias.
 
-The data is the same as decision 176's: the P-ramp probes `export-padding-ramp-{r1,r2,r15}-{p0,p25,p75}-v2` (1024) and the P-tie probes `export-padding-tie-512` and `export-padding-tie-2048-v2`. Each is User0 RGB32F at r1 step 10, where R = (x + 0.5)/N and G = (y + 0.5)/N. Everything ran on the CPU from the private store, without Painter, within a 2-hour time box. Comparison is on float32 bit patterns, with no tolerance. Only counts are recorded here, and the scripts stay in private scratch (`pad184/`).
+The data is the same as decision 176's: the P-ramp probes `export-padding-ramp-{r1,r2,r15}-{p0,p25,p75}-v2` (1024) and the P-tie probes `export-padding-tie-512` and `export-padding-tie-2048-v2`. Each is User0 RGB32F at r1 step 10, where R = (x + 0.5)/N and G = (y + 0.5)/N. Everything ran on the CPU from the private store, without the reference program, within a 2-hour time box. Comparison is on float32 bit patterns, with no tolerance. Only counts are recorded here, and the scripts stay in private scratch (`pad184/`).
 
-Every residual below counts the uncovered texels whose RGB bits differ from Painter's export:
+Every residual below counts the uncovered texels whose RGB bits differ from the reference program's export:
 - **ring**: uncovered and 8-adjacent to a covered texel;
 - **gutter**: every other uncovered texel.
 
@@ -31,7 +31,7 @@ The totals are:
 | r2 | 1,544 | 965,112 |
 | r15 | 2,568 | 833,016 |
 
-Every hypothesis was run in two seedings. "From coverage" builds the ring itself. "From Painter's ring" is seeded with Painter's own ring, so it isolates the propagation.
+Every hypothesis was run in two seedings. "From coverage" builds the ring itself. "From the reference program's ring" is seeded with the reference program's own ring, so it isolates the propagation.
 
 ## Findings
 
@@ -41,11 +41,11 @@ Every hypothesis was run in two seedings. "From coverage" builds the ring itself
 
 **Results.**
 - From coverage, every probe misses 99.8–100 % of the ring and 99.6–100 % of the gutter. For example: tie-512 780/249,076, r1-p0 2,056/915,448, tie-2048 3,084/3,994,612.
-- From Painter's ring, it still misses most of the gutter:
+- From the reference program's ring, it still misses most of the gutter:
   - box upsampling: tie-512 236,800; r1-p0 833,920; r1-p75 915,448; r2-p0 883,584; r15-p0 833,004; tie-2048 3,798,016;
   - bilinear upsampling: 100 % of the gutter on every probe.
 
-**Why it fails.** Painter's far gutter is not a blend. 99.93 % of gutter texels (248,906 of 249,076 on tie-512) are bit-exact copies of one ring texel's value, constant along rays.
+**Why it fails.** The reference program's far gutter is not a blend. 99.93 % of gutter texels (248,906 of 249,076 on tie-512) are bit-exact copies of one ring texel's value, constant along rays.
 
 The values that decision 176 found in no ring texel are not a pyramid average either. On tie-512 every one is the value of the single covered texel at (y 353, x 415). A point-sampled level-1 texel would give that value, because it is the bottom-right of its 2×2 block. Even so, no push-pull variant reproduces the surrounding per-row ring copies.
 
@@ -56,13 +56,13 @@ The values that decision 176 found in no ring texel are not a pyramid average ei
 | Seeding | Synchronous | In place, row-major | In place, serpentine |
 |---|---|---|---|
 | From coverage | ring 763/780, gutter 232,582 | gutter 249,076 | gutter 249,076 |
-| From Painter's ring | gutter 232,339 | gutter 249,075 | gutter 249,075 |
+| From the reference program's ring | gutter 232,339 | gutter 249,075 | gutter 249,075 |
 
 These counts are for tie-512. The other probes behave the same, for example:
 - r1-p0, synchronous: 904,011 of 915,448 gutter texels missed;
 - tie-2048: 3,814,869 missed.
 
-**Why it fails.** The second ring is a straight copy of the first ring in Painter, not a mean of it. Averaging mixes the ±offset ring texels and breaks bit equality from the second ring outward.
+**Why it fails.** The second ring is a straight copy of the first ring in the reference program, not a mean of it. Averaging mixes the ±offset ring texels and breaks bit equality from the second ring outward.
 
 ### 3. Edge extrusion: rejected
 
@@ -82,7 +82,7 @@ The second variant is what a rasterised extrusion with clamped UVs would produce
   - tie-2048: 1,507,240 gutter.
 
 **Why it fails.**
-- Painter's gutter rays copy the ring value with its ±k·2⁻¹⁵ offset. They do not copy the clamped centre.
+- The reference program's gutter rays copy the ring value with its ±k·2⁻¹⁵ offset. They do not copy the clamped centre.
 - The far values sit at texel centres (287, not 287.5). They do not sit on the geometric edge.
 
 ### 4. The ring offset is not a sampling-position bias of a bilinear fetch
@@ -134,7 +134,7 @@ Every cluster touches column 0, column N − 1 or row 0. The image interior is e
 | Jump flood | starting step N to N/16, with or without +1 / +2 passes, seeded by ring | 52 at best | 7,046 at best |
 | Exact coarse-to-fine Voronoi | base level 3, 5 or 7, parent 3×3 neighbourhood | 171 | 8,426 |
 
-None reproduces Painter's border clusters. On tie-512 the jump flood does not err where Painter does (the left cluster), and it errs where Painter is right.
+None reproduces the reference program's border clusters. On tie-512 the jump flood does not err where the reference program does (the left cluster), and it errs where the reference program is right.
 
 ## Decision
 

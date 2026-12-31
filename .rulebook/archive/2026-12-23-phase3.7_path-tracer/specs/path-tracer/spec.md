@@ -18,7 +18,7 @@ Given a Tier 3 comparison whose statistics fall inside a proposed bound that the
 When the Tier 3 report is produced
 Then the comparison MUST be reported `blocked` and the proposal MUST be listed for owner approval
 
-### Requirement: Painter Iray Capability Scope
+### Requirement: reference Iray Capability Scope
 The capability manifest MUST report `painter_iray` as supported only for the fixture classes and project configurations covered by approved register entries, and MUST list every other configuration as a gap.
 
 #### Scenario: Unapproved configuration

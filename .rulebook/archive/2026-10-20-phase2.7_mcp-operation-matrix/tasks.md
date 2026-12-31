@@ -21,7 +21,7 @@
 - [x] 5.3 Run tests and confirm they pass
 
 ## 6. Notes (scope splits and evidence)
-- Recordings: none. The matrix maps UzPainter's own control plane (the registered MCP tools) to the requirements and the capability manifest. It reproduces no Painter behaviour.
+- Recordings: none. The matrix maps UzPainter's own control plane (the registered MCP tools) to the requirements and the capability manifest. It reproduces no reference behaviour.
 - 1.1: left open on purpose, as phase2.6 left its own 1.1. phase2.4_supervisor-worker and phase2.6_mcp-typed-tool-families are merged on main but not accepted:
   - phase2.4 waits on the Vulkan device cases (decision 121), the hosted CPU lane and G1.
   - phase2.6 has its 1.1 and 3.5 open.

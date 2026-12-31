@@ -34,7 +34,7 @@
   - `painter_viewport` renders offscreen on the process's GPU from a CPU evaluation of the committed revision;
   - the receipt `uzpainter/capture-receipt/1`;
   - the shim and the worker tool.
-- 2.1: `src/python/capture.{h,cpp}` with `CaptureArguments` (mode, path, camera, size, samples, seed, preset, stack). It is bound as `uzpainter.render.capture` (`bind_display.cpp`), and the `capture` gap stub is removed. The pass takes a `CameraPose` (eye and basis; `viewport.{h,cpp}`), so a Painter camera record renders as its `Rx @ Ry @ Rz` frame. The orbit cameras of the window and of the goldens render byte-identically (`viewport-golden` green).
+- 2.1: `src/python/capture.{h,cpp}` with `CaptureArguments` (mode, path, camera, size, samples, seed, preset, stack). It is bound as `uzpainter.render.capture` (`bind_display.cpp`), and the `capture` gap stub is removed. The pass takes a `CameraPose` (eye and basis; `viewport.{h,cpp}`), so a reference camera record renders as its `Rx @ Ry @ Rz` frame. The orbit cameras of the window and of the goldens render byte-identically (`viewport-golden` green).
 - 2.2: every capture reads the committed revision once (and refuses inside an open Transaction), evaluates it synchronously on a CPU evaluator and records that revision. The pass uploads its buffers, places barriers, dispatches and waits in one submission, and only then reads back.
 - 2.3: the scene comes from the window's own builder, `preview::SceneOf` (moved to `src/preview/scene.cpp`). The display configuration is checked before any evaluation or device.
   - The process's GPU is the worker's engine, or `run`'s `--gpu-backend` device created per capture (`SetCaptureGpu`).
@@ -47,11 +47,11 @@
 - 2.7: `adapters/assets3d/runner.py`. `save_viewport(path, w, h, _)` calls `uzpainter.render.capture(path, "painter_viewport", size=(w, h))` and raises its errors unchanged (`MIGRATIONS.md` M3).
 - 2.8: worker tool `capture {mode, path, camera?, size?, samples?, seed?, preset?, texture_set?, stack?}`: non-mutating and listed `gpu: true`. Only `painter_viewport` checks the device. The path stays inside `--output-root`, and the tool returns the receipt (`src/supervisor/SUPERVISOR.md`).
 - Scope today (decision 148):
-  - `painter_viewport` renders only the pinned OCIO configuration, and every project UzPainter creates is Legacy. Its tests therefore use an OCIO bundle without fill sources (`tests/preview/conftest.py` `ocio_bundle`): a Legacy export-bundle whose manifest declares OCIO with Painter's config hash.
+  - `painter_viewport` renders only the pinned OCIO configuration, and every project UzPainter creates is Legacy. Its tests therefore use an OCIO bundle without fill sources (`tests/preview/conftest.py` `ocio_bundle`): a Legacy export-bundle whose manifest declares OCIO with the reference program's config hash.
   - The diagnostic modes run on Legacy projects only, because the export refuses OCIO.
   - Rendering painted OCIO projects waits on phase1.15_compositor-colour-fits (OCIO creation, fill sources under OCIO) and phase1.18_export-engine (OCIO export).
   - An orthographic camera was a release gap owned by phase2.3_realtime-preview; it renders since decision 163.
-  - `field_of_view` is used as the vertical angle: a UzPainter convention, not a measured Painter fact (square captures are unaffected).
+  - `field_of_view` is used as the vertical angle: a UzPainter convention, not a measured reference fact (square captures are unaffected).
   - Open for the owner: the render standard's screen-space Base-color viewport pass is not one of these modes, and no task owns it yet.
 - Tests (2026-10-12, owner machine, RTX 4090, driver 32.0.16.1714), each run once, re-running only failures:
   - `tests/preview/test_preview_capture.py`: 7 passed.

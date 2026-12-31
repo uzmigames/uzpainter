@@ -9,10 +9,10 @@ Conventions as in [01](01-pipeline-overview.md): paths relative to `E:\UzmiGames
 1. Read the reference enlarged 4×; list each visual feature with its scale in mm and its colour.
 2. Build one mask per feature, computed in 3D per texel on the low from real geometry: high normal/ridge, geodesic distance to edges, AO, convexity, labelled parts, seeded 3D noise. Export 4K 16-bit masks.
 3. Base colour comes from reference-derived samples: Astra generates flat BaseColor swatches, projected in 3D.
-4. In Painter each layer is a uniform-colour fill with one bitmap mask, grouped by material, kept editable. Height is layered at broad, intermediate and fine scales.
-5. Review Base Color and the lit material next to the enlarged reference, in the visible Painter.
+4. In the reference program each layer is a uniform-colour fill with one bitmap mask, grouped by material, kept editable. Height is layered at broad, intermediate and fine scales.
+5. Review Base Color and the lit material next to the enlarged reference, in the visible the reference program.
 
-**F** — "Generic grunge or smart-mask stacks are not the material's character; they were rejected on pads v4c–v7" (same section). The body v3 and bracer stacks (smart masks, smart materials) predate or sit beside this rule (`Docs/Lessons/painting-texture-sets-by-anatomy.md`: "a pilha smart/grunge é história do corpo, não substitui o padrão atual"). The standard does not retire existing recipes: the bracer leather family is LOCKED on Painter's `starter_assets/Leather Damaged` (`SM/22-Bracal-Direito/report.json → leather_family_recipe_r9`), so migration and parity tests still have to reproduce it (08, MAT-04).
+**F** — "Generic grunge or smart-mask stacks are not the material's character; they were rejected on pads v4c–v7" (same section). The body v3 and bracer stacks (smart masks, smart materials) predate or sit beside this rule (`Docs/Lessons/painting-texture-sets-by-anatomy.md`: "a pilha smart/grunge é história do corpo, não substitui o padrão atual"). The standard does not retire existing recipes: the bracer leather family is LOCKED on the reference program's `starter_assets/Leather Damaged` (`SM/22-Bracal-Direito/report.json → leather_family_recipe_r9`), so migration and parity tests still have to reproduce it (08, MAT-04).
 
 **F** — Visual depth rules (`AGENTS.override.md` → "Paint must have visual depth…"; "Definition independent of the lighting"): build broad / intermediate / fine scales; cavities must read as recessed relief (Normal/Height + darkened recess + roughness), not coloured dots; AO and fine cavity darken BaseColor in their own editable layers; deliver a 16-bit AO map wired as glTF occlusion.
 
@@ -23,17 +23,17 @@ Conventions as in [01](01-pipeline-overview.md): paths relative to `E:\UzmiGames
 | Field | Meaning |
 |---|---|
 | `title` | Name of the root group that `sync` rebuilds |
-| `groups[]` | `{key, name, mask: null or "M_name", replace_height: bool}`, listed bottom to top. The docstring advises leaving the first group unmasked (two complementary group masks let Painter's default material show at the seam); the code does not enforce it (line 87), and the staff v10 (`M_wood`) and hat v8 (`M_felt`) stacks start with a masked group |
+| `groups[]` | `{key, name, mask: null or "M_name", replace_height: bool}`, listed bottom to top. The docstring advises leaving the first group unmasked (two complementary group masks let the reference program's default material show at the seam); the code does not enforce it (line 87), and the staff v10 (`M_wood`) and hat v8 (`M_felt`) stacks start with a masked group |
 | `layers[]` | `{id, group, name, mask: null or "M_name", base: [r,g,b] (0–1 or 0–255, sRGB) or base_tex: "T_name", rough, metal, height, spec, op}`, listed bottom to top inside each group |
 | `base` | Uniform BaseColor (sRGB) |
 | `base_tex` | `<masks>/T_name.png` used as BaseColor bitmap (sRGB, already projected into the final UV; scale 1, RepeatNone, BilinearHQ) |
-| `rough` / `metal` / `spec` / `height` | Uniform `SpecularRoughness`, `BaseMetalness`, `SpecularWeight` (OpenPBR specular weight; channel must exist; used on 3 hat v8 layers), `Height` (Linear Dodge per the docstring; `sync` does not set the fills' Height blend, so the effective mode is Painter's default, not read back by the tool) |
+| `rough` / `metal` / `spec` / `height` | Uniform `SpecularRoughness`, `BaseMetalness`, `SpecularWeight` (OpenPBR specular weight; channel must exist; used on 3 hat v8 layers), `Height` (Linear Dodge per the docstring; `sync` does not set the fills' Height blend, so the effective mode is the reference program's default, not read back by the tool) |
 | `op` | BaseColor opacity only (in `smart`, `op` applies to every active channel) |
 | Mask | Black-background layer mask + fill effect with the bitmap resource, UV projection |
 
 **F** — The `smart` config: `{layers:[{name, color, rough, height, op, blend, mask:{type:"smart_mask"|"grunge", name, tiling, params, levels:[in_min,in_max,gamma]}}]}`; smart masks read the set's baked mesh maps; grunges are triplanar with a `Levels` effect (same source).
 
-## 3. Where masks come from (computed outside Painter)
+## 3. Where masks come from (computed outside the reference program)
 
 | Input field | How it is computed | Source |
 |---|---|---|
@@ -45,7 +45,7 @@ Conventions as in [01](01-pipeline-overview.md): paths relative to `E:\UzmiGames
 | AO | Cycles AO high→low (see 03) | Same |
 | `highrelief.npz` | High positions/normals/relief vs Laplacian-smoothed copy (default 120 iterations; pauldron v9 needs 40) | F — `Pipeline/painting/garment_blender_io.py`; `Docs/Library/Recipes/painting/hammered-iron-v9.json` |
 | Construction tables | For generated pieces the masks come from the generator itself (stitch phase, holes, edges, tab outlines) | F — `Pipeline/retopology/waist-v5/README.md` → "Máscaras" |
-| Painter curvature | The Painter-baked Curvature mesh map is exported (temporary layer) and fed back into `leather_distress_masks.py --curvature` | F — `SM/22-Bracal-Direito/report.json → leather_family_recipe_r9.masks` |
+| Reference curvature | The reference-baked Curvature mesh map is exported (temporary layer) and fed back into `leather_distress_masks.py --curvature` | F — `SM/22-Bracal-Direito/report.json → leather_family_recipe_r9.masks` |
 
 | Mask script | Main masks | Archetype | Source |
 |---|---|---|---|
@@ -61,15 +61,15 @@ Conventions as in [01](01-pipeline-overview.md): paths relative to `E:\UzmiGames
 
 **F** — All masks are 16-bit PNG with padding; colour textures `T_*` are sRGB 8-bit; image rows are flipped relative to the raster convention (`iron_material_masks.py` catalogue block; `regularize_garment_trim.py` docstring).
 
-## 4. Painter-native features actually used
+## 4. Reference-native features actually used
 
 | Feature | Where | Type | Source |
 |---|---|---|---|
 | Fill layers, groups, layer masks, fill effects with bitmaps, Levels, Sharpen filter, Paint effect, a paint layer | Hat v5 (22 fill layers, 20 fill effects, 8 generators, 4 groups, 4 filters, 1 paint effect, 1 levels, 1 paint layer — counted this session) | F | `SM/10-Chapeu/report.json → painter_recipe.node_details` |
 | Blend modes | Normal, Linear Dodge (Height), Normal Map Detail (Normal channel), Replace, Subtract (mask), Multiply, Passthrough, Lighten | F | Same (counted this session) |
 | Generators | Metal Edge Wear (user-authored black-accent layer), Mask Builder – Legacy (AO + concave curvature), Mask Editor, Dirt | F | Same; `.claude/skills/pbr-painting/REFERENCE.md` table; `.claude/skills/pbr-painting/SKILL.md` sources list |
-| Generators depend on Painter mesh maps (WSN, position, curvature, AO, thickness) | Hat v5 node resources reference `world space normal / position / curvature / ambient occlusion / thickness Hat_Surface.001` | F | Same |
-| Substance materials | `fabric_felt`, `leather_grain`, Fabric Burlap (scale 5 vs factory 32), Leather Pattern (triplanar 0.55–0.9) | F | `.claude/skills/pbr-painting/REFERENCE.md`; SKILL.md → "Pano grosso", "Couro com metal sem ID" |
+| Generators depend on reference mesh maps (WSN, position, curvature, AO, thickness) | Hat v5 node resources reference `world space normal / position / curvature / ambient occlusion / thickness Hat_Surface.001` | F | Same |
+| graph materials | `fabric_felt`, `leather_grain`, Fabric Burlap (scale 5 vs factory 32), Leather Pattern (triplanar 0.55–0.9) | F | `.claude/skills/pbr-painting/REFERENCE.md`; SKILL.md → "Pano grosso", "Couro com metal sem ID" |
 | Smart materials | Leather Damaged, Bronze Armor (starter assets), a forged-iron smart material (hat v5) | F | `SM/22-Bracal-Direito/report.json → painting.stack_top_to_bottom`; REFERENCE.md |
 | Smart masks | Dirt Cavities, Edge Dirty Cracks, Edges Uber, Ground Dirt, Dust Dirty, Occlusion Strong | F | `SM/00-Corpo/report.json → painting_v3.smart_layers`; SKILL.md → "00-Corpo v4" |
 | Grunges / procedurals | grunge_rock, grunge_stone_details, grunge_dirt_large, dirt_spots_dense_small, bnw_spots_2/3, grunge_scratches(_fine/_dirty), grunge_rust_fine, grunge_humidity, Grunge Map 009/012, gaussian_spots_2, dirt_1, cracks_leather, fabric_linen | F | `SM/00-Corpo/report.json → painting_v3`; `SM/10-Chapeu/report.json → painter_recipe.node_details` (resource names counted this session) |
@@ -111,13 +111,13 @@ Conventions as in [01](01-pipeline-overview.md): paths relative to `E:\UzmiGames
 |---|---|---|
 | Isolate every material in all channels (BaseColor, Height, Normal, Roughness, Metallic); an unmasked base leaks Height/Normal under other materials | Cloth relief invaded leather and metal on the hat | F — `.claude/skills/pbr-painting/SKILL.md` step 5; `Docs/Lessons/painting-material-isolation-all-channels.md` |
 | Activate channels before setting uniform sources | Setting channels afterwards resets fills to white | F — `Docs/Lessons/painting-fill-channel-order.md` |
-| Keep the bottom group unmasked, or otherwise guarantee a defined base under complementary masks | Complementary group masks expose Painter's default grey at seams. The staff v10 and hat v8 start with masked groups, so this is advice, not a schema rule | F — REFERENCE.md → "Armadilhas desta rodada"; `painter_layer_stack.py` lines 34, 87; `Pipeline/retopology/staff-v10/paint/stack-staff.json`; `Pipeline/retopology/hat-v6/paint/stack-hat-v8.json` |
-| Separate colour from relief; check the actually active channels and exported maps | Hat v4 lost relief: Normal was not an active channel although the substance parameter was on | F — REFERENCE.md → "Correção do tecido liso na v5" |
+| Keep the bottom group unmasked, or otherwise guarantee a defined base under complementary masks | Complementary group masks expose the reference program's default grey at seams. The staff v10 and hat v8 start with masked groups, so this is advice, not a schema rule | F — REFERENCE.md → "Armadilhas desta rodada"; `painter_layer_stack.py` lines 34, 87; `Pipeline/retopology/staff-v10/paint/stack-staff.json`; `Pipeline/retopology/hat-v6/paint/stack-hat-v8.json` |
+| Separate colour from relief; check the actually active channels and exported maps | Hat v4 lost relief: Normal was not an active channel although the graph parameter was on | F — REFERENCE.md → "Correção do tecido liso na v5" |
 | Measure relief: angle between exported Normal and mesh-only normal per material; fibres/grain/cracks need Height 0.01–0.03 (0.002–0.006 is "practically nothing"); ~5° read as leather, 20° as tree bark (case guidance from the hat and bracer, not a universal depth) | Flat "plastic" look | F — SKILL.md → "Realismo" |
 | 20/80 rule: ~80 % of the read from medium/large forms, 20 % fine detail | Fine noise over flat colour fails | F — SKILL.md → "Realismo" |
 | Dirt hierarchy (dust, soil in recesses by AO, old oily grime, particles), each with own colour/roughness/mask; convex curvature subtracted from dirt; dirt is brown/grey, not a darker material tone; Metallic 0 on dirt over metal | Hat "too clean / washed" | F — SKILL.md → "Realismo" |
 | Value check: p10/p50/p90 luminance per region vs reference under `ref_match` | High darks are the signature of "washed" | F — SKILL.md → "Realismo"; `AGENTS.override.md` §4 |
-| AO in three uses: exported 16-bit AO map (glTF occlusion), fine cavity multiplied into albedo, moderate AO layer in albedo; the same corrected AO is the Painter AO mesh map (hat v8) | Definition independent of lighting | F — SKILL.md → "Realismo"; `Docs/Lessons/painting-ao-ray-misses-and-definition.md` |
+| AO in three uses: exported 16-bit AO map (glTF occlusion), fine cavity multiplied into albedo, moderate AO layer in albedo; the same corrected AO is the reference AO mesh map (hat v8) | Definition independent of lighting | F — SKILL.md → "Realismo"; `Docs/Lessons/painting-ao-ray-misses-and-definition.md` |
 | Felt and other fibrous cloth: lower OpenPBR SpecularWeight (felt 0.5, leather/iron 1.0) instead of darkening the albedo or changing the light | Default dielectric specular put a grey veil of +20–30 in G/B on the felt under `ref_match` | F — `Docs/Lessons/painting-felt-specular-veil.md`; `SM/10-Chapeu/report.json → v8.specular` |
 | Swatches are not measured albedo; only BaseColor; relief/roughness stay procedural | Photo RGB includes light and camera | F — `Docs/Library/README.md`; `Docs/Lessons/painting-swatch-colour-not-procedural.md` |
 | Calibrate procedural projection scale on the exported mask; `projection_3d.scale` is not metres (0.16 subpixel vs 16 broad spots) | Wrong frequency | F — SKILL.md → "Mandatory visual depth"; `Docs/Lessons/painting-depth-three-scales.md` |

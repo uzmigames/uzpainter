@@ -77,7 +77,7 @@ Scope: how UzEngine is built, how standalone executables are produced, what must
 | A. Python over a C API DLL (`ctypes`/`cffi`) — **in-process** | `zig build -Ddll=true` → `uzengine_runtime.dll` with `extern "C"` `uz_*` (`runtime.h`); the N-API addon shows the DLL host pattern | Low | UzPainter would expose its own `uzp_*` C API. The DLL runs inside the Python process: a GPU/driver crash takes Python down too, so this gives **no** crash isolation |
 | A2. Python client + UzPainter worker process (RPC over stdio/pipe) | the extension forks a worker for crash containment (`extension/src/runtime-client.ts` line 411, `child_process.fork`); the CLI prefixed-JSON protocol (`08-…` §2.4) | Medium | process isolation; needs a job/state protocol (`08-…` §5) |
 | B. Embedded CPython inside `UzPainter.exe` | none; would be a new thirdparty (CPython + pybind11/nanobind) | Medium–High (MSVC CRT vs Zig/mingw ABI concerns like FFX 1.1.4 needed a wrapper DLL — `build.zig` lines 833-845) | Mirror the Lua registry-pointer pattern for subsystem access |
-| C. Keep LuaJIT alongside | already linked | None | Useful for parity with engine scenes; not a Substance-style Python API |
+| C. Keep LuaJIT alongside | already linked | None | Useful for parity with engine scenes; not a reference-style Python API |
 
 ## 5. Hosting pattern reference (N-API) — what to copy, what to avoid
 

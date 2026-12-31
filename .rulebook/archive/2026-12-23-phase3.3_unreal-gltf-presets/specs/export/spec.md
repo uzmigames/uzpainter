@@ -9,10 +9,10 @@ When the UE 5.6 import fixture and the glTF consumer fixture run
 Then both import without error and each map is bound with its specified channel packing and colour space
 
 ### Requirement: Preset Output Parity Before Shipping
-Each shipped Unreal or glTF preset SHALL produce files whose decoded values equal Painter's output for the same preset on the same project, unless an owner-approved exception covers the difference.
+Each shipped Unreal or glTF preset SHALL produce files whose decoded values equal the reference program's output for the same preset on the same project, unless an owner-approved exception covers the difference.
 
 #### Scenario: Unapproved difference blocks the preset
-Given the tunic v10 ORM map exported by UzPainter differs in one texel from Painter's export of the same preset
+Given the tunic v10 ORM map exported by UzPainter differs in one texel from the reference program's export of the same preset
 When the output-parity comparison runs with no matching entry in `parity/exceptions.json`
 Then the preset fails its parity test and is not shipped
 

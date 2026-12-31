@@ -1,7 +1,7 @@
 {
   "id": 320,
   "slug": "320-default-export-path",
-  "title": "The native default export folder stays under Documents/UzPainter; the facade returns Painter's observed application folder without using it, pending exact replay evidence",
+  "title": "The native default export folder stays under Documents/UzPainter; the facade returns the reference program's observed application folder without using it, pending exact replay evidence",
   "status": "accepted",
   "date": "2026-10-20",
   "relatedTasks": [

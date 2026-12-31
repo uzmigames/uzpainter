@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-### Requirement: Painter-equal export processing
+### Requirement: reference-equal export processing
 Padding, resize, dithering and bit-depth/colour encoding SHALL reproduce the Tier 0 export goldens exactly on decoded pixels at native depth.
 
 #### Scenario: Infinite padding at 16 bit
