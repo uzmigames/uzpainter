@@ -26,7 +26,7 @@ Same head, same lamp, same camera, today and new. The heads of Assets3D were onl
 3. **Shader**: bends the view into the cornea, lights the iris as a bowl, lets tall strands shift and throw a small shadow, mirrors the room on the wet surface. The Goatfiend also glows, its vessels a little.
 4. Both eyes use one set. The second eye is turned by half a turn, so the two are not mirror images.
 
-**On the real mesh** (2026-12-31): UzToolbox's `eye.fit` put these pieces into a test Glutton with four levels of detail, and [glutton-fitted.jpg](glutton-fitted.jpg) shows that mesh beside today's, drawn by `eye_fitted.py` with the same shader. Per eye: 684 + 360 + 128 triangles near, 60 on the last level. The finished model is not changed.
+**On the real mesh** (2026-12-31): UzToolbox's `eye.fit` put these pieces into a test Glutton with four levels of detail, and [glutton-fitted.jpg](glutton-fitted.jpg) shows that mesh beside today's, drawn by `eye_fitted.py` with the same shader. Per eye: 684 + 360 + 128 triangles near, 60 on the last level. The finished model is not changed. The owner approved it the same day; what the engine is asked for: [shader-request.md](shader-request.md).
 
 `eye_draw.py` draws the pictures; `eye_show.py` is the command (its first lines say how to run it). The cameras stand closer than in the first round, for today and new alike.
 
