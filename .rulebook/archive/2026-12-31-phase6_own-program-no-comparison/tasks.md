@@ -7,7 +7,7 @@
 - [x] 1.6 Assets3D gets the new program and its nine active scripts the new module name, after the owner's yes and a warning to the open sessions; the replaced version stays beside it
 - [x] 1.7 The private recordings in LOCALAPPDATA/UzPainter (parity-store, oracle-work, oracle-inbox) are deleted, once the tests pass without them
 - [x] 1.8 The owner is told what Python remains and why, and where the name still stands
-- [ ] 1.9 The push, after the owner's yes, and the CI followed to its end
+- [x] 1.9 The push, after the owner's yes, and the CI followed to its end
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
 - [x] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits)
