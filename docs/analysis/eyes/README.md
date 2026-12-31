@@ -47,4 +47,5 @@ Triangles in the prototype: 4,680 for a ball and 2,880 for a wet edge. That is f
 - At game distance the gain is small. The colour and brightness of the iris matter there, not the detail.
   The new irises are a little darker than today's at 2 m; the light settings are easy to raise.
 - The lids do not close here: the wet edge and the shade fit the open pose only.
-- The owner has not judged the pictures yet (2026-12-31).
+- The owner, seeing the pictures on 2026-12-31: "ainda falta detalhe, veias, enfim ainda falta" (detail and veins are still missing). A second round
+  comes before the generator, which the owner ordered on the same day.

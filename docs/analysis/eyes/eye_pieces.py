@@ -1,4 +1,4 @@
-# ruff: noqa: E501, E741
+# ruff: noqa: E501
 """The pieces of one eye, fitted to a head that exists: a smooth ball with its cornea, the shade that the lids throw on it, and the wet edge
 (a line of tears and flesh between lid and ball). The head is only read. Where the lids lie is found with rays from the middle of the ball."""
 

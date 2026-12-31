@@ -1,4 +1,4 @@
-# ruff: noqa: E501, E741
+# ruff: noqa: E501
 """Today's eyes and the new ones on the same head, in the same light, from the same place. Assets3D is only read.
     python docs/analysis/eyes/eye_show.py maps [set ...]     writes the maps (kept packed in tmp/scratch, no new folder)
     python docs/analysis/eyes/eye_show.py draw head [size] [today,new] [near,side,face]   writes tmp/scratch/eye_show_<head>.npz and .jpg

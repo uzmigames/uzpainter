@@ -1,4 +1,3 @@
-# ruff: noqa: E501, E741
 """The settings of the three eyes of the prototype. What is not named here is in eye_maps.PLAIN."""
 
 SETS = {
