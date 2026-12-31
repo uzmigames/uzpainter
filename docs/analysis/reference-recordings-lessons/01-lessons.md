@@ -1,3 +1,5 @@
+> Start with [docs/lessons.md](../../lessons.md): what still holds, from the whole project.
+
 # Lessons of the reference recordings and of the leftovers they produced
 
 Written 2026-12-24, before the working folders `oracle-work` and `oracle-inbox` (52 GB) and the merged branches were

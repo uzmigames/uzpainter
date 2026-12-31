@@ -251,6 +251,8 @@ Not implementation inputs; they may be named only as `historical context`. Cited
 | QH-MATFORMAT-PROPOSAL | `docs/analysis/uz-material-format/03-proposal.md` | Not cited; not audited. Our own study of 2026-12-31 from public material pages and measured files of ours |
 | QH-MATFORMAT-EXPERIMENT | `docs/analysis/uz-material-format/04-first-experiment.md` | Not cited; not audited. Our own study of 2026-12-31 from public material pages and measured files of ours |
 | QH-MATFORMAT-RESULT | `docs/analysis/uz-material-format/05-experiment-result.md` | Not cited; not audited. Our own pictures and measurements of 2026-12-31 |
+| QH-MATFORMAT-SECOND | `docs/analysis/uz-material-format/06-second-round.md` | Not cited; not audited. Our own pictures and measurements of 2026-12-31 |
+| QH-EYES | `docs/analysis/eyes/README.md` | Not cited; not audited. Our own prototype and pictures of 2026-12-31 |
 | QH-MERGE-MATERIALS | `docs/analysis/merge-materials/README.md` | Not cited; not audited. The contract of 2026-12-31 for joining materials, agreed with Assets3D and UzEngine, from measured files of ours |
 | QH-PROC-FILTER-PARAMS | `docs/analysis/proc-filter-families/01-parameter-discovery.md` | Not cited; not audited. Generated tables of filter parameters read back from the reference program; not a source of UzPainter's values (policy §1.7) |
 | QH-PROC-FILTER-EXC015 | `docs/analysis/proc-filter-families/03-sharpen-exc015-2026-11-10.md` | Not cited; not audited. Verdict counts of `filter/sharpen@2` under EXC-015; decision 430 binds |

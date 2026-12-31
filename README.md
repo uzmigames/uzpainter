@@ -186,7 +186,7 @@ UzPainter is in production at UZMI GAMES and still young: 0.1.0 is its first ver
 | Area | Today |
 |---|---|
 | **Platform** | Windows 10/11 x64 with DirectX 12, where Vulkan is not ready for GPU work. Linux x64 with Vulkan builds from source and was tested on an AMD card only. No macOS build |
-| **Quality bar** | The studio's asset review. Equality with the reference program was the first goal and stopped being required in December 2026 ([decision 439](.rulebook/decisions/439-the-goal-is-to-produce-assets-without-reference-at-the-same-quality-and-equality-with-reference-is-no-longer-required.md)); three pilots passed it with approved exceptions ([G1](parity/reports/phase1/gate-g1.md), [G2](parity/reports/phase2/gate-g2.md)) |
+| **Quality bar** | The studio's asset review. Equality with the reference program was the first goal and stopped being required in December 2026 ([decision 439](.rulebook/decisions/439-the-goal-is-to-produce-assets-without-reference-at-the-same-quality-and-equality-with-reference-is-no-longer-required.md)) |
 | **Same recipe, other tool** | Where a grunge or a smart mask is involved, the result is UzPainter's own pattern, not the reference program's. The export receipt names each such use |
 | **Out of scope** | Brush strokes, an editing interface for people, `.spp` and `.sbsar` files |
 
@@ -328,8 +328,7 @@ More: [system overview](docs/architecture/01-overview.md), [`docs/architecture/`
 | [`python/`](python/) | `uzpainter` facade, `uzpainter_facade` implementation, supervisor (MCP SDK host) | Installed into `bin/python/` |
 | [`adapters/`](adapters/) | UzmiGames pipeline adapter (`assets3d`) | Python |
 | [`assets/`](assets/) | Project templates, export presets, procedural library, environments, baking defaults | JSON / EXR |
-| [`parity/`](parity/) | Parity contract, public golden manifests and envelopes, fixtures, semantics fits, reports | JSON / Markdown |
-| [`tools/`](tools/) | Repository tooling: parity recorder, store, guard and fits; capabilities; vendoring; sources | Python |
+| [`tools/`](tools/) | Repository tooling: capabilities, vendoring, sources, toolchain, installer | Python |
 | [`tests/`](tests/) | pytest suites, including the drivers of the native C++ tests | pytest / Zig |
 | [`thirdparty/`](thirdparty/) | Vendored UzEngine render core and third-party libraries, each with `ORIGIN.md` | Zig |
 | [`docs/`](docs/) | PRD, architecture, roadmap, DAG, task index, analyses | Markdown |
@@ -361,7 +360,7 @@ src/
 
 | Category | Convention |
 |----------|------------|
-| Acceptance | Exact equality of native decoded values; divergence only through a versioned owner exception |
+| Acceptance | The studio's asset review; a change that should not move the result is held by the SHA-256 values of `tests/*/goldens.json` |
 | Revisions | Monotonic integer per committed mutation; results, exports and captures name their revision |
 | Resources | Immutable bytes identified by SHA-256 |
 | Tangent frame | MikkTSpace |
@@ -371,7 +370,7 @@ src/
 </details>
 
 <details>
-<summary><b>Tests, parity evidence and CI</b></summary>
+<summary><b>Tests and CI</b></summary>
 
 ```powershell
 zig build painter                    # development build, into zig-out\bin
@@ -380,14 +379,10 @@ python -m ruff check <paths>         # lint
 python -m mypy                       # strict type-check (files from pyproject.toml)
 ```
 
-The profiles that reproduce the reference program exactly keep their recorded evidence and their tests. Reference outputs are private oracle data, never repository assets. Full parity checks need the
-owner's private store and qualified local environment; a fresh clone does not contain those goldens.
-Runtime operation does not require the reference program, but recording new references does.
+Painting, bake and export are compared with values of our own, in `tests/evaluator/goldens.json`, `tests/bake/goldens.json` and
+`tests/export/goldens.json`; the painting ones need a DX12 card. No test needs another painting program.
 
-Contract and tooling: [parity contract](parity/CONTRACT.md), [testing architecture](docs/architecture/14-parity-testing.md),
-[private store](parity/STORE.md), [recorder](parity/RECORDER.md), [repository guard](parity/GUARD.md).
-
-GitHub-hosted runners have no GPU, no reference program, no private oracle store and no Assets3D checkout, so the workflows run
+GitHub-hosted runners have no GPU and no Assets3D checkout, so the workflows run
 only what is valid without them (`UZP_NO_GPU=1`). Python tool versions are pinned in `.github/ci-constraints.txt`.
 
 | Workflow | Runner | Runs |
@@ -418,10 +413,10 @@ Tracy and the Visual C++ runtime. Attribution is in [`NOTICE`](NOTICE).
 | Where | What |
 |-------|------|
 | [Documentation index](docs/README.md) | Reading order and map of the docs |
+| [Lessons](docs/lessons.md) | Read before starting work: the mistakes already made, by kind of work |
 | [Architecture](docs/architecture/01-overview.md) | System context, vocabulary, components ([all documents](docs/architecture/)) |
 | [PRD](docs/prd.md) / [Vision](docs/vision.md) | Product requirements and goals |
 | [Roadmap](docs/roadmap.md) / [DAG](docs/dag.md) / [Task index](docs/task-index.md) | Phases and gates, dependency graph, rulebook tasks |
-| [Parity contract](parity/CONTRACT.md) | Equality rule, exceptions, golden schemas |
 | [Clean room](docs/licensing-and-clean-room.md) / [Approved sources](docs/approved-sources.md) | Licensing policy and permitted sources |
 | [Analyses](docs/analysis/) | Historical evidence; not implementation inputs until cleared |
 | [Changelog](CHANGELOG.md) | Changes, task by task |
