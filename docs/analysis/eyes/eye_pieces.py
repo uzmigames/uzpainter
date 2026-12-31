@@ -4,10 +4,21 @@
 
 import numpy as np
 from eye_draw import FLOOR, KEY, SKY, Part, Rays, dot, sat, shine, smooth, texture, to_linear, unit
-from eye_maps import LIMIT, warp
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 AROUND, RINGS = 72, 34
+LIMIT = 1.12  # up to here the picture is true to size; the white beyond it is drawn together
+TIGHT = 1.3  # how much more the far white is drawn together than the near one
+
+
+def warp(S, arc):
+    """Length along the ball from the middle -> distance from the middle of the picture, both in units of the iris: Warp of src/eyes/shape.cpp."""
+    room = 0.985 / S["share"] - LIMIT
+    span = (np.radians(S["reach"]) - np.arcsin(min(LIMIT * S["iris"], 0.98))) / S["iris"]
+    x = np.clip((arc - LIMIT) / span, 0, 1.0)
+    return np.where(
+        arc <= LIMIT, arc, LIMIT + room * (1 - np.exp(-TIGHT * x)) / (1 - np.exp(-TIGHT))
+    )
 
 
 def direction(yaw, pitch):
@@ -146,7 +157,7 @@ class Film:
 
 
 def ball(C, R, iris, bulge, S, look):
-    """Rings from the pole; the cornea stands `bulge` out of the ball, softly up to 1.12 of the iris. The picture lies on it as eye_maps.warp says."""
+    """Rings from the pole; the cornea stands `bulge` out of the ball, softly up to 1.12 of the iris. The picture lies on it as `warp` says."""
     top = np.arcsin(min(iris / R, 0.95))
     th = np.r_[
         np.linspace(0, top * 0.86, 9),

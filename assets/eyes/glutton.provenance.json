@@ -1,0 +1,28 @@
+{
+  "schema": "uzpainter/eye-provenance/1",
+  "asset": "glutton",
+  "file": "glutton.json",
+  "version": 1,
+  "author": "UzmiGames",
+  "licence": "Apache-2.0",
+  "date": "2026-12-31",
+  "reviewer": null,
+  "sources": [
+    {
+      "kind": "own-design",
+      "page": "UzPainter assets/eyes/glutton.json; docs/analysis/eyes/README.md",
+      "section": "What the prototype does; the settings of each kind of eye",
+      "facts": "Settings of UzPainter's own eye generator (src/eyes), chosen by eye on pictures of the studio's own creature. The maps are computed from these numbers and a seed: nothing is drawn by hand and no image, texture or preset of another product is used."
+    }
+  ],
+  "transitive": [],
+  "privateRecords": [],
+  "parity": {
+    "role": "not-applicable",
+    "notes": "An eye has nothing to be compared with. The tests hold that the preset is accepted, that the bytes are the same every time and that the pupil is dark, not the look.",
+    "tests": [
+      "tests/eyes/test_eye.py::test_an_example_passes_and_its_pupil_is_dark",
+      "tests/eyes/test_eye.py::test_the_bytes_do_not_depend_on_the_run_or_the_threads"
+    ]
+  }
+}

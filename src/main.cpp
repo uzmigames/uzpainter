@@ -7,6 +7,7 @@
 // roles `--mcp` and `--worker` (src/supervisor/), the preview window `--preview` (src/preview/cli.h),
 // the asset library's `assets list` (src/procedural/cli.h), the unwrap `uv` (src/uv/cli.h),
 // the part masks `masks`, the maps' `transfer`, the `merge` of several materials and the ID map's `id-map` (src/surface/cli.h), the
+// maps of an `eye` (src/eyes/cli.h), the
 // pictures of a painted model `look` (src/preview/look_cli.h), the mesh maps `bake`, the paint plan `paint`, the paint
 // review `review`, the colour variants `recolor` and `update` (src/python/project_cli.h);
 // the other commands are added by their phases. Every verb reads its arguments in UTF-8, decoded
@@ -21,6 +22,7 @@
 
 #include "evaluator/profile.h"
 #include "export/cli.h"
+#include "eyes/cli.h"
 #include "preview/cli.h"
 #include "preview/look_cli.h"
 #include "procedural/cli.h"
@@ -122,6 +124,7 @@ constexpr const char* kUsage =
     "                            [--fill <colour,colour,...>] [--smooth <centimetres>]\n"
     "                            [--boxes <boxes.json> --high <mesh.fbx|glb|obj> --labels <labels.npy>]\n"
     "                            [--material <name>] [--unit-cm <centimetres>] [--high-unit-cm <centimetres>]\n"
+    "       UzPainter.exe eye <settings.json> --out <dir> [--size 256|512|1024|2048]\n"
     "       UzPainter.exe look <mesh.fbx|glb|obj> --maps <dir> --out <dir> [--views <views.json>] [--only <name,name>]\n"
     "                          [--before <dir of maps>] [--id <id.png|dir>] [--concept <image.png>]\n"
     "                          [--light <standard.json|environment.exr|hdr>] [--preset <name>] [--size <pixels>] [--columns <number>]\n"
@@ -333,6 +336,9 @@ int main(int argc, char** argv) {
     }
     if (!args.empty() && uzp::surface::IsSurfaceCommand(args.front())) {
         return uzp::surface::RunSurfaceCommand(args, stdout, stderr);
+    }
+    if (!args.empty() && uzp::eyes::IsEyeCommand(args.front())) {
+        return uzp::eyes::RunEyeCommand(args, stdout, stderr);
     }
     if (!args.empty() && uzp::preview::IsLookCommand(args.front())) {
         return uzp::preview::RunLookCommand(args, stdout, stderr);

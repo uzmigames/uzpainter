@@ -15,9 +15,9 @@ Same head, same lamp, same camera, today and new. The heads of Assets3D were onl
 - The iris lies on the surface of the ball. A real one lies behind a clear dome (the cornea), so it shifts when you look from the side.
 - No shade of the lids on the ball and no wet line where lid and ball meet, so the ball looks stuck in.
 
-## What the prototype does (second round)
+## What the prototype does
 
-1. **Maps** (`eye_maps.py`, settings in `eye_sets.py`): one set of 1024 per kind of eye: colour, normal, and occlusion/roughness/height. An eye has no metal, so the height takes that channel.
+1. **Maps** (`UzPainter.exe eye`, source in `src/eyes`, settings in `assets/eyes/*.json`): one set of 1024 per kind of eye: colour, normal, and occlusion/roughness/height. An eye has no metal, so the height takes that channel.
    - **Iris**: about 3,000 strands, laid from the back to the front. They bend with noise and part round hollows, so they gather into bundles. A ring ties them together, a second colour lies round the pupil, and there are furrows, spots of pigment, an uneven dark rim and dark beads at the pupil.
    - **Llama**: lumps hang into the level pupil, above and below. **Goatfiend**: a fine dark net lies over the strands.
    - **White**: trees of vessels are grown. They enter at the corners and under the lids, wind, fork and thin towards the iris. Deep violet ones lie blurred below, red ones on top, fine ones between. The skin has yellow, pink and grey patches and a faint relief.
@@ -32,7 +32,7 @@ Same head, same lamp, same camera, today and new. The heads of Assets3D were onl
 
 | Who | Work |
 |---|---|
-| UzPainter | An "eye" generator in C++. Settings: pupil shape and opening, five iris colours, colour of the white, blood, age, strands, hollows, ring, furrows, spots, lumps, net, width of the dark rim, vessels (trees, width, capillaries, three colours), seed. The names are in `PLAIN` of `eye_maps.py`. |
+| UzPainter | The generator `eye`, in C++ (done). Settings: pupil shape and opening, five iris colours, colour of the white, blood, age, strands, hollows, ring, furrows, spots, lumps, net, width of the dark rim, vessels (trees, width, capillaries, three colours), seed. Names, ranges and defaults: `src/eyes/EYES.md`. |
 | UzToolbox | Ball with cornea, wet edge, flesh knob and lid shade for a given head; takes the old ball out; writes the LODs. |
 | Engine | One eye shader: view bent by the cornea, iris as a bowl, wet reflection, glow. It must also move the lid shade with the head when the eye turns. |
 
@@ -45,12 +45,12 @@ Triangles in the prototype: 4,680 for a ball, 2,880 for a wet edge, 8,192 for a 
 
 ## What is still weak
 
-- Very close, the strands of the Glutton look a little like straw or fur: all of about one width, with a hard light on each. A real iris has more soft tissue between them.
-- The vessels of the Glutton are many and fine, but no thick trunk stands out. The white of the Llama is still plain, except at the corner.
+- Very close, the edge of the orange ring round the Glutton's pupil is a little hard on one side.
+- The white right beside the iris stays almost clean, with a few very fine vessels. The white of the Llama is plain, except at the corner.
 - The knob is a simple lump. It has no fold of skin beside it that reads as one.
 - The bright wet line on the lower lid of the Glutton has a hard, stepped edge.
 - The orange ring round the Goatfiend's eye is painted on its body sheet. It is soft and flat beside the new eye, and this work does not change it.
 - At 2 m the irises of the Glutton and the Llama are brighter than today's and read well; the Goatfiend's is about the same. This is judged by eye, not measured.
 - Llama: its model is still being made. The mesh is the kept UV file and the maps are the last paint, so this row must be redone when it is ready.
 - The lids do not close here: the wet edge, the knob and the shade fit the open pose only.
-- The owner on the first round, 2026-12-31: "ainda falta detalhe, veias, enfim ainda falta". The owner has not judged this second round yet.
+- The owner on the first round, 2026-12-31: "ainda falta detalhe, veias, enfim ainda falta". On the second round, the same day: "Aprovado, corrigir no gerador". The pictures here are the third round, made with the C++ generator: no more strands that look like straw, thick vessel trunks, round lumps in the Llama's pupil.

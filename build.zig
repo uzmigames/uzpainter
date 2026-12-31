@@ -60,6 +60,7 @@
 //!   `tests/uv/test_uv_cli.py`, with Embree beside it, CPU only
 //! - `zig build surface-tests` `uzp-surface-tests.exe`: the `masks` verb alone (`src/surface/`),
 //!   for `tests/surface/`, CPU only
+//! - `zig build eyes-tests` `uzp-eyes-tests.exe`: the `eye` verb alone (`src/eyes/`), for `tests/eyes/`, CPU only
 //!
 //! - `zig build preview-tests` `uzp-preview-tests.exe`, the native tests of the preview viewport
 //!   (`src/preview/`, `tests/preview/preview_test.cpp`): display transform, environment
@@ -345,6 +346,19 @@ const review_sources = [_][]const u8{
     "review/detail.cpp",
     "review/regions.cpp",
     "review/sheet.cpp",
+};
+
+/// The maps of an eye and their verb `eye` (`src/eyes/EYES.md`), relative to `src/`, compiled with `uv_flags`: they use
+/// the files and the threads of `uv_sources`.
+const eyes_sources = [_][]const u8{
+    "eyes/noise.cpp",
+    "eyes/settings.cpp",
+    "eyes/shape.cpp",
+    "eyes/sheet.cpp",
+    "eyes/iris.cpp",
+    "eyes/white.cpp",
+    "eyes/eye.cpp",
+    "eyes/cli.cpp",
 };
 
 /// The tools over a mesh's surface and their verbs, `masks` and `transfer` (`src/surface/SURFACE.md`), relative to
@@ -643,6 +657,8 @@ const export_presets_dir = "assets/export-presets";
 /// The shipped CC0 display environments and their provenance records (`src/python/display.h`,
 /// decision 132), installed beside the executables as `bin/assets/environments/`.
 const environments_dir = "assets/environments";
+/// The settings of the example eyes (`src/eyes/EYES.md`), installed beside the executables as `bin/assets/eyes/`.
+const eyes_dir = "assets/eyes";
 /// The mesh importers (`src/mesh/`, `docs/architecture/12-mesh-import.md`), relative to `src/`,
 /// compiled with `uzp_core_flags` into `uzp_mesh.lib`.
 const mesh_sources = [_][]const u8{
@@ -959,7 +975,7 @@ pub fn build(b: *std.Build) void {
     const render_hook_flags: []const []const u8 = if (optimize == .Debug) &.{"-DUZP_WORKER_FAULT_HOOKS=1"} else &.{};
     const render_fault_flags = std.mem.concat(b.allocator, []const u8, &.{ &(cxx_flags ++ own_warning_flags), render_hook_flags }) catch @panic("OOM");
     app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &uv_sources, .flags = &uv_flags });
-    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(surface_sources ++ review_sources), .flags = &uv_flags });
+    app_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &(surface_sources ++ review_sources ++ eyes_sources), .flags = &uv_flags });
     embed_inputs.add(app_mod, "src", &render_sources, render_fault_flags);
     app_mod.addCSourceFiles(.{
         .root = b.path(core_root),
@@ -1499,6 +1515,25 @@ pub fn build(b: *std.Build) void {
     surface_tests_step.dependOn(&b.addInstallArtifact(surface_tests_exe, .{}).step);
     b.getInstallStep().dependOn(surface_tests_step);
 
+    // The `eye` verb alone (`src/eyes/EYES.md`): `uzp-eyes-tests.exe` runs it for `tests/eyes/`. CPU only.
+    const eyes_tests_mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .link_libcpp = true,
+    });
+    eyes_tests_mod.addIncludePath(b.path("src"));
+    eyes_tests_mod.addIncludePath(b.path("thirdparty/zlib"));
+    eyes_tests_mod.linkLibrary(mesh_lib);
+    eyes_tests_mod.linkLibrary(uzp_core_lib);
+    eyes_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &([_][]const u8{ "uv/piece.cpp", "uv/files.cpp" } ++ eyes_sources), .flags = &uv_flags });
+    eyes_tests_mod.addCSourceFiles(.{ .root = b.path("src"), .files = &.{"export/png_writer.cpp"}, .flags = &uzp_core_flags });
+    eyes_tests_mod.addCSourceFiles(.{ .root = b.path("tests/eyes"), .files = &.{"eyes_cli.cpp"}, .flags = &uzp_core_flags });
+    const eyes_tests_exe = b.addExecutable(.{ .name = "uzp-eyes-tests", .root_module = eyes_tests_mod });
+    const eyes_tests_step = b.step("eyes-tests", "Build the `eye` verb alone, for its tests");
+    eyes_tests_step.dependOn(&b.addInstallArtifact(eyes_tests_exe, .{}).step);
+    b.getInstallStep().dependOn(eyes_tests_step);
+
     // The mesh reload (phase1.6_mesh-reload): `uzp-mesh-reload-tests.exe`
     // (`tests/mesh/reload_test.cpp`), CPU only.
     const mesh_reload_tests_mod = b.createModule(.{
@@ -1780,6 +1815,12 @@ pub fn build(b: *std.Build) void {
         .install_subdir = "assets/environments",
     });
     painter_step.dependOn(&install_environments.step);
+    const install_eyes = b.addInstallDirectory(.{
+        .source_dir = b.path(eyes_dir),
+        .install_dir = .bin,
+        .install_subdir = "assets/eyes",
+    });
+    painter_step.dependOn(&install_eyes.step);
 
     // ── The folder users run (`docs/release-folder.md`) ───────────────────────────────────────────────
 

@@ -1,22 +1,29 @@
 # ruff: noqa: E501
 """Today's eyes and the new ones on the same head, in the same light, from the same place. Assets3D is only read.
-    python docs/analysis/eyes/eye_show.py maps [set ...] [size]   writes the maps (kept packed in tmp/scratch, no new folder)
+    python docs/analysis/eyes/eye_show.py maps [program] [size]   runs `eye` on assets/eyes/*.json, into tmp/scratch (no new folder)
     python docs/analysis/eyes/eye_show.py draw head [size] [today,new] [near,side,face,macro]   writes tmp/scratch/eye_show_<head>.npz and .jpg
     python docs/analysis/eyes/eye_show.py sheet              writes the pictures of this folder
 numba: PYTHONPATH=<Assets3D>/Tools/uv-relax-lib; PYTHONDONTWRITEBYTECODE=1."""
 
+import json
+import os
+import subprocess
 import sys
 
 import cv2
 import numpy as np
 from eye_draw import Glb, Part, Scene
-from eye_maps import PLAIN, make
 from eye_pieces import fit
-from eye_sets import SETS
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 HERE, A = "tmp/scratch/eye_", "G:/UzmiGames/Assets3D/Creatures/"
+SETS = (
+    "glutton",
+    "llama",
+    "goatfiend",
+)  # assets/eyes/<set>.json, the only place with their settings
+PROGRAM = "zig-out/bin/UzPainter.exe"
 # balls: middle and radius; views: what, point off the ball's middle, yaw, pitch, height of the picture (metres)
 HEADS = {
     "glutton": dict(
@@ -73,9 +80,31 @@ HEADS["llama"] = dict(
 )
 
 
-def load(name, S=PLAIN):
-    z = np.load(HERE + "map_" + name + ".npz")
-    return {k: z[k] for k in z.files}, {**S, **SETS[name]}
+def paint(program, size):
+    """The maps of the C++ program."""
+    for k in SETS:
+        command = [
+            os.path.abspath(program),
+            "eye",
+            f"assets/eyes/{k}.json",
+            "--out",
+            "tmp/scratch",
+            "--size",
+            str(size),
+        ]
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+
+
+def load(name):
+    """The maps that `paint` wrote, and all settings of the eye: the report holds the defaults too."""
+    with open(f"assets/eyes/{name}.json", encoding="utf-8") as file:
+        start = "tmp/scratch/" + json.load(file)["name"]
+    with open(start + "_eye-report.json", encoding="utf-8") as file:
+        settings = json.load(file)["settings"]
+    roles = {"colour": "BaseColor", "normal": "Normal", "orm": "ORM"}
+    return {
+        k: cv2.imread(f"{start}_{role}.png")[..., ::-1].copy() for k, role in roles.items()
+    }, settings
 
 
 def split(p, t, balls, R):
@@ -222,9 +251,7 @@ def main():
         return sheet()
     if sys.argv[1] == "maps":
         size = [int(k) for k in sys.argv[2:] if k.isdigit()] or [1024]
-        for k in [k for k in sys.argv[2:] if not k.isdigit()] or SETS:
-            np.savez(HERE + "map_" + k + ".npz", **make(SETS[k], size[0])[0])
-        return
+        return paint(([k for k in sys.argv[2:] if not k.isdigit()] or [PROGRAM])[0], size[0])
     name, h = sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 300
     H, today, new = scenes(name)
     c = np.array(H["balls"][0])

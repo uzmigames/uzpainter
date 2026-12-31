@@ -71,5 +71,5 @@ jobs:
         run: >-
           python -m pytest
           tests/sources tests/planning tests/capabilities tests/uzp_core tests/mesh tests/bake tests/uv
-          tests/surface
+          tests/surface tests/eyes
           -p no:cacheprovider -rfEs --durations=20
