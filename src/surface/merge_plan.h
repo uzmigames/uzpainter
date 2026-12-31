@@ -49,10 +49,16 @@ struct PlanSource {
     PlanMaps maps;
 };
 
+/// The hues of a piece, as the game saves an outfit: a number for each channel of its mask, 0 as painted.
+struct PlanHues {
+    std::string piece;
+    std::array<std::size_t, 4> numbers{};
+};
+
 struct PlanVariant {
     std::string name;
     std::vector<PlanMaps> maps;  ///< by source: the maps that differ
-    bool hues = false;
+    std::vector<PlanHues> hues;
 };
 
 struct DyeArea {
@@ -61,6 +67,7 @@ struct DyeArea {
     std::vector<std::string> parts;  ///< the regions it is on; empty: all of the piece
     PlanFile mask;
     std::size_t from = 0, to = 0;  ///< the channel in `mask`, and in the mask of the merged sheet
+    std::optional<double> middle;  ///< the light in the middle of its paint; measured when it is not given
 };
 
 struct MergePlan {
@@ -75,6 +82,7 @@ struct MergePlan {
     std::vector<PlanSource> sources;
     std::vector<PlanVariant> variants;
     bool dye_in_mask = false;
+    std::optional<PlanFile> hue_strips;  ///< the colours that the numbers of the hues mean
     std::vector<DyeArea> dye_areas;
     core::json::Array left_out;
 };

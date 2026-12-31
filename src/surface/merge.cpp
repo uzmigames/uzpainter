@@ -5,7 +5,9 @@
 #include <fstream>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <set>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -202,6 +204,57 @@ void LayOut(const MergePlan& plan, Set& set) {
     set.overlap = std::ranges::count(overlaps, true);
 }
 
+// ── The hues ────────────────────────────────────────────────────────────────────────────────────
+
+// As the catalogue of Assets3D shows them (`hue.hlsli`): the light of the paint chooses the place on a strip of
+// colours, so its folds and its wear stay.
+
+constexpr std::size_t kHueSteps = 64;
+constexpr double kHueStops = 6.0;   ///< of light from the first step to the last
+constexpr double kInArea = 0.8;     ///< of the mask: a texel that counts for the middle of its area
+
+struct HueStep {
+    Vec3 light;
+    double glow = 0.0, rough = 0.0, metal = 0.0;
+};
+
+/// The strips of a picture of two rows a hue: colour and glow, then what is added to roughness and metal, half is nothing.
+std::vector<HueStep> ReadStrips(const PlanFile& file) {
+    const mesh::ImageRgba16 image = mesh::DecodePng(ReadChecked(file));
+    if (image.width != kHueSteps || image.height % 2 != 0) throw SurfaceError(file.name + " is no table of hues: it must be 64 wide, with two rows a hue");
+    std::vector<HueStep> out(image.rgba.size() / 8);
+    const auto code = [&](std::size_t row, std::size_t step, std::size_t c) { return image.rgba[(row * kHueSteps + step) * 4 + c] / 65535.0; };
+    const auto shift = [](double v) { return std::abs(v - 0.5) < 0.6 / 255.0 ? 0.0 : (v - 0.5) * 2.0; };  // neither 127 nor 128 is half
+    for (std::size_t i = 0; i < out.size(); ++i) {
+        const std::size_t row = i / kHueSteps * 2, step = i % kHueSteps;
+        out[i] = {{ToLight(code(row, step, 0)), ToLight(code(row, step, 1)), ToLight(code(row, step, 2))}, code(row, step, 3),
+                  shift(code(row + 1, step, 0)), shift(code(row + 1, step, 1))};
+    }
+    return out;
+}
+
+double Brightness(const Vec3& light) { return std::max(0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z, 1e-6); }
+
+/// A texel while it is dyed.
+struct Dyed {
+    Vec3 light, glow;
+    double rough = 0.0, metal = 0.0;
+};
+
+/// Lays a hue over `texel` where its area has the share `mask`. `brightness` is that of the paint before any hue.
+void Dye(Dyed& texel, std::span<const HueStep> strip, double brightness, double middle, double mask) {
+    const double at = std::clamp(0.5 + std::log2(brightness / middle) / kHueStops, 0.0, 1.0) * (kHueSteps - 1);
+    const std::size_t step = std::min(static_cast<std::size_t>(at), kHueSteps - 2);
+    const HueStep &a = strip[step], &b = strip[step + 1];
+    const auto between = [&](double from, double to) { return std::lerp(from, to, at - static_cast<double>(step)); };
+    const Vec3 colour{between(a.light.x, b.light.x), between(a.light.y, b.light.y), between(a.light.z, b.light.z)};
+    const double glow = between(a.glow, b.glow) * mask;
+    texel.light = {std::lerp(texel.light.x, colour.x, mask), std::lerp(texel.light.y, colour.y, mask), std::lerp(texel.light.z, colour.z, mask)};
+    texel.glow = {texel.glow.x + colour.x * glow, texel.glow.y + colour.y * glow, texel.glow.z + colour.z * glow};
+    texel.rough = std::clamp(texel.rough + between(a.rough, b.rough) * mask, 0.0, 1.0);
+    texel.metal = std::clamp(texel.metal + between(a.metal, b.metal) * mask, 0.0, 1.0);
+}
+
 // ── The sources ─────────────────────────────────────────────────────────────────────────────────
 
 /// What one source gives while its maps are in memory.
@@ -214,8 +267,12 @@ struct Job {
     const MergePlan& plan;
     std::vector<PlanMaps> maps;       ///< by source, those of the variant in their places
     std::vector<Role> roles;          ///< to write
-    std::map<const PlanRange*, std::vector<std::size_t>> areas;  ///< of the dye mask, by range
+    std::map<const PlanRange*, std::vector<std::size_t>> areas;  ///< that are dyed or in the dye mask, by range
     bool dye = false;                 ///< `roles` has the dye mask
+    std::vector<std::size_t> hue;     ///< by dye area: the number of its hue, 0 as painted; empty without hues
+    std::vector<double> middle;       ///< by dye area: the light in the middle of its paint
+    std::vector<std::size_t> order;   ///< of the dye areas: the channels of a mask are dyed from r to a
+    std::vector<HueStep> strips;
 };
 
 mesh::ImageRgba16 ReadMap(const PlanSource& source, const PlanFile& file) {
@@ -247,6 +304,41 @@ Sample Finished(Role role, const PlanSource& source, bool has_map, const Sample&
     return out;
 }
 
+/// The old UV of a place on the new sheet.
+std::array<double, 2> OldUv(const Shown& shown, std::size_t triangle, const std::array<double, 3>& weights) {
+    std::array<double, 2> out{};
+    for (std::size_t k = 0; k < 3; ++k) {
+        out[0] += weights[k] * shown.from.uv[triangle][k].u;
+        out[1] += weights[k] * shown.from.uv[triangle][k].v;
+    }
+    return out;
+}
+
+/// The middle brightness of the paint in dye area `a`, on the first set that shows it.
+double MiddleOf(const Job& job, const Loaded& loaded, const std::vector<Set>& sets, std::size_t a) {
+    const DyeArea& area = job.plan.dye_areas[a];
+    const PlanSource& source = job.plan.sources[area.source];
+    const mesh::ImageRgba16& mask = loaded.masks.at(area.mask.name);
+    const auto& paint = loaded.maps[Index(Role::base_color)];
+    const std::array<double, 3> factor = source.base_color.value_or(std::array{1.0, 1.0, 1.0});
+    for (const Set& set : sets) {
+        std::vector<double> seen;
+        for (const std::uint32_t texel : set.texels.covered) {
+            const std::size_t owner = U(set.texels.triangle[texel]);
+            if (std::ranges::count(job.areas.at(set.shown.range[owner]), a) == 0) continue;
+            const auto [u, v] = OldUv(set.shown, owner, set.texels.Weights(set.shown.to, texel));
+            if (At(mask, MapKind::data, u, v, source.repeat)[area.from] < kInArea) continue;
+            const Sample light = paint ? At(*paint, MapKind::colour, u, v, source.repeat) : Sample{1.0, 1.0, 1.0, 1.0};
+            seen.push_back(Brightness({light[0] * factor[0], light[1] * factor[1], light[2] * factor[2]}));
+        }
+        if (seen.empty()) continue;
+        const auto half = seen.begin() + static_cast<std::ptrdiff_t>(seen.size() / 2);
+        std::ranges::nth_element(seen, half);
+        return std::max(*half, 1e-4);
+    }
+    throw SurfaceError("dye area '" + area.piece + "/" + area.id + "' has a hue, and its mask " + area.mask.name + " is nowhere on the piece");
+}
+
 /// Paints the texels of `set` whose source is in `loaded`.
 void Paint(const Job& job, const std::vector<std::optional<Loaded>>& loaded, Set& set) {
     const Shown& shown = set.shown;
@@ -254,9 +346,12 @@ void Paint(const Job& job, const std::vector<std::optional<Loaded>>& loaded, Set
     std::vector<exporter::PngImage*> images;
     for (const Role role : job.roles) images.push_back(&set.images.at(role));
     const double green_in = job.plan.green_down_in ? -1.0 : 1.0;
+    const auto place_of = [&](Role role) { return static_cast<std::size_t>(std::ranges::find(job.roles, role) - job.roles.begin()); };
+    const std::size_t base = place_of(Role::base_color), orm = place_of(Role::orm), glow = place_of(Role::emissive);
     ForRanges(texels.covered.size(), [&](std::size_t first, std::size_t last) {
         std::vector<Texels::Place> places;
-        std::vector<Sample> sum(job.roles.size());
+        std::vector<Sample> sum(job.roles.size()), done(job.roles.size());
+        std::vector<double> dyed(job.hue.size());
         for (std::size_t i = first; i < last; ++i) {
             const std::uint32_t texel = texels.covered[i];
             const std::size_t owner = U(texels.triangle[texel]), s = shown.range[owner]->source;
@@ -270,11 +365,14 @@ void Paint(const Job& job, const std::vector<std::optional<Loaded>>& loaded, Set
             }
             if (places.empty()) places.push_back({owner, texels.Weights(shown.to, texel)});
             std::ranges::fill(sum, Sample{});
+            std::ranges::fill(dyed, 0.0);
             for (const Texels::Place& place : places) {
-                double u = 0.0, v = 0.0;
-                for (std::size_t k = 0; k < 3; ++k) {
-                    u += place.weights[k] * shown.from.uv[place.triangle][k].u;
-                    v += place.weights[k] * shown.from.uv[place.triangle][k].v;
+                const auto [u, v] = OldUv(shown, place.triangle, place.weights);
+                if (!dyed.empty()) {
+                    for (const std::size_t a : job.areas.at(shown.range[place.triangle])) {
+                        const DyeArea& area = job.plan.dye_areas[a];
+                        dyed[a] += At(loaded[s]->masks.at(area.mask.name), MapKind::data, u, v, source.repeat)[area.from];
+                    }
                 }
                 for (std::size_t r = 0; r < job.roles.size(); ++r) {
                     const Role role = job.roles[r];
@@ -298,8 +396,26 @@ void Paint(const Job& job, const std::vector<std::optional<Loaded>>& loaded, Set
             for (std::size_t r = 0; r < job.roles.size(); ++r) {
                 for (double& each : sum[r]) each /= static_cast<double>(places.size());
                 const bool has_map = loaded[s]->maps[Index(job.roles[r])].has_value();
-                Put(*images[r], texel, Finished(job.roles[r], source, has_map, sum[r], job.plan.green_down_out));
+                done[r] = Finished(job.roles[r], source, has_map, sum[r], job.plan.green_down_out);
             }
+            if (!dyed.empty()) {
+                const auto light = [&](std::size_t r) { return r < done.size() ? Vec3{ToLight(done[r][0]), ToLight(done[r][1]), ToLight(done[r][2])} : Vec3{}; };
+                Dyed now{light(base), light(glow), orm < done.size() ? done[orm][1] : 0.0, orm < done.size() ? done[orm][2] : 0.0};
+                const double brightness = Brightness(now.light);
+                bool any = false;
+                for (const std::size_t a : job.order) {
+                    if (!(dyed[a] > 0.0)) continue;
+                    any = true;
+                    Dye(now, std::span(job.strips).subspan((job.hue[a] - 1) * kHueSteps, kHueSteps), brightness, job.middle[a], dyed[a] / static_cast<double>(places.size()));
+                }
+                const auto code = [](const Vec3& of) { return Sample{FromLight(std::min(of.x, 1.0)), FromLight(std::min(of.y, 1.0)), FromLight(std::min(of.z, 1.0)), 1.0}; };
+                if (any) {
+                    done[base] = code(now.light);
+                    if (orm < done.size()) done[orm] = {done[orm][0], now.rough, now.metal, 1.0};
+                    if (glow < done.size()) done[glow] = code(now.glow);
+                }
+            }
+            for (std::size_t r = 0; r < job.roles.size(); ++r) Put(*images[r], texel, done[r]);
         }
     });
 }
@@ -347,9 +463,52 @@ std::uint32_t DepthOf(Role role, const std::vector<PlanMaps>& maps) {
     return 8;
 }
 
+/// Gives `job` the hues of a variant and returns the maps they change; one that glows gets an emissive map when `all` has none.
+std::set<Role> TakeHues(const PlanVariant& variant, Job& job, std::vector<Role>& all, Array& notes) {
+    if (variant.hues.empty()) return {};
+    const MergePlan& plan = job.plan;
+    if (std::ranges::count(all, Role::base_color) == 0) throw SurfaceError("variant '" + variant.name + "' has hues, and no source has a colour to dye");
+    job.strips = ReadStrips(*plan.hue_strips);
+    job.hue.assign(plan.dye_areas.size(), 0);
+    job.middle.assign(plan.dye_areas.size(), 1.0);
+    job.order.resize(plan.dye_areas.size());
+    std::iota(job.order.begin(), job.order.end(), std::size_t{0});
+    std::ranges::stable_sort(job.order, {}, [&](std::size_t a) { return plan.dye_areas[a].from; });
+    const std::size_t known = job.strips.size() / kHueSteps;
+    bool shifts = false, glows = false;
+    for (const PlanHues& hues : variant.hues) {
+        for (std::size_t a = 0; a < plan.dye_areas.size(); ++a) {
+            if (plan.dye_areas[a].piece != hues.piece) continue;
+            job.hue[a] = hues.numbers[plan.dye_areas[a].from];
+            if (job.hue[a] > known) {
+                throw SurfaceError("hue " + std::to_string(job.hue[a]) + " of variant '" + variant.name + "' is not in " + plan.hue_strips->name + ", which has " + std::to_string(known));
+            }
+            if (job.hue[a] == 0) continue;
+            for (const HueStep& step : std::span(job.strips).subspan((job.hue[a] - 1) * kHueSteps, kHueSteps)) {
+                shifts = shifts || step.rough != 0.0 || step.metal != 0.0;
+                glows = glows || step.glow > 0.0;
+            }
+        }
+    }
+    std::set<Role> out{Role::base_color};
+    if (shifts && std::ranges::count(all, Role::orm) > 0) {
+        out.insert(Role::orm);
+    } else if (shifts) {
+        notes.push_back("the hues change the roughness or the metal, and the set has no ORM map to say so");
+    }
+    if (glows) {
+        out.insert(Role::emissive);
+        if (std::ranges::count(all, Role::emissive) == 0) {
+            all.push_back(Role::emissive);
+            notes.push_back("the hues glow: this variant has an Emissive map that the set without a variant has not");
+        }
+    }
+    return out;
+}
+
 /// Reads the maps of the sources, as many at a time as `kDecodedBytes` holds, and paints every set with them.
 /// Returns the texels of the maps read, a file that two sources share once.
-std::uint64_t PaintAll(const Job& job, std::vector<Set>& sets, Array& notes) {
+std::uint64_t PaintAll(Job& job, std::vector<Set>& sets, Array& notes) {
     const MergePlan& plan = job.plan;
     struct Need {
         std::size_t source = 0;
@@ -368,8 +527,9 @@ std::uint64_t PaintAll(const Job& job, std::vector<Set>& sets, Array& notes) {
                 if (const auto& file = job.maps[next][Index(role)]) own.push_back({next, &*file, role});
             }
             std::map<std::string, const PlanFile*> masks;
-            for (const DyeArea& area : plan.dye_areas) {
-                if (job.dye && area.source == next) masks.emplace(area.mask.name, &area.mask);
+            for (std::size_t a = 0; a < plan.dye_areas.size(); ++a) {
+                const DyeArea& area = plan.dye_areas[a];
+                if (area.source == next && (job.dye || (!job.hue.empty() && job.hue[a] > 0))) masks.emplace(area.mask.name, &area.mask);
             }
             for (const auto& [name, file] : masks) own.push_back({next, file, std::nullopt});
             const std::uint64_t more = own.size() * std::uint64_t{8} * plan.sources[next].size[0] * plan.sources[next].size[1];
@@ -395,6 +555,10 @@ std::uint64_t PaintAll(const Job& job, std::vector<Set>& sets, Array& notes) {
             } else {
                 loaded[need.source]->masks.emplace(need.file->name, std::move(images[i]));
             }
+        }
+        for (std::size_t a = 0; a < job.hue.size(); ++a) {
+            const DyeArea& area = plan.dye_areas[a];
+            if (job.hue[a] > 0 && loaded[area.source]) job.middle[a] = area.middle ? *area.middle : MiddleOf(job, *loaded[area.source], sets, a);
         }
         for (Set& set : sets) Paint(job, loaded, set);
     }
@@ -473,13 +637,9 @@ Object MergeMaps(const MergeFiles& files) {
         const auto found = std::ranges::find(plan.variants, *files.variant, &PlanVariant::name);
         if (found == plan.variants.end()) throw SurfaceError("the plan has no variant '" + *files.variant + "'");
         variant = &*found;
-        if (variant->hues) {
-            throw SurfaceError("variant '" + variant->name + "' has hues to write into the BaseColor, and how the engine tints a colour is not known to "
-                               "UzPainter yet: use dye 'mask', or a variant with maps that are already dyed");
-        }
     }
 
-    Job job{.plan = plan, .maps = {}, .roles = {}, .areas = {}, .dye = false};
+    Job job{.plan = plan, .maps = {}, .roles = {}, .areas = {}, .dye = false, .hue = {}, .middle = {}, .order = {}, .strips = {}};
     for (const PlanSource& source : plan.sources) job.maps.push_back(source.maps);
     if (variant != nullptr) {
         for (std::size_t s = 0; s < job.maps.size(); ++s) {
@@ -488,9 +648,12 @@ Object MergeMaps(const MergeFiles& files) {
             }
         }
     }
-    Array as_base;
-    for (const Role role : RolesOf(plan, job.maps)) {
-        const bool differs = variant == nullptr || std::ranges::any_of(variant->maps, [&](const PlanMaps& maps) { return maps[Index(role)].has_value(); });
+    std::vector<Role> all = RolesOf(plan, job.maps);
+    Array as_base, notes;
+    const std::set<Role> hued = variant != nullptr ? TakeHues(*variant, job, all, notes) : std::set<Role>{};
+    for (const Role role : all) {
+        const bool differs = variant == nullptr || hued.contains(role) ||
+                             std::ranges::any_of(variant->maps, [&](const PlanMaps& maps) { return maps[Index(role)].has_value(); });
         if (differs) {
             job.roles.push_back(role);
         } else {
@@ -512,7 +675,8 @@ Object MergeMaps(const MergeFiles& files) {
             for (std::size_t a = 0; a < plan.dye_areas.size(); ++a) {
                 const DyeArea& area = plan.dye_areas[a];
                 const bool part = area.parts.empty() || std::ranges::count(area.parts, range.region) > 0;
-                if (area.source == range.source && area.piece == range.piece && part) areas.push_back(a);
+                const bool used = plan.dye_in_mask || (!job.hue.empty() && job.hue[a] > 0);
+                if (used && area.source == range.source && area.piece == range.piece && part) areas.push_back(a);
             }
         }
     }
@@ -540,13 +704,19 @@ Object MergeMaps(const MergeFiles& files) {
             image.samples.assign(std::size_t{set.size} * set.size * image.channels, 0);
         }
     }
-    Array notes;
     const std::uint64_t before = PaintAll(job, sets, notes);
 
     Object report{{"schema", "uz/merge-report/1"}, {"name", plan.name}, {"plan_sha256", core::Sha256Hex(text)}, {"left_out", plan.left_out}};
     if (variant != nullptr) {
         report["variant"] = variant->name;
         report["same_as_base"] = std::move(as_base);
+        Array hues;
+        for (std::size_t a = 0; a < job.hue.size(); ++a) {
+            if (job.hue[a] == 0) continue;
+            const DyeArea& area = plan.dye_areas[a];
+            hues.push_back(Object{{"piece", area.piece}, {"id", area.id}, {"hue", Count(job.hue[a])}, {"middle", std::round(job.middle[a] * 1e5) / 1e5}});
+        }
+        if (!hues.empty()) report["hues"] = std::move(hues);
     }
     if (plan.size > 4096) report["allow_8192"] = plan.allow_8192;
     report["materials"] = Object{{"before", Count(plan.sources.size())}, {"after", 1}};
@@ -585,6 +755,7 @@ Object MergeMaps(const MergeFiles& files) {
     std::vector<fs::path> inputs{files.plan};
     for (const PlanLevel& level : plan.levels) inputs.push_back(level.mesh.path);
     for (const DyeArea& area : plan.dye_areas) inputs.push_back(area.mask.path);
+    if (plan.hue_strips) inputs.push_back(plan.hue_strips->path);
     const auto add = [&](const PlanMaps& maps) {
         for (const auto& file : maps) {
             if (file) inputs.push_back(file->path);

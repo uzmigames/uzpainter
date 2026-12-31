@@ -102,7 +102,7 @@ Coat, leather, steel, brocade and heraldry: each coat, saddle and suit of armour
   <img src="docs/media/one-material.jpg" alt="The Destrier with the Moon saddle: four materials before, one after" width="100%">
 </p>
 
-`UzPainter.exe merge` paints the maps of several materials into one sheet, with a smaller one for the far levels of detail. Horse, saddle, seat and bridle went from four materials and 256 MB to one material and 64 MB, or 16 MB far away. The merged mesh and its plan come from the studio's mesh tool; the plan is a documented JSON file. ([numbers and contract](docs/analysis/merge-materials/README.md))
+`UzPainter.exe merge` paints the maps of several materials into one sheet, with a smaller one for the far levels of detail. Horse, saddle, seat and bridle went from four materials and 256 MB to one material and 64 MB, or 16 MB far away. A variant may dye each piece by the number of a hue: the folds and the wear of the paint stay. The merged mesh and its plan come from the studio's mesh tool; the plan is a documented JSON file. ([numbers and contract](docs/analysis/merge-materials/README.md))
 
 ### And also
 

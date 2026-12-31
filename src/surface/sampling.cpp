@@ -7,8 +7,6 @@ namespace uzp::surface {
 
 namespace {
 
-double ToLight(double code) { return code <= 0.04045 ? code / 12.92 : std::pow((code + 0.055) / 1.055, 2.4); }
-
 const std::vector<double>& LightOfCode() {
     static const std::vector<double> table = [] {
         std::vector<double> out(65536);
@@ -25,6 +23,8 @@ std::size_t Place(double at, double count, bool repeat) {
 }
 
 }  // namespace
+
+double ToLight(double code) { return code <= 0.04045 ? code / 12.92 : std::pow((code + 0.055) / 1.055, 2.4); }
 
 double FromLight(double light) { return light <= 0.0031308 ? light * 12.92 : 1.055 * std::pow(light, 1.0 / 2.4) - 0.055; }
 

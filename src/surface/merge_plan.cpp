@@ -239,6 +239,30 @@ PlanLevel LevelOf(const MergePlan& plan, const Value& value, const std::string& 
     return out;
 }
 
+/// The pieces of `list` that a hue changes.
+std::vector<PlanHues> HuesOf(const MergePlan& plan, const Array& list, const std::string& where) {
+    std::vector<PlanHues> out;
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        Reader in(list[i], Item(where, i));
+        PlanHues hues;
+        hues.piece = in.Text("id");
+        const Array& numbers = in.List("hues");
+        if (numbers.size() != hues.numbers.size()) Refuse(in.At("hues"), "must be four numbers, one for each channel of the mask");
+        if (std::ranges::count(out, hues.piece, &PlanHues::piece) > 0) Refuse(in.At("id"), "is given twice");
+        for (std::size_t c = 0; c < numbers.size(); ++c) {
+            const std::string at = Item(in.At("hues"), c);
+            hues.numbers[c] = static_cast<std::size_t>(Reader::Whole(numbers[c], at, 0, 65535));
+            const bool area = std::ranges::any_of(plan.dye_areas, [&](const DyeArea& each) { return each.piece == hues.piece && each.from == c; });
+            if (hues.numbers[c] > 0 && !area) Refuse(at, "is a hue, and piece '" + hues.piece + "' has no dye area on channel " + std::string(1, "rgba"[c]));
+        }
+        in.Done();
+        if (std::ranges::any_of(hues.numbers, [](std::size_t number) { return number > 0; })) out.push_back(std::move(hues));
+    }
+    if (!out.empty() && plan.dye_in_mask) Refuse(where, "are for dye 'applied'; a set with a dye mask is dyed in the game");
+    if (!out.empty() && !plan.hue_strips) Refuse("hue_strips", "is needed: the numbers of the hues mean nothing without their colours");
+    return out;
+}
+
 PlanVariant VariantOf(const MergePlan& plan, const Value& value, const std::string& where, const std::filesystem::path& folder) {
     Reader in(value, where);
     PlanVariant out;
@@ -252,15 +276,14 @@ PlanVariant VariantOf(const MergePlan& plan, const Value& value, const std::stri
             NeedChannels(plan.sources[index], out.maps[index], at);
         }
     }
-    if (const Value* hues = in.Find("hues")) out.hues = !Reader(*hues, in.At("hues")).object().empty();
-    if (out.hues && plan.dye_in_mask) Refuse(in.At("hues"), "are for dye 'applied'; a set with a dye mask is dyed in the game");
+    if (const Value* hues = in.Find("hues")) out.hues = HuesOf(plan, Reader::List(*hues, in.At("hues")), in.At("hues"));
     const bool maps = std::ranges::any_of(out.maps, [](const PlanMaps& of) { return std::ranges::any_of(of, [](const auto& file) { return file.has_value(); }); });
-    if (!maps && !out.hues) Refuse(where, "changes nothing: it names no map");
+    if (!maps && out.hues.empty()) Refuse(where, "changes nothing: it names no map and no hue");
     in.Done();
     return out;
 }
 
-/// The areas of the dye mask. One without `to` takes the next channel that no area names.
+/// The dye areas. For a mask, one without `to` takes the next channel that no area names.
 std::vector<DyeArea> AreasOf(const MergePlan& plan, const Array& list, const std::filesystem::path& folder) {
     const std::vector<std::string> channels{"r", "g", "b", "a"};
     std::vector<DyeArea> out;
@@ -289,12 +312,16 @@ std::vector<DyeArea> AreasOf(const MergePlan& plan, const Array& list, const std
         }
         area.mask = FileOf(in.Need("mask"), in.At("mask"), folder);
         area.from = in.Word("channel", channels);
+        if (const Value* middle = in.Find("middle")) {
+            area.middle = Share(*middle, in.At("middle"));
+            if (!(*area.middle > 0.0)) Refuse(in.At("middle"), "must be over 0");
+        }
         named.push_back(in.Find("to") != nullptr);
         if (named.back()) taken.insert(area.to = in.Word("to", channels));
         in.Done();
         out.push_back(std::move(area));
     }
-    for (std::size_t i = 0; i < out.size(); ++i) {
+    for (std::size_t i = 0; plan.dye_in_mask && i < out.size(); ++i) {
         if (named[i]) continue;
         while (taken.contains(out[i].to)) ++out[i].to;
         if (out[i].to >= channels.size()) {
@@ -395,8 +422,8 @@ MergePlan ReadMergePlan(std::string_view text, const std::filesystem::path& fold
     }
 
     if (const Value* dye = root.Find("dye")) plan.dye_in_mask = Reader::Word(*dye, "dye", {"applied", "mask"}) == 1;
-    // The areas are read for "applied" too, so that a plan is checked whole, and used for "mask" alone.
     if (const Value* areas = root.Find("dye_areas")) plan.dye_areas = AreasOf(plan, Reader::List(*areas, "dye_areas"), folder);
+    if (const Value* strips = root.Find("hue_strips")) plan.hue_strips = FileOf(*strips, "hue_strips", folder);
     if (plan.dye_in_mask && plan.dye_areas.empty()) Refuse("dye_areas", "are needed for dye 'mask'");
 
     if (const Value* variants = root.Find("variants")) {

@@ -506,11 +506,108 @@ def test_what_the_files_show_is_refused(case: Case) -> None:
     assert "the new UV of piece 'B' leaves the sheet" in case.refused()
 
 
-def test_hues_are_refused_until_the_tint_is_known(case: Case) -> None:
-    two_parts(case, BaseColor=noise(32))
-    case.plan["variants"] = [{"name": "Raven", "hues": {"coat": [0, 0, 0]}}]
-    assert "variant 'Raven' has hues" in case.refused("--variant", "Raven")
+def light(code: npt.NDArray[Any]) -> npt.NDArray[np.float64]:
+    code = code / 255.0
+    return np.where(code <= 0.04045, code / 12.92, ((code + 0.055) / 1.055) ** 2.4)
+
+
+def table_of_hues() -> Image:
+    """Two hues: a plain red one, and one that glows, is glossier and all metal at its light end."""
+    out = np.full((4, 64, 4), 128, np.int64)
+    steps = np.arange(64)
+    out[0] = np.stack([steps * 4, steps, steps, 0 * steps], 1)
+    out[2] = np.stack([steps, steps * 2, steps * 4, steps * 4], 1)
+    out[3, :, 0], out[3, :, 1] = 100, 128 + 2 * steps
+    return out
+
+
+def hued(case: Case, *hues: dict[str, Any]) -> tuple[Image, Image, Image]:
+    """Two parts, the first with a dye area on green that covers half of it."""
+    paint, orm = noise(32), noise(32, seed=2)
+    two_parts(case, BaseColor=paint, ORM=orm)
+    mask = np.zeros((32, 32, 3), np.int64)
+    mask[:, :12, 1] = 255
+    mask[:, 12, 1] = 51
+    case.plan["dye_areas"] = [
+        {
+            "piece": "A",
+            "id": "coat",
+            "source": "a",
+            "mask": case.file("m.png", mask),
+            "channel": "g",
+        }
+    ]
+    case.plan["hue_strips"] = case.file("hues.png", table_of_hues())
+    case.plan["variants"] = [{"name": "Raven", "hues": list(hues)}]
+    return paint, orm, mask
+
+
+@pytest.mark.parametrize("middle", [None, 0.1])
+def test_a_hue_takes_its_place_on_the_strip_from_the_light_of_the_paint(
+    case: Case, middle: float | None
+) -> None:
+    paint, orm, mask = hued(case, {"id": "A", "hues": [0, 2, 0, 0]})
+    if middle:
+        case.plan["dye_areas"][0]["middle"] = middle
+    report = case.run("--variant", "Raven")
+    paint, rough = paint[:24, :24], orm[:24, :24] / 255.0
+    share = mask[:24, :24, 1:2] / 255.0
+    bright = np.maximum(light(paint) @ [0.2126, 0.7152, 0.0722], 1e-6)
+    at_middle = middle or np.sort(bright[:, :12].ravel())[24 * 12 // 2]
+    assert report["hues"] == [
+        {"piece": "A", "id": "coat", "hue": 2, "middle": pytest.approx(at_middle, abs=1e-5)}
+    ]
+    at = np.clip(0.5 + np.log2(bright / at_middle) / 6, 0, 1) * 63
+    step = np.minimum(at.astype(int), 62)
+    part = (at - step)[..., None]
+    table = table_of_hues()
+    seen = np.concatenate([light(table[2, :, :3]), table[2, :, 3:] / 255.0], 1)
+    more = np.where(table[3, :, :2] == 128, 0.0, (table[3, :, :2] / 255.0 - 0.5) * 2)
+    dye = seen[step] * (1 - part) + seen[step + 1] * part
+    shift = more[step] * (1 - part) + more[step + 1] * part
+    wanted = light(paint) * (1 - share) + dye[..., :3] * share
+
+    def same(role: str, value: npt.NDArray[np.float64]) -> None:
+        got = case.image(role, "out/Raven")[AT_LEFT]
+        assert np.abs(light(got) - value).max() < 0.006, role
+
+    same("BaseColor", wanted)
+    same("Emissive", dye[..., :3] * dye[..., 3:] * share)
+    got = case.image("ORM", "out/Raven")[AT_LEFT] / 255.0
+    np.testing.assert_allclose(got[..., 0], rough[..., 0], atol=1e-6)
+    np.testing.assert_allclose(
+        got[..., 1:], np.clip(rough[..., 1:] + shift * share, 0, 1), atol=0.0021
+    )
+    assert any("glow" in note for note in report["notes"])
+
+
+def test_what_has_no_hue_stays_as_painted(case: Case) -> None:
+    paint, _, _ = hued(case, {"id": "A", "hues": [0, 1, 0, 0]})
+    report = case.run("--variant", "Raven")
+    assert report["same_as_base"] == ["ORM"]
+    got = case.image("BaseColor", "out/Raven")
+    np.testing.assert_array_equal(got[AT_LEFT][:, 13:], paint[:24, 13:24])
     case.run()
+    np.testing.assert_array_equal(got[AT_RIGHT], case.image("BaseColor")[AT_RIGHT])
+
+
+def test_a_hue_that_means_nothing_is_refused(case: Case) -> None:
+    hued(case, {"id": "A", "hues": [0, 3, 0, 0]})
+    assert "hue 3 of variant 'Raven' is not in hues.png" in case.refused("--variant", "Raven")
+    case.plan["variants"][0]["hues"] = [{"id": "A", "hues": [1, 0, 0, 0]}]
+    assert "piece 'A' has no dye area on channel r" in case.refused()
+    case.plan["variants"][0]["hues"] = [{"id": "A", "hues": [0, 1, 0, 0]}]
+    case.plan["dye"] = "mask"
+    assert "a set with a dye mask is dyed in the game" in case.refused()
+    del case.plan["dye"], case.plan["hue_strips"]
+    assert "hue_strips is needed" in case.refused()
+
+
+def test_a_set_that_is_dyed_has_as_many_areas_as_it_likes(case: Case) -> None:
+    hued(case, {"id": "A", "hues": [0, 1, 0, 0]})
+    area = case.plan["dye_areas"][0]
+    case.plan["dye_areas"] += [{**area, "id": f"more{i}", "channel": "b"} for i in range(5)]
+    case.run("--variant", "Raven")
 
 
 def test_arguments_that_are_wrong_show_the_usage(case: Case) -> None:

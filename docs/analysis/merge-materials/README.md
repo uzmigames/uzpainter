@@ -5,7 +5,7 @@ model costs the game fewer draw calls. The reference was Magic Merge, an Unreal 
 contract between UzToolbox (the mesh), UzPainter (the maps) and UzEngine (which only calls the two). **State:
 the owner said yes on 2026-12-31, Assets3D and UzEngine agree with the split. UzToolbox writes the mesh and the
 plan with its operation `material.merge`, `UzPainter.exe merge` (`src/surface/SURFACE.md` §4) the maps. A variant
-with `hues` is still refused: the tint formula of UzEngine is missing.**
+may carry `hues`, the numbers of the dyes of its pieces: UzPainter writes them into its colour ([tint.jpg](tint.jpg)).**
 
 ## What it gives, measured
 
@@ -162,6 +162,12 @@ Written on 2026-12-31 with the code. Each is a point the rules above left open; 
 Files: `<name>_<Role>.png`, `<name>_Far_<Role>.png` and `merge-report.json`, in `<dir>`. A variant goes to
 `<dir>/<variant>/` with only the maps that differ; `same_as_base` in its report names the others. A map has 16 bits when
 one of its sources has.
+
+## The hues, tried on a real piece
+
+The Moon saddle of the Destrier with its seat, two materials made one (2026-12-31, [tint.jpg](tint.jpg)): eight dye areas and two sets of four
+hues. The middle of each area, measured here on the merged sheet, and what `dye.json` of the creature says: cloth 0.01084 and 0.01075,
+leather 0.01655 and 0.01633, metal 0.19719 and 0.18886; on the seat 0.25211 and 0.25123 for the metal. A set of 4096 took 9 s.
 
 ## What UzToolbox does not do yet
 

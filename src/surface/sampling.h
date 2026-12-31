@@ -20,8 +20,9 @@ enum class MapKind { data, colour, normal };
 
 using Sample = std::array<double, 4>;
 
-/// The code from 0 to 1 of an sRGB sample for its light.
+/// The code from 0 to 1 of an sRGB sample for its light, and back.
 double FromLight(double light);
+double ToLight(double code);
 
 /// The map at (u, v) between its four nearest texels: light for a colour, the code from 0 to 1 for the
 /// rest. Beyond the sheet its edge goes on, or with `repeat` the sheet begins again.

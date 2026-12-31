@@ -173,7 +173,8 @@ same texels back.
 
 `<dir>` gets `<name>_BaseColor.png`, `_Normal`, `_ORM`, `_Emissive` and `_DyeMask`, those that a source has, the same with
 `_Far_` for the far set, and `merge-report.json`, also on stdout. With `--variant` the maps that differ go to
-`<dir>/<variant>/`. Nothing is written unless everything was painted. A refusal is one line on stderr,
+`<dir>/<variant>/`; its `hues` dye the paint as the catalogue does, by the table of the plan, and a hue that glows brings an
+`_Emissive`. Nothing is written unless everything was painted. A refusal is one line on stderr,
 `{"error": "<reason>"}`, with exit status 1.
 
 Read in the report first `lost_detail`, the parts with fewer texels per centimetre than before (`keeps` is the share), and
