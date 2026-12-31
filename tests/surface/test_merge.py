@@ -451,7 +451,7 @@ WRONG = "0" * 64
     ("change", "reason"),
     [
         (put("schema", value="uz/merge-plan/2"), "schema is 'uz/merge-plan/2'"),
-        (put("sheat", value=1), "sheat is not known"),
+        (put("sheets", value=1), "sheets is not known"),
         (put("name", value="../Set"), "name names files"),
         (put("sheet", "size", value=100), "sheet.size must be a power of two"),
         (put("sheet", "size", value=8192), "sheet.size is over 4096"),
