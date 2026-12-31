@@ -253,6 +253,7 @@ Not implementation inputs; they may be named only as `historical context`. Cited
 | QH-MATFORMAT-RESULT | `docs/analysis/uz-material-format/05-experiment-result.md` | Not cited; not audited. Our own pictures and measurements of 2026-12-31 |
 | QH-MATFORMAT-SECOND | `docs/analysis/uz-material-format/06-second-round.md` | Not cited; not audited. Our own pictures and measurements of 2026-12-31 |
 | QH-MATFORMAT-FORMAT | `docs/analysis/uz-material-format/07-format.md` | Not cited; not audited. Our own contract of 2026-12-31 |
+| QH-HUMAN-PAINT | `docs/analysis/human-paint/README.md` | Not cited; not audited. Our own plan of 2026-12-31 |
 | QH-EYES | `docs/analysis/eyes/README.md` | Not cited; not audited. Our own prototype and pictures of 2026-12-31 |
 | QH-EYES-SHADER | `docs/analysis/eyes/shader-request.md` | Not cited; not audited. Our own request to UzEngine of 2026-12-31 |
 | QH-MERGE-MATERIALS | `docs/analysis/merge-materials/README.md` | Not cited; not audited. The contract of 2026-12-31 for joining materials, agreed with Assets3D and UzEngine, from measured files of ours |
