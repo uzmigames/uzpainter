@@ -30,3 +30,4 @@ graphics card; whether old creatures are exported again.
 4. [First experiment](04-first-experiment.md)
 5. [Result of the first experiment](05-experiment-result.md): the owner, choosing between unnamed pictures on 2026-12-31, took 2K with detail for the face at 0.5 m and today's 4K for the shoulder at 2 m
 6. [Second round](06-second-round.md): 4K with detail on a large creature, 2K with detail on a small one, and a rule in millimetres per texel
+7. [The format `uz/surface/1`](07-format.md): files, channels, tiles, and the graph that shows them in UzEngine without a change to the engine

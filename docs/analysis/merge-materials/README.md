@@ -153,7 +153,10 @@ Written on 2026-12-31 with the code. Each is a point the rules above left open; 
 | `gutter_texels` | at least 4 on both sheets | the side of a block of BC7: with less, one block holds two islands |
 | Overlaps | two sources on one texel are refused; islands of one source with other paint are counted (`overlapping_texels`) | the first has no right answer; the second is often a hidden face |
 | `dye_areas` | `[{piece, id, source, parts?, mask: {file, sha256}, channel, to?}]`; without `to`, the next free channel; there is no `DyeMask` in `maps` | the mask of a kit has its own channels, and two pieces may share one of the result |
-| `applied` with `hues` | that variant is refused; a variant whose maps are already dyed is written | the formula that tints a colour is UzEngine's and is not in this contract yet |
+| `applied` with `hues` | the formula of the catalogue, `Toolbox/catalog/src/hue.hlsli` of Assets3D (read 2026-12-31), on linear colour: `L` = brightness of the paint, place on the strip `saturate(0.5 + log2(L / middle) / 6) * 63`, between two steps in a straight line; the colour of the strip replaces the paint by the mask, the second row is added to roughness and metal, and what glows goes to the emissive | one look in the catalogue, in the game and in the merged set |
+| `hue_strips` of the plan | `{file, sha256}` of `hues.png`, 64 x 2048, two rows a hue; needed when a variant has `hues` | the numbers mean nothing without their table |
+| `hues` of a variant | `[{id, hues:[n,n,n,n]}]`, as the game saves an outfit: `id` is the `piece`, the place in the list is the channel r, g, b, a of its mask; 0 is as painted | no second form of the same thing |
+| `middle` of a dye area | optional; the middle brightness of the paint under the mask, where the mesh lies on it, is measured without it | `dye.json` of a creature gives it, a kit does not |
 | Names that are not here | refused | a typing error would change the result in silence |
 
 Files: `<name>_<Role>.png`, `<name>_Far_<Role>.png` and `merge-report.json`, in `<dir>`. A variant goes to
