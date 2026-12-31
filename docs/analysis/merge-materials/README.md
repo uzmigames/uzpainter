@@ -3,7 +3,7 @@
 The owner asked on 2026-12-31 for a function that joins several materials, and their meshes, into one, so that a
 model costs the game fewer draw calls. The reference was Magic Merge, an Unreal plugin on Fab. This page is the
 contract between UzToolbox (the mesh), UzPainter (the maps) and UzEngine (which only calls the two). **State:
-proposal. Assets3D and UzEngine agree with the split; no code is written.**
+the owner said yes on 2026-12-31, Assets3D and UzEngine agree with the split; no code is written yet.**
 
 ## What it gives, measured
 
@@ -25,11 +25,18 @@ new sheet filled; memory is three maps in BC7 with mips.
 | One of 8192 | 1 | 256 MB | 17.8 to 19.1 |
 | One of 4096 | 1 | 64 MB | 8.9 to 9.5 |
 
-- **8192, near:** a quarter of the draw calls and no memory saved. The body, the saddle and the seat get sharper.
-  The bridle gets coarser unless it is given more weight; today it has almost four times the texels of the body.
-- **4096, far:** a quarter of the memory, and the body keeps about three quarters of its texels per cm. That fits
-  the levels of detail seen from afar. With the shared fine grain of `../uz-material-format/` it may serve near too;
-  its first experiment tells.
+The size of the sheet is the owner's decision (2026-12-31):
+
+| Sheet | For |
+|---|---|
+| 4096 | the near levels of detail; the most that a normal model gets |
+| 2048 | the far levels |
+| 8192 | only a display model when asked for, or a very large creature: a dragon, a boss |
+
+- At 4096 this outfit takes a quarter of the memory and a quarter of the draw calls. The body keeps about three
+  quarters of its texels per cm. The bridle loses most: it has almost four times the texels of the body today.
+- The shared fine grain of `../uz-material-format/` is meant to give near detail back at this size; its first
+  experiment tells whether it does.
 - The merged model is a derived file per outfit. Saddles, bridles and coats stay as separate pieces, because the
   game and the catalogue change them.
 
@@ -55,7 +62,7 @@ UzToolbox writes it, UzPainter reads it. Paths are relative to the plan. Nothing
 {
   "schema": "uz/merge-plan/1",
   "name": "DestrierMoon",
-  "sheet": {"size": 8192, "gutter_texels": 16},
+  "sheet": {"size": 4096, "far_size": 2048, "far_from_level": 2, "gutter_texels": 16},
   "tangents": {"basis": "mikktspace", "normal_green_in": "up", "normal_green_out": "up"},
   "uv": {"new": "UVMap", "old": "UVSource"},
   "levels": [
@@ -89,7 +96,9 @@ Rules:
 5. **Normals** are turned from the old tangents to the new ones.
 6. **Always left out:** masked and translucent materials, hair, fringes and simulated cloth.
 7. **A changed file** (another hash) is refused.
-8. **Variants** name only the maps that differ. The UV is the same for every skin.
+8. **Sheet sizes:** 4096 at most. 8192 needs `"allow_8192": "<reason>"` in `sheet`, and the report repeats the reason.
+   The far set is the same layout, made smaller; the gutter must still hold there.
+9. **Variants** name only the maps that differ. The UV is the same for every skin.
 
 UzPainter reads it with `UzPainter.exe merge <plan.json> --out <dir> [--variant <name>]`. It writes the set, dilates
 over the gutter, and prints a JSON report: texels per cm of each part before and after, the parts that lost detail,
