@@ -3,6 +3,11 @@
 Task `phase6_human-skin-paint`. The owner, 2026-12-31: alphas and masks for skin, small shadows, make-up and scars, with what the hair of the
 horse taught; "ainda n chegamos a uma pintura boa para humano" (we have not come to a good paint for a human yet).
 
+**The aim, his words of the same day: "eu quero uma pintura o mais proxima do concept possivel"** (a paint as close to the concept as possible). The concept
+is our own approved set in Assets3D, `Races/Humans/Concept/Parts/Human-Male-Common-Head-{Front-v2,ThreeQuarter-v1,Left-v2,Back-v1}.png`. The way is that of the
+horse, whose first coat by numbers was refused and whose second, the approved views laid on the mesh, was loved: colour from the views without their
+lamp, lines and pores as relief from our alphas, judged from the same camera beside the view.
+
 Sources, all in Assets3D: `Docs/analysis/human-skin/01` to `05` (measured on one good man, HD Aaron of CC5; his pictures may be compared
 with and never copied), `Races/Humans/Docs/direction.md` (review of the base man, points 4, 5, 6, 11).
 
