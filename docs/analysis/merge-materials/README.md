@@ -26,6 +26,11 @@ new sheet filled; memory is three maps in BC7 with mips.
 | One of 8192 | 1 | 256 MB | 17.8 to 19.1 |
 | One of 4096 | 1 | 64 MB | 8.9 to 9.5 |
 
+**Tried on these four parts** (2026-12-31, RTX 4090 machine with tests running beside it): `merge` painted the twelve maps
+of 4096 into one 4096 set in 3.6 and 5.6 s. No island of UzToolbox yet: each source simply got a quarter of the sheet, so
+every part kept half of its texels per cm, less than the table above promises for a packed sheet.
+[Before above, after below](destrier-moon-before-after.jpg).
+
 The size of the sheet is the owner's decision (2026-12-31):
 
 | Sheet | For |

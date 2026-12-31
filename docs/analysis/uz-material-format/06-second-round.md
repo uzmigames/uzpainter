@@ -23,11 +23,20 @@ The detail is four tiles of 512, one texel of them 0.243 mm on the Gnawer. The G
 | Gnawer, body, 2 m | 2K + detail and today are nearly equal; 1K + detail has softer creases and duller wet lights |
 | Gnawer, 4.5 m | nearly the same, 1K a little softer |
 
-## The rule it suggests
+## The owner's choice, and the rule
 
-**The base sheet gives about 1 mm a texel, 2 mm at most; the shared detail gives everything finer.** 4 mm a texel fails
-at 2 m, where the detail no longer helps. By that rule a creature of the size of the Gnawer takes a 2K sheet, and one of
-the size of the Gargoyle a 4K sheet.
+Between unnamed pictures, on 2026-12-31:
+
+| Picture | Choice | It was |
+|---|---|---|
+| Gargoyle, face, 0.5 m | A | 4K + detail, 2.0 mm a texel |
+| Gnawer, face, 0.5 m | C | 1K + detail, 1.94 mm a texel |
+| Gnawer, body, 2 m | no difference that matters | |
+
+**So the base sheet gives 2 mm a texel, and the shared detail gives everything finer.** In the first round the Gargoyle
+at 2K, 3.9 mm a texel, lost to today's 4K at 2 m, so 4 mm is too coarse. By this rule a creature of the size of the Gnawer
+takes a 1K sheet and one of the size of the Gargoyle a 4K sheet. One creature of each size was seen; a head with fine
+painted marks may ask for more.
 
 Memory in BC7 and BC5 with mips, computed and not measured, for three maps, the glow at half the side and the weights of
 the detail at a quarter:

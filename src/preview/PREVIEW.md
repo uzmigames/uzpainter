@@ -241,15 +241,15 @@ UzPainter.exe look painted.uzp --out folder [the same, without --maps]
 - **Light.** `--light` is a render standard of Assets3D (`tos.render-standard/1`, `--preset` one of its presets) or an environment image; without it, the installation's environment. Of the standard come the environment with its hash, strength and frame, also one that follows the camera, the exposure and the backdrop, a colour or a vertical gradient. Only the view transform Standard is drawn.
 - **Drawing.** The pass above at twice the size, each pixel the mean of four, 32 diffuse and 16 specular rays each, without the AO and cavity terms, which the standard's picture in Blender does not have. A view reads the maps halved until about one texel lies under a ray. What `Emissive` holds is added at strength 1.
 
-It is a look, not evidence of parity.
+It is a look, not a measurement.
 
 ## Regression goldens (item 2.6)
 
 `tests/preview/viewport-goldens.json` holds UzPainter-vs-UzPainter goldens for four UzmiGames-authored fixtures under `sky-patch.exr`, each at 256 × 256:
 
-- `parity/fixtures/render-procedure/sphere.obj`;
-- `parity/fixtures/iray-references/plane.obj`, with a checker base colour and a normal map tilted one way on one half and the other way on the other (a V at the middle, concave for the cavity);
-- `parity/fixtures/iray-references/bevelled-cube.obj`, as a metal;
+- `tests/fixtures/meshes/preview-sphere.obj`;
+- `tests/fixtures/meshes/preview-plane.obj`, with a checker base colour and a normal map tilted one way on one half and the other way on the other (a V at the middle, concave for the cavity);
+- `tests/fixtures/meshes/preview-bevelled-cube.obj`, as a metal;
 - `cube-on-plane`, authored in the test: a 1.5-unit cube (texture set 1) resting on a 6 × 6 plane (texture set 0), the concave fixture of the self-occlusion (decision 251).
 
 Each golden stores the SHA-256 of the display codes and of the linear binary16 values.
