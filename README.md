@@ -84,6 +84,35 @@ Coat, leather, steel, brocade and heraldry: each coat, saddle and suit of armour
 
 <sub>The models are assets of <i>Tales of Shadowland</i>, © UZMI GAMES, and are not part of this repository or its licence. They were painted in UzPainter; the pictures were rendered with the studio's own scene tools.</sub>
 
+## New since 0.1.0
+
+### Eyes from a few numbers
+
+<p align="center">
+  <img src="docs/media/eyes.jpg" alt="Eyes of the Abyssal Glutton, the Goatfiend and the Llama, painted by the eye command" width="100%">
+</p>
+
+`UzPainter.exe eye` paints the maps of an eye from a short settings file and a seed: the strands of the iris, a round, slit or level pupil, and a white with blood vessels that grow and fork. No image goes in. One set of 1024 serves both eyes and takes about 4 MB. ([settings](src/eyes/EYES.md))
+
+<sub>Close views on the studio's own heads, drawn with a prototype of the eye shader. These eyes are not in the finished models yet.</sub>
+
+### One material for a whole outfit
+
+<p align="center">
+  <img src="docs/media/one-material.jpg" alt="The Destrier with the Moon saddle: four materials before, one after" width="100%">
+</p>
+
+`UzPainter.exe merge` paints the maps of several materials into one sheet, with a smaller one for the far levels of detail. Horse, saddle, seat and bridle went from four materials and 256 MB to one material and 64 MB, or 16 MB far away. The merged mesh and its plan come from the studio's mesh tool; the plan is a documented JSON file. ([numbers and contract](docs/analysis/merge-materials/README.md))
+
+### And also
+
+- **Linux x64.** It builds from source there, with Vulkan for the GPU work. Tested on an AMD card only.
+- **Cleaner bakes.** `"own_first": true` lets a longer ray win when it shows the part's own region. A triangle without area in the UV no longer stops a bake.
+- **Images in a paint plan.** A layer of the type `image` brings pictures in the UV to colour, roughness, metallic, height and emissive.
+- **The Python module is now `uzpainter`.** Scripts have to change the name they import; projects are not touched.
+
+Everything is in the [changelog](CHANGELOG.md).
+
 ## From mesh to painted
 
 Six commands take a low-poly mesh to finished maps. The first four each read one JSON file, and every one writes a report the agent can read.
@@ -140,7 +169,7 @@ Formats: [UV](src/uv/UV.md), [bake](src/bake/BAKE.md), [masks and transfer](src/
 
 ```powershell
 git clone https://github.com/uzmigames/uzpainter
-cd uzpainter_native
+cd uzpainter
 zig build release -Doptimize=ReleaseFast
 .\zig-out\release\bin\UzPainter.exe selftest
 ```
@@ -161,7 +190,7 @@ UzPainter is its own MCP server, with 71 typed tools for projects, layers, masks
 ```json
 {
   "mcpServers": {
-    "uzpainter_native": {
+    "uzpainter": {
       "command": "C:\\Program Files\\UzmiGames\\UzPainter\\bin\\UzPainter.exe",
       "args": [
         "--mcp", "--headless",

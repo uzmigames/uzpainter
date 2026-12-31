@@ -8,6 +8,30 @@ built from it, task by task; start with the reading order in `docs/README.md`. T
 are historical evidence and are not implementation inputs until the approved-source
 index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
 
+## [Unreleased]
+
+### Added
+
+- `UzPainter.exe eye <settings.json> --out <dir> [--size 1024]` paints the maps of an eye from a few settings and a seed: colour, normal, occlusion/roughness/height, a glow map when asked, and a report; three example eyes ship in `assets/eyes` (`src/eyes/EYES.md`).
+- `UzPainter.exe merge <plan.json> --out <dir> [--variant <name>]` paints the maps of several materials into one sheet, near and far, by the plan of a merged mesh: normals turned, factors written in, a dye mask, a set per variant, and a report of the texels per cm each part keeps (`docs/analysis/merge-materials/`).
+- UzPainter builds and runs on Linux x64 (decision 443): `zig build painter` there gives the same commands, Python API, MCP tools and preview window, with Vulkan as the GPU backend (written for AMD and NVIDIA, tested on AMD only; no package to download yet). `UZP_VULKAN_SOFTWARE=1` runs the GPU work on the processor.
+- `UzPainter.exe bake` takes `"own_first": true`: where the first ray shows a region the part may not, the texel takes the first longer ray that shows one it may (`src/bake/BAKE.md` §2).
+- The layers of a paint plan take the type `image`: images in the UV on the colour, roughness, metallic, height and emissive channels.
+
+### Changed
+
+- **Breaking for scripts:** the Python module of the program is now `uzpainter` (before, it had the name of another program's module), its plugins are `uzpainter_plugins`, and the native module, which was `uzpainter`, is `uzpainter_native`. The classes and functions are the same. Projects (`.uzp`) are not touched.
+- An export without a folder now writes to `Documents/UzPainter/export`. Files in the former folder stay where they are.
+
+### Removed
+
+- The machinery that compared UzPainter with another program is gone: its recordings, tools and tests. The tests that stay hold UzPainter's own expected values.
+- `assets snapshot` and `assets import-filter-observation` left the program, because both needed that other program. Projects that already hold a snapshot or an observation open, evaluate and export as before, and `assets bind-snapshot` stays.
+
+### Fixed
+
+- A bake is no longer refused because a triangle of the low has no area in the UV; the report counts them, and a low where none has an area is refused with that reason.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added
