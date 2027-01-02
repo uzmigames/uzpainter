@@ -50,6 +50,27 @@ Every creature on this page went through it, from demons with molten rock under 
   <img src="docs/media/glutton.jpg" alt="The Abyssal Glutton in his larder" width="100%">
 </p>
 
+### New on the easel: a moon kirin, a sea serpent and a ram's skull
+
+<p align="center">
+  <img src="docs/media/kirin.jpg" alt="The Oxblood Kirin with the Moon saddle in the moon shrine" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/kirin-face.jpg" alt="The face of the Oxblood Kirin"><br>Oxblood Kirin: dark skin with shadow in every fold</td>
+    <td align="center" width="50%"><img src="docs/media/voragem-head.jpg" alt="The head of the Voragem, a sea serpent"><br>Voragem: wet scales, horn and amber fins</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/media/voragem-eye.jpg" alt="The eye of the Voragem from close"><br>Voragem: the eye</td>
+    <td align="center" width="33%"><img src="docs/media/voragem-scales.jpg" alt="Scales of the Voragem from close"><br>Voragem: the scales</td>
+    <td align="center" width="33%"><img src="docs/media/great-ram.jpg" alt="The Great Ram staff: a ram's skull with green light, horns, feathers and bones"><br>Great Ram, a staff</td>
+  </tr>
+</table>
+
 ### One horse, five coats, a wardrobe of tack
 
 <p align="center">
@@ -116,7 +137,17 @@ Coat, leather, steel, brocade and heraldry: each coat, saddle and suit of armour
 
 Everything is in the [changelog](CHANGELOG.md).
 
-**In the source, for the version after 0.2.0:** height from the bake to UzEngine. The bake measures how far each scale, board or stone stands out, the paint plan adds the painted relief, and the material gets the depth in centimetres. ([how](src/bake/BAKE.md)) Stamps lay emblems, rivets, buckles and stitches on the model at their true size, and fill whole garments with cloth, chain mail, knitting or scales, as material and as relief, in even lines also where a low mesh is crumpled. ([how](src/python/PAINT.md#10-stamps))
+### Coming next, already in the source
+
+<p align="center">
+  <img src="docs/media/cloths.jpg" alt="One pair of trousers in five cloths: herringbone, chain mail, quilted diamonds, knitted wool and dragon scales" width="100%">
+</p>
+
+One pair of trousers, five cloths, each from a few lines of a paint plan. Stamps fill a whole garment with cloth, chain mail, knitting or scales at their true size in millimetres, as material and as relief, in even lines also where a low mesh is crumpled. The same stamps lay emblems, rivets, buckles and stitches at a point. ([how](src/python/PAINT.md#10-stamps))
+
+**Height from the bake to UzEngine:** the bake measures how far each scale, board or stone stands out, the paint plan adds the painted relief, and the material gets the depth in centimetres. ([how](src/bake/BAKE.md))
+
+<sub>The trousers are a trial paint; the finished garment looks different.</sub>
 
 ## From mesh to painted
 
