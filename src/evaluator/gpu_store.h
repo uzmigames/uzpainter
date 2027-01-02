@@ -42,6 +42,7 @@ public:
 
     render::Result<TileHandle> Allocate(const TileFormat& format, uint32_t width,
                                         uint32_t height) override;
+    /// A tile that a queued operation still uses keeps its texture until the flush that runs it.
     void Release(TileHandle tile) override;
     render::Result<void> Upload(TileHandle tile, const DecodedImage& image, uint32_t x0,
                                 uint32_t y0) override;
@@ -60,6 +61,8 @@ public:
 
     /// The VRAM the bitmap cache may hold before it is emptied (after a flush).
     static constexpr uint64_t kBitmapCacheBytes = uint64_t{1} << 30;
+    /// The VRAM the released tiles of queued operations may hold before `Allocate` flushes.
+    static constexpr uint64_t kReleasedTileBytes = uint64_t{1} << 30;
 
 private:
     struct Tile {
@@ -124,6 +127,8 @@ private:
                                                     const char* name);
     void ReleaseBitmaps();
     void DestroyRetired();
+    /// Whether a queued upload or dispatch uses `texture`.
+    bool Queued(uz::RHITextureHandle texture) const;
 
     render::IDevice& m_device;
     render::EngineContext* m_context = nullptr;
@@ -141,6 +146,8 @@ private:
     uz::RHIBufferHandle m_pow = uz::RHIBufferHandle::Invalid();
     bool m_powCopied = false;
     std::vector<uz::RHIBufferHandle> m_retired;
+    std::vector<uz::RHITextureHandle> m_retiredTiles;
+    uint64_t m_retiredTileBytes = 0;
 };
 
 }  // namespace uzp::evaluator

@@ -19,6 +19,10 @@ index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
 
 - A paint of a set with a baked normal map computes its `Normal` map once instead of three times. The file is the same byte for byte.
 
+### Fixed
+
+- An export on the graphics card of a set with a height could write a black or wrong `Normal` map without an error. The card's tile store freed tiles while operations that read them were still waiting. Paint plans were not affected: they run on the processor.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

@@ -95,6 +95,20 @@ render::Result<uz::RHIBufferHandle> GpuTileStore::CreateBuffer(uint64_t bytes,
 void GpuTileStore::DestroyRetired() {
     for (const uz::RHIBufferHandle buffer : m_retired) m_device.DestroyBuffer(buffer);
     m_retired.clear();
+    for (const uz::RHITextureHandle texture : m_retiredTiles) m_device.DestroyTexture(texture);
+    m_retiredTiles.clear();
+    m_retiredTileBytes = 0;
+}
+
+bool GpuTileStore::Queued(uz::RHITextureHandle texture) const {
+    return std::any_of(m_uploads.begin(), m_uploads.end(),
+                       [&](const PendingUpload& upload) { return upload.texture == texture; }) ||
+           std::any_of(m_dispatches.begin(), m_dispatches.end(), [&](const PendingDispatch& dispatch) {
+               return dispatch.dst == texture ||
+                      std::find(dispatch.inputs.begin(), dispatch.inputs.end(), texture) != dispatch.inputs.end() ||
+                      std::find(dispatch.extraInputs.begin(), dispatch.extraInputs.end(), texture) !=
+                          dispatch.extraInputs.end();
+           });
 }
 
 render::Result<void> GpuTileStore::EnsureTable16() {
@@ -241,6 +255,10 @@ render::Result<TileHandle> GpuTileStore::Allocate(const TileFormat& format, uint
         return EvalFail(EvalErrorKind::Internal,
                         "a tile is 1 to " + std::to_string(kTileSize) + " texels on each axis");
     }
+    if (m_retiredTileBytes > kReleasedTileBytes) {
+        render::Result<void> flushed = Flush();
+        if (!flushed) return render::Unexpected(flushed.error());
+    }
     uz::RHITextureDesc desc;
     desc.width = width;
     desc.height = height;
@@ -263,8 +281,14 @@ render::Result<TileHandle> GpuTileStore::Allocate(const TileFormat& format, uint
 void GpuTileStore::Release(TileHandle handle) {
     const auto it = m_tiles.find(handle);
     if (it == m_tiles.end()) return;
-    m_bytes -= TileBytes(it->second.format, it->second.width, it->second.height);
-    m_device.DestroyTexture(it->second.texture);
+    const uint64_t bytes = TileBytes(it->second.format, it->second.width, it->second.height);
+    m_bytes -= bytes;
+    if (Queued(it->second.texture)) {
+        m_retiredTiles.push_back(it->second.texture);
+        m_retiredTileBytes += bytes;
+    } else {
+        m_device.DestroyTexture(it->second.texture);
+    }
     m_tiles.erase(it);
 }
 

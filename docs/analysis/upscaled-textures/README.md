@@ -75,7 +75,9 @@ that other programs kept 96 to 100 % busy:
 - Of the 27 s, about 11 are layers that the card could take. Without them the run would still take about 16: stamps, reading, PNG encoding
   and files stay on the processor.
 - Four maps were equal to those of the processor in both sizes. `Normal` came out black without an error, before and after `739a9b18`; in
-  one of three runs at 1K `ORM` differed in 1.4 % of its values. The cause is not known: task `phase8d_normal-black-on-the-card`.
+  one of three runs at 1K `ORM` differed in 1.4 % of its values. The cause (task `phase8d_normal-black-on-the-card`): a one-pass export
+  released tiles of the height while operations that read them were still queued. With the correction all five maps are the same bytes,
+  in three runs at 1K and one at 4K. That 4K run took 28.3 s on the card and 38.6 s on the processor, one run each on a busy computer.
 
 ## What to do
 

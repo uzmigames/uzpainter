@@ -7677,6 +7677,53 @@ int RunHeightNormalGpuVsCpu(const fs::path& assets, const fs::path& dir) {
     Check(failures.empty(), "the float32 read-out (raw blend) equals the CPU reference bit for bit on every channel format (" +
                                 std::to_string(compared) + " values)");
 
+    // A one-pass cache releases the operands of a tile before anything is read (an export's read-out of
+    // the heights): an operation that is still queued keeps them.
+    {
+        const auto released = [](ITileStore& store) -> render::Result<std::vector<uint32_t>> {
+            constexpr uint32_t kSide = 256;
+            TileFormat format;
+            format.encoding = render::TexelEncoding::Float32;
+            format.channels = 1;
+            const std::shared_ptr<DecodedImage> images[] = {SweepImage(format, true, kSide), SweepImage(format, false, kSide)};
+            render::Result<TileHandle> below = UploadDirect(store, format, *images[0]);
+            if (!below) return render::Unexpected(below.error());
+            for (int step = 0; step < 24; ++step) {
+                render::Result<TileHandle> above = UploadDirect(store, format, *images[1]);
+                if (!above) return render::Unexpected(above.error());
+                render::Result<TileHandle> dst = store.Allocate(format, kSide, kSide);
+                if (!dst) return render::Unexpected(dst.error());
+                BlendOp op;
+                op.dst = *dst;
+                op.acc = Operand::Of(*below);
+                op.source = Operand::Of(*above);
+                op.mode = BlendingMode::Normal;
+                op.opacity = 0.25f;
+                render::Result<void> queued = store.Blend(op);
+                if (!queued) return render::Unexpected(queued.error());
+                store.Release(*below);
+                store.Release(*above);
+                below = dst;
+            }
+            const bool onlyTheLast = store.AllocatedBytes() == TileBytes(format, kSide, kSide);
+            render::Result<TileImage> image = store.Read(*below);
+            if (!image) return render::Unexpected(image.error());
+            store.Release(*below);
+            std::vector<uint32_t> out(image->texels.size() / 4);
+            std::memcpy(out.data(), image->texels.data(), out.size() * 4);
+            out.push_back(onlyTheLast ? 1u : 0u);
+            return out;
+        };
+        CpuTileStore cpu;
+        const render::Result<std::vector<uint32_t>> expected = released(cpu);
+        const render::Result<std::vector<uint32_t>> actual = onGpu("released operands", released);
+        std::string first;
+        const bool same = expected && actual && expected->back() == 1u &&
+                          Mismatches(*expected, *actual, first, render::TexelEncoding::Float32) == 0;
+        Check(same, "tiles released while an operation that reads them is queued give the CPU reference bit for bit",
+              expected && actual ? first : (expected ? Describe(actual) : Describe(expected)));
+    }
+
     // The whole evaluation: Evaluator (GPU) and CpuEvaluator give the same virtual maps.
     std::shared_ptr<const TemplateLibrary> templates = LoadTemplates(assets);
     const std::string heightSha(64, 'e');
