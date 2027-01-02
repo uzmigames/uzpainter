@@ -1,0 +1,14 @@
+{
+  "name": "Twill",
+  "title": "Twill",
+  "kind": "Cloth",
+  "use": "Trousers, capes and work clothes: slanted ridges, threads of 1.5 mm.",
+  "width_mm": 24,
+  "length_mm": 24,
+  "low_mm": -0.7918,
+  "high_mm": 0.7918,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

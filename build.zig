@@ -388,7 +388,7 @@ const surface_sources = [_][]const u8{
     "surface/masks.cpp",
     "surface/marks.cpp",
     "surface/placing.cpp",
-    "surface/stamps.cpp",
+    "surface/stamps.cpp", "surface/panels.cpp", "surface/pattern.cpp",
     "surface/ids.cpp",
     "surface/pairs.cpp",
     "surface/sampling.cpp",
@@ -679,6 +679,8 @@ const eyes_dir = "assets/eyes";
 const detail_dir = "assets/detail";
 /// The marks of skin and their library (`src/python/PAINT.md`, section 9), installed beside the executables as `bin/assets/marks/`.
 const marks_dir = "assets/marks";
+/// The library of alphas (`src/python/PAINT.md`, section 10), installed beside the executables as `bin/assets/alphas/`.
+const alphas_dir = "assets/alphas";
 /// The mesh importers (`src/mesh/`, `docs/architecture/12-mesh-import.md`), relative to `src/`,
 /// compiled with `uzp_core_flags` into `uzp_mesh.lib`.
 const mesh_sources = [_][]const u8{
@@ -1872,6 +1874,12 @@ pub fn build(b: *std.Build) void {
         .install_subdir = "assets/marks",
     });
     painter_step.dependOn(&install_marks.step);
+    const install_alphas = b.addInstallDirectory(.{
+        .source_dir = b.path(alphas_dir),
+        .install_dir = .bin,
+        .install_subdir = "assets/alphas",
+    });
+    painter_step.dependOn(&install_alphas.step);
 
     // ── The folder users run (`docs/release-folder.md`) ───────────────────────────────────────────────
 

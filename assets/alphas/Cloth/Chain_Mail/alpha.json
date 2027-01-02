@@ -1,0 +1,14 @@
+{
+  "name": "Chain_Mail",
+  "title": "Chain Mail",
+  "kind": "Cloth",
+  "use": "Shirts and hoods of mail: rings of 8 mm, each through four others. Metal where high.",
+  "width_mm": 40,
+  "length_mm": 40,
+  "low_mm": -1.5372,
+  "high_mm": 1.5372,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Herringbone",
+  "title": "Herringbone",
+  "kind": "Cloth",
+  "use": "Wool of cloaks and coats: the slant turns back every 12 mm, threads of 1.5 mm.",
+  "width_mm": 48,
+  "length_mm": 48,
+  "low_mm": -0.7859,
+  "high_mm": 0.7859,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

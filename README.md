@@ -116,7 +116,7 @@ Coat, leather, steel, brocade and heraldry: each coat, saddle and suit of armour
 
 Everything is in the [changelog](CHANGELOG.md).
 
-**In the source, for the version after 0.2.0:** height from the bake to UzEngine. The bake measures how far each scale, board or stone stands out, the paint plan adds the painted relief, and the material gets the depth in centimetres. ([how](src/bake/BAKE.md)) Stamps lay emblems, rivets, buckles and stitches on the model at their true size, as material and as relief. ([how](src/python/PAINT.md#10-stamps))
+**In the source, for the version after 0.2.0:** height from the bake to UzEngine. The bake measures how far each scale, board or stone stands out, the paint plan adds the painted relief, and the material gets the depth in centimetres. ([how](src/bake/BAKE.md)) Stamps lay emblems, rivets, buckles and stitches on the model at their true size, and fill whole garments with cloth, chain mail, knitting or scales, as material and as relief. ([how](src/python/PAINT.md#10-stamps))
 
 ## From mesh to painted
 

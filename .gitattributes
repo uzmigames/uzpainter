@@ -43,3 +43,4 @@
 /assets/detail/** -text
 # The marks and their library, for the same reason.
 /assets/marks/** -text
+/assets/alphas/** -text

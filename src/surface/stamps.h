@@ -17,6 +17,11 @@
 
 namespace uzp::surface {
 
+/// What a picture gives a place: the height in millimetres, times the cover, and the cover.
+struct Print {
+    double mm = 0.0, cover = 0.0;
+};
+
 struct Alpha {
     /// The picture, then each time half of it: a texel takes the one whose dots are as fine as it is.
     struct Level {
@@ -26,7 +31,15 @@ struct Alpha {
     };
     std::vector<Level> levels;
     double width_mm = 0.0, length_mm = 0.0;
+
+    /// At `x` to the right and `y` up from the middle, in millimetres, in the level whose dots are at most `dot` apart;
+    /// nothing beyond the picture, or with `repeat` it begins again there.
+    [[nodiscard]] Print At(double x, double y, double dot, bool repeat) const;
 };
+
+/// What shows where two lie on one place: the one that stands farther from the surface, both heights added, or the later one.
+enum class Overlap { higher, sum, later };
+Print Over(const Print& below, const Print& above, Overlap rule);
 
 /// `png`: 8 or 16 bits, black is `low_mm` over the surface and white `high_mm`.
 Alpha ReadAlpha(std::string_view png, double width_mm, double length_mm, double low_mm, double high_mm);
@@ -41,13 +54,13 @@ struct Stamp {
     double turn = 0.0;        ///< degrees, counter-clockwise seen from outside
     double bend = 80.0;       ///< degrees: no print where the surface faces this far from where it does at `at`
     bool flip = false;        ///< left and right of the picture change places
+    bool may_miss = false;    ///< one of many: no complaint when it prints on no texel
 };
 
 /// `stamp` on the other side of x = 0.
 Stamp Mirrored(Stamp stamp);
 
-/// What stamps give the texels of a square sheet, rows top first. Where two lie on one texel, the one that stands
-/// farther from the surface shows.
+/// What stamps give the texels of a square sheet, rows top first.
 struct StampSheet {
     std::uint32_t size = 0;
     std::vector<float> mm;      ///< the height over the surface, times the cover
@@ -61,9 +74,15 @@ struct StampSheet {
     [[nodiscard]] std::string MaskPng(double from, double to) const;
     /// The relief, 16 bits: 0.5 is none, 0 is -1 and 1 is +1. Throws `SurfaceError` when it is `too_deep`.
     [[nodiscard]] std::string ReliefPng() const;
+
+    /// Notes in `too_deep` that the relief of `name`, at most `relief`, is more than a height map holds.
+    void Deep(const std::string& name, float relief);
+    /// Gives the texels around an island what is at its edge.
+    void Pad(const Texels& covered);
 };
 
 /// Throws `SurfaceError` with every stamp that cannot be laid.
-StampSheet LayStamps(const Surface& surface, std::int32_t material, const std::vector<Stamp>& stamps, std::uint32_t size);
+StampSheet LayStamps(const Surface& surface, std::int32_t material, const std::vector<Stamp>& stamps, std::uint32_t size,
+                     Overlap overlap = Overlap::higher);
 
 }  // namespace uzp::surface

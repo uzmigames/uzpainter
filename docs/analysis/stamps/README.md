@@ -18,3 +18,21 @@ What it taught:
   embroidery that is painted here already stays as it was.
 - The weave must be in the painted height for that. In a Normal map that holds the finished paint it cannot be taken away.
 - Beads of 1 mm on a stud are three texels wide here: they read as beads from a hand's width and no nearer.
+
+# Alphas all over a region
+
+Task `phase7b_repeat-and-scatter`. The trousers of the Moon Knight, 4096 texels; a test paint, the finished model did not change.
+
+![The trousers in five cloths](garments.jpg)
+
+Above: `Herringbone` of our own, threads of 1.5 mm; studs in a row on the straps, dents scattered over the knees. Below: `Chain_Mail`,
+`Quilted_Diamonds` and `Knitted_Wool` of our own, `Scales_Dragon` of UzMesh at half its size. The eight cloths of the program:
+
+![The cloths](cloths.jpg)
+
+What it taught:
+
+- Unwrapping a whole garment in one piece for its pattern took more than two minutes and was given up. The islands of its UV are
+  panels already; laying them flat and sewing them where they fit takes no time that one notices. One paint took 38 s, most of it the maps.
+- 616 cm of cuts break the pattern here. They lie on the insides and the back, where the UV was cut, and read as seams.
+- Threads of 1.5 mm are four to six texels wide here. Finer cloth belongs to the fine detail (`src/detail/DETAIL.md`).

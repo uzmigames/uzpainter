@@ -1,0 +1,14 @@
+{
+  "name": "Satin",
+  "title": "Satin",
+  "kind": "Cloth",
+  "use": "Robes and linings: smooth, the upright threads show. Lay it at half its depth.",
+  "width_mm": 20,
+  "length_mm": 20,
+  "low_mm": -0.531,
+  "high_mm": 0.531,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

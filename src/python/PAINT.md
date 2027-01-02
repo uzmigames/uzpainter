@@ -296,7 +296,8 @@ On a real body none of them has been judged yet.
 ## 10. Stamps
 
 An alpha is a grey picture of heights with a true size: a rivet, a buckle, an emblem, a cut, a stretch of seam. `stamps` lays one at a
-point of the model, and the layers of a region use it, as often as they want: as a mask for the material and as relief.
+point of the model, or many times over a region: a cloth, a field of scales, a row of studs, dents here and there. The layers of a
+region use it, as often as they want, as a mask for the material and as relief.
 
 ```json
 "stamps": {
@@ -313,13 +314,13 @@ point of the model, and the layers of a region use it, as often as they want: as
 | Key | Meaning | Default |
 |---|---|---|
 | `alpha` | a name of the library (`Rivet`, or `Metal/Rivet` with its kind), or with `./` a picture in `masks` | needed |
-| `at` | the point in metres, in the axes of the mesh file (after `extent_cm`), 10 mm from the mesh at most | needed |
+| `at` | the point in metres, in the axes of the mesh file (after `extent_cm`), 10 mm from the mesh at most | this, `repeat` or `scatter` |
 | `up` | where the top of the picture points; not along the normal of the surface | `[0, 1, 0]` |
 | `turn` | degrees, counter-clockwise seen from outside | 0 |
 | `size` | times the true size, the height too | 1 |
 | `depth` | times the height alone, -10 to 10; below 0 what stood out goes in | 1 |
-| `bend` | no print where the surface faces this many degrees away from where it does at `at`, 10 to 180 (180: no limit) | 80 |
-| `flip`, `both` | left and right change places; a mirrored second one at -x | false |
+| `bend` | with `at`: no print where the surface faces this many degrees away from where it does at `at`, 10 to 180 (180: no limit) | 80 |
+| `flip`, `both` | with `at`: left and right change places; a mirrored second one at -x | false |
 | `width_mm`, `length_mm`, `heights_mm` | for a picture of your own: its size, and the millimetres of its black and its white, `[0, 1.2]` | the first and the last are needed, `length_mm` follows the picture |
 
 **The mask** is 0 where the height is the first of `mm` and 1 where it is the second, in millimetres as laid, with `size` and `depth`.
@@ -331,8 +332,47 @@ with few texels per millimetre softens a small alpha: the report gives `texel_mm
 
 - The picture follows the surface. It is unrolled from the point outwards, so it is not stretched round a sleeve or a belt, and
   little on a ball. A cut of the UV does not show, and a part near by that does not hang together with the point is left out.
-- Where a stamp lies on itself, as the two of `both`, the one that stands out farther shows. Two stamps of different names are two reliefs, added.
+- Where the two of `both` lie on each other, the one that stands out farther shows. Two stamps of different names are two reliefs, added.
 - A library is a folder `<Kind>/<Name>` with `height.png`, grey of 8 or 16 bits, its alpha channel the outline, and `alpha.json`:
-  `width_mm`, `length_mm`, `low_mm` and `high_mm`, the millimetres of black and white. Other keys are ignored. It is the format of UzMesh.
+  `width_mm`, `length_mm`, `low_mm` and `high_mm`, the millimetres of black and white, and `tiles`, `both` when it goes on over its own
+  edges. Other keys are ignored. It is the format of UzMesh.
 - A stamp that cannot be laid is said with the others, and nothing is written. The report lists each in `stamps` with the SHA-256
   of its picture, its `texels` and the largest `texel_mm`.
+
+### All over a region
+
+```json
+"stamps": {
+  "Wool": {"alpha": "Herringbone", "repeat": {}},
+  "Studs": {"alpha": "Stud_Pyramid", "size": 0.5, "repeat": {"step_mm": [16, 40]}},
+  "Dents": {"alpha": "Dent_Ball", "size": 0.35, "scatter": {"apart_mm": 22, "vary": {"size": 0.5, "turn": 180}}}
+}
+```
+
+Such a stamp fills the region of the layer that uses it. Use it in several regions and each is filled on its own.
+
+| Key of `repeat` | Meaning | Default |
+|---|---|---|
+| `step_mm` | from one to the next, `[across, up]`, for single ones in a grid | the picture goes on over its own edges, which its `tiles` must allow; the other keys are then not taken |
+| `shift` | moves every second row by this part of a step, as bricks lie | 0 |
+| `whole` | leaves out those that the border of the region cuts | false |
+
+`scatter` has `apart_mm`, the least distance between two, and lays as many as find room. Both take:
+
+| Key | Meaning | Default |
+|---|---|---|
+| `vary` | how much one differs from the next: `size` and `depth` (0.2: 0.8 to 1.2 times), `turn` in degrees each way, and for a grid `place_mm` | none |
+| `amount` | the share of the places that have one, 0 to 1 | 1 |
+| `overlap` | where two lie on each other: the `higher` one, the `sum`, or the `later` one, to the right and above | `higher` |
+| `seed` | another number gives other ones, the same number the same | 1 |
+
+`alpha` may then be several with their shares, `{"Rivet": 3, "Rivet_Square": 1}`; a picture that repeats is one alone.
+
+- **The size is true everywhere**, whatever room a part has on the sheet. The islands of the UV serve as the panels of a garment: each
+  is laid flat in centimetres, and `up` is upwards in it. Where two islands fit at their cut the pattern goes on; where they do not, it
+  breaks as at a seam, which is a good place for a seam of thread. `seams_cm` in the report says how much of that there is, and `stretch`
+  how much the panels are stretched (1 is none; 90 % of the region has less). A UV with its cuts where few look keeps the breaks there too.
+- In a grid the steps are counted from the middle of the largest panel.
+- **The cloths of the program**, in `assets/alphas/Cloth`, are drawn by our own code (`tools/images/cloth_alphas.py`): `Plain_Weave`,
+  `Twill`, `Herringbone`, `Basket_Weave`, `Satin`, `Knitted_Wool`, `Chain_Mail` and `Quilted_Diamonds`. Give the threads and the gaps between them
+  a colour each with two fills and two masks.

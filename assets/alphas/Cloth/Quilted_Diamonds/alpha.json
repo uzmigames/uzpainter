@@ -1,0 +1,14 @@
+{
+  "name": "Quilted_Diamonds",
+  "title": "Quilted Diamonds",
+  "kind": "Cloth",
+  "use": "Padded jackets under armour: diamonds of 40 mm between two rows of stitches.",
+  "width_mm": 80,
+  "length_mm": 80,
+  "low_mm": -1.6,
+  "high_mm": 1.6,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

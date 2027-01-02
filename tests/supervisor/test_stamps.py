@@ -178,7 +178,9 @@ def tube(radius: float, sides: int, close: bool) -> list[Quad]:
     at = [-turn / 2 + turn * i / sides for i in range(sides + 1)]
     quads: list[Quad] = []
     for i, (a, b) in enumerate(pairwise(at)):
-        (ax, ay), (bx, by) = ((radius * math.sin(t), radius * math.cos(t)) for t in (a, b))
+        (ax, ay), (bx, by) = (
+            (round(radius * math.sin(t), 9) + 0.0, round(radius * math.cos(t), 9)) for t in (a, b)
+        )
         corners = [(ax, ay, 10.0), (bx, by, 10.0), (bx, by, -10.0), (ax, ay, -10.0)]
         quads.append((corners, (i / sides, 0, (i + 1) / sides, 1)))
     return quads

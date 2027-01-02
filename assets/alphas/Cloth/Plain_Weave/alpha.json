@@ -1,0 +1,14 @@
+{
+  "name": "Plain_Weave",
+  "title": "Plain Weave",
+  "kind": "Cloth",
+  "use": "Sackcloth, canvas and coarse linen: one over, one under, threads of 1.5 mm.",
+  "width_mm": 24,
+  "length_mm": 24,
+  "low_mm": -0.7918,
+  "high_mm": 0.7918,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

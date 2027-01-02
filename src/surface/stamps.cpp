@@ -119,22 +119,6 @@ Unfolded Unfold(const Surface& surface, const Skin& skin, const Foot& foot, doub
     return result;
 }
 
-/// The height, times the cover, and the cover.
-using Print = std::array<double, 2>;
-
-/// `level` at (column, row) between its four nearest dots; nothing beyond it.
-void Add(Print& sum, const Alpha::Level& level, double column, double row) {
-    column -= 0.5, row -= 0.5;
-    const double left = std::floor(column), top = std::floor(row);
-    for (int corner = 0; corner < 4; ++corner) {
-        const double c = left + (corner & 1), r = top + (corner >> 1);
-        if (!(c >= 0.0 && r >= 0.0 && c < level.width && r < level.height)) continue;
-        const double weight = (1.0 - std::abs(column - c)) * (1.0 - std::abs(row - r));
-        const std::size_t at = static_cast<std::size_t>(r) * level.width + static_cast<std::size_t>(c);
-        sum[0] += weight * level.mm[at], sum[1] += weight * level.cover[at];
-    }
-}
-
 std::string Grey16(std::uint32_t size, const std::function<double(std::size_t)>& value) {
     exporter::PngImage image{size, size, 1, 16, std::vector<std::uint16_t>(std::size_t{size} * size)};
     ForRanges(image.samples.size(), [&](std::size_t first, std::size_t last) {
@@ -144,6 +128,34 @@ std::string Grey16(std::uint32_t size, const std::function<double(std::size_t)>&
 }
 
 }  // namespace
+
+Print Alpha::At(double x, double y, double dot, bool repeat) const {
+    std::size_t fit = 0;
+    while (fit + 1 < levels.size() && width_mm / levels[fit + 1].width <= dot) ++fit;
+    const Level& level = levels[fit];
+    const double column = (x / width_mm + 0.5) * level.width - 0.5, row = (0.5 - y / length_mm) * level.height - 0.5;
+    const double left = std::floor(column), top = std::floor(row);
+    Print sum;
+    for (int corner = 0; corner < 4; ++corner) {
+        double c = left + (corner & 1), r = top + (corner >> 1);
+        const double weight = (1.0 - std::abs(column - c)) * (1.0 - std::abs(row - r));
+        if (repeat) c -= std::floor(c / level.width) * level.width, r -= std::floor(r / level.height) * level.height;
+        if (!(c >= 0.0 && r >= 0.0 && c < level.width && r < level.height)) continue;
+        const std::size_t at = static_cast<std::size_t>(r) * level.width + static_cast<std::size_t>(c);
+        sum.mm += weight * level.mm[at], sum.cover += weight * level.cover[at];
+    }
+    return sum;
+}
+
+Print Over(const Print& below, const Print& above, Overlap rule) {
+    const double cover = std::max(below.cover, above.cover);
+    switch (rule) {
+        case Overlap::sum: return {below.mm + above.mm, cover};
+        case Overlap::later: return {above.mm + below.mm * (1.0 - above.cover), cover};
+        case Overlap::higher: break;
+    }
+    return {std::abs(above.mm) >= std::abs(below.mm) ? above.mm : below.mm, cover};
+}
 
 Alpha ReadAlpha(std::string_view png, double width_mm, double length_mm, double low_mm, double high_mm) {
     const mesh::ImageRgba16 image = mesh::DecodePng(png);
@@ -190,7 +202,7 @@ Stamp Mirrored(Stamp stamp) {
     return stamp;
 }
 
-StampSheet LayStamps(const Surface& surface, std::int32_t material, const std::vector<Stamp>& stamps, std::uint32_t size) {
+StampSheet LayStamps(const Surface& surface, std::int32_t material, const std::vector<Stamp>& stamps, std::uint32_t size, Overlap overlap) {
     const Skin skin(surface, material);
     const NearestPoint nearest = skin.Nearest(surface);
     StampSheet out;
@@ -233,11 +245,7 @@ StampSheet LayStamps(const Surface& surface, std::int32_t material, const std::v
             };
             const auto [left, right] = range(uv[0].u, uv[1].u, uv[2].u);
             const auto [top, bottom] = range(1.0 - uv[0].v, 1.0 - uv[1].v, 1.0 - uv[2].v);
-            // Four by four looks at a texel, at the picture whose dots are about as far apart as they are.
             const double texel = sides[i] / size;
-            std::size_t level = 0;
-            while (level + 1 < alpha.levels.size() && 2.0 * wide / alpha.levels[level + 1].width <= texel / 4.0) ++level;
-            const Alpha::Level& picture = alpha.levels[level];
             for (std::int64_t row = top; row <= bottom; ++row) {
                 for (std::int64_t column = left; column <= right; ++column) {
                     const std::array<double, 3> w = WeightsAt(uv, (static_cast<double>(column) + 0.5) / size, (static_cast<double>(row) + 0.5) / size);
@@ -246,44 +254,52 @@ StampSheet LayStamps(const Surface& surface, std::int32_t material, const std::v
                     Flat place{};
                     for (std::size_t k = 0; k < 3; ++k) place[0] += w[k] * corners[k][0], place[1] += w[k] * corners[k][1];
                     if (std::abs(place[0]) > wide + texel || std::abs(place[1]) > high + texel) continue;
-                    Print print{};
+                    // Four by four looks at a texel, at the picture whose dots are about as far apart as they are.
+                    Print print;
                     for (int a = 0; a < 16; ++a) {
                         double x = place[0] + ((a % 4 + 0.5) / 4.0 - 0.5) * texel;
                         const double y = place[1] + ((a / 4 + 0.5) / 4.0 - 0.5) * texel;
                         if (stamp.flip) x = -x;
-                        Add(print, picture, (x / wide + 1.0) * 0.5 * picture.width, (1.0 - y / high) * 0.5 * picture.height);
+                        const Print look = alpha.At(x * 10.0 / stamp.size, y * 10.0 / stamp.size, texel * 2.5 / stamp.size, false);
+                        print.mm += look.mm, print.cover += look.cover;
                     }
-                    if (!(print[1] > 0.0)) continue;
+                    if (!(print.cover > 0.0)) continue;
                     double fade = 1.0 / 16.0;
                     if (stamp.bend < 180.0) {
                         const double faces = Dot(Unit(Blend(surface.normals[t], w)), foot.normal), ends = Cos(stamp.bend), begins = Cos(std::max(0.0, stamp.bend - kFade));
                         fade *= std::clamp((faces - ends) / (begins - ends), 0.0, 1.0);
                     }
                     printed[at] = static_cast<std::uint32_t>(s + 1);
-                    const auto cover = static_cast<float>(print[1] * fade), mm = static_cast<float>(print[0] * fade * stamp.size * stamp.depth);
-                    if (!(cover > 0.0f)) continue;
+                    print.cover *= fade, print.mm *= fade * stamp.size * stamp.depth;
+                    if (!(print.cover > 0.0)) continue;
                     ++texels;
                     out.texel_mm = std::max(out.texel_mm, texel * 10.0);
-                    if (out.cover[at] > 0.0f && std::abs(mm) < std::abs(out.mm[at])) continue;
-                    out.mm[at] = mm, out.cover[at] = std::max(out.cover[at], cover);
-                    out.relief[at] = static_cast<float>(mm * 10.0 / sides[i]);
+                    print = Over({out.mm[at], out.cover[at]}, print, overlap);
+                    out.mm[at] = static_cast<float>(print.mm), out.cover[at] = static_cast<float>(print.cover);
+                    out.relief[at] = static_cast<float>(print.mm * 10.0 / sides[i]);
                     deep = std::max(deep, std::abs(out.relief[at]));
                 }
             }
         }
         out.texels.back() = texels;
-        if (texels == 0) problem(stamp, "it prints on no texel: its picture is empty, or the UV there has no room on the sheet");
-        if (deep > 1.0001f) out.too_deep += std::format("{}{}: its relief is {:.3g} times deeper than a height map can hold here; lower its 'depth'", out.too_deep.empty() ? "" : "\n", stamp.name, deep);
+        if (texels == 0 && !stamp.may_miss) problem(stamp, "it prints on no texel: its picture is empty, or the UV there has no room on the sheet");
+        out.Deep(stamp.name, deep);
     }
     if (!problems.empty()) throw SurfaceError(problems);
+    out.Pad(Rasterize(surface, material, size));
+    return out;
+}
 
-    // The texels around an island show what is at its edge.
-    const std::vector<std::uint32_t> edge = NearestTexels(Rasterize(surface, material, size), kPadding);
+void StampSheet::Deep(const std::string& name, float most) {
+    if (most > 1.0001f) too_deep += std::format("{}{}: its relief is {:.3g} times deeper than a height map can hold here; lower its 'depth'", too_deep.empty() ? "" : "\n", name, most);
+}
+
+void StampSheet::Pad(const Texels& covered) {
+    const std::vector<std::uint32_t> edge = NearestTexels(covered, kPadding);
     for (std::size_t t = 0; t < edge.size(); ++t) {
         if (edge[t] == kNoTexel || edge[t] == t) continue;
-        out.mm[t] = out.mm[edge[t]], out.cover[t] = out.cover[edge[t]], out.relief[t] = out.relief[edge[t]];
+        mm[t] = mm[edge[t]], cover[t] = cover[edge[t]], relief[t] = relief[edge[t]];
     }
-    return out;
 }
 
 std::string StampSheet::MaskPng(double from, double to) const {

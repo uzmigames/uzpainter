@@ -1,0 +1,14 @@
+{
+  "name": "Basket_Weave",
+  "title": "Basket Weave",
+  "kind": "Cloth",
+  "use": "Coarse bags, belts of cord and armour of straw: two threads beside each other.",
+  "width_mm": 32,
+  "length_mm": 32,
+  "low_mm": -1.056,
+  "high_mm": 1.056,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

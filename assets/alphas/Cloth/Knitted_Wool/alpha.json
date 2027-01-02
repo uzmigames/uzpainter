@@ -1,0 +1,14 @@
+{
+  "name": "Knitted_Wool",
+  "title": "Knitted Wool",
+  "kind": "Cloth",
+  "use": "Pullovers, caps and socks: loops of 5 mm, their points down.",
+  "width_mm": 30,
+  "length_mm": 30,
+  "low_mm": -0.8968,
+  "high_mm": 0.8968,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}
