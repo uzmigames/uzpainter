@@ -269,6 +269,7 @@ Not implementation inputs; they may be named only as `historical context`. Cited
 | QH-PROC-GRUNGE-MASK-SESSION | `docs/analysis/proc-grunge-families/05-snapshot-in-mask-session-2026-11-11.md` | Not cited; not audited. Working note of `phase3.3_procedural-families` item 2.15 on snapshots recorded in one reference session |
 | QH-PROC-MATERIAL-SURVEY | `docs/analysis/proc-material-families/02-material-channel-survey-2026-11-11.md` | Not cited; not audited. Diagnostic counts of a private reference survey for `phase3.3_procedural-families` item 2.16 |
 | QH-PROC-MATERIAL-CHANNELS | `docs/analysis/proc-material-families/03-material-channels-2026-11-11.md` | Not cited; not audited. Working note of `phase3.3_procedural-families` item 2.16 on material channels |
+| QH-STAMPS | `docs/analysis/stamps/README.md` | Not cited; not audited. Our own proof of 2027-01-02 |
 
 ### Q3. Uncleared historical revisions
 

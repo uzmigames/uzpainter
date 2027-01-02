@@ -1,7 +1,7 @@
 ## 1. Implementation
-- [ ] 1.1 The owner says where the pictures come from: drawn by our own code, taken from UzMesh, or only read from its folder
-- [ ] 1.2 library.json with size, what black and white mean in mm, how it repeats, kind and SHA-256; the alpha.json of UzMesh can be read as it is
-- [ ] 1.3 A first choice by kind: leather, metal, damage, seams and bands, scales, cloth; each looked at on a surface and thrown out when it is not good
+- [x] 1.1 The owner said where the pictures come from: copies of those of UzMesh in this repository; nothing is read from its folder when the program runs
+- [ ] 1.2 The format is the one of UzMesh, one folder per alpha with alpha.json and height.png, and a list with the SHA-256 of each
+- [ ] 1.3 A first choice by kind: cloth and weaves, seams and bands first, then leather, metal, damage, scales; each looked at on a surface and thrown out when it is not good
 - [ ] 1.4 Where each picture comes from in a provenance file, and the licence checks of the release
 - [ ] 1.5 A command that lists and shows them
 - [ ] 1.6 Size of the installer before and after

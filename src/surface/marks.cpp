@@ -3,16 +3,12 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
-#include <map>
-#include <numbers>
-#include <numeric>
-#include <tuple>
 #include <unordered_map>
 #include <utility>
 
 #include "export/png_writer.h"
 #include "mesh/mask_image.h"
-#include "surface/nearest.h"
+#include "surface/placing.h"
 #include "surface/sampling.h"
 
 namespace uzp::surface {
@@ -21,7 +17,6 @@ namespace {
 
 using Print = MarkPicture::Print;
 
-constexpr double kFarthestCm = 1.0;    ///< from the point of a mark to the mesh
 constexpr double kSoftCm = 0.1;        ///< the skin's own relief is what differs from its mean this far around
 constexpr double kFacesAway = 0.1;     ///< cosine to the normal at the point: from here on nothing is printed
 constexpr double kFacesFully = 0.3;
@@ -57,26 +52,6 @@ std::array<float, 3> LightOf(const std::array<double, 3>& lab) {
 
 // ── The place of a mark ─────────────────────────────────────────────────────────────────────────
 
-/// The triangles of one material and who shares their points.
-struct Skin {
-    std::vector<std::int32_t> triangles;
-    std::vector<Vec3> facing;                      ///< per triangle of the surface
-    std::vector<std::vector<std::int32_t>> around; ///< per point, the triangles of the material
-
-    Skin(const Surface& surface, std::int32_t material) : facing(surface.triangles.size()), around(surface.points.size()) {
-        for (std::size_t t = 0; t < surface.triangles.size(); ++t) {
-            const std::array<Vec3, 3> p = surface.Corners(t);
-            const Vec3 across = Cross(p[1] - p[0], p[2] - p[0]);
-            if (surface.material[t] != material || !(Length(across) > 0.0)) continue;
-            facing[t] = Unit(across);
-            // The normals say which side is out: a mirrored part has its corners the other way round.
-            if (Dot(facing[t], surface.normals[t][0] + surface.normals[t][1] + surface.normals[t][2]) < 0.0) facing[t] = facing[t] * -1.0;
-            triangles.push_back(static_cast<std::int32_t>(t));
-            for (const std::int32_t point : surface.triangles[t]) around[U(point)].push_back(static_cast<std::int32_t>(t));
-        }
-    }
-};
-
 struct Placed {
     const Mark* mark = nullptr;
     Vec3 at{}, x{}, y{}, normal{};                 ///< the picture's right and up, and out of the surface
@@ -93,57 +68,12 @@ struct Placed {
     }
 };
 
-/// One side of the sheet in centimetres, for each triangle: one number for all of an island that the mark touches,
-/// or the relief would show its triangles.
-std::vector<double> SheetSides(const Surface& surface, const std::vector<std::int32_t>& triangles) {
-    std::vector<std::size_t> root(triangles.size());
-    std::iota(root.begin(), root.end(), std::size_t{0});
-    const auto top = [&](std::size_t i) {
-        while (root[i] != i) i = root[i] = root[root[i]];
-        return i;
-    };
-    std::map<std::tuple<std::int32_t, float, float>, std::size_t> corners;
-    for (std::size_t i = 0; i < triangles.size(); ++i) {
-        const std::size_t t = U(triangles[i]);
-        for (std::size_t k = 0; k < 3; ++k) {
-            const auto [same, added] = corners.try_emplace({surface.triangles[t][k], surface.uv[t][k].u, surface.uv[t][k].v}, i);
-            if (!added) root[top(i)] = top(same->second);
-        }
-    }
-    std::vector<Area> area(triangles.size());
-    for (std::size_t i = 0; i < triangles.size(); ++i) {
-        const std::size_t t = U(triangles[i]);
-        const std::array<Vec3, 3> p = surface.Corners(t);
-        const auto& uv = surface.uv[t];
-        area[top(i)].space += 0.5 * Length(Cross(p[1] - p[0], p[2] - p[0]));
-        area[top(i)].sheet += 0.5 * std::abs((double{uv[1].u} - uv[0].u) * (double{uv[2].v} - uv[0].v) - (double{uv[1].v} - uv[0].v) * (double{uv[2].u} - uv[0].u));
-    }
-    std::vector<double> out(triangles.size());
-    for (std::size_t i = 0; i < triangles.size(); ++i) {
-        const Area& whole = area[top(i)];
-        out[i] = whole.sheet > 0.0 ? std::sqrt(whole.space / whole.sheet) : 0.0;
-    }
-    return out;
-}
-
 Placed Place(const Surface& surface, const Skin& skin, const NearestPoint& nearest, const Mark& mark) {
-    const NearestPoint::Hit hit = nearest.Find(mark.at, 1e9);
-    if (hit.triangle < 0) throw SurfaceError("the mesh has no surface to lay it on");
-    if (hit.distance > kFarthestCm) {
-        throw SurfaceError(std::format("'at' is {:.1f} mm from the mesh, and it may be {:.0f} mm at most", hit.distance * 10.0, kFarthestCm * 10.0));
-    }
-    const std::size_t under = U(skin.triangles[U(hit.triangle)]);
+    const Foot foot = FootAt(surface, skin, nearest, mark.at, mark.up, mark.turn);
+    const std::size_t under = foot.triangle;
     Placed out;
     out.mark = &mark;
-    out.at = Blend(surface.Corners(under), hit.weights);
-    out.normal = Unit(Blend(surface.normals[under], hit.weights));
-    if (!(Length(out.normal) > 0.0)) out.normal = skin.facing[under];
-    const Vec3 up = Unit(mark.up), flat = up - out.normal * Dot(up, out.normal);
-    if (!(Length(flat) > 0.05)) throw SurfaceError("'up' points along the normal of the surface there: give another direction for the top of the picture");
-    const Vec3 y = Unit(flat), x = Cross(y, out.normal);
-    const double turn = mark.turn * std::numbers::pi / 180.0;
-    out.x = x * std::cos(turn) + y * std::sin(turn);
-    out.y = y * std::cos(turn) - x * std::sin(turn);
+    out.at = foot.at, out.x = foot.x, out.y = foot.y, out.normal = foot.normal;
     out.wide = mark.size_mm / 20.0;
     out.high = out.wide * mark.picture.height / mark.picture.width;
 
@@ -333,9 +263,7 @@ Mark Mirrored(Mark mark) {
 MarksLayer LayMarks(const Surface& surface, std::int32_t material, const std::vector<Mark>& marks, MarkedPaint paint) {
     const std::uint32_t size = paint.size;
     const Skin skin(surface, material);
-    std::vector<std::array<Vec3, 3>> corners;
-    for (const std::int32_t t : skin.triangles) corners.push_back(surface.Corners(U(t)));
-    const NearestPoint nearest(std::move(corners));
+    const NearestPoint nearest = skin.Nearest(surface);
 
     std::string problems;
     const auto problem = [&](const Mark& mark, const std::string& what) { problems += (problems.empty() ? "" : "\n") + mark.name + ": " + what; };

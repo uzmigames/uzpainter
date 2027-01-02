@@ -66,6 +66,8 @@ a layer and a glow.
 | `base` | `color`, `rough`, `metal`, `emissive`, `opacity` under every region | grey, 0.7, 0, black, none |
 | `marks` | single marks laid at a point of the model, section 9 | none |
 | `marks_library` | the library of the marks | `assets/marks/library.json` beside the program |
+| `stamps` | pictures of heights laid at a point of the model, by name, for the layers to use, section 10 | none |
+| `alphas` | the library of those pictures, a folder | `assets/alphas` beside the program |
 | `over` | the common plan this one changes, section 7 | none |
 
 Give `extent_cm` when the mesh has no trusted unit: an OBJ has none, and one written in metres measures 100 times
@@ -85,8 +87,8 @@ Every layer has a `type`, a `label` and, when wanted, `op` (opacity, 1), `mask` 
 | Type | What it paints |
 |---|---|
 | `swatch` | `<swatch>_tile.png`, `_rough.png` and `_height.png` of the `swatches` folder, one tile every `tile_cm` centimetres, turned `rot` degrees, laid on the three planes. Metallic is 0. `height_op` (0.3) is the opacity of the height, `base_darken` a colour in place of the tile image, `"emissive": true` lights it with the tile image. `tone`, `rough` and `detail`: below |
-| `fill` | `color`, `rough`, `metal`, `emissive`, `opacity`: the ones given |
-| `relief` | the image `map` in the UV, added to the height |
+| `fill` | `color`, `rough`, `metal`, `emissive`, `opacity`: the ones given. `smooth` (0 to 1) takes the painted relief under it away, for metal on cloth; the baked Normal stays |
+| `relief` | the image `map` in the UV, added to the height; or a `stamp`, section 10 |
 | `image` | `color`, `rough`, `metal`, `height`, `emissive`: images in the UV, for example views projected onto the model; the ones given |
 
 **The tone of a material.** A swatch brings its own colour and roughness, seldom the ones of the concept. Give it theirs
@@ -103,8 +105,9 @@ how much each region still shows.
 | `{"type": "map", "name": "M_rim.png"}` | an image in the UV |
 | `{"type": "smart_mask", "name": "Dirt Cavities"}` | UzPainter's own mask of that name |
 | `{"type": "grunge", "name": "grunge_leaks", "tiling": 4}` | UzPainter's own grunge, with `params` when wanted |
+| `{"type": "stamp", "name": "Sun", "mm": [0.1, 0.5]}` | a stamp between two heights, section 10 |
 
-The last two take `"levels": [in_min, in_max, gamma]`.
+The smart mask and the grunge take `"levels": [in_min, in_max, gamma]`.
 
 A `glow` adds its light to the emissive colour above all regions, where its mask image is white.
 
@@ -222,6 +225,7 @@ Bodies that share a UV sheet share a plan. What is different in one of them goes
 - `mesh_maps`, `ids` and `base` change key by key: the ID map above stays the common one.
 - A region or glow of the same `name`, and in a region a layer of the same `label`, changes key by key too. One with a name
   the common plan does not have is new and goes above the others. To take a layer out, give it `"op": 0`.
+- `stamps` change one by one: one given anew takes the place of the common one of its name.
 - Any other key takes the place of the common one.
 - The paths of each plan are relative to its own folder. `swatches` and `masks` stay the folders of the common plan until
   the small one gives its own, which then hold every image of them.
@@ -288,3 +292,47 @@ On a real body none of them has been judged yet.
 - They become one layer, `Marks`, above the regions, and the base gets the height 0 for their relief to be added to. It holds a picture of the paint under it, so every repaint lays it again, with `--only` too.
   An empty list removes it; a plan without the key leaves it as it is, and it then shows the old paint.
 - A mark that cannot be laid is said with the others, and the project stays as it was. The report lists each with its `texels`.
+
+## 10. Stamps
+
+An alpha is a grey picture of heights with a true size: a rivet, a buckle, an emblem, a cut, a stretch of seam. `stamps` lays one at a
+point of the model, and the layers of a region use it, as often as they want: as a mask for the material and as relief.
+
+```json
+"stamps": {
+  "Sun": {"alpha": "Sun_Two_Rays", "at": [-0.05, 1.475, -0.213], "size": 1.8, "depth": 0.6}
+},
+"regions": [{"name": "Wool", "id": "wool", "layers": [
+  {"type": "swatch", "label": "Weave", "swatch": "wool", "tile_cm": 6},
+  {"type": "fill", "label": "Bronze", "color": "#8A5A34", "rough": 0.38, "metal": 1, "smooth": 1,
+   "mask": {"type": "stamp", "name": "Sun", "mm": [0.1, 0.5]}},
+  {"type": "relief", "label": "Sun relief", "stamp": "Sun"}
+]}]
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `alpha` | a name of the library (`Rivet`, or `Metal/Rivet` with its kind), or with `./` a picture in `masks` | needed |
+| `at` | the point in metres, in the axes of the mesh file (after `extent_cm`), 10 mm from the mesh at most | needed |
+| `up` | where the top of the picture points; not along the normal of the surface | `[0, 1, 0]` |
+| `turn` | degrees, counter-clockwise seen from outside | 0 |
+| `size` | times the true size, the height too | 1 |
+| `depth` | times the height alone, -10 to 10; below 0 what stood out goes in | 1 |
+| `bend` | no print where the surface faces this many degrees away from where it does at `at`, 10 to 180 (180: no limit) | 80 |
+| `flip`, `both` | left and right change places; a mirrored second one at -x | false |
+| `width_mm`, `length_mm`, `heights_mm` | for a picture of your own: its size, and the millimetres of its black and its white, `[0, 1.2]` | the first and the last are needed, `length_mm` follows the picture |
+
+**The mask** is 0 where the height is the first of `mm` and 1 where it is the second, in millimetres as laid, with `size` and `depth`.
+`[0.1, 0.5]` takes what stands out, `[0, -0.3]` the holes. Without `mm` it goes from the black of the picture to its white.
+
+**The relief** is as high as the alpha says, in `Normal` and in the `Height` of section 4, on top of the relief below it. A height map
+holds 1 % of a side of the sheet: 8 mm where 4096 texels are 0.8 m. A deeper one is refused, and `depth` lowers it. A sheet
+with few texels per millimetre softens a small alpha: the report gives `texel_mm`, and a detail needs three or four of them.
+
+- The picture follows the surface. It is unrolled from the point outwards, so it is not stretched round a sleeve or a belt, and
+  little on a ball. A cut of the UV does not show, and a part near by that does not hang together with the point is left out.
+- Where a stamp lies on itself, as the two of `both`, the one that stands out farther shows. Two stamps of different names are two reliefs, added.
+- A library is a folder `<Kind>/<Name>` with `height.png`, grey of 8 or 16 bits, its alpha channel the outline, and `alpha.json`:
+  `width_mm`, `length_mm`, `low_mm` and `high_mm`, the millimetres of black and white. Other keys are ignored. It is the format of UzMesh.
+- A stamp that cannot be laid is said with the others, and nothing is written. The report lists each in `stamps` with the SHA-256
+  of its picture, its `texels` and the largest `texel_mm`.

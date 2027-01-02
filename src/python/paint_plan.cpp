@@ -37,6 +37,7 @@
 #include "render/kernel_cache.h"
 #include "surface/marks.h"
 #include "surface/sampling.h"
+#include "surface/stamps.h"
 #include "uv/files.h"
 #include "uzp_core/document/nodes.h"
 #include "uzp_core/manifest/sha256.h"
@@ -58,6 +59,7 @@ using core::ChannelType;
 constexpr const char* kBaseName = "Base";
 constexpr const char* kMarksName = "Marks";
 constexpr const char* kMarkLibrarySchema = "uz/mark-library/1";
+constexpr const char* kGroundName = "Ground";
 
 // ── The plan ────────────────────────────────────────────────────────────────────────────────────
 
@@ -111,9 +113,19 @@ bool IsSide(double size) {
     return size >= 128 && size <= 8192 && std::floor(size) == size && std::has_single_bit(static_cast<unsigned>(size));
 }
 
+/// What a layer takes of a stamp: its relief, or a mask between two heights in millimetres.
+struct StampUse {
+    std::string stamp;
+    std::optional<std::pair<double, double>> mask;
+};
+
 /// Reads a plan; every image it names is read once, on demand.
 struct Reader : PlanReader {
     fs::path swatches, masks;
+    std::map<std::string, std::vector<surface::Stamp>> stamps;  ///< by name
+    std::map<std::string, StampUse> stamp_uses;                 ///< by the path their image gets in `images`
+    std::map<std::string, std::pair<double, double>> stamp_heights;  ///< of the picture of each, in millimetres
+    std::map<std::string, std::string> stamp_sha256;                 ///< of the picture of each
     std::map<std::string, ResourceFile> images;  ///< by path
 
     const json::Value* Required(const json::Object& object, const std::string& key, const std::string& where) {
@@ -191,15 +203,42 @@ struct Reader : PlanReader {
         return out;
     }
 
+    /// Two different heights in millimetres, [from, to].
+    std::optional<std::pair<double, double>> HeightsAt(const json::Object& object, const std::string& key, const std::string& where) {
+        const json::Array& list = ListAt(object, key, where);
+        if (list.size() == 2 && list[0].IsNumber() && list[1].IsNumber() && std::isfinite(Real(list[0])) && std::isfinite(Real(list[1])) && Real(list[0]) != Real(list[1])) {
+            return std::pair{Real(list[0]), Real(list[1])};
+        }
+        Problem(where, "'" + key + "' must be two different heights in millimetres, [from, to]");
+        return std::nullopt;
+    }
+
+    /// The image that the stamp `name` gives, made once the mesh is read; returns the key it is kept by.
+    std::string Stamped(const std::string& name, std::optional<std::pair<double, double>> mask, const std::string& where) {
+        if (!stamps.contains(name)) Problem(where, "the plan has no stamp '" + name + "'");
+        const std::string key = "|stamp " + name + (mask ? std::format(" mask {} {}", mask->first, mask->second) : std::string(" relief"));  // no file has this name
+        stamp_uses[key] = {name, mask};
+        return key;
+    }
+
     void MaskAt(const json::Object& given, const std::string& where, PaintLayer& layer) {
         const json::Value* mask = Member(given, "mask");
         if (mask == nullptr) return;
         const std::string at = where + ".mask";
-        const json::Object* object = ObjectAt(*mask, at, {"type", "name", "tiling", "params", "levels"});
+        const json::Object* object = ObjectAt(*mask, at, {"type", "name", "tiling", "params", "levels", "mm"});
         if (object == nullptr) return;
         if (const json::Value* type = Member(*object, "type"); type != nullptr && type->IsString() && std::get<std::string>(type->data) == "map") {
             const std::string name = TextAt(*object, "name", at);
             if (!name.empty()) layer.mask_image = Image(PathAt(masks, name), at);
+            return;
+        }
+        if (const json::Value* type = Member(*object, "type"); type != nullptr && type->IsString() && std::get<std::string>(type->data) == "stamp") {
+            ObjectAt(*mask, at, {"type", "name", "mm"});
+            const std::string name = TextAt(*object, "name", at);
+            const auto known = stamp_heights.find(name);
+            std::pair<double, double> between = known == stamp_heights.end() ? std::pair{0.0, 1.0} : known->second;
+            if (Member(*object, "mm") != nullptr) between = HeightsAt(*object, "mm", at).value_or(between);
+            if (!name.empty()) layer.mask_image = Stamped(name, between, at);
             return;
         }
         try {
@@ -246,12 +285,22 @@ struct Reader : PlanReader {
         const double opacity = Or(*given, "op", where, 1.0, 0, 1);
         const std::optional<std::set<ChannelType>> listed = ChannelsAt(*given, where);
         if (type == "fill") {
-            ObjectAt(value, where, {"type", "label", "comment", "op", "color", "rough", "metal", "emissive", "opacity", "channels", "mask"});
+            ObjectAt(value, where, {"type", "label", "comment", "op", "color", "rough", "metal", "emissive", "opacity", "smooth", "channels", "mask"});
             Uniforms(*given, where, opacity, layer);
+            // A level height over the painted ones: metal does not show the weave of the cloth that it lies on.
+            if (const double smooth = Or(*given, "smooth", where, 0.0, 0, 1); smooth > 0.0) {
+                layer.writes.push_back({ChannelType::Height, 0.0, opacity * smooth});
+                layer.modes[ChannelType::Height] = core::BlendingMode::Normal;  // the default adds
+            }
         } else if (type == "relief") {
-            ObjectAt(value, where, {"type", "label", "comment", "op", "map", "mask"});
-            const std::string map = TextAt(*given, "map", where);
-            if (!map.empty()) layer.writes.push_back({ChannelType::Height, Image(PathAt(masks, map), where), opacity});
+            ObjectAt(value, where, {"type", "label", "comment", "op", "map", "stamp", "mask"});
+            const bool stamp = Member(*given, "stamp") != nullptr;
+            if (stamp && Member(*given, "map") != nullptr) Problem(where, "it has a 'map' and a 'stamp': give one of them");
+            const std::string map = TextAt(*given, stamp ? "stamp" : "map", where);
+            if (stamp && !map.empty()) {
+                layer.writes.push_back({ChannelType::Height, Stamped(map, std::nullopt, where), opacity});
+                layer.modes[ChannelType::Height] = core::BlendingMode::SignedAddition;
+            } else if (!map.empty()) layer.writes.push_back({ChannelType::Height, Image(PathAt(masks, map), where), opacity});
         } else if (type == "swatch") {
             ObjectAt(value, where, {"type", "label", "comment", "op", "swatch", "tile_cm", "rot", "height_op", "channels", "base_darken", "tone", "rough", "detail", "emissive", "mask"});
             Swatch(*given, where, opacity, listed, layer);
@@ -374,7 +423,9 @@ struct Reader : PlanReader {
             path = uv::Utf8(from_here.empty() ? whole : from_here);
         };
         for (const char* key : {"swatches", "masks"}) moved(plan.try_emplace(key, ".").first->second);
-        if (const auto library = plan.find("marks_library"); library != plan.end()) moved(library->second);
+        for (const char* key : {"marks_library", "alphas"}) {
+            if (const auto library = plan.find(key); library != plan.end()) moved(library->second);
+        }
         if (const auto mesh = plan.find("mesh"); mesh != plan.end()) moved(mesh->second);
         if (const auto maps = plan.find("mesh_maps"); maps != plan.end() && maps->second.IsObject()) {
             for (auto& [usage, path] : std::get<json::Object>(maps->second.data)) moved(path);
@@ -385,7 +436,7 @@ struct Reader : PlanReader {
         }
         const json::Object& own = std::get<json::Object>(document.data);
         for (const auto& [key, value] : own) {
-            if (key == "mesh_maps" || key == "ids" || key == "base") Lay(plan[key], value);
+            if (key == "mesh_maps" || key == "ids" || key == "base" || key == "stamps") Lay(plan[key], value);
             else if (key == "regions" || key == "glow") LayList(plan[key], value, "name", key);
             else if (key == "marks") LayList(plan[key], value, "label", key);
             else if (key != "over") plan[key] = value;
@@ -504,6 +555,84 @@ struct Reader : PlanReader {
         return out;
     }
 
+    /// The alpha `name`: the folder of that name in `library`, or of a kind of it, with `alpha.json` and its picture; or with a
+    /// slash a picture in `masks`, whose size `given` then says. Adds the heights of the picture to `stamp_heights`.
+    std::shared_ptr<const surface::Alpha> AlphaOf(const std::string& name, const fs::path& library, const json::Object& given, const std::string& stamp, const std::string& where) {
+        if (name.starts_with("./") || name.starts_with("../") || name.ends_with(".png")) {
+            const double width = Or(given, "width_mm", where, 0.0, 0, 100000), length = Or(given, "length_mm", where, 0.0, 0, 100000);
+            const std::optional<std::pair<double, double>> heights = Member(given, "heights_mm") == nullptr ? std::nullopt : HeightsAt(given, "heights_mm", where);
+            if (!(width > 0.0) || !heights) throw core::ValueError("a picture of your own needs 'width_mm' and 'heights_mm', what its black and its white are");
+            const std::string png = uv::ReadFile(PathAt(masks, name));
+            const mesh::ImageRgba16 image = mesh::DecodePng(png);
+            stamp_heights[stamp] = *heights, stamp_sha256[stamp] = core::Sha256Hex(png);
+            return std::make_shared<const surface::Alpha>(
+                surface::ReadAlpha(png, width, length > 0.0 ? length : width * image.height / image.width, heights->first, heights->second));
+        }
+        for (const char* key : {"width_mm", "length_mm", "heights_mm"}) {
+            if (Member(given, key) != nullptr) throw core::ValueError(std::string("'") + key + "' is for a picture of your own; an alpha of the library has its size, and 'size' makes it larger or smaller");
+        }
+        if (!fs::is_directory(library)) throw core::ValueError("no library of alphas " + uv::Utf8(library));
+        std::vector<fs::path> found;
+        std::error_code ignored;
+        if (fs::is_regular_file(library / uv::FromUtf8(name) / "alpha.json", ignored)) found.push_back(library / uv::FromUtf8(name));
+        for (const fs::directory_entry& kind : fs::directory_iterator(library)) {
+            if (kind.is_directory() && fs::is_regular_file(kind.path() / uv::FromUtf8(name) / "alpha.json", ignored)) found.push_back(kind.path() / uv::FromUtf8(name));
+        }
+        if (found.size() != 1) throw core::ValueError((found.empty() ? "no alpha '" : "several alphas '") + name + "' in " + uv::Utf8(library));
+        const fs::path file = found.front() / "alpha.json";
+        const json::Value document = json::Parse(uv::ReadFile(file));
+        const json::Object* const alpha = std::get_if<json::Object>(&document.data);
+        std::array<double, 4> numbers{};
+        constexpr std::array<const char*, 4> kNumbers{"width_mm", "length_mm", "low_mm", "high_mm"};
+        for (std::size_t i = 0; i < kNumbers.size(); ++i) {
+            const json::Value* const number = alpha == nullptr ? nullptr : Member(*alpha, kNumbers[i]);
+            if (number == nullptr || !number->IsNumber() || !std::isfinite(Real(*number))) throw core::ValueError(uv::Utf8(file) + ": '" + kNumbers[i] + "' is missing or no number");
+            numbers[i] = Real(*number);
+        }
+        if (!(numbers[0] > 0.0) || !(numbers[1] > 0.0) || numbers[2] == numbers[3]) throw core::ValueError(uv::Utf8(file) + ": its size is not above 0, or its black and white are the same height");
+        const std::string png = uv::ReadFile(found.front() / "height.png");
+        stamp_heights[stamp] = {numbers[2], numbers[3]}, stamp_sha256[stamp] = core::Sha256Hex(png);
+        return std::make_shared<const surface::Alpha>(surface::ReadAlpha(png, numbers[0], numbers[1], numbers[2], numbers[3]));
+    }
+
+    void Stamps(const json::Object& given) {
+        const fs::path library = Member(given, "alphas") != nullptr ? PathAt(folder, TextAt(given, "alphas", "the plan"))
+                                                                     : render::DefaultDxcompilerPath().parent_path() / "assets" / "alphas";
+        const json::Value* const all = Member(given, "stamps");
+        const json::Object* const named = all == nullptr ? nullptr : ObjectAt(*all, "stamps", {});
+        if (named == nullptr) return;
+        for (const auto& [name, value] : *named) {
+            const std::string where = "stamps \"" + name + "\"";
+            std::vector<surface::Stamp>& out = stamps[name];
+            const json::Object* object = ObjectAt(value, where, {"alpha", "comment", "at", "up", "turn", "size", "depth", "bend", "flip", "both", "width_mm", "length_mm", "heights_mm"});
+            if (object == nullptr) continue;
+            surface::Stamp stamp;
+            stamp.name = where;
+            if (Required(*object, "at", where) != nullptr) stamp.at = PointAt(*object, "at", where).value_or(uv::Vec3{}) * 100.0;
+            stamp.up = PointAt(*object, "up", where).value_or(stamp.up);
+            if (!(Length(stamp.up) > 0.0)) Problem(where, "'up' has no length");
+            stamp.turn = Or(*object, "turn", where, 0.0, -360, 360);
+            stamp.size = Or(*object, "size", where, 1.0, 0, 1000);
+            if (!(stamp.size > 0.0)) Problem(where, "'size' must be above 0: 1 is the true size");
+            stamp.depth = Or(*object, "depth", where, 1.0, -10, 10);
+            stamp.bend = Or(*object, "bend", where, stamp.bend, 10, 180);
+            stamp.flip = FlagAt(*object, "flip", where);
+            const std::string alpha = TextAt(*object, "alpha", where);
+            if (alpha.empty()) continue;
+            try {
+                stamp.alpha = AlphaOf(alpha, library, *object, name, where);
+            } catch (const std::exception& e) {
+                Problem(where, e.what());
+                continue;
+            }
+            // The mask reads true heights: those of the picture as it is laid.
+            stamp_heights[name].first *= stamp.size * stamp.depth, stamp_heights[name].second *= stamp.size * stamp.depth;
+            if (stamp_heights[name].first == stamp_heights[name].second) stamp_heights[name] = {0.0, 1.0};
+            out.push_back(stamp);
+            if (FlagAt(*object, "both", where)) out.push_back(surface::Mirrored(std::move(stamp)));
+        }
+    }
+
     void Marks(const json::Object& given, PaintPlan& plan) {
         const fs::path library = Member(given, "marks_library") != nullptr ? PathAt(folder, TextAt(given, "marks_library", "the plan"))
                                                                           : render::DefaultDxcompilerPath().parent_path() / "assets" / "marks" / "library.json";
@@ -546,7 +675,8 @@ struct Reader : PlanReader {
     PaintPlan PlanAt(const json::Value& document, const std::vector<std::string>& only) {
         PaintPlan plan;
         const json::Object* given = ObjectAt(document, "the plan", {"schema", "comment", "name", "mesh", "texture_set", "size", "normal_format", "extent_cm", "mesh_maps", "height",
-                                                                    "swatches", "masks", "ids", "tolerance", "base", "regions", "glow", "marks", "marks_library", "over"});
+                                                                    "swatches", "masks", "ids", "tolerance", "base", "regions", "glow", "marks", "marks_library",
+                                                                    "stamps", "alphas", "over"});
         if (given == nullptr) return plan;
         if (const std::string schema = TextAt(*given, "schema", "the plan"); !schema.empty() && schema != kPaintPlanSchema) {
             Problem("schema", std::string("must be \"") + kPaintPlanSchema + "\"");
@@ -623,6 +753,7 @@ struct Reader : PlanReader {
             if (std::ranges::find(plan.base.writes, write.channel, &Write::channel) == plan.base.writes.end()) plan.base.writes.push_back(write);
         }
 
+        Stamps(*given);  // before the layers, which name them
         std::set<std::string> names{kBaseName};
         if (Member(*given, "marks") != nullptr) names.insert(kMarksName);
         const auto unique = [&](const std::string& name, const std::string& where) {
@@ -707,6 +838,13 @@ public:
         EditLayer(edit_, group).visible = !region.apart;
         if (region.id) Select(group, *region.id);
         core::InsertPosition next = core::InsertPosition::Inside(group, core::NodeStack::Substack);
+        // What is added to a height counts only as far as there is one below it.
+        if (std::ranges::any_of(region.layers, [](const PaintLayer& layer) { return layer.modes.contains(ChannelType::Height); })) {
+            PaintLayer ground;
+            ground.name = kGroundName;
+            ground.writes = {{ChannelType::Height, 0.0}};
+            next = core::InsertPosition::Above(Fill(next, ground));
+        }
         for (const PaintLayer& layer : region.layers) next = core::InsertPosition::Above(Fill(next, layer));
     }
 
@@ -1030,6 +1168,51 @@ const core::TextureSet& SetOf(const core::Project& project, const PaintPlan& pla
     throw core::ValueError((plan.texture_set ? "the mesh has no texture set '" + *plan.texture_set + "'" : std::string("'texture_set' must name one")) + ": it has " + names);
 }
 
+/// The mesh of `plan`, as large as it says, and the place of the texture set `set` in its materials.
+std::pair<surface::Surface, std::int32_t> MeshOf(const PaintPlan& plan, const std::string& set) {
+    surface::Surface mesh = surface::ReadSurface(plan.mesh, std::nullopt);
+    if (plan.extent_cm) {
+        uv::Vec3 low = mesh.points.front(), high = low;
+        for (const uv::Vec3& p : mesh.points) {
+            low = {std::min(low.x, p.x), std::min(low.y, p.y), std::min(low.z, p.z)};
+            high = {std::max(high.x, p.x), std::max(high.y, p.y), std::max(high.z, p.z)};
+        }
+        const double scale = *plan.extent_cm / std::max({high.x - low.x, high.y - low.y, high.z - low.z});
+        for (uv::Vec3& p : mesh.points) p = p * scale;
+    }
+    const std::int32_t material = surface::MaterialIndex(mesh, mesh.materials.size() == 1 ? std::nullopt : std::optional(set));
+    return {std::move(mesh), material};
+}
+
+/// Lays the stamps that the layers read by `reader` use, and puts their images where those layers look for them.
+/// Records the texels of each stamp in `report`.
+void StampImages(const PaintPlan& plan, const std::string& set, Reader& reader, json::Object& report) {
+    if (reader.stamp_uses.empty()) return;
+    json::Array told;
+    std::string problems;
+    const auto [mesh, material] = MeshOf(plan, set);
+    std::map<std::string, std::vector<std::pair<std::string, StampUse>>> uses;
+    for (const auto& [key, use] : reader.stamp_uses) uses[use.stamp].push_back({key, use});
+    for (const auto& [name, wanted] : uses) {
+        const std::vector<surface::Stamp>& stamps = reader.stamps.at(name);
+        try {
+            const surface::StampSheet sheet = surface::LayStamps(mesh, material, stamps, static_cast<std::uint32_t>(plan.size));
+            for (const auto& [key, use] : wanted) {
+                const std::string entry = "stamp_" + name + (use.mask ? "_mask" : "_relief");
+                reader.images[key] = ResourceFile{use.mask ? sheet.MaskPng(use.mask->first, use.mask->second) : sheet.ReliefPng(), "TEXTURE", "image/png",
+                                                  plan.name + " " + key.substr(1), "generated", entry + ".png"};
+            }
+            for (std::size_t i = 0; i < stamps.size(); ++i) {
+                told.push_back(json::Object{{"stamp", name}, {"sha256", reader.stamp_sha256.at(name)}, {"texels", static_cast<std::int64_t>(sheet.texels[i])}, {"texel_mm", std::round(1e3 * sheet.texel_mm) / 1e3}});
+            }
+        } catch (const surface::SurfaceError& error) {
+            problems += std::string("\n") + error.what();
+        }
+    }
+    if (!problems.empty()) throw core::ValueError("the stamps cannot be laid" + problems);
+    report["stamps"] = std::move(told);
+}
+
 /// The marks of `plan` over the paint of the layer `under` and all below it, as a layer whose images go in `images`.
 /// Records the texels of each mark in `report`.
 PaintLayer MarksOver(const PaintPlan& plan, const StackHandle& handle, core::Id under, std::map<std::string, ResourceFile>& images, json::Object& report) {
@@ -1058,17 +1241,7 @@ PaintLayer MarksOver(const PaintPlan& plan, const StackHandle& handle, core::Id 
 
     surface::MarksLayer laid;
     try {
-        surface::Surface mesh = surface::ReadSurface(plan.mesh, std::nullopt);
-        if (plan.extent_cm) {
-            uv::Vec3 low = mesh.points.front(), high = low;
-            for (const uv::Vec3& p : mesh.points) {
-                low = {std::min(low.x, p.x), std::min(low.y, p.y), std::min(low.z, p.z)};
-                high = {std::max(high.x, p.x), std::max(high.y, p.y), std::max(high.z, p.z)};
-            }
-            const double scale = *plan.extent_cm / std::max({high.x - low.x, high.y - low.y, high.z - low.z});
-            for (uv::Vec3& p : mesh.points) p = p * scale;
-        }
-        const std::int32_t material = surface::MaterialIndex(mesh, mesh.materials.size() == 1 ? std::nullopt : std::optional(set.name));
+        const auto [mesh, material] = MeshOf(plan, set.name);
         laid = surface::LayMarks(mesh, material, *plan.marks, std::move(paint));
     } catch (const surface::SurfaceError& error) {
         throw core::ValueError(std::string("the marks cannot be laid\n") + error.what());
@@ -1145,6 +1318,7 @@ json::Object Paint(const PaintRequest& request) {
             for (const std::string& name : request.only) only.push_back(name);
             arguments["only"] = std::move(only);
         }
+        StampImages(plan, set_name, reader, report);
         json::Array painted;
         json::Object material;
         std::int64_t layers = 0;
