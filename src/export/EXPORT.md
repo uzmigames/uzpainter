@@ -317,7 +317,7 @@ read.
 ```
 UzPainter.exe cook-uzengine --set <name> --out <dir> --normal-convention opengl|directx
     --albedo <png> --normal <png> (--orm <png> | --ao <png> --roughness <png> --metallic <png>)
-    [--emissive <png>] [--height <png>] [--specularweight <png>]
+    [--emissive <png>] [--height <png> [--height-cm <cm>]] [--specularweight <png>]
     [--negative-z fail|mirror|rgb]
 UzPainter.exe cook-uzengine --out <dir> --linear <png> [--linear <png> ...]
 ```
@@ -338,7 +338,7 @@ UzPainter.exe cook-uzengine --out <dir> --linear <png> [--linear <png> ...]
   - `--orm` packs R = AO, G = roughness, B = metallic; or `--ao`, `--roughness` and `--metallic` give them as grey maps (R = G = B). `--height` and `--specularweight` are grey too.
   - The set name is one file-name stem (no `/`, `\`, `:` or `..`), checked again as a delivery path by `WriteUzMaterial` (device names, control characters).
   - Dithering is the exporter's concern: export the PNGs without it.
-- **Optional maps.** Without `--emissive` the emissive texture is black (0, 0, 0), what the preset cooks for a black emissive channel, because the `.uzmat` binds four textures; the receipt marks it `synthesized`. `--height` adds the BC4 `heightmap` texture and the `.uzmat`'s height gap; `--specularweight` adds the BC4 texture without a slot (SpecularWeight gap).
+- **Optional maps.** Without `--emissive` the emissive texture is black (0, 0, 0), what the preset cooks for a black emissive channel, because the `.uzmat` binds four textures; the receipt marks it `synthesized`. `--height` adds the BC4 `heightmap` texture and the `.uzmat`'s height gap. With `--height-cm`, the centimetres from its white (the outermost point) down to its black, the gap is gone: the `.uzmat` and its inline block get `"relief": {"height", "depth"}`, which UzEngine reads since its revision 2676a14a2 (2026-12-26). The depth is the `depth_cm` of the bake report or of the paint report (`src/bake/BAKE.md` §4, `src/python/PAINT.md` §4); `--specularweight` adds the BC4 texture without a slot (SpecularWeight gap).
 - **Output.** `<dir>/<name>_{albedo,normal,orm,emissive[,height][,specularweight]}.uztexture` and `<dir>/<name>.uzmat`, written only after everything is cooked (a write failure can leave the files before it). The receipt is printed on stdout as canonical JSON: {verb, set, out, preset, inputs: [{map, path, sha256, bit_depth, channels, colour_space, decoded_rgba16_sha256, convention, stored_convention, green_mirrored (normal)} or {map: emissive, path: null, synthesized}], files: [{path, format, bytes, sha256, colour_space, uztexture: {binding, format, srgb, size, mips, mip_filter, layout, encoder, encoder_settings, alpha_coverage_threshold (masked albedo), negative_z (normal)} or uzmat: {blend, two_sided, opacity, albedo, normal, orm, emissive, height, inline_material}, consumer_gaps}]}. The consumer gaps are the preset receipt's.
 - **Tests.** `tests/export/test_uze_png_cook.py`, CPU only: a native export's canonical PNG 16 maps cook to its five `.uztexture` files and `.uzmat` byte for byte; the Assets3D three-PNG case (8-bit BaseColor without alpha, OpenGL normal, packed ORM) and its receipt; equal bytes from 16-bit, DirectX and separate-ORM forms of the same decoded images (an all-1 alpha channel: equal textures, `Masked`); determinism; every refusal writes nothing.
 - **Checking a delivered set.** `python -m tools.consumers.uzengine <set folder> --maps <PNG folder> --normal-convention opengl|directx` compares what each input of the material shows with the PNG map that belongs there, and names a swapped map, a changed channel order, a normal with the other green and a wrong colour space (exit 1). It reads the files as the engine does and does not run it. The eleven creatures finished by 2026-12-24 pass. Tests: `tests/export/test_uzengine_consumer.py`.
@@ -467,7 +467,8 @@ or format from a filename. File existence, format metadata, generation ownership
 and actual engine loading belong to the publication and external consumer fixture.
 
 Height has no pin among 0..6 and no verified inline binding in this source revision.
-An optional height path is reported in `gaps`, without inventing an engine key.
+An optional height path is reported in `gaps`, without inventing an engine key. With a depth in centimetres it is
+written as `relief` instead, which a later revision of the engine reads (`cook-uzengine --height-cm`).
 Non-opaque modes also report the SM5 opacity gap. The pinned shader reconstructs
 positive normal Z from XY: RGB file preservation alone does not establish that this
 consumer renders negative-Z normals correctly. These consumer limits do not accept

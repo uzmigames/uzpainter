@@ -23,6 +23,8 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <charconv>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -42,7 +44,7 @@ namespace json = core::json;
 constexpr const char* kCookUsage =
     "usage: UzPainter.exe cook-uzengine --set <name> --out <dir> --normal-convention opengl|directx\n"
     "           --albedo <png> --normal <png> (--orm <png> | --ao <png> --roughness <png> --metallic <png>)\n"
-    "           [--emissive <png>] [--height <png>] [--specularweight <png>]\n"
+    "           [--emissive <png>] [--height <png> [--height-cm <cm>]] [--specularweight <png>]\n"
     "           [--negative-z fail|mirror|rgb]\n"
     "       UzPainter.exe cook-uzengine --out <dir> --linear <png> [--linear <png> ...]\n";
 
@@ -206,6 +208,9 @@ struct Arguments {
     /// `fail` (the preset's policy), `rgb` (NegativeZPolicy) or `mirror`: Z becomes |Z| before the cook.
     std::string negativeZ;
     std::map<std::string, std::string> maps;
+    /// `--height-cm`: from the white of `--height` down to its black; 0 when not given.
+    std::string heightCm;
+    double heightDepthCm = 0.0;
     /// `--linear`: pictures of plain numbers, cooked without a set.
     std::vector<std::string> linear;
 };
@@ -229,17 +234,23 @@ std::optional<Arguments> Parse(const std::vector<std::string>& args) {
         else if (key == "out") into = &parsed.out;
         else if (key == "normal-convention") into = &parsed.convention;
         else if (key == "negative-z") into = &parsed.negativeZ;
+        else if (key == "height-cm") into = &parsed.heightCm;
         else if (std::find(kMaps.begin(), kMaps.end(), key) != kMaps.end()) into = &parsed.maps[key];
         if (into == nullptr || !into->empty()) return std::nullopt;
         *into = value;
     }
     if (!parsed.linear.empty()) {
-        const bool alone = parsed.set.empty() && parsed.convention.empty() && parsed.negativeZ.empty() && parsed.maps.empty();
+        const bool alone = parsed.set.empty() && parsed.convention.empty() && parsed.negativeZ.empty() && parsed.heightCm.empty() && parsed.maps.empty();
         return alone && !parsed.out.empty() ? std::optional(parsed) : std::nullopt;
     }
     if (parsed.negativeZ.empty()) parsed.negativeZ = "fail";
     if (parsed.negativeZ != "fail" && parsed.negativeZ != "mirror" && parsed.negativeZ != "rgb") return std::nullopt;
     const auto has = [&](const char* key) { return parsed.maps.contains(key); };
+    if (!parsed.heightCm.empty()) {
+        const char* const end = parsed.heightCm.data() + parsed.heightCm.size();
+        const auto read = std::from_chars(parsed.heightCm.data(), end, parsed.heightDepthCm);
+        if (read.ec != std::errc{} || read.ptr != end || !std::isfinite(parsed.heightDepthCm) || parsed.heightDepthCm <= 0.0 || !has("height")) return std::nullopt;
+    }
     const bool separate = has("ao") || has("roughness") || has("metallic");
     if (parsed.set.empty() || parsed.out.empty() || (parsed.convention != "opengl" && parsed.convention != "directx") ||
         !has("albedo") || !has("normal") || has("orm") == separate ||
@@ -466,7 +477,7 @@ int Cook(const Arguments& a, std::FILE* out) {
         c.texture = std::move(*texture);
         if (r == "orm" && alpha) c.gaps.emplace_back("LightThrough", kLightThroughGap);
         if (r == "albedo" && albedoAlpha) c.gaps.emplace_back("Opacity", kSm5OpacityGap);
-        if (c.output.binding == "heightmap") c.gaps.emplace_back("Height", kHeightGap);
+        if (c.output.binding == "heightmap" && a.heightDepthCm == 0.0) c.gaps.emplace_back("Height", kHeightGap);
         if (r == "specularweight") c.gaps.emplace_back("SpecularWeight", kSpecularWeightGap);
         if (c.output.binding.empty() && c.gaps.empty()) c.gaps.emplace_back(t.map, kNoSlotGap);
         cooked.push_back(std::move(c));
@@ -489,6 +500,7 @@ int Cook(const Arguments& a, std::FILE* out) {
     planned.orm = derivative(m.orm);
     planned.emissive = derivative(m.emissive);
     planned.height = derivative(m.height);
+    planned.heightDepthCm = a.heightDepthCm;
     EncodedUzMaterial material;
     try {
         material = WriteUzEngineMaterial(planned, albedoAlpha);
@@ -522,6 +534,7 @@ int Cook(const Arguments& a, std::FILE* out) {
             entry["stored_convention"] = "directx";
             entry["green_mirrored"] = a.convention == "opengl";
         }
+        if (r == "height" && a.heightDepthCm > 0.0) entry["depth_cm"] = a.heightDepthCm;
         inputList.push_back(std::move(entry));
     }
     json::Array files;

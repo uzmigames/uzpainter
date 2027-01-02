@@ -56,6 +56,7 @@ a layer and a glow.
 |---|---|---|
 | `mesh` | the low poly | needed |
 | `mesh_maps` | the baked maps by usage: `ID`, `AO`, `Normal`, `WorldSpaceNormal`, `Position`, `Curvature`, `Thickness` | `ID` and `AO` are needed |
+| `height` | the Height map, section 4: `baked` and `baked_cm`, `painted_cm` | no Height map |
 | `texture_set` | its name, when the mesh has several | the only one |
 | `size` | side of the maps, a power of two from 128 to 8192 | 4096 |
 | `normal_format` | `opengl` or `directx` | `opengl` |
@@ -150,6 +151,18 @@ export of the mesh, paint a new project.
 
 The two formats of `Normal` differ in the green alone, which is inverted: the two codes add up to 255, or to 254 where both were
 rounded down, as on a flat texel (127 in both).
+
+With `height` in the plan there is also `<texture set>_Height.png`, one channel of 16 bits: the baked height and the painted one, one over
+the other. 1 is the outermost point and 0 the deepest.
+
+```json
+"height": {"baked": "../maps/Gnawer_Height.png", "baked_cm": 2, "painted_cm": 0.4}
+```
+
+`baked_cm` is the `depth_cm` of the bake report (`src/bake/BAKE.md` §4), and `painted_cm` what the painted height is worth from black to
+white. Either may be left out. `height.depth_cm` in the report is the depth of the sum, always `baked_cm` and `painted_cm` together, so that
+the sets of one model agree at their borders. `cook-uzengine --height-cm` and the `height_cm` of `detail` take it. The painted height alone
+lies beside it as `<texture set>_PaintedHeight.png`.
 
 The folder also keeps the publication they were copied from, with its receipt (`src/export/EXPORT.md`).
 

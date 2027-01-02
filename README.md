@@ -116,6 +116,8 @@ Coat, leather, steel, brocade and heraldry: each coat, saddle and suit of armour
 
 Everything is in the [changelog](CHANGELOG.md).
 
+**In the source, for the version after 0.2.0:** height from the bake to UzEngine. The bake measures how far each scale, board or stone stands out, the paint plan adds the painted relief, and the material gets the depth in centimetres. ([how](src/bake/BAKE.md))
+
 ## From mesh to painted
 
 Six commands take a low-poly mesh to finished maps. The first four each read one JSON file, and every one writes a report the agent can read.

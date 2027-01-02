@@ -114,7 +114,8 @@ Object MakeDetail(const DetailFiles& files) {
     if (id.width < quarter) {
         throw SurfaceError(plan.id_map.name + " has " + std::to_string(id.width) + " texels a side, and the weights need " + std::to_string(quarter) + ": bake a larger ID map");
     }
-    std::optional<mesh::ImageRgba16> emissive, thickness;
+    std::optional<mesh::ImageRgba16> emissive, thickness, height;
+    if (plan.height) height = ReadMap(*plan.height);
     if (plan.emissive) emissive = ReadMap(*plan.emissive);
     if (plan.thickness) thickness = ReadMap(*plan.thickness);
     ReadChecked(plan.mesh);
@@ -128,6 +129,7 @@ Object MakeDetail(const DetailFiles& files) {
     const Chosen chosen = Choose(plan, map);
     Material material{.name = plan.name, .textures = plan.textures, .tile_textures = plan.tile_textures, .tiles = {}, .turn = false,
                       .emissive = plan.emissive.has_value(), .opacity = false, .green_down = plan.green_down};
+    material.height_cm = plan.height_cm;
     for (std::size_t i = 3; i < albedo.rgba.size() && !material.opacity; i += 4) material.opacity = albedo.rgba[i] != 65535;
     const auto regions_of = [&](std::size_t tile) {
         Array names;
@@ -188,17 +190,19 @@ Object MakeDetail(const DetailFiles& files) {
         turn = Object{{"islands", Whole(turns.degrees.size())}, {"degrees", std::move(degrees)}, {"islands_without_a_texel", Whole(turns.islands_unseen)}};
     }
     if (emissive) keep("Emissive", *plan.emissive, *emissive);
+    if (height) keep("Height", *plan.height, *height);
 
     const std::size_t textures = maps.size() + material.tiles.size();
-    const Object described{{"schema", "uz/surface/1"},
-                           {"name", plan.name},
-                           {"material", plan.name + ".uzmat"},
-                           {"light_through", thickness.has_value()},
-                           {"opacity", material.opacity},
-                           {"normal_green", plan.green_down ? "down" : "up"},
-                           {"sheet_mm", Rounded(sheet_mm)},
-                           {"maps", std::move(maps)},
+    Object described{{"schema", "uz/surface/1"},
+                     {"name", plan.name},
+                     {"material", plan.name + ".uzmat"},
+                     {"light_through", thickness.has_value()},
+                     {"opacity", material.opacity},
+                     {"normal_green", plan.green_down ? "down" : "up"},
+                     {"sheet_mm", Rounded(sheet_mm)},
+                     {"maps", std::move(maps)},
                            {"tiles", laid}};
+    if (height) described["height_cm"] = plan.height_cm;
     written.emplace_back(plan.name + ".uzmat", core::json::WriteCanonical(GraphOf(material)) + "\n");
     written.emplace_back(plan.name + "_surface.json", core::json::WriteCanonical(described) + "\n");
     Array listed;
@@ -221,6 +225,7 @@ Object MakeDetail(const DetailFiles& files) {
     std::vector<fs::path> inputs{files.plan, plan.mesh.path, plan.albedo.path, plan.normal.path, plan.orm.path, plan.id_map.path, plan.library.path};
     if (plan.emissive) inputs.push_back(plan.emissive->path);
     if (plan.thickness) inputs.push_back(plan.thickness->path);
+    if (plan.height) inputs.push_back(plan.height->path);
     const fs::path turns = files.out / (plan.name + "_DetailTurn.png");
     const auto guard = [&](const fs::path& file) {
         for (const fs::path& input : inputs) {

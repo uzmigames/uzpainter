@@ -16,7 +16,7 @@ tile goes, how it is turned, and the material that joins them in UzEngine. The f
 | `<name>_detail-report.json` | `uz/detail-report/1`: square centimetres per region and tile, the tiles left out, the angles |
 
 Files with these names are written over, never those of the plan. A `<name>_DetailTurn.png` of an earlier run is **removed** when no tile has a
-direction. Albedo, Normal and Emissive are not copied: import each file under the name `texture` that `<name>_surface.json` gives it.
+direction. Albedo, Normal, Emissive and Height are not copied: import each file under the name `texture` that `<name>_surface.json` gives it.
 
 **Cooked for UzEngine:** `UzPainter.exe cook-uzengine --set <name> --out <other folder> ...` cooks the four maps, with `<name>_ORM.png` of this command
 as `--orm` when there is a `thickness`: its alpha is kept. `UzPainter.exe cook-uzengine --out <dir> --linear <png> ...` cooks `<name>_Detail.png`,
@@ -31,7 +31,8 @@ Paths are relative to the plan. A file is `{"file": ..., "sha256": ...}`, and on
 |---|---|
 | `name` | begins the names of the files |
 | `mesh` | a file, and if needed `material` (the set, when the mesh has several) and `unit_cm` |
-| `maps` | `Albedo`, `Normal`, `ORM`, of one size, and `Emissive` if there is one. An Albedo with holes in its alpha makes the material masked |
+| `maps` | `Albedo`, `Normal`, `ORM`, of one size, and `Emissive` and `Height` if there are any. An Albedo with holes in its alpha makes the material masked |
+| `height_cm` | needed with a `Height`: the centimetres from its white down to its black. It becomes the `relief` of the material |
 | `normal_green` | `up` or `down`: the green of the Normal **as the engine holds it** |
 | `id_map` | the ID map, at least a quarter of the side of the base |
 | `library` | the `library.json` of the tiles |

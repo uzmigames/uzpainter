@@ -16,10 +16,13 @@
 #include <utility>
 #include <variant>
 
+#include "evaluator/parallel.h"
 #include "evaluator/production_sources.h"
 #include "evaluator/profile.h"
 #include "export/fixed_names.h"
+#include "export/png_writer.h"
 #include "export/project_export.h"
+#include "mesh/mask_image.h"
 #include "python/bindings.h"
 #include "python/diagnostics.h"
 #include "python/edits.h"
@@ -33,6 +36,7 @@
 #include "python/stack_sync.h"
 #include "render/kernel_cache.h"
 #include "surface/marks.h"
+#include "surface/sampling.h"
 #include "uv/files.h"
 #include "uzp_core/document/nodes.h"
 #include "uzp_core/manifest/sha256.h"
@@ -81,6 +85,12 @@ struct PaintRegion {
     std::vector<PaintLayer> layers;
     bool apart = false;  ///< hidden in the project and exported as files of its own
 };
+/// The Height map that is exported: what was baked and what is painted, in centimetres from white to black.
+struct HeightMap {
+    fs::path baked;  ///< empty: only the painted one
+    double baked_cm = 0.0, painted_cm = 0.0;
+};
+
 struct PaintPlan {
     std::string name;
     fs::path mesh;
@@ -90,6 +100,7 @@ struct PaintPlan {
     std::optional<double> extent_cm;
     double tolerance = 0.05;
     std::map<core::MeshMapUsage, std::string> mesh_maps;
+    std::optional<HeightMap> height;
     PaintLayer base;
     std::vector<PaintRegion> regions;  ///< bottom to top
     std::vector<PaintLayer> glow;      ///< bottom to top, above the regions
@@ -368,6 +379,10 @@ struct Reader : PlanReader {
         if (const auto maps = plan.find("mesh_maps"); maps != plan.end() && maps->second.IsObject()) {
             for (auto& [usage, path] : std::get<json::Object>(maps->second.data)) moved(path);
         }
+        if (const auto height = plan.find("height"); height != plan.end() && height->second.IsObject()) {
+            json::Object& of = std::get<json::Object>(height->second.data);
+            if (const auto baked = of.find("baked"); baked != of.end()) moved(baked->second);
+        }
         const json::Object& own = std::get<json::Object>(document.data);
         for (const auto& [key, value] : own) {
             if (key == "mesh_maps" || key == "ids" || key == "base") Lay(plan[key], value);
@@ -530,7 +545,7 @@ struct Reader : PlanReader {
 
     PaintPlan PlanAt(const json::Value& document, const std::vector<std::string>& only) {
         PaintPlan plan;
-        const json::Object* given = ObjectAt(document, "the plan", {"schema", "comment", "name", "mesh", "texture_set", "size", "normal_format", "extent_cm", "mesh_maps",
+        const json::Object* given = ObjectAt(document, "the plan", {"schema", "comment", "name", "mesh", "texture_set", "size", "normal_format", "extent_cm", "mesh_maps", "height",
                                                                     "swatches", "masks", "ids", "tolerance", "base", "regions", "glow", "marks", "marks_library", "over"});
         if (given == nullptr) return plan;
         if (const std::string schema = TextAt(*given, "schema", "the plan"); !schema.empty() && schema != kPaintPlanSchema) {
@@ -570,6 +585,22 @@ struct Reader : PlanReader {
                 for (const core::MeshMapUsage usage : {core::MeshMapUsage::ID, core::MeshMapUsage::AO}) {
                     if (!plan.mesh_maps.contains(usage)) Problem("mesh_maps", "'" + std::string(core::ToString(usage)) + "' is missing");
                 }
+            }
+        }
+
+        if (const json::Value* height = Member(*given, "height")) {
+            if (const json::Object* of = ObjectAt(*height, "height", {"baked", "baked_cm", "painted_cm"})) {
+                HeightMap map;
+                const auto depth = [&](const char* key) { return Member(*of, key) == nullptr ? 0.0 : Or(*of, key, "height", 0.0, 0, 1000); };
+                map.baked_cm = depth("baked_cm");
+                map.painted_cm = depth("painted_cm");
+                if (Member(*of, "baked") != nullptr) {
+                    map.baked = PathAt(folder, TextAt(*of, "baked", "height"));
+                    if (!fs::is_regular_file(map.baked)) Problem("height", "there is no file " + uv::Utf8(map.baked));
+                }
+                if (map.baked.empty() != (map.baked_cm == 0.0)) Problem("height", "'baked' and 'baked_cm', the 'depth_cm' of its bake report, go together");
+                if (map.baked_cm + map.painted_cm == 0.0) Problem("height", "give 'baked' with 'baked_cm', 'painted_cm' or both");
+                plan.height = map;
             }
         }
 
@@ -825,10 +856,13 @@ private:
 
 // ── The maps ────────────────────────────────────────────────────────────────────────────────────
 
+constexpr const char* kPaintedHeight = "PaintedHeight";
+
 const char* NormalMap(bool opengl) { return opengl ? "Normal_OpenGL" : "Normal_DirectX"; }
 
 /// BaseColor, Normal, ORM, AO and Emissive, 8-bit PNG, the islands padded: the maps a game asset is delivered with.
-json::Object MapsConfig(bool opengl, const std::vector<std::string>& sets, const fs::path& folder, int size) {
+/// With `height` also the painted height, 16 bits.
+json::Object MapsConfig(bool opengl, const std::vector<std::string>& sets, const fs::path& folder, int size, bool height) {
     const auto channel = [](const char* to, const char* type, const char* map, const char* from) {
         return json::Object{{"destChannel", to}, {"srcChannel", from}, {"srcMapType", type}, {"srcMapName", map}};
     };
@@ -845,6 +879,7 @@ json::Object MapsConfig(bool opengl, const std::vector<std::string>& sets, const
                                 channel("B", "meshMap", "ambient_occlusion", "L")}),
                      map("Emissive", colour("documentMap", "emissive")),  // EmissionColor too (EXPORT.md)
                      map("Opacity", {channel("L", "documentMap", "opacity", "L")})};  // no file without the channel
+    if (height) maps.push_back(map(kPaintedHeight, {channel("L", "documentMap", "height", "L")}));
     json::Array exported;
     for (const std::string& set : sets) exported.push_back(json::Object{{"rootPath", set}});
     const json::Object parameters{{"fileFormat", "png"},
@@ -852,12 +887,17 @@ json::Object MapsConfig(bool opengl, const std::vector<std::string>& sets, const
                                   {"sizeLog2", static_cast<std::int64_t>(std::countr_zero(static_cast<unsigned>(size)))},
                                   {"paddingAlgorithm", "infinite"},
                                   {"dithering", false}};
+    json::Array rules{json::Object{{"parameters", parameters}}};
+    if (height) {
+        rules.push_back(json::Object{{"filter", json::Object{{"outputMaps", json::Array{std::string("$textureSet_") + kPaintedHeight}}}},
+                                     {"parameters", json::Object{{"bitDepth", "16"}}}});
+    }
     return {{"exportShaderParams", false},
             {"exportPath", uv::Utf8(folder)},
             {"defaultExportPreset", "paint"},
             {"exportPresets", json::Array{json::Object{{"name", "paint"}, {"maps", std::move(maps)}}}},
             {"exportList", std::move(exported)},
-            {"exportParameters", json::Array{json::Object{{"parameters", parameters}}}}};
+            {"exportParameters", std::move(rules)}};
 }
 
 json::Object ExportMaps(const fs::path& project, const json::Object& config, const fs::path& folder, int size) {
@@ -874,6 +914,47 @@ json::Object ExportMaps(const fs::path& project, const json::Object& config, con
     json::Array files;
     for (const exporter::WrittenFile& file : published->files) files.push_back(file.relativePath);
     return {{"folder", uv::Utf8(folder)}, {"generation", published->generation}, {"size", size}, {"files", std::move(files)}};
+}
+
+/// Writes `<set>_Height.png` of `folder`, 16 bits: the baked height and the painted one in centimetres, one over the other.
+/// White is the sum of both whites and black that of both blacks, whatever the maps hold, so that the sets of one model
+/// agree at their borders. Returns {file, depth_cm, sha256}.
+json::Object WriteHeight(const HeightMap& map, const std::string& set, const fs::path& folder, int size) {
+    const auto side = static_cast<std::uint32_t>(size);
+    const double depth = map.baked_cm + map.painted_cm;
+    std::vector<double> sum(std::size_t{side} * side, 0.0);
+    const auto add = [&](const mesh::ImageRgba16& image, double share) {
+        // A larger map gives the mean of the texels of each of ours, a smaller one what lies between its texels.
+        const std::uint32_t steps = std::max(1u, image.width / side);
+        evaluator::ForEachRange(side, [&](std::size_t first, std::size_t last) {
+            for (std::size_t row = first; row < last; ++row) {
+                for (std::size_t column = 0; column < side; ++column) {
+                    double mean = 0.0;
+                    for (std::uint32_t y = 0; y < steps; ++y) {
+                        for (std::uint32_t x = 0; x < steps; ++x) {
+                            mean += surface::At(image, surface::MapKind::data, (static_cast<double>(column) + (x + 0.5) / steps) / side,
+                                                1.0 - (static_cast<double>(row) + (y + 0.5) / steps) / side)[0];
+                        }
+                    }
+                    sum[row * side + column] += share * mean / (steps * steps);
+                }
+            }
+        });
+    };
+    if (!map.baked.empty()) add(mesh::DecodePng(uv::ReadFile(map.baked)), map.baked_cm / depth);
+    if (map.painted_cm > 0.0) {
+        const fs::path painted = folder / uv::FromUtf8(set + "_" + kPaintedHeight + ".png");
+        if (fs::exists(painted)) {
+            add(mesh::DecodePng(uv::ReadFile(painted)), map.painted_cm / depth);
+        } else {  // nothing of the set has a height: the middle
+            for (double& value : sum) value += 0.5 * map.painted_cm / depth;
+        }
+    }
+    exporter::PngImage image{side, side, 1, 16, std::vector<std::uint16_t>(sum.size())};
+    for (std::size_t t = 0; t < sum.size(); ++t) image.samples[t] = static_cast<std::uint16_t>(std::lround(65535.0 * std::clamp(sum[t], 0.0, 1.0)));
+    const std::string bytes = exporter::EncodePngInBlocks(image), name = set + "_Height.png";
+    uv::WriteFile(folder / uv::FromUtf8(name), bytes);
+    return {{"file", name}, {"depth_cm", std::round(1e4 * depth) / 1e4}, {"sha256", core::Sha256Hex(bytes)}};
 }
 
 /// The side of a PNG image.
@@ -1117,7 +1198,9 @@ json::Object Paint(const PaintRequest& request) {
         const fs::path folder = fs::absolute(*request.maps);
         const core::NormalMapFormat format = request.normal.value_or(plan.normal_format);
         const bool opengl = format == core::NormalMapFormat::OpenGL;
-        report["maps"] = ExportGameMaps(file, {set_name}, opengl, folder, size);
+        const bool painted_height = plan.height && plan.height->painted_cm > 0.0;
+        report["maps"] = ExportMaps(file, MapsConfig(opengl, {set_name}, folder, size, painted_height), folder, size);
+        if (plan.height) report["height"] = WriteHeight(*plan.height, set_name, folder, size);
         const std::string generation = std::get<std::string>(std::get<json::Object>(report["maps"].data).at("generation").data);
         if (const std::optional<fs::path> earlier = EarlierMaps(folder, generation, size, opengl)) {
             std::vector<review::Region> regions;
@@ -1148,7 +1231,7 @@ json::Object Paint(const PaintRequest& request) {
 bool IsSide(int side) { return IsSide(static_cast<double>(side)); }
 
 json::Object ExportGameMaps(const fs::path& project, const std::vector<std::string>& sets, bool opengl, const fs::path& folder, int size) {
-    return ExportMaps(project, MapsConfig(opengl, sets, folder, size), folder, size);
+    return ExportMaps(project, MapsConfig(opengl, sets, folder, size, false), folder, size);
 }
 
 }  // namespace uzp::python

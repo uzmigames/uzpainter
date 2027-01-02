@@ -99,7 +99,9 @@ Plan ReadPlan(std::string_view text, const std::filesystem::path& folder) {
     plan.normal = maps.File("Normal", folder);
     plan.orm = maps.File("ORM", folder);
     if (maps.Find("Emissive") != nullptr) plan.emissive = maps.File("Emissive", folder);
+    if (maps.Find("Height") != nullptr) plan.height = maps.File("Height", folder);
     maps.Done();
+    if (plan.height) plan.height_cm = root.Number("height_cm", 1e-4, 1e4);
     plan.green_down = root.Word("normal_green", {"up", "down"}) == 1;
     plan.id_map = root.File("id_map", folder);
     plan.library = root.File("library", folder);

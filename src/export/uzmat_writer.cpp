@@ -171,8 +171,12 @@ UzMaterial WriteUzMaterial(const UzMaterialSpec& spec) {
         {"aoIntensity", 1}, {"specular", 0.5}, {"emissiveColorR", 1}, {"emissiveColorG", 1},
         {"emissiveColorB", 1}, {"emissiveIntensity", 1},
     };
+    const bool relief = !spec.height.empty() && spec.heightDepthCm > 0.0;
+    if (relief) {
+        for (json::Object* to : {&graph, &scene}) (*to)["relief"] = json::Object{{"height", spec.height}, {"depth", spec.heightDepthCm}};
+    }
     UzMaterial result{spec.materialPath, Serialize(graph), Serialize(scene), {}};
-    if (!spec.height.empty()) {
+    if (!spec.height.empty() && !relief) {
         result.gaps.push_back({"height", spec.height,
                               "no verified height binding in the pinned UzEngine material format"});
     }

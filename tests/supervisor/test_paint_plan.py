@@ -491,6 +491,41 @@ def linear(values: npt.NDArray[np.int64]) -> npt.NDArray[np.float64]:
     return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
 
 
+def test_the_height_is_the_baked_and_the_painted_one(
+    painter: Path, tmp_path: Path, plan: Json
+) -> None:
+    """In centimetres, one over the other: 2 cm baked, 0.5 cm painted. A larger bake gives the mean
+    of its texels."""
+    baked = np.zeros((512, 512), np.uint16)
+    baked[:, 256:] = 65535
+    assert cv2.imwrite(str(tmp_path / "baked" / "height.png"), baked)
+    image(tmp_path / "masks" / "H_up.png", np.repeat([[255], [128]], 128, 0).repeat(256, 1))
+    plan["regions"][1]["layers"].append({"type": "relief", "label": "Up", "map": "H_up.png"})
+    maps = ("--maps", str(tmp_path / "maps"))
+    assert "height" not in painted(painter, tmp_path, plan, *maps)
+    assert not [*(tmp_path / "maps").glob("*Height*")]
+
+    plan["height"] = {"baked": "baked/height.png", "baked_cm": 2, "painted_cm": 0.5}
+    about = painted(painter, tmp_path, plan, *maps)["height"]
+    assert about["depth_cm"] == 2.5
+    file = tmp_path / "maps" / about["file"]
+    both = cv2.imread(str(file), cv2.IMREAD_UNCHANGED)
+    assert both is not None and both.dtype == np.uint16 and both.shape == (256, 256)
+    painted_only = cv2.imread(str(file).replace("_Height", "_PaintedHeight"), cv2.IMREAD_UNCHANGED)
+    assert painted_only is not None and painted_only[32, 200] > painted_only[200, 200] + 9000
+    whole = (2 * baked[::2, ::2].astype(float) + 0.5 * painted_only) / 2.5
+    assert np.abs(both - whole).max() <= 1
+
+    del plan["height"]["painted_cm"]
+    about = painted(painter, tmp_path, plan, *maps)["height"]
+    both = cv2.imread(str(file), cv2.IMREAD_UNCHANGED)
+    assert about["depth_cm"] == 2 and both is not None and (both == baked[::2, ::2]).all()
+
+    plan["height"] = {"baked": "gone.png"}
+    said = paint(painter, tmp_path, plan).stderr
+    assert "there is no file" in said and "go together" in said
+
+
 def test_a_layer_apart_lies_over_the_plain_base(painter: Path, tmp_path: Path, plan: Json) -> None:
     """1.3: the base has no scar; the scar's files laid over it by their alpha give the paint with
     the scar in it, and outside its mask they hold its nearest colour."""

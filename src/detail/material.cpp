@@ -173,13 +173,17 @@ Object GraphOf(const Material& material) {
     Inputs output{{"BaseColor", colour, 3}, {"Metallic", Graph::Channel(orm, 2), 1}, {"Roughness", rough, 1}, {"Normal", normal, 3}, {"AO", Graph::Channel(orm, 0), 1}};
     if (material.emissive) output.push_back({"Emissive", graph.Mask(map("Emissive"), 0, 3), 3});
     if (material.opacity) output.push_back({"Opacity", Graph::Channel(albedo, 3), 1});
-    return Object{{"version", 1},
-                  {"name", material.name},
-                  {"domain", "Surface"},
-                  {"shadingModel", "DefaultLit"},
-                  {"blendMode", material.opacity ? "Masked" : "Opaque"},
-                  {"twoSided", false},
-                  {"expressions", graph.Finish(output)}};
+    Object out{{"version", 1},
+               {"name", material.name},
+               {"domain", "Surface"},
+               {"shadingModel", "DefaultLit"},
+               {"blendMode", material.opacity ? "Masked" : "Opaque"},
+               {"twoSided", false},
+               {"expressions", graph.Finish(output)}};
+    if (material.height_cm > 0.0) {
+        out["relief"] = Object{{"height", material.textures + "/" + material.name + "_Height.uztexture"}, {"depth", material.height_cm}};
+    }
+    return out;
 }
 
 }  // namespace uzp::detail

@@ -195,6 +195,7 @@ EncodedUzMaterial WriteUzEngineMaterial(const UzMaterialOutput& material, bool a
     spec.orm = material.orm;
     spec.emissive = material.emissive;
     spec.height = material.height;
+    spec.heightDepthCm = material.heightDepthCm;
     spec.blend = alpha ? UzMaterialBlend::Masked : UzMaterialBlend::Opaque;
     UzMaterial written = WriteUzMaterial(spec);
     EncodedUzMaterial out;

@@ -36,8 +36,11 @@ namespace json = core::json;
 namespace fs = std::filesystem;
 using core::ValueError;
 
+/// Every map a plan may ask for; without `maps` it gets those before Height.
 constexpr std::array kMaps{MeshMapUsage::Normal, MeshMapUsage::AO, MeshMapUsage::WorldSpaceNormal, MeshMapUsage::Position,
-                           MeshMapUsage::Curvature, MeshMapUsage::Thickness, MeshMapUsage::ID};
+                           MeshMapUsage::Curvature, MeshMapUsage::Thickness, MeshMapUsage::ID, MeshMapUsage::Height};
+/// Without limits, the share of the texels left out of the range of Height at each end.
+constexpr double kHeightOutliers = 5e-4;
 /// How far a material's colour may be from its legend's, in codes: what an 8-bit file rounds.
 constexpr int kColourSlip = 2;
 
@@ -54,7 +57,9 @@ struct Plan {
     std::map<std::string, std::vector<std::string>> kin;
     std::optional<std::string> loose;
     bool own_first = false;
-    std::vector<MeshMapUsage> maps{kMaps.begin(), kMaps.end()};
+    std::vector<MeshMapUsage> maps{kMaps.begin(), kMaps.end() - 1};
+    std::optional<RayReach> height;                 ///< how far Height goes out of the low and into it, centimetres
+    std::map<std::string, RayReach> height_of;      ///< the same for the parts of one region
     std::uint32_t padding = 24;
     BakeRequest settings;  ///< of the rays of each map
 };
@@ -112,6 +117,18 @@ struct Reader : python::PlanReader {
             }
         }
     }
+    /// How far Height goes: a distance for both sides of the low, or [outward, inward].
+    std::optional<RayReach> Limit(const json::Value& value, const std::string& where) {
+        const bool pair = value.IsArray() && std::get<json::Array>(value.data).size() == 2;
+        const json::Value& out = pair ? std::get<json::Array>(value.data)[0] : value;
+        const json::Value& in = pair ? std::get<json::Array>(value.data)[1] : value;
+        for (const json::Value* side : {&out, &in}) {
+            if (side->IsNumber() && std::isfinite(Real(*side)) && Real(*side) >= 0.0) continue;
+            Problem(where, "must be a number of centimetres, 0 or more, or a pair [outward, inward]");
+            return std::nullopt;
+        }
+        return RayReach{static_cast<float>(Real(out)), static_cast<float>(Real(in))};
+    }
     /// The distance `key` and the number of rays of the member `map`, over what they are by default.
     void MapRays(const json::Object& plan, const char* map, const char* key, float& distance, std::uint32_t& rays, float* spread = nullptr) {
         const json::Value* value = Member(plan, map);
@@ -143,7 +160,7 @@ Plan ReadPlan(const BakePlanRequest& request) {
     read.folder = fs::absolute(request.plan).parent_path();
     const json::Object* plan = read.ObjectAt(document, "the plan",
                                              {"schema", "comment", "name", "mesh", "texture_set", "high", "legend", "labels", "parts", "size", "rays_cm",
-                                              "average_normals", "kin", "loose", "own_first", "ao", "curvature", "thickness", "normal_format", "maps", "padding"});
+                                              "average_normals", "kin", "loose", "own_first", "ao", "curvature", "thickness", "normal_format", "maps", "height", "padding"});
     const std::string title = uv::Utf8(request.plan) + " cannot be baked:";
     if (plan == nullptr) read.Finish(title);
     if (read.TextOf(read.Required(*plan, "schema"), "schema").value_or("") != kBakePlanSchema) read.Problem("schema", std::string("must be ") + kBakePlanSchema);
@@ -211,10 +228,26 @@ Plan ReadPlan(const BakePlanRequest& request) {
         out.maps.clear();
         for (const std::string& name : read.TextsOf(*maps, "maps")) {
             const auto usage = std::ranges::find_if(kMaps, [&](MeshMapUsage each) { return name == UsageName(each); });
-            if (usage == kMaps.end()) read.Problem("maps", "there is no map " + name + ": they are Normal, AO, WorldSpaceNormal, Position, Curvature, Thickness and ID");
+            if (usage == kMaps.end()) read.Problem("maps", "there is no map " + name + ": they are Normal, AO, WorldSpaceNormal, Position, Curvature, Thickness, ID and Height");
             else if (std::ranges::find(out.maps, *usage) == out.maps.end()) out.maps.push_back(*usage);
         }
         if (out.maps.empty()) read.Problem("maps", "lists no map");
+    }
+    const bool height = std::ranges::find(out.maps, MeshMapUsage::Height) != out.maps.end();
+    if (height) s.height.normalization = std::nullopt;  // the bake gives centimetres, `HeightSheet` the codes
+    if (const json::Value* given = read.Member(*plan, "height")) {
+        if (!height) read.Problem("height", "is of the map Height, which 'maps' does not list");
+        if (const json::Object* limits = read.ObjectAt(*given, "height", {"limit_cm", "regions"})) {
+            if (const json::Value* limit = read.Required(*limits, "limit_cm")) out.height = read.Limit(*limit, "height.limit_cm");
+            if (const json::Value* regions = read.Member(*limits, "regions")) {
+                if (!out.parts) read.Problem("parts", "'height.regions' needs the parts of the mesh, each with its 'material'");
+                if (const json::Object* each = read.ObjectAt(*regions, "height.regions", {})) {
+                    for (const auto& [name, limit] : *each) {
+                        if (const std::optional<RayReach> own = read.Limit(limit, "height.regions." + name)) out.height_of[name] = *own;
+                    }
+                }
+            }
+        }
     }
     if (const json::Value* padding = read.Member(*plan, "padding")) {
         if (const std::optional<double> texels = read.NumberAt(*padding, "padding", 0, 256)) out.padding = static_cast<std::uint32_t>(*texels);
@@ -403,7 +436,7 @@ void ReadParts(const Plan& plan, Meshes& out) {
         out.part_names.push_back(part.name);
         if (part.material.empty()) without.push_back(part.name);
     }
-    const bool wanted = plan.loose || plan.own_first || !plan.kin.empty();
+    const bool wanted = plan.loose || plan.own_first || !plan.kin.empty() || !plan.height_of.empty();
     if (without.size() == parts.parts.size() && !wanted) return;
     if (!without.empty()) throw ValueError("parts: these have no 'material': " + Listed(without));
     out.regions = RulesOf(plan, parts.parts, out);
@@ -449,12 +482,69 @@ exporter::PngImage Sheet(const BakeResult& result, MeshMapUsage usage, const std
     return image;
 }
 
-json::Value Number(std::uint64_t value) { return json::Value(static_cast<std::int64_t>(value)); }
-
 /// `of` over `whole`, to a millionth.
 double Share(std::uint64_t of, std::uint64_t whole) {
     return whole == 0 ? 0.0 : std::round(1e6 * static_cast<double>(of) / static_cast<double>(whole)) / 1e6;
 }
+
+/// Height in 16 bits, 1 the outermost point and 0 the deepest, and what the report says of it. A hit beyond the limits
+/// met something else, the root of a fin or the bottom of a fold, and takes the height next to it as a miss does.
+exporter::PngImage HeightSheet(const Plan& plan, const Meshes& meshes, const BakeResult& result, const std::vector<std::uint8_t>& hit,
+                               json::Object& about) {
+    const std::vector<float>& cm = result.height_map;
+    std::vector<RayReach> limits;  // by region
+    RayReach range{};              // the widest of them
+    if (plan.height) {
+        range = *plan.height;
+        limits.assign(std::max<std::size_t>(meshes.palette.names.size(), 1), *plan.height);
+        for (const auto& [name, own] : plan.height_of) {
+            const auto found = std::ranges::find(meshes.palette.names, name);
+            if (found == meshes.palette.names.end()) throw ValueError("height.regions: no region is called " + name + "; the regions are " + Listed(meshes.palette.names));
+            limits[static_cast<std::size_t>(found - meshes.palette.names.begin())] = own;
+            range = {std::max(range.max_height, own.max_height), std::max(range.max_depth, own.max_depth)};
+        }
+        if (!(range.max_height + range.max_depth > 0.0f)) throw ValueError("height: every limit is 0, which leaves no relief");
+    }
+    std::vector<float> met;
+    for (std::size_t t = 0; t < cm.size(); ++t) {
+        if (hit[t]) met.push_back(cm[t]);
+    }
+    const auto at = [&met](double share) {
+        if (met.empty()) return 0.0f;
+        const auto place = met.begin() + static_cast<std::ptrdiff_t>(share * static_cast<double>(met.size() - 1));
+        std::ranges::nth_element(met, place);
+        return *place;
+    };
+    const float deepest = at(kHeightOutliers), outermost = at(1.0 - kHeightOutliers);
+    if (!plan.height) range = {outermost, -deepest};
+    const auto limit = [&](std::size_t t) -> const RayReach& {
+        if (plan.height_of.empty()) return limits.empty() ? range : limits.front();
+        return limits[meshes.regions->low[result.texel_part[t]][result.texel_triangle[t]]];
+    };
+    std::vector<std::uint8_t> holds(cm.size());
+    evaluator::ForEachRange(cm.size(), [&](std::size_t first, std::size_t last) {
+        for (std::size_t t = first; t < last; ++t) holds[t] = hit[t] && cm[t] <= limit(t).max_height && cm[t] >= -limit(t).max_depth;
+    });
+    const std::vector<std::uint32_t> from = NearestTexels(holds, result.width, result.height, plan.padding);
+    const double low = -static_cast<double>(range.max_depth), depth = static_cast<double>(range.max_height) - low;
+    exporter::PngImage image{result.width, result.height, 1, 16, {}};
+    image.samples.resize(cm.size());
+    evaluator::ForEachRange(cm.size(), [&](std::size_t first, std::size_t last) {
+        for (std::size_t t = first; t < last; ++t) {
+            double value = from[t] != kNoTexel ? cm[from[t]] : hit[t] ? cm[t] : 0.0;
+            if (hit[t]) value = std::clamp(value, -static_cast<double>(limit(t).max_depth), static_cast<double>(limit(t).max_height));
+            image.samples[t] = static_cast<std::uint16_t>(std::lround(65535.0 * (depth > 0.0 ? std::clamp((value - low) / depth, 0.0, 1.0) : 1.0)));
+        }
+    });
+    const auto centimetres = [](double value) { return std::round(1e4 * value) / 1e4; };
+    about["depth_cm"] = centimetres(depth);
+    about["white_cm"] = centimetres(static_cast<double>(range.max_height));
+    about["found_cm"] = json::Array{centimetres(static_cast<double>(deepest)), centimetres(static_cast<double>(outermost))};
+    about["beyond_the_limits"] = Share(met.size() - static_cast<std::size_t>(std::ranges::count(holds, std::uint8_t{1})), met.size());
+    return image;
+}
+
+json::Value Number(std::uint64_t value) { return json::Value(static_cast<std::int64_t>(value)); }
 
 /// What the rays met, over all and by part of the low mesh.
 json::Object Counted(const Plan& plan, const Meshes& meshes, const BakeResult& result, const std::vector<std::uint32_t>& from) {
@@ -602,8 +692,11 @@ json::Object BakeFromPlan(const BakePlanRequest& request) {
     json::Object maps;
     std::vector<std::pair<fs::path, std::string>> files;
     for (const MeshMapUsage usage : plan.maps) {
-        files.emplace_back(uv::FromUtf8(plan.name + "_" + UsageName(usage) + ".png"), exporter::EncodePngInBlocks(Sheet(result, usage, from)));
-        maps[UsageName(usage)] = FileRecord(files.back().first, files.back().second);
+        json::Object about;
+        const exporter::PngImage sheet = usage == MeshMapUsage::Height ? HeightSheet(plan, meshes, result, hit, about) : Sheet(result, usage, from);
+        files.emplace_back(uv::FromUtf8(plan.name + "_" + UsageName(usage) + ".png"), exporter::EncodePngInBlocks(sheet));
+        about.merge(FileRecord(files.back().first, files.back().second));
+        maps[UsageName(usage)] = std::move(about);
     }
     report["maps"] = std::move(maps);
     lap("maps");

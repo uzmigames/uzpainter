@@ -228,6 +228,64 @@ def test_texels_without_a_hit_take_the_nearest_one(bake: Bake, tmp_path: Path) -
     assert report["without_hit"] == TEXELS and report["without_hit_filled"] == 16 * SIZE
 
 
+def heights(maps: Path) -> list[int]:
+    """The one code of each strip of the Height map, 16 bits and one channel."""
+    image = pixels(maps / "Test_Height.png")
+    assert image.dtype == np.uint16 and image.ndim == 2
+    strips = [np.unique(image[:, s * STRIP : (s + 1) * STRIP]) for s in range(4)]
+    assert all(len(codes) == 1 for codes in strips), strips
+    return [int(codes[0]) for codes in strips]
+
+
+def code(centimetres: float, white: float, depth: float) -> int:
+    return round(65535 * (centimetres - white + depth) / depth)
+
+
+def test_height_is_the_way_from_the_low_to_the_high(bake: Bake, tmp_path: Path) -> None:
+    """Of the plates -0.5, -2, -2 and 0.5 cm over the strips. Without limits the range is what was
+    found, with them it is the limits, and the other maps stay as they are."""
+    plain = bake("plain")["maps"]
+    report = bake("free", maps=["ID", "AO", "Height"])["maps"]
+    assert (report["ID"], report["AO"]) == (plain["ID"], plain["AO"]) and "Height" not in plain
+    about = report["Height"]
+    assert (about["depth_cm"], about["white_cm"], about["found_cm"]) == (2.5, 0.5, [-2.0, 0.5])
+    near = [code(h, 0.5, 2.5) for h in (-0.5, -2, -2, 0.5)]
+    assert np.abs(np.subtract(heights(tmp_path / "free"), near)).max() <= 2
+
+    about = bake("held", maps=["Height"], height={"limit_cm": [1, 3]})["maps"]["Height"]
+    assert (about["depth_cm"], about["white_cm"], about["beyond_the_limits"]) == (4.0, 1.0, 0.0)
+    near = [code(h, 1, 4) for h in (-0.5, -2, -2, 0.5)]
+    assert np.abs(np.subtract(heights(tmp_path / "held"), near)).max() <= 2
+
+
+def test_height_beyond_the_limits_of_its_region_is_that_beside_it(
+    bake: Bake, tmp_path: Path
+) -> None:
+    """Skin goes 1 cm in and not out: the strips at -2 and 0.5 cm met something else. They take the
+    height of the strip at -0.5 as far as the padding goes, and beyond it their limit."""
+    keys: dict[str, Any] = {
+        "maps": ["Height"],
+        "parts": "parts.json",
+        "kin": {"Skin": ["Bone", "Cloth"]},
+        "height": {"limit_cm": 1.5, "regions": {"Skin": [0, 1]}},
+    }
+    about = bake("far", padding=STRIP, **keys)["maps"]["Height"]
+    assert (about["depth_cm"], about["beyond_the_limits"]) == (3.0, 0.75)
+    beside, deep, out = (code(h, 1.5, 3) for h in (-0.5, -1, 0))
+    assert np.abs(np.subtract(heights(tmp_path / "far"), [beside, beside, deep, out])).max() <= 2
+    bake("none", padding=0, **keys)
+    assert np.abs(np.subtract(heights(tmp_path / "none"), [beside, deep, deep, out])).max() <= 2
+
+
+def test_a_texel_without_a_hit_has_the_height_beside_it(bake: Bake, tmp_path: Path) -> None:
+    bake("out", maps=["Height"], parts="parts.json", padding=64, height={"limit_cm": 3})
+    image = pixels(tmp_path / "out" / "Test_Height.png").astype(int)
+    missed = image[SIZE // 2, 2 * STRIP : 3 * STRIP]  # bone, which skin may not show
+    near = [code(h, 3, 6) for h in (-2, 0.5)]
+    half = STRIP // 2
+    assert np.abs(missed[:half] - near[0]).max() <= 2 and np.abs(missed[half:] - near[1]).max() <= 2
+
+
 def test_the_regions_may_come_from_a_file(bake: Bake, tmp_path: Path) -> None:
     """One label a triangle gives the same maps as the colours of the materials do."""
     given = {"parts": "parts.json", "legend": "legend.json"}
@@ -258,6 +316,13 @@ def test_a_wrong_plan_is_told_whole_and_bakes_nothing(bake: Bake) -> None:
     assert "no region is called Horn" in said and "no region is called Rag" in said
     assert "need the parts" in bake("none", loose="Cloth", fails=True)["said"]
     assert "power of two" in bake("none", "--size", "300", fails=True)["said"]
+    assert "'maps' does not list" in bake("none", height={"limit_cm": 1}, fails=True)["said"]
+    wrong = {"limit_cm": -1, "regions": {"Skin": "deep"}}
+    said = bake("none", maps=["Height"], height=wrong, fails=True)["said"]
+    assert "height.limit_cm" in said and "height.regions.Skin" in said and "needs the parts" in said
+    horn = {"limit_cm": 1, "regions": {"Horn": 0}}
+    said = bake("none", maps=["Height"], **given, height=horn, fails=True)["said"]
+    assert "no region is called Horn" in said
 
 
 MAPS = {

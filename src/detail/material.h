@@ -20,6 +20,7 @@ struct Material {
     std::string textures, tile_textures;  ///< folders of the engine's content
     std::vector<LaidTile> tiles;          ///< by the channel of the weights
     bool turn = false, emissive = false, opacity = false, green_down = false;
+    double height_cm = 0.0;  ///< the depth of its Height map; 0: it has none
 };
 
 core::json::Object GraphOf(const Material& material);

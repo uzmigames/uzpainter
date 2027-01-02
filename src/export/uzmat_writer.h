@@ -15,8 +15,10 @@ struct UzMaterialSpec {
     std::string normal;
     std::string orm;
     std::string emissive;
-    // Optional exported map; the pinned engine has no verified height binding.
+    // Optional exported map. With `heightDepthCm`, the centimetres from its white down to its black, it is the
+    // material's "relief" (UzEngine surface_relief_json.h, from 2676a14a2); without, a gap.
     std::string height;
+    double heightDepthCm = 0.0;
     UzMaterialBlend blend = UzMaterialBlend::Opaque;
     bool twoSided = false;
 };

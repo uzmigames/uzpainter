@@ -10,6 +10,10 @@ index (work package `P0-SOURCES` in `docs/dag.md`) clears their exact revision.
 
 ## [Unreleased]
 
+### Added
+
+- Height from the bake to UzEngine, for scales, bark and plates with real depth. `UzPainter.exe bake` makes the map `Height` when `maps` asks for it: 16 bits, 1 the outermost point, measured along the rays of the Normal map, with limits in centimetres for all or by region (`src/bake/BAKE.md` §4). `height` in a paint plan adds the painted height to the baked one (`src/python/PAINT.md` §4). `cook-uzengine --height-cm` and the `height_cm` of `detail` write its depth into the material as `relief`. A plan that does not ask for Height gives the same bytes as before.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

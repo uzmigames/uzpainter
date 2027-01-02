@@ -440,6 +440,21 @@ def test_an_albedo_with_holes_makes_the_material_masked(case: Case) -> None:
     assert "Opacity" in {wire["dstPin"] for wire in graph["expressions"][0]["inputs"]}
 
 
+def test_a_height_map_is_the_relief_of_the_material(case: Case) -> None:
+    two_halves(case)
+    case.run()
+    plain = case.written("Set.uzmat")
+    case.plan["maps"]["Height"] = case.image("h.png", flat(SIDE, 90, 90, 90))
+    case.plan["height_cm"] = 1.5
+    case.run()
+    textures = case.plan["engine"]["textures"]
+    relief = {"height": f"{textures}/Set_Height.uztexture", "depth": 1.5}
+    assert case.written("Set.uzmat") == plain | {"relief": relief}
+    surface = case.written("Set_surface.json")
+    [entry] = [each for each in surface["maps"] if each["role"] == "Height"]
+    assert surface["height_cm"] == 1.5 and entry["colour_space"] == "linear"
+
+
 # What is refused
 
 

@@ -337,6 +337,20 @@ def test_albedo_alpha_masks_the_material_and_height_is_bc4(
     assert (height["uztexture"]["binding"], height["uztexture"]["format"]) == ("heightmap", "BC4")
     assert [g["channel"] for g in height["consumer_gaps"]] == ["Height"]
     assert {i["map"]: i for i in receipt["inputs"]}["emissive"]["sha256"]
+    graph = json.loads((tmp_path / "out" / "s.uzmat").read_text(encoding="utf-8"))
+    assert "relief" not in graph
+
+    # With its depth the same texture is the relief of the material, and no gap is left.
+    deeper = maps | {"height-cm": Path("2.07")}
+    receipt = cooked(export_tests, tmp_path / "deep", deeper, "opengl")
+    entries = {f["path"]: f for f in receipt["files"]}
+    relief = {"height": "s_height.uztexture", "depth": 2.07}
+    deep = json.loads((tmp_path / "deep" / "s.uzmat").read_text(encoding="utf-8"))
+    assert deep == graph | {"relief": relief}
+    assert entries["s.uzmat"]["uzmat"]["inline_material"]["relief"] == relief
+    assert {g["channel"] for g in entries["s.uzmat"]["consumer_gaps"]} == {"opacity", "blend"}
+    assert entries["s_height.uztexture"] == height | {"consumer_gaps": []}
+    assert {i["map"]: i for i in receipt["inputs"]}["height"]["depth_cm"] == 2.07
 
 
 def test_a_large_8_bit_set_cooks_as_its_16_bit_form(export_tests: Path, tmp_path: Path) -> None:

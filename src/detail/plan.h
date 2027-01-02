@@ -43,7 +43,8 @@ struct Plan {
     std::optional<std::string> material;  ///< the set of the mesh; needed when it has several
     std::optional<double> unit_cm;
     PlanFile albedo, normal, orm;
-    std::optional<PlanFile> emissive;
+    std::optional<PlanFile> emissive, height;
+    double height_cm = 0.0;  ///< from the white of `height` down to its black
     bool green_down = false;
     PlanFile id_map, library;
     std::vector<Tile> tiles;  ///< all of the library

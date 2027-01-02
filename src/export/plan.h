@@ -201,6 +201,8 @@ struct UzMaterialOutput {
     std::string orm;
     std::string emissive;
     std::string height;
+    /// The centimetres from the white of `height` to its black (uzmat_writer.h); 0 when not known.
+    double heightDepthCm = 0.0;
     size_t after = 0;
     /// Set when the stack has no Emissive channel: `emissive` is its relativePath (decision 420).
     std::optional<SynthesizedUzTexture> synthesizedEmissive;

@@ -34,7 +34,8 @@ Paths are relative to the plan. An unknown key is an error, and all errors of a 
 | `curvature` | `{radius_cm, rays}` | 1, 16 |
 | `thickness` | `{distance_cm, rays, spread}`, the spread in degrees | 10, 16, 30 |
 | `normal_format` | `opengl` or `directx` | `opengl` |
-| `maps` | Some of Normal, AO, WorldSpaceNormal, Position, Curvature, Thickness, ID | all |
+| `maps` | Some of Normal, AO, WorldSpaceNormal, Position, Curvature, Thickness, ID, Height | all but Height |
+| `height` | How far Height goes, §4: `{limit_cm, regions}` | as far as the hits |
 | `padding` | §3, in texels | 24 |
 
 The region of a triangle comes from `labels` or from the colour of its material: the diffuse colour of an FBX, the
@@ -64,7 +65,30 @@ goes to the longer rays. A patch thinner than 5 texels stays, since that is how 
 A texel no ray gave a hit takes the values of the nearest one that has it, up to `padding` texels away, and so does the
 space between the islands. Beyond that AO and ID are 0, the Normal map is flat and the others hold the bake's neutral value.
 
-## 4. The report
+## 4. Height
+
+`<name>_Height.png` is the way from the low to the high along the ray that made the Normal map, in one channel of 16 bits, linear. 1 is
+the outermost point and 0 the deepest, as the surface relief of UzEngine takes it, which only sinks. It is measured from the ray itself
+and not from the Position map, whose 16 bits make steps on a long body.
+
+```json
+"maps": ["Normal", "AO", "ID", "Height"],
+"height": {"limit_cm": [0.6, 1.4], "regions": {"FinBone": 0, "Mouth": [0, 0.5]}}
+```
+
+- A limit is one distance for both sides of the low or `[outward, inward]`; `regions` gives the parts of one material (`parts`) their own.
+- **The range is the widest of the limits**, whatever the mesh holds, so the texture sets of one model that have the same limits agree where
+  they meet. Without `height` the range is what the rays found, less 0.05 % of the texels at each end, and differs from set to set.
+- **A hit beyond the limit of its region** met something else, such as the root of a fin or the bottom of a fold. It takes the height next
+  to it, up to `padding` texels away as in §3, and further away its limit.
+
+In the report `maps.Height` has `depth_cm`, from 1 down to 0; `white_cm`, how far the white lies out of the low; `found_cm`, the deepest and
+the outermost the rays found, to choose the limits by; and `beyond_the_limits`, the share of the hits.
+
+What is painted on top is added by the paint plan (`src/python/PAINT.md` §4), and `cook-uzengine --height <png> --height-cm <depth_cm>`
+writes the depth into the material.
+
+## 5. The report
 
 `hit_fraction` and `hit_fraction_first_ray` are over the texels the UV covers; `rays` counts the texels of each distance;
 `without_hit_filled` those that took their neighbour's value; `triangles_without_uv_area` the triangles of the low that
@@ -72,7 +96,7 @@ cover no texel (a low where none covers any is refused). With regions: `regions_
 map), `of_its_own_region`, and per part `hit`, `by_a_longer_ray`, `of_another_region`. `cast_by` names the card, or
 `processor`. `seconds` splits the time.
 
-## 5. Measured (2026-12-24)
+## 6. Measured (2026-12-24)
 
 The Abyssal Glutton of Assets3D: 2.9 million triangles high, 99 thousand low, 67 parts, 18 regions, rays of 0.8 and 3 cm, seven
 maps at 4096, on an RTX 4090.
