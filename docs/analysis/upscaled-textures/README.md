@@ -3,7 +3,7 @@
 Task `phase8_upscaled-textures`. The question of the owner, 2027-01-02: would the upscaling of FSR or DLSS give 4K and 8K textures faster?
 
 **Answer: faster, but it is a 2K texture in a 4K file.** The edges look sharper; what 2K does not hold does not come back. The time of a
-paint at 4K goes into work on the processor, a part of which is done three times over. That can be taken away and the texture stays true.
+paint at 4K goes into work on the processor, and that is where it can be shortened without a loss.
 
 ## Where the time goes
 
@@ -23,7 +23,7 @@ processor about 90 % busy, so the shares say more than the totals.
 
 - A paint computes its maps on the processor, not on the graphics card (decision 433).
 - `Normal` of a set with a baked normal map is computed three times: whole, the height alone and the channel alone
-  (`src/export/virtual_maps.cpp`). Once would do for all three. Not tried yet.
+  (`src/export/virtual_maps.cpp`), which has since changed: see below.
 - A bake at 4K is not where the pixels cost: in the reports of Assets3D it takes 7 to 66 s, and reading the high mesh is often the
   longest step (Voragem: 22 of 40 s, and up to 59 of 66 s).
 
@@ -58,9 +58,28 @@ texels; the chain mail is painted at both sizes. Distance to the true 4K: degree
   [DLSS guide](https://raw.githubusercontent.com/NVIDIA/DLSS/main/doc/DLSS_Programming_Guide_Release.pdf).
 - Networks that enlarge textures invent the detail. In a normal map it would not be that of the model. Not tried.
 
-## What to do instead
+## What was done, and the graphics card
 
-1. Compute `Normal` once instead of three times, with the same bytes as a result.
-2. Then compute the layers of a paint on the graphics card. Larger work, and the result has to be compared with that of the processor.
-3. Already there: `paint --size 1024` while one tries things, 4K at the end; and 2K with the fine detail of `src/detail/DETAIL.md`, which
-   the owner preferred to plain 4K from half a metre on the Gargoyle's face (2026-12-31).
+`Normal` is computed once since `739a9b18`, the same bytes in 30 maps. It saves less than the step promised: 109 s of processor time
+instead of 113, because most of the three rounds came from the cache. In a quieter hour the same 4K paint took 27 to 34 s.
+
+A trial gave the layers of a paint to the card through the tile store that exports of exact projects use (`GpuTileStore`), an RTX 4090
+that other programs kept 96 to 100 % busy:
+
+| Chain mail, whole run | Processor | Card |
+|---|---|---|
+| 1K | 11.5 s | 9.9 s |
+| 4K | 26.6 s | 38.7 s |
+
+- On a card that others use it is slower at 4K: the normal's tiles took 6.0 s there and 2.2 s on the processor. A free card was not measured.
+- Of the 27 s, about 11 are layers that the card could take. Without them the run would still take about 16: stamps, reading, PNG encoding
+  and files stay on the processor.
+- Four maps were equal to those of the processor in both sizes. `Normal` came out black without an error, before and after `739a9b18`; in
+  one of three runs at 1K `ORM` differed in 1.4 % of its values. The cause is not known: task `phase8d_normal-black-on-the-card`.
+
+## What to do
+
+1. Paints stay on the processor.
+2. `paint --size 1024` while one tries things, 4K at the end.
+3. 2K with the fine detail of `src/detail/DETAIL.md`, which the owner preferred to plain 4K from half a metre on the Gargoyle's face
+   (2026-12-31).

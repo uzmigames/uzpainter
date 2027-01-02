@@ -469,6 +469,8 @@ and actual engine loading belong to the publication and external consumer fixtur
 Height has no pin among 0..6 and no verified inline binding in this source revision.
 An optional height path is reported in `gaps`, without inventing an engine key. With a depth in centimetres it is
 written as `relief` instead, which a later revision of the engine reads (`cook-uzengine --height-cm`).
+That relief only sinks below the low mesh, so a height whose white lies outside it is drawn too deep by that much; it works on
+DX12 only, and shadow maps see the smooth mesh (UzEngine, 2027-01-02).
 Non-opaque modes also report the SM5 opacity gap. The pinned shader reconstructs
 positive normal Z from XY: RGB file preservation alone does not establish that this
 consumer renders negative-Z normals correctly. These consumer limits do not accept
