@@ -36,3 +36,16 @@ What it taught:
   panels already; laying them flat and sewing them where they fit takes no time that one notices. One paint took 38 s, most of it the maps.
 - 616 cm of cuts break the pattern here. They lie on the insides and the back, where the UV was cut, and read as seams.
 - Threads of 1.5 mm are four to six texels wide here. Finer cloth belongs to the fine detail (`src/detail/DETAIL.md`).
+
+# Even threads on a crumpled mesh
+
+Task `phase7f_even-cloth`. The same trousers, 4096 texels: on the left each triangle of the mesh turns the threads its own way, on the
+right `even_cm` is 8, the default.
+
+![Chain mail and quilting, before and after](even.jpg)
+
+- To settle the flat panels alone (true lengths against even bending) helped little: the lengths themselves follow every small fold. They
+  are now measured on the surface without the folds smaller than `even_cm`, which took a turn of a thread from one triangle to the next
+  of 10.3 degrees (9 of 10 edges have less) to 4.0. That was measured on the smoothed surface, before the size was set right again.
+- The price is in the folds: 90 % of the area is stretched by less than 1.30 instead of 1.19.
+- Lines still bend beside folds that are deeper than that, and the corners of the outline are the mesh itself: no paint changes them.

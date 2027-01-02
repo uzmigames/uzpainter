@@ -124,18 +124,25 @@ PatternSheet LayPattern(const Surface& surface, std::int32_t material, const Gro
         }
     }
 
-    Panels panels = LayFlat(surface, triangles, pattern.up);
+    Panels panels = LayFlat(surface, triangles, pattern.up, pattern.even_cm);
     const double cosine = std::cos(Radians(pattern.turn)), sine = std::sin(Radians(pattern.turn));
     for (std::array<Vec2, 3>& corners : panels.flat) {
         for (Vec2& c : corners) c = Turn(c, cosine, -sine);
     }
+    for (std::array<Vec2, 3>& bends : panels.curve) {
+        for (Vec2& c : bends) c = Turn(c, cosine, -sine);
+    }
     PatternSheet out;
     out.parts = panels.parts, out.stretch = panels.stretch, out.seams_cm = panels.seams_cm;
-    const auto& [flat, part_of, side, parts, stretch, seams] = panels;
+    const auto &flat = panels.flat, &curve = panels.curve;
+    const std::vector<std::int32_t>& part_of = panels.part;
+    const std::vector<double>& side = panels.side;
 
     const auto place = [&](std::uint32_t texel, std::size_t t) {
         const std::array<double, 3> w = texels.Weights(surface, texel);
-        return flat[t][0] * w[0] + flat[t][1] * w[1] + flat[t][2] * w[2];
+        Vec2 at;
+        for (std::size_t k = 0; k < 3; ++k) at = at + flat[t][k] * w[k] + curve[t][k] * (4.0 * std::max(w[k], 0.0) * std::max(w[(k + 1) % 3], 0.0));
+        return at;
     };
     const auto shown = [&](std::uint32_t texel) { return (ground.empty() || ground[texel]) && part_of[U(texels.triangle[texel])] >= 0 && side[U(texels.triangle[texel])] > 0.0; };
 

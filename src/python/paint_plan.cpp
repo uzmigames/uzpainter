@@ -724,9 +724,10 @@ struct Reader : PlanReader {
     }
 
     void Repeat(const json::Value& value, const std::string& where, bool repeats, surface::Pattern& pattern) {
-        const json::Object* const given = ObjectAt(value, where, {"step_mm", "shift", "whole", "amount", "vary", "seed", "overlap"});
+        const json::Object* const given = ObjectAt(value, where, {"even_cm", "step_mm", "shift", "whole", "amount", "vary", "seed", "overlap"});
         if (given == nullptr) return;
         Many(*given, where, pattern);
+        pattern.even_cm = Or(*given, "even_cm", where, pattern.even_cm, 0, 1000);
         pattern.shift = Or(*given, "shift", where, 0.0, -1, 1);
         pattern.whole = FlagAt(*given, "whole", where);
         if (Member(*given, "step_mm") != nullptr) {
@@ -736,8 +737,8 @@ struct Reader : PlanReader {
             else Problem(where, "'step_mm' must be two lengths above 0, across and up");
         } else if (!repeats || pattern.alphas.size() > 1) {
             Problem(where, std::string("it needs 'step_mm', from one to the next: ") + (repeats ? "several pictures do not join" : "the picture does not go on over its own edges"));
-        } else if (!given->empty()) {
-            Problem(where, "without 'step_mm' the picture goes on over its own edges, and the other keys have no single ones to change");
+        } else if (given->size() > (Member(*given, "even_cm") != nullptr ? 1u : 0u)) {
+            Problem(where, "without 'step_mm' the picture goes on over its own edges, and only 'even_cm' has something to change");
         }
     }
 

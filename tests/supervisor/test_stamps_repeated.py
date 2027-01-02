@@ -104,19 +104,21 @@ def ramps() -> npt.NDArray[np.float64]:
 
 
 def test_a_cloth_goes_on_over_a_cut_of_the_uv(painter: Path, tmp_path: Path, grey: Json) -> None:
-    """The plane in one piece, and cut into two islands one of which is turned by 90 degrees."""
+    """The plane in one piece, mirrored on its sheet, and cut into two islands, one of them turned
+    by 90 degrees."""
     height(tmp_path / "masks" / "cloth.png", ramps())
     own = {"alpha": "./cloth.png", "width_mm": 50, "heights_mm": [-0.5, 0.5], "up": [0, 0, -1]}
     grey["stamps"] = {"Cloth": {**own, "repeat": {}}}
     grey["regions"][0]["layers"].append(ink("Cloth"))
     whole: list[Quad] = [(flat(-10, 10), (0.125, 0.125, 0.875, 0.875))]
+    mirrored: list[Quad] = [(flat(-10, 10), (0.875, 0.125, 0.125, 0.875))]
     left = flat(-10, 0)
     cut: list[Quad] = [
         (left[1:] + left[:1], (0.0625, 0.0625, 0.8125, 0.4375)),
         (flat(0, 10), (0.0625, 0.5, 0.25, 0.875)),
     ]
     shades = {}
-    for name, quads in (("whole", whole), ("cut", cut)):
+    for name, quads in (("whole", whole), ("mirrored", mirrored), ("cut", cut)):
         write_mesh(tmp_path / "plane.obj", quads)
         (tmp_path / "plane.uzp").unlink(missing_ok=True)
         [told] = painted(painter, tmp_path, grey, "--maps", str(tmp_path / name))["stamps"]
@@ -127,6 +129,8 @@ def test_a_cloth_goes_on_over_a_cut_of_the_uv(painter: Path, tmp_path: Path, gre
     # The left half of the plane, in the cut sheet turned a quarter.
     there = two[144:240, 16:208]
     assert np.ptp(one[32:224, 32:128]) > 80
+    back = shades["mirrored"][:, ::-1]
+    assert np.abs(back[36:220, 36:220] - one[36:220, 36:220]).mean() < 2
     turned = [np.rot90(there, quarter) for quarter in range(4)]
     close = [
         np.abs(each[4:-4, 4:-4] - one[32:224, 32:128][4:-4, 4:-4]).mean()
@@ -153,6 +157,52 @@ def test_a_cloth_repeats_by_its_true_size_round_a_tube(
     steps = np.diff(starts)
     assert 5 <= len(starts) <= 6 and np.median(steps) == pytest.approx(SIDE / 5, abs=1.1)
     assert row.mean() == pytest.approx(0.5, abs=0.03)
+
+
+def crumpled(cells: int, deep: float) -> list[Quad]:
+    """The plane of 20 cm with every inner corner off it by up to `deep` cm, as the folds of a low
+    mesh are, and a sheet that knows nothing of it."""
+    rng = np.random.default_rng(5)
+    high = np.zeros((cells + 1, cells + 1))
+    high[1:-1, 1:-1] = rng.uniform(-deep, deep, (cells - 1, cells - 1))
+    step = 20 / cells
+
+    def corner(i: int, j: int) -> tuple[float, float, float]:
+        return (-10 + step * i, round(float(high[j, i]), 6), 10 - step * j)
+
+    quads: list[Quad] = []
+    for j in range(cells):
+        for i in range(cells):
+            corners = [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)]
+            quads.append((corners, (i / cells, j / cells, (i + 1) / cells, (j + 1) / cells)))
+    return quads
+
+
+def test_threads_run_evenly_over_a_crumpled_mesh(painter: Path, tmp_path: Path, grey: Json) -> None:
+    """`even_cm`: what the triangles bend a thread by becomes less, and the size stays."""
+    write_mesh(tmp_path / "plane.obj", crumpled(16, 0.35))
+    stripe = np.tile(np.arange(64)[:, None] < 32, (1, 64)).astype(np.float64)
+    height(tmp_path / "masks" / "stripe.png", stripe)
+    own = {"alpha": "./stripe.png", "width_mm": 20, "heights_mm": [0, 1], "up": [0, 0, -1]}
+    grey["regions"][0]["layers"].append(ink("Stripes"))
+    told, waves, shares = {}, {}, {}
+    for even in (0, 8):
+        grey["stamps"] = {"Stripes": {**own, "repeat": {"even_cm": even}}}
+        (tmp_path / "plane.uzp").unlink(missing_ok=True)
+        maps = tmp_path / str(even)
+        [told[even]] = painted(painter, tmp_path, grey, "--maps", str(maps))["stamps"]
+        shown = dark(maps)
+        shares[even] = shown.mean()
+        # How far the upper edge of the stripe nearest to the middle strays from a straight line.
+        edge = np.array(
+            [np.nonzero(np.diff(column.astype(int)) == 1)[0] for column in shown.T[16:-16]], object
+        )
+        line = np.array([each[np.argmin(np.abs(each - SIDE / 2))] for each in edge], np.float64)
+        at = np.arange(len(line))
+        waves[even] = np.std(line - np.polyval(np.polyfit(at, line, 1), at))
+    assert told[8]["seams_cm"] == 0
+    assert waves[8] < 0.75 * waves[0], waves
+    assert told[8]["stretch"] < 1.3 and abs(shares[8] - 0.5) < 0.05
 
 
 def test_scattered_ones_keep_their_distance(painter: Path, tmp_path: Path, dots: Json) -> None:

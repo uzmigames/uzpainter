@@ -353,9 +353,10 @@ Such a stamp fills the region of the layer that uses it. Use it in several regio
 
 | Key of `repeat` | Meaning | Default |
 |---|---|---|
-| `step_mm` | from one to the next, `[across, up]`, for single ones in a grid | the picture goes on over its own edges, which its `tiles` must allow; the other keys are then not taken |
+| `step_mm` | from one to the next, `[across, up]`, for single ones in a grid | the picture goes on over its own edges, which its `tiles` must allow; of the other keys only `even_cm` is then taken |
 | `shift` | moves every second row by this part of a step, as bricks lie | 0 |
 | `whole` | leaves out those that the border of the region cuts | false |
+| `even_cm` | folds and dents of the mesh smaller than this do not bend the pattern, 0 to 1000. More gives straighter threads and more `stretch` in the folds; 0 keeps every triangle as near to its true size as it can | 8 |
 
 `scatter` has `apart_mm`, the least distance between two, and lays as many as find room. Both take:
 
@@ -372,6 +373,8 @@ Such a stamp fills the region of the layer that uses it. Use it in several regio
   is laid flat in centimetres, and `up` is upwards in it. Where two islands fit at their cut the pattern goes on; where they do not, it
   breaks as at a seam, which is a good place for a seam of thread. `seams_cm` in the report says how much of that there is, and `stretch`
   how much the panels are stretched (1 is none; 90 % of the region has less). A UV with its cuts where few look keeps the breaks there too.
+- A low mesh is full of small folds, and a cloth that followed each triangle would zigzag. It is laid on the surface without the
+  folds smaller than `even_cm`, and its threads curve from one triangle to the next. The outline of the model stays as the mesh has it.
 - In a grid the steps are counted from the middle of the largest panel.
 - **The cloths of the program**, in `assets/alphas/Cloth`, are drawn by our own code (`tools/images/cloth_alphas.py`): `Plain_Weave`,
   `Twill`, `Herringbone`, `Basket_Weave`, `Satin`, `Knitted_Wool`, `Chain_Mail` and `Quilted_Diamonds`. Give the threads and the gaps between them

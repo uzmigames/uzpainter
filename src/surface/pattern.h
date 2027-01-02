@@ -36,6 +36,7 @@ struct Pattern {
     double shift = 0.0;   ///< every second row, in steps across
     double amount = 1.0;  ///< the share of the places that have one
     bool whole = false;   ///< leaves out the ones that the border of the region would cut
+    double even_cm = 8.0; ///< folds of the mesh smaller than this do not bend the threads
     Vary vary;
     std::int64_t seed = 1;
     Overlap overlap = Overlap::higher;

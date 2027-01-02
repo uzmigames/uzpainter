@@ -17,6 +17,7 @@ namespace uzp::surface {
 
 struct Panels {
     std::vector<std::array<uv::Vec2, 3>> flat;  ///< per triangle of the surface: its corners in the plane, centimetres
+    std::vector<std::array<uv::Vec2, 3>> curve; ///< per triangle: what its edges bend by there (`relax.h`)
     std::vector<std::int32_t> part;             ///< per triangle: what is sewn together has one number; -1: not asked for
     std::vector<double> side;                   ///< per triangle: one side of the sheet there, centimetres
     std::size_t parts = 0;
@@ -24,7 +25,8 @@ struct Panels {
     double seams_cm = 0.0;                      ///< of the cuts where a pattern breaks
 };
 
-/// Lays `triangles` flat; `up` points up in the plane, as the mean over each panel.
-Panels LayFlat(const Surface& surface, const std::vector<std::int32_t>& triangles, Vec3 up);
+/// Lays `triangles` flat; `up` points up in the plane, as the mean over each panel. What is smaller than `even_cm`
+/// evens out.
+Panels LayFlat(const Surface& surface, const std::vector<std::int32_t>& triangles, Vec3 up, double even_cm);
 
 }  // namespace uzp::surface

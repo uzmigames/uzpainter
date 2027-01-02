@@ -388,7 +388,7 @@ const surface_sources = [_][]const u8{
     "surface/masks.cpp",
     "surface/marks.cpp",
     "surface/placing.cpp",
-    "surface/stamps.cpp", "surface/panels.cpp", "surface/pattern.cpp",
+    "surface/stamps.cpp", "surface/panels.cpp", "surface/relax.cpp", "surface/pattern.cpp",
     "surface/ids.cpp",
     "surface/pairs.cpp",
     "surface/sampling.cpp",
