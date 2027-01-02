@@ -36,6 +36,7 @@
 #include "python/smart_preset.h"
 #include "python/stack_sync.h"
 #include "render/kernel_cache.h"
+#include "surface/line.h"
 #include "surface/marks.h"
 #include "surface/sampling.h"
 #include "surface/pattern.h"
@@ -127,8 +128,16 @@ struct StampEntry {
     std::vector<surface::Stamp> single;           ///< at a point, and the one on the other side
     std::optional<surface::Pattern> pattern;      ///< else many times over the region of its layer
     std::optional<double> apart_mm;               ///< scattered, this far from each other; none: in a grid
+    std::optional<surface::Line> line;            ///< else along lines
+    bool goes_on = true;                          ///< each of its pictures, from its top to its bottom
     std::pair<double, double> heights{0.0, 1.0};  ///< of black and white as laid, in millimetres
-    json::Value sha256;                           ///< of its picture, or of each by its name
+    json::Value sha256;                           ///< of its picture, or of each by its name; null for a profile
+
+    /// The mask reads true heights: those of the picture as it is laid, `times` its own.
+    void Laid(double times) {
+        heights.first *= times, heights.second *= times;
+        if (heights.first == heights.second) heights = {0.0, 1.0};
+    }
 };
 
 /// A picture of heights as it was found.
@@ -137,6 +146,7 @@ struct AlphaFile {
     std::pair<double, double> heights;  ///< of its black and its white, in millimetres
     std::string sha256;
     bool repeats = true;  ///< on both sides; a picture of one's own is taken at its word
+    bool goes_on = true;  ///< from its top to its bottom
 };
 
 /// Reads a plan; every image it names is read once, on demand.
@@ -613,8 +623,9 @@ struct Reader : PlanReader {
         if (!(numbers[0] > 0.0) || !(numbers[1] > 0.0) || numbers[2] == numbers[3]) throw core::ValueError(uv::Utf8(file) + ": its size is not above 0, or its black and white are the same height");
         const std::string png = uv::ReadFile(found.front() / "height.png");
         const json::Value* const tiles = Member(*alpha, "tiles");
+        const std::string sides = tiles != nullptr && tiles->IsString() ? std::get<std::string>(tiles->data) : "no";
         return {std::make_shared<const surface::Alpha>(surface::ReadAlpha(png, numbers[0], numbers[1], numbers[2], numbers[3])),
-                {numbers[2], numbers[3]}, core::Sha256Hex(png), tiles != nullptr && tiles->IsString() && std::get<std::string>(tiles->data) == "both"};
+                {numbers[2], numbers[3]}, core::Sha256Hex(png), sides == "both", sides == "both" || sides == "along"};
     }
 
     void Stamps(const json::Object& given) {
@@ -626,12 +637,12 @@ struct Reader : PlanReader {
         for (const auto& [name, value] : *named) {
             const std::string where = "stamps \"" + name + "\"";
             StampEntry& entry = stamps[name];
-            const json::Object* object = ObjectAt(value, where, {"alpha", "comment", "at", "repeat", "scatter", "up", "turn", "size", "depth", "bend", "flip", "both", "width_mm", "length_mm", "heights_mm"});
+            const json::Object* object = ObjectAt(value, where, {"alpha", "comment", "at", "repeat", "scatter", "up", "turn", "size", "depth", "bend", "flip", "both", "width_mm", "length_mm", "heights_mm", "along", "profile"});
             if (object == nullptr) continue;
-            const json::Value *const repeat = Member(*object, "repeat"), *const scatter = Member(*object, "scatter");
+            const json::Value *const repeat = Member(*object, "repeat"), *const scatter = Member(*object, "scatter"), *const along = Member(*object, "along");
             const bool at_point = Member(*object, "at") != nullptr;
-            if (at_point + (repeat != nullptr) + (scatter != nullptr) != 1) {
-                Problem(where, "it needs one of 'at', a point, 'repeat', all over the region of its layer, and 'scatter', single ones over it");
+            if (at_point + (repeat != nullptr) + (scatter != nullptr) + (along != nullptr) != 1) {
+                Problem(where, "it needs one of 'at', a point, 'repeat', all over the region of its layer, 'scatter', single ones over it, and 'along', lines");
                 continue;
             }
             surface::Stamp stamp;
@@ -645,12 +656,15 @@ struct Reader : PlanReader {
             stamp.depth = Or(*object, "depth", where, 1.0, -10, 10);
             stamp.bend = Or(*object, "bend", where, stamp.bend, 10, 180);
             stamp.flip = FlagAt(*object, "flip", where);
+            if (along != nullptr) {
+                Along(*object, *along, library, where, stamp, entry);
+                continue;
+            }
+            if (Member(*object, "profile") != nullptr) Problem(where, "'profile' is for 'along', a line");
             std::vector<std::pair<std::shared_ptr<const surface::Alpha>, double>> alphas;
             const bool repeats = Alphas(*object, library, where, alphas, entry);
             if (alphas.empty()) continue;
-            // The mask reads true heights: those of the picture as it is laid.
-            entry.heights.first *= stamp.size * stamp.depth, entry.heights.second *= stamp.size * stamp.depth;
-            if (entry.heights.first == entry.heights.second) entry.heights = {0.0, 1.0};
+            entry.Laid(stamp.size * stamp.depth);
             if (at_point) {
                 if (alphas.size() > 1) Problem(where, "one point takes one 'alpha'");
                 stamp.alpha = alphas.front().first;
@@ -693,7 +707,7 @@ struct Reader : PlanReader {
                                             : std::pair{std::min(entry.heights.first, file.heights.first), std::max(entry.heights.second, file.heights.second)};
                 out.push_back({file.alpha, share});
                 hashes[name] = file.sha256;
-                repeats = repeats && file.repeats;
+                repeats = repeats && file.repeats, entry.goes_on = entry.goes_on && file.goes_on;
             }
         } catch (const std::exception& e) {
             Problem(where, e.what());
@@ -705,16 +719,114 @@ struct Reader : PlanReader {
         return repeats;
     }
 
+    surface::Overlap OverlapAt(const json::Object& given, const std::string& where, surface::Overlap otherwise) {
+        if (Member(given, "overlap") == nullptr) return otherwise;
+        const std::string rule = TextAt(given, "overlap", where);
+        if (rule == "sum") return surface::Overlap::sum;
+        if (rule == "later") return surface::Overlap::later;
+        if (rule != "higher") Problem(where, "'overlap' is none of higher, sum and later");
+        return surface::Overlap::higher;
+    }
+
+    /// A stamp along lines; `common` has what it shares with a stamp at a point.
+    void Along(const json::Object& object, const json::Value& value, const fs::path& library, const std::string& where, const surface::Stamp& common, StampEntry& entry) {
+        for (const char* key : {"up", "turn"}) {
+            if (Member(object, key) != nullptr) Problem(where, std::string("'") + key + "' is not for a line: the top of its picture points along it");
+        }
+        const std::string at = where + ": 'along'";
+        const json::Object* const given = ObjectAt(value, at, {"points", "file", "closed", "corner", "step_mm", "taper_mm", "fade_mm", "reach_mm", "overlap"});
+        if (given == nullptr) return;
+        surface::Line& line = entry.line.emplace();
+        line.name = where, line.size = common.size, line.depth = common.depth, line.bend = common.bend;
+        line.corner = Or(*given, "corner", at, line.corner, 0, 180), line.reach_mm = Or(*given, "reach_mm", at, line.reach_mm, 0, 1000);
+        line.taper_mm = Or(*given, "taper_mm", at, 0.0, 0, 100000), line.fade_mm = Or(*given, "fade_mm", at, 0.0, 0, 100000);
+        line.overlap = OverlapAt(*given, at, line.overlap);
+        if (Member(*given, "step_mm") != nullptr) line.step_mm = Or(*given, "step_mm", at, 0.0, 0, 100000);
+        if (const json::Value* const profile = Member(object, "profile"); profile != nullptr) {
+            for (const char* key : {"alpha", "width_mm", "length_mm", "heights_mm"}) {
+                if (Member(object, key) != nullptr) Problem(where, std::string("it has a 'profile', which takes no '") + key + "'");
+            }
+            if (line.step_mm) Problem(at, "'step_mm' is for an 'alpha': a profile is the same all the way");
+            line.alpha = ProfileAt(*profile, where + ": 'profile'", entry);
+        } else {
+            std::vector<std::pair<std::shared_ptr<const surface::Alpha>, double>> alphas;
+            Alphas(object, library, where, alphas, entry);
+            if (alphas.size() > 1) Problem(where, "a line takes one 'alpha'");
+            if (alphas.empty()) return;
+            line.alpha = alphas.front().first;
+            const double length = line.alpha->length_mm * line.size;
+            if (!line.step_mm && !entry.goes_on) Problem(at, "it needs 'step_mm', from one to the next: the picture does not go on over its own ends");
+            if (line.step_mm && *line.step_mm < length * 0.999) Problem(at, std::format("'step_mm' is less than the {:.4g} mm that the picture is long", length));
+        }
+        entry.Laid(line.size * line.depth);
+        LinesAt(*given, at, line);
+        for (surface::Line::Way& way : line.ways) way.flip = common.flip, way.closed = FlagAt(*given, "closed", at);
+        if (!FlagAt(object, "both", where)) return;
+        for (std::size_t i = 0, count = line.ways.size(); i < count; ++i) line.ways.push_back(surface::Mirrored(line.ways[i]));
+    }
+
+    std::shared_ptr<const surface::Alpha> ProfileAt(const json::Value& value, const std::string& where, StampEntry& entry) {
+        static const std::map<std::string, surface::ProfileShape> kShapes{
+            {"round", surface::ProfileShape::round}, {"smooth", surface::ProfileShape::smooth}, {"flat", surface::ProfileShape::flat}, {"sharp", surface::ProfileShape::sharp}};
+        const json::Object* const given = ObjectAt(value, where, {"shape", "width_mm", "height_mm", "edge_mm"});
+        if (given == nullptr) return nullptr;
+        const auto shape = kShapes.find(TextAt(*given, "shape", where));
+        if (shape == kShapes.end()) Problem(where, "'shape' is none of round, smooth, flat and sharp");
+        const double width = Or(*given, "width_mm", where, 0.0, 0, 100000), height = Or(*given, "height_mm", where, 0.0, -100000, 100000);
+        if (!(width > 0.0) || height == 0.0) Problem(where, "it needs 'width_mm', above 0, and 'height_mm', below 0 for a groove");
+        if (Member(*given, "edge_mm") != nullptr && shape != kShapes.end() && shape->second != surface::ProfileShape::flat) Problem(where, "'edge_mm' is for the shape flat");
+        const double edge = Or(*given, "edge_mm", where, 0.0, 0, 100000);
+        if (!(width > 0.0) || shape == kShapes.end()) return nullptr;
+        entry.heights = {0.0, height / 10.0};  // all of it but its very edge
+        return std::make_shared<const surface::Alpha>(surface::ProfileOf(shape->second, width, height, edge));
+    }
+
+    /// The `points` of `given`, or those of its `file`: one line, or a list of lines.
+    void LinesAt(const json::Object& given, const std::string& where, surface::Line& line) {
+        const json::Value* points = Member(given, "points");
+        json::Value document;
+        if ((points != nullptr) == (Member(given, "file") != nullptr)) {
+            Problem(where, "it needs 'points' or a 'file' with them");
+            return;
+        }
+        if (points == nullptr) {
+            try {
+                document = json::Parse(uv::ReadFile(PathAt(folder, TextAt(given, "file", where))));
+            } catch (const std::exception& e) {
+                Problem(where, e.what());
+                return;
+            }
+            points = document.IsObject() ? Member(std::get<json::Object>(document.data), "points") : &document;
+        }
+        const auto list = [](const json::Value* each) { return each != nullptr && each->IsArray() ? &std::get<json::Array>(each->data) : nullptr; };
+        const json::Array* const all = list(points);
+        const json::Array* const first = all == nullptr || all->empty() ? nullptr : list(&all->front());
+        const bool several = first != nullptr && !first->empty() && first->front().IsArray();
+        const auto read = [&](const json::Value& one, const std::string& name) {
+            surface::Line::Way way;
+            const json::Array* const places = list(&one);
+            bool good = places != nullptr;
+            for (std::size_t i = 0; good && i < places->size(); ++i) {
+                const json::Array* const numbers = list(&(*places)[i]);
+                good = numbers != nullptr && (numbers->size() == 3 || numbers->size() == 4) &&
+                       std::ranges::all_of(*numbers, [](const json::Value& each) { return each.IsNumber() && std::isfinite(Real(each)); });
+                if (!good) break;
+                way.points.push_back(uv::Vec3{Real((*numbers)[0]), Real((*numbers)[1]), Real((*numbers)[2])} * 100.0);
+                way.widths.push_back(numbers->size() == 4 ? Real((*numbers)[3]) : 1.0);
+                good = way.widths.back() >= 0.0 && way.widths.back() <= 100.0;
+            }
+            if (good) line.ways.push_back(std::move(way));
+            else Problem(where, name + " must be a list of points, each three numbers in metres, and a fourth when the line is wider or narrower there, 0 to 100 times");
+        };
+        if (!several) read(points == nullptr ? json::Value{} : *points, "'points'");
+        for (std::size_t i = 0; several && i < all->size(); ++i) read((*all)[i], std::format("line {} of 'points'", i));
+    }
+
     /// What `repeat` and `scatter` share.
     void Many(const json::Object& given, const std::string& where, surface::Pattern& pattern) {
         pattern.amount = Or(given, "amount", where, 1.0, 0, 1);
         pattern.seed = static_cast<std::int64_t>(Or(given, "seed", where, 1.0, 0, 1000000000));
-        if (Member(given, "overlap") != nullptr) {
-            const std::string rule = TextAt(given, "overlap", where);
-            if (rule == "sum") pattern.overlap = surface::Overlap::sum;
-            else if (rule == "later") pattern.overlap = surface::Overlap::later;
-            else if (rule != "higher") Problem(where, "'overlap' is none of higher, sum and later");
-        }
+        pattern.overlap = OverlapAt(given, where, pattern.overlap);
         const json::Value* const vary = Member(given, "vary");
         const json::Object* const by = vary == nullptr ? nullptr : ObjectAt(*vary, where + ", 'vary'", {"size", "turn", "depth", "place_mm"});
         if (by == nullptr) return;
@@ -1337,11 +1449,18 @@ void StampImages(const PaintPlan& plan, const std::string& set, Reader& reader, 
         try {
             surface::StampSheet sheet;
             const auto tell = [&](std::size_t texels, json::Object more) {
-                more["stamp"] = name, more["sha256"] = entry.sha256;
+                more["stamp"] = name;
+                if (!entry.sha256.IsNull()) more["sha256"] = entry.sha256;
                 more["texels"] = static_cast<std::int64_t>(texels), more["texel_mm"] = rounded(sheet.texel_mm, 1e3);
                 told.push_back(std::move(more));
             };
-            if (!entry.pattern) {
+            if (entry.line) {
+                surface::LineSheet laid = surface::LayLine(mesh, material, *entry.line, size);
+                sheet = std::move(laid.sheet);
+                json::Object more{{"lines", static_cast<std::int64_t>(entry.line->ways.size())}, {"length_cm", rounded(laid.length_cm, 10.0)}};
+                if (!entry.sha256.IsNull()) more["placed"] = static_cast<std::int64_t>(laid.placed);
+                tell(std::accumulate(sheet.texels.begin(), sheet.texels.end(), std::size_t{0}), std::move(more));
+            } else if (!entry.pattern) {
                 sheet = surface::LayStamps(mesh, material, entry.single, size);
                 for (const std::size_t texels : sheet.texels) tell(texels, {});
             } else {

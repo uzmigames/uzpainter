@@ -129,7 +129,7 @@ std::string Grey16(std::uint32_t size, const std::function<double(std::size_t)>&
 
 }  // namespace
 
-Print Alpha::At(double x, double y, double dot, bool repeat) const {
+Print Alpha::At(double x, double y, double dot, bool across, bool along) const {
     std::size_t fit = 0;
     while (fit + 1 < levels.size() && width_mm / levels[fit + 1].width <= dot) ++fit;
     const Level& level = levels[fit];
@@ -139,7 +139,8 @@ Print Alpha::At(double x, double y, double dot, bool repeat) const {
     for (int corner = 0; corner < 4; ++corner) {
         double c = left + (corner & 1), r = top + (corner >> 1);
         const double weight = (1.0 - std::abs(column - c)) * (1.0 - std::abs(row - r));
-        if (repeat) c -= std::floor(c / level.width) * level.width, r -= std::floor(r / level.height) * level.height;
+        if (across) c -= std::floor(c / level.width) * level.width;
+        if (along) r -= std::floor(r / level.height) * level.height;
         if (!(c >= 0.0 && r >= 0.0 && c < level.width && r < level.height)) continue;
         const std::size_t at = static_cast<std::size_t>(r) * level.width + static_cast<std::size_t>(c);
         sum.mm += weight * level.mm[at], sum.cover += weight * level.cover[at];
@@ -260,7 +261,7 @@ StampSheet LayStamps(const Surface& surface, std::int32_t material, const std::v
                         double x = place[0] + ((a % 4 + 0.5) / 4.0 - 0.5) * texel;
                         const double y = place[1] + ((a / 4 + 0.5) / 4.0 - 0.5) * texel;
                         if (stamp.flip) x = -x;
-                        const Print look = alpha.At(x * 10.0 / stamp.size, y * 10.0 / stamp.size, texel * 2.5 / stamp.size, false);
+                        const Print look = alpha.At(x * 10.0 / stamp.size, y * 10.0 / stamp.size, texel * 2.5 / stamp.size, false, false);
                         print.mm += look.mm, print.cover += look.cover;
                     }
                     if (!(print.cover > 0.0)) continue;

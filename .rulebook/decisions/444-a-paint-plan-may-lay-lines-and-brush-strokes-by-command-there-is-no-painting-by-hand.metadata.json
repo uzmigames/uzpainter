@@ -1,0 +1,11 @@
+{
+  "id": 444,
+  "slug": "a-paint-plan-may-lay-lines-and-brush-strokes-by-command-there-is-no-painting-by-hand",
+  "title": "A paint plan may lay lines and brush strokes by command; there is no painting by hand",
+  "status": "accepted",
+  "date": "2027-01-02",
+  "relatedTasks": [
+    "phase7c_line-on-the-surface"
+  ],
+  "supersededBy": null
+}

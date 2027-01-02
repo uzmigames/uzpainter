@@ -49,3 +49,27 @@ right `even_cm` is 8, the default.
   of 10.3 degrees (9 of 10 edges have less) to 4.0. That was measured on the smoothed surface, before the size was set right again.
 - The price is in the folds: 90 % of the area is stretched by less than 1.30 instead of 1.19.
 - Lines still bend beside folds that are deeper than that, and the corners of the outline are the mesh itself: no paint changes them.
+
+# Lines on the surface
+
+Task `phase7c_line-on-the-surface`. The mantle of the Ember Mage, 4096 texels; a test paint, the finished model did not change.
+
+![A band of knots, cords, chains and frames on the mantle](lines.jpg)
+
+| Stamp | What it is | `size` or profile | Lines |
+|---|---|---|---|
+| band | `Knotwork_Three` of UzMesh | 1.7, depth 0.8 | 1 of 57 cm, 10 pictures |
+| cords | profile `round` | 5 mm wide, 2.4 mm high | 2, together 114 cm |
+| row of stitches | `Saddle_Stitch` of UzMesh | 0.6 | 1 of 62 cm, 49 pictures |
+| chains | `Chain_Curb` of UzMesh, a `Stud_Beaded` at each end | 0.6 | 5, together 52 cm, 37 pictures |
+| frames | profile `flat`, closed, sharp corners | 4.5 mm wide, 1.4 mm high | 3, together 44 cm |
+
+The ground is `Herringbone` of our own. Each texel is 0.34 mm wide.
+
+What it taught:
+
+- Where the points lie decides how good a line looks. Points at one height over the crumpled hem bent the band at every fold; points on
+  a plane over the hem gave even lines.
+- A wide picture is still squeezed on the inner side of a sharp fold, as the third knot of the picture at the top right shows. A
+  narrow cord is not.
+- An open band ends in a straight cut. `taper_mm`, `fade_mm` or a stamp on its end hide it.

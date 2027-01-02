@@ -296,8 +296,8 @@ On a real body none of them has been judged yet.
 ## 10. Stamps
 
 An alpha is a grey picture of heights with a true size: a rivet, a buckle, an emblem, a cut, a stretch of seam. `stamps` lays one at a
-point of the model, or many times over a region: a cloth, a field of scales, a row of studs, dents here and there. The layers of a
-region use it, as often as they want, as a mask for the material and as relief.
+point of the model, many times over a region (a cloth, a field of scales, a row of studs, dents here and there), or along a line: a
+seam, a cord, a chain, a weld. The layers of a region use it, as often as they want, as a mask for the material and as relief.
 
 ```json
 "stamps": {
@@ -314,13 +314,13 @@ region use it, as often as they want, as a mask for the material and as relief.
 | Key | Meaning | Default |
 |---|---|---|
 | `alpha` | a name of the library (`Rivet`, or `Metal/Rivet` with its kind), or with `./` a picture in `masks` | needed |
-| `at` | the point in metres, in the axes of the mesh file (after `extent_cm`), 10 mm from the mesh at most | this, `repeat` or `scatter` |
+| `at` | the point in metres, in the axes of the mesh file (after `extent_cm`), 10 mm from the mesh at most | this, `repeat`, `scatter` or `along` |
 | `up` | where the top of the picture points; not along the normal of the surface | `[0, 1, 0]` |
 | `turn` | degrees, counter-clockwise seen from outside | 0 |
 | `size` | times the true size, the height too | 1 |
 | `depth` | times the height alone, -10 to 10; below 0 what stood out goes in | 1 |
-| `bend` | with `at`: no print where the surface faces this many degrees away from where it does at `at`, 10 to 180 (180: no limit) | 80 |
-| `flip`, `both` | with `at`: left and right change places; a mirrored second one at -x | false |
+| `bend` | with `at` and `along`: no print where the surface faces this many degrees away from where it does at the point or the line, 10 to 180 (180: no limit) | 80 |
+| `flip`, `both` | with `at` and `along`: left and right change places; a mirrored second one at -x | false |
 | `width_mm`, `length_mm`, `heights_mm` | for a picture of your own: its size, and the millimetres of its black and its white, `[0, 1.2]` | the first and the last are needed, `length_mm` follows the picture |
 
 **The mask** is 0 where the height is the first of `mm` and 1 where it is the second, in millimetres as laid, with `size` and `depth`.
@@ -379,3 +379,40 @@ Such a stamp fills the region of the layer that uses it. Use it in several regio
 - **The cloths of the program**, in `assets/alphas/Cloth`, are drawn by our own code (`tools/images/cloth_alphas.py`): `Plain_Weave`,
   `Twill`, `Herringbone`, `Basket_Weave`, `Satin`, `Knitted_Wool`, `Chain_Mail` and `Quilted_Diamonds`. Give the threads and the gaps between them
   a colour each with two fills and two masks.
+
+### Along a line
+
+```json
+"stamps": {
+  "Seam": {"alpha": "Saddle_Stitch", "size": 0.4, "along": {"points": [[0.1, 1.0, 0.1], [0.12, 0.8, 0.1], [0.11, 0.6, 0.12]]}},
+  "Piping": {"profile": {"shape": "round", "width_mm": 5, "height_mm": 2}, "along": {"file": "lines/hem.json", "closed": true}},
+  "Rivets": {"alpha": "Rivet", "size": 0.5, "along": {"points": [[0.2, 1, 0.1], [0.2, 0.9, 0.1]], "step_mm": 12}}
+}
+```
+
+Such a stamp follows the surface from point to point. It has an `alpha`, whose top points along the line, or a `profile`, which is the
+same all the way.
+
+| Key of `along` | Meaning | Default |
+|---|---|---|
+| `points` | the points in metres, in the axes of the mesh file, `[x, y, z]`, or `[x, y, z, w]` where the line is `w` times as wide and high, 0 to 100; or a list of such lists: several lines | this or `file` |
+| `file` | a JSON file beside the plan with such a list, or an object with it in `points` | |
+| `closed` | goes back from the last point to the first | false |
+| `corner` | a point where the line turns by more degrees than this is a sharp corner, where the two sides meet as in a picture frame; at the others the line is a curve | 60 |
+| `step_mm` | from one picture to the next; a picture that does not go on over its own ends needs it | each begins where the last one ends |
+| `taper_mm` | over this length an open end grows from nothing to its width and height | 0 |
+| `fade_mm` | over this length an open end comes out of the surface, as wide as the rest | 0 |
+| `reach_mm` | from a point to the mesh at most | 10 |
+| `overlap` | where two lines cross, or one crosses itself: the `later` one, the `higher` or the `sum` | `later` |
+
+| Key of `profile` | Meaning |
+|---|---|
+| `shape` | `round`, half of an ellipse, for a cord or a piping; `smooth`, which runs out on both sides, for a weld or a crease; `flat`, for a band or a painted line; `sharp`, a ridge |
+| `width_mm`, `height_mm` | its size; a height below 0 is a groove |
+| `edge_mm` | of `flat`: how wide its slopes are, 0 without it |
+
+- The cuts of the UV do not break a line. The back of a thin plate and a part near by that does not hang together with the line stay clean.
+- There are as many pictures as fit between two ends or corners, each a little longer or shorter than its true length, so none is cut.
+- Between two points the line takes the nearest surface. Where that leaps, as over a gap, the plan is refused: put points on the way.
+- Without `mm` the mask of a profile is all of it but its very edge.
+- The report gives `lines`, `length_cm` and, for an `alpha`, how many pictures were `placed`.

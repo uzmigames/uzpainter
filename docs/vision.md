@@ -19,7 +19,7 @@ UzPainter is UzmiGames' version of the reference program in functionality, opera
 The owner's answers of 2026-10-10 (`open-questions.md`) make these requirements precise:
 
 - **Render (Q2):** the render result means the reference program's **Iray** output. UzPainter reproduces it with a clean-room path tracer (public literature; NVIDIA's MDL specification and the open-source MDL SDK allowed; nothing from vendor or Iray internals) on DX12 ray tracing and Vulkan ray tracing. The realtime viewport is the human preview and a fast check, not the parity target.
-- **Scope (Q5):** brush strokes are out of scope because the reference program's Python API does not expose them; paint layers remain layers that receive bitmaps and projections. Milestones are named by proven scope, and nothing is called a full replacement while a required gap is open.
+- **Scope (Q5):** painting by hand is out of scope, and a paint plan may lay lines and strokes (decision 444); paint layers remain layers that receive bitmaps and projections. Milestones are named by proven scope, and nothing is called a full replacement while a required gap is open.
 - **Engine (Q8):** requirement 3 means the rendering code UzPainter needs is copied from a clean UzEngine commit (Apache-2.0 headers and attribution kept); there is no link, pin, patch queue, upstream obligation or submodule. UzEngine may consume UzPainter in the future.
 - **Platform (Q9):** Windows 10/11 x64 only for now; DX12 primary and Vulkan as the second backend; no Linux or macOS. A GPU is required for compositing, preview and path tracing; CPU baking runs on the qualified configurations.
 - **Cutover (Q13):** the Assets3D rule that painting is always done in the reference program is amended after Tunic v10 passes its parity gate.
@@ -45,7 +45,7 @@ UzPainter is released under the Apache License 2.0 (root `LICENSE`). Nothing may
 ## Non-goals
 
 - A human editing UI (layer panel, brush tools, viewport interaction). A read-only preview window is allowed.
-- Brush strokes and any stroke engine. The reference program's Python API does not expose strokes, so no AI operator can use them in the reference program either (owner Q5); paint layers and paint effects are supported as layers that receive bitmaps and projections.
+- Painting by hand. A paint plan may lay lines and strokes (decision 444); paint layers and paint effects are supported as layers that receive bitmaps and projections.
 - Linux and macOS builds for now (owner Q9).
 - Any build or run-time dependency on UzEngine (owner Q8); UzPainter vendors the rendering code it needs.
 - Reading or writing `.spp` files; migration rebuilds projects from recipes and resources through the reference program's documented API while the reference program is installed, proven by output equality (owner Q6).

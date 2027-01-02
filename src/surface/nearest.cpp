@@ -119,4 +119,11 @@ NearestPoint::Hit NearestPoint::Find(Vec3 point, double within, const std::funct
     return hit;
 }
 
+void NearestPoint::Near(Vec3 point, double within, const std::function<void(std::int32_t)>& visit) const {
+    (void)Find(point, within, [&](std::int32_t triangle) {
+        visit(triangle);
+        return false;
+    });
+}
+
 }  // namespace uzp::surface

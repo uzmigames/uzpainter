@@ -88,7 +88,7 @@ Consolidated requirement list. Sources: the owner's requirements (`vision.md`), 
 | LAY-09 | Visibility toggle and per-layer contribution diagnostics restoring prior state | MUST | 08 §1.3 | Diagnostics tests | 04 |
 | LAY-10 | Defined base under complementary masks; no unintended default bleed | MUST | 08 §1.3 | Tier 0 base-value goldens | 04 |
 | LAY-11 | Portable smart-material folders with identical parameters and resources | MUST | 08 §1.3 | Bracer fixture | 05 |
-| LAY-12 | Paint layers and paint effects driven through the API as layers that receive bitmaps and projections; no human editing UI. Brush strokes are out of scope because the reference program's Python API does not expose them; no stroke engine is built | MUST | 08 §1.3; owner 2026-10-10 (Q5) | Tier 0 goldens for paint layers and paint effects receiving bitmaps and projections (Phase 4) | 10, roadmap |
+| LAY-12 | Paint layers and paint effects driven through the API as layers that receive bitmaps and projections; no human editing UI. Lines and brush strokes are laid by a paint plan (decision 444); painting by hand is out of scope | MUST | 08 §1.3; owner 2026-10-10 (Q5) | Tier 0 goldens for paint layers and paint effects receiving bitmaps and projections (Phase 4) | 10, roadmap |
 | LAY-13 | Per-node resource bindings by content hash so same-named masks can differ | MUST | 08 §1.3 | Tunic C07/F03 | 03, 04 |
 | LAY-14 | Material isolation diagnostics in every authored channel | MUST | 08 §1.3 | Diagnostics tests | 04 |
 
@@ -214,7 +214,7 @@ Consolidated requirement list. Sources: the owner's requirements (`vision.md`), 
 
 ## 16. Non-goals
 
-Human editing UI; brush strokes and any stroke engine (the reference program's Python API does not expose strokes; owner Q5); `.spp` reading/writing (migration rebuilds through the reference program's documented API; Q6); `.sbsar` execution or any vendor binary (arbitrary `.sbsar` content stays a visible gap in the capability manifest); anything taken from vendor or Iray internals; redistribution of vendor content; any build or run-time dependency on UzEngine (Q8); Linux and macOS builds for now (Q9); replacing the non-painting Assets3D stages (`vision.md`). Iray output is not a non-goal: it is the render-parity target (Q2, VIS-06, ARC-06).
+Human editing UI and painting by hand (a paint plan may lay lines and strokes, decision 444); `.spp` reading/writing (migration rebuilds through the reference program's documented API; Q6); `.sbsar` execution or any vendor binary (arbitrary `.sbsar` content stays a visible gap in the capability manifest); anything taken from vendor or Iray internals; redistribution of vendor content; any build or run-time dependency on UzEngine (Q8); Linux and macOS builds for now (Q9); replacing the non-painting Assets3D stages (`vision.md`). Iray output is not a non-goal: it is the render-parity target (Q2, VIS-06, ARC-06).
 
 ## 17. Constraints
 
@@ -225,7 +225,7 @@ Windows 10/11 x64 only for now (owner Q9); DX12 primary (SM6.6 for compositor an
 Release is gated by evidence, not by date: roadmap durations are labelled Hypotheses and revised at each gate (owner Q14). Packaging verification and the final parity report refer to the same immutable build hash and dependency lock.
 
 1. Tiers 0–2 equal in a local run on the owner's machine (decision 028) for the certified corpus (wand, belt, tunic v10, bracer r9, hat v8, body v6b), and Tier 3 compared with converged Iray references; every divergence, including every Tier 3 residual, covered by a recorded owner exception; the exception register published.
-2. Capability manifest published; every in-scope, output-affecting reference capability is `supported` or covered by an explicit owner scope decision (reporting a gap is not accepting it); brush strokes are out of scope; nothing is called a full replacement while a required gap is open (Q5).
+2. Capability manifest published; every in-scope, output-affecting reference capability is `supported` or covered by an explicit owner scope decision (reporting a gap is not accepting it); painting by hand is out of scope; nothing is called a full replacement while a required gap is open (Q5).
 3. The three pipeline scripts run unchanged under `UzPainter.exe run`; the belt round completes through MCP with Python disabled; the requirement-to-typed-operation matrix and a Python-disabled conformance fixture cover every required operation family (Q12).
 4. Worker-fault recovery, lost-acknowledgement retry (including a failure after the durable commit and before the acknowledgement) and project-store fault injection pass.
 5. Export presets validated by their consumers (the INT-11 Blender/panel matrix, Unreal Engine 5.6, the external UzEngine consumer fixture, glTF) with SpecularWeight and any other consumer gaps reported (Q10).
@@ -240,7 +240,7 @@ Release is gated by evidence, not by date: roadmap durations are labelled Hypoth
 |---|---|
 | Owner Q1 (exact equality, exceptions only through the register, no preset tolerances) | ACC-01, G-04, VIS-06, ARC-10 |
 | Owner Q2 (Iray is the render-parity target; clean-room path tracer on DXR and Vulkan RT; converged references) | ACC-01, CLR-01, CLR-05, VIS-06, ARC-06, ARC-09, ARC-10, §16 |
-| Owner Q5 (brush strokes out of scope; milestones named by proven scope) | OWN-01, OWN-03, LAY-12, §16, §18 item 2 |
+| Owner Q5, changed by decision 444 (strokes by a paint plan, none by hand; milestones named by proven scope) | OWN-01, OWN-03, LAY-12, §16, §18 item 2 |
 | Owner Q6 (rebuild through the documented API; no `.spp` reader) | G-03, §16 |
 | Owner Q7 (Wand v1 → Belt v5 → Tunic v10) | OWN-03 |
 | Owner Q8 (zero dependency on UzEngine; vendored render core; own build) | OWN-02, LIC-02, ARC-06, ARC-07, ARC-08, §16, §17 |

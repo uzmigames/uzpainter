@@ -143,7 +143,7 @@ Everything is in the [changelog](CHANGELOG.md).
   <img src="docs/media/cloths.jpg" alt="One pair of trousers in five cloths: herringbone, chain mail, quilted diamonds, knitted wool and dragon scales" width="100%">
 </p>
 
-One pair of trousers, five cloths, each from a few lines of a paint plan. Stamps fill a whole garment with cloth, chain mail, knitting or scales at their true size in millimetres, as material and as relief, in even lines also where a low mesh is crumpled. The same stamps lay emblems, rivets, buckles and stitches at a point. ([how](src/python/PAINT.md#10-stamps))
+One pair of trousers, five cloths, each from a few lines of a paint plan. Stamps fill a whole garment with cloth, chain mail, knitting or scales at their true size in millimetres, as material and as relief, in even lines also where a low mesh is crumpled. The same stamps lay emblems, rivets and buckles at a point, and seams, cords, chains and welds along a line. ([how](src/python/PAINT.md#10-stamps))
 
 **Height from the bake to UzEngine:** the bake measures how far each scale, board or stone stands out, the paint plan adds the painted relief, and the material gets the depth in centimetres. ([how](src/bake/BAKE.md))
 
@@ -253,7 +253,8 @@ UzPainter is in production at UZMI GAMES and still young: 0.2.0 is its second ve
 | **Platform** | Windows 10/11 x64 with DirectX 12, where Vulkan is not ready for GPU work. Linux x64 with Vulkan builds from source and was tested on an AMD card only. No macOS build |
 | **Quality bar** | The studio's asset review. Equality with the reference program was the first goal and stopped being required in December 2026 ([decision 439](.rulebook/decisions/439-the-goal-is-to-produce-assets-without-reference-at-the-same-quality-and-equality-with-reference-is-no-longer-required.md)) |
 | **Same recipe, other tool** | Where a grunge or a smart mask is involved, the result is UzPainter's own pattern, not the reference program's. The export receipt names each such use |
-| **Out of scope** | Brush strokes, an editing interface for people, `.spp` and `.sbsar` files |
+| **Decided, not built yet** | Brush strokes that a paint plan describes |
+| **Out of scope** | Painting by hand, an editing interface for people, `.spp` and `.sbsar` files |
 
 ## Reference
 

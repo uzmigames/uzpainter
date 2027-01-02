@@ -33,8 +33,8 @@ struct Alpha {
     double width_mm = 0.0, length_mm = 0.0;
 
     /// At `x` to the right and `y` up from the middle, in millimetres, in the level whose dots are at most `dot` apart;
-    /// nothing beyond the picture, or with `repeat` it begins again there.
-    [[nodiscard]] Print At(double x, double y, double dot, bool repeat) const;
+    /// nothing beyond the picture, or with `across` and `along` it begins again there.
+    [[nodiscard]] Print At(double x, double y, double dot, bool across, bool along) const;
 };
 
 /// What shows where two lie on one place: the one that stands farther from the surface, both heights added, or the later one.

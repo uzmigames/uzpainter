@@ -206,12 +206,12 @@ PatternSheet LayPattern(const Surface& surface, std::int32_t material, const Gro
                 const Vec2 p = middle + Vec2{(a % 4 + 0.5) / 4.0 - 0.5, (a / 4 + 0.5) / 4.0 - 0.5} * wide;
                 Print print{};
                 if (!grid) {
-                    print = tile.At(p.x * 10.0 / pattern.size, p.y * 10.0 / pattern.size, wide * 2.5 / pattern.size, true);
+                    print = tile.At(p.x * 10.0 / pattern.size, p.y * 10.0 / pattern.size, wide * 2.5 / pattern.size, true, true);
                     print.mm *= pattern.size * pattern.depth;
                 }
                 for (const Cell& cell : near) {
                     const Vec2 at = InPicture(cell, p);
-                    Print next = cell.alpha->At(at.x, at.y, wide * 2.5 / cell.size, false);
+                    Print next = cell.alpha->At(at.x, at.y, wide * 2.5 / cell.size, false, false);
                     next.mm *= cell.size * cell.depth;
                     print = Over(print, next, pattern.overlap);
                 }

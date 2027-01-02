@@ -25,6 +25,8 @@ public:
     [[nodiscard]] bool Empty() const { return m_triangles.empty(); }
     /// The nearest point within `within`, of the triangles `accept` takes (all without it).
     [[nodiscard]] Hit Find(uv::Vec3 point, double within, const std::function<bool(std::int32_t)>& accept = {}) const;
+    /// Shows `visit` every triangle within `within`, and some a little farther away.
+    void Near(uv::Vec3 point, double within, const std::function<void(std::int32_t)>& visit) const;
 
 private:
     struct Node {
