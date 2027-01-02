@@ -1,0 +1,14 @@
+{
+  "name": "Veins_Temple",
+  "title": "Veins on a temple",
+  "kind": "Skin",
+  "use": "Thin veins that wind and fork under tight skin: temples, hands, wings, old heads.",
+  "width_mm": 52.0,
+  "length_mm": 68.0,
+  "low_mm": -0.6976,
+  "high_mm": 2.0241,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

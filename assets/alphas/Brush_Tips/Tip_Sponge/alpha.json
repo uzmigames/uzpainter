@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Sponge",
+  "title": "Sponge tip",
+  "kind": "Brush_Tips",
+  "use": "A sponge pressed down: open pores of every size with soft walls between them. Turn it by chance in the stroke; for stone, skin and plaster.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 0.9951,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

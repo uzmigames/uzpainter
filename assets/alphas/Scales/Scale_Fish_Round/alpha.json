@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Fish_Round",
+  "title": "Round fish scale",
+  "kind": "Scales",
+  "use": "One scale of a carp: a round free edge, fine growth rings and grooves that fan out from its root. Put it where a field needs a larger or a loose one.",
+  "width_mm": 44.0,
+  "length_mm": 44.0,
+  "low_mm": -0.0227,
+  "high_mm": 3.1178,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

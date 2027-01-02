@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Crocodile_Flank",
+  "title": "Crocodile neck and flank",
+  "kind": "Scales",
+  "use": "Round scales of unlike size in slanting, folded rows, with a few large keeled ones between them. For the neck and the sides of a crocodile, a tortoise or a dragon.",
+  "width_mm": 72.0,
+  "length_mm": 72.0,
+  "low_mm": -1.5547,
+  "high_mm": 6.7627,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

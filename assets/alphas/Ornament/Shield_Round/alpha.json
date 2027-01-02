@@ -1,0 +1,14 @@
+{
+  "name": "Shield_Round",
+  "title": "Round shield with a boss",
+  "kind": "Ornament",
+  "use": "A round shield of planks with an iron rim, eight straps and a boss, put once: a badge, a wall, a small shield at a distance.",
+  "width_mm": 48.0,
+  "length_mm": 48.0,
+  "low_mm": 0.0,
+  "high_mm": 8.3651,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Row_Lizard_Spines",
+  "title": "Spines of a lizard's back",
+  "kind": "Scales",
+  "use": "The comb on the back of an iguana: long spines, unlike in length, on a strip of small pebbles. Draw it from the neck to the tail.",
+  "width_mm": 26.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 6.8596,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

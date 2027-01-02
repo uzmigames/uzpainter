@@ -1,0 +1,14 @@
+{
+  "name": "Sun_Two_Rays",
+  "title": "Sun with straight and waved rays",
+  "kind": "Ornament",
+  "use": "A sun of eight straight rays and eight waved ones about a ribbed disc, put once: shields, doors, the back of a mirror.",
+  "width_mm": 56.0,
+  "length_mm": 56.0,
+  "low_mm": 0.0,
+  "high_mm": 6.1925,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

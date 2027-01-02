@@ -1,0 +1,14 @@
+{
+  "name": "Frayed_Edge",
+  "title": "Raw edge, frayed",
+  "kind": "Bands",
+  "use": "The torn edge of woven cloth whose cross threads hang loose, along a line: banners, rags, the hem of a ghost.",
+  "width_mm": 12.0,
+  "length_mm": 24.0,
+  "low_mm": 0.0,
+  "high_mm": 1.2242,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Puncture_Wound",
+  "title": "Puncture wound with a swollen rim",
+  "kind": "Damage",
+  "use": "A hole that a tooth or a point left in skin, with a swollen rim, put once; two side by side make a bite. It is 5 mm deep, so keep it off thin walls.",
+  "width_mm": 32.0,
+  "length_mm": 32.0,
+  "low_mm": -5.0031,
+  "high_mm": 4.8978,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

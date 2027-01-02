@@ -1,0 +1,14 @@
+{
+  "name": "Feather_Hackle",
+  "title": "Hackle Feather",
+  "kind": "Nature",
+  "use": "A narrow neck feather of the griffin that ends in a fine point, slit near its tip. For collars, manes, necks and crests.",
+  "width_mm": 66.0,
+  "length_mm": 344.0,
+  "low_mm": -2.8643,
+  "high_mm": 7.7652,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, from a sculpture of our own"
+  }
+}

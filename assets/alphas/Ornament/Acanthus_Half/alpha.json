@@ -1,0 +1,14 @@
+{
+  "name": "Acanthus_Half",
+  "title": "Acanthus half leaf",
+  "kind": "Ornament",
+  "use": "Half an acanthus leaf that bends away from its narrow side: along a frame or a corner, mirrored for its pair.",
+  "width_mm": 54.0,
+  "length_mm": 70.0,
+  "low_mm": 0.0,
+  "high_mm": 8.3077,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

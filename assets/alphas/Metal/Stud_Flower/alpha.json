@@ -1,0 +1,14 @@
+{
+  "name": "Stud_Flower",
+  "title": "Flower stud",
+  "kind": "Metal",
+  "use": "A small flower of six cupped petals beaten from sheet, put once or in a row: leather belts, harness, chests.",
+  "width_mm": 18.0,
+  "length_mm": 18.0,
+  "low_mm": 0.0,
+  "high_mm": 3.8825,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

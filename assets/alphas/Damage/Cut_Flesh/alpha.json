@@ -1,0 +1,14 @@
+{
+  "name": "Cut_Flesh",
+  "title": "Cut with swollen lips",
+  "kind": "Damage",
+  "use": "An open cut in skin: thick uneven lips, a deep bed with strands in it, folds drawn to its ends.",
+  "width_mm": 34.0,
+  "length_mm": 58.0,
+  "low_mm": -2.6497,
+  "high_mm": 3.159,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

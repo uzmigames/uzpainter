@@ -1,0 +1,14 @@
+{
+  "name": "Crack_Long",
+  "title": "One long crack",
+  "kind": "Damage",
+  "use": "A single deep crack that wanders and throws off a few short arms: walls, statues, old stone.",
+  "width_mm": 36.0,
+  "length_mm": 77.0,
+  "low_mm": -2.4482,
+  "high_mm": 0.3344,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

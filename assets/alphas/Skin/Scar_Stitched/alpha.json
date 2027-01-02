@@ -1,0 +1,14 @@
+{
+  "name": "Scar_Stitched",
+  "title": "Stitched scar",
+  "kind": "Skin",
+  "use": "A closed cut held by coarse stitches that bite into swollen skin: patched men, old battles.",
+  "width_mm": 30.0,
+  "length_mm": 54.0,
+  "low_mm": -0.9316,
+  "high_mm": 2.1946,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

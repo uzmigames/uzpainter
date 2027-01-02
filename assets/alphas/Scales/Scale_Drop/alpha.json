@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Drop",
+  "title": "Drop-shaped scale",
+  "kind": "Scales",
+  "use": "A narrow root and a full round end, like a drop or a tongue. For feathers of horn, rows along a jaw, ornament.",
+  "width_mm": 34.0,
+  "length_mm": 47.0,
+  "low_mm": -0.0521,
+  "high_mm": 3.9662,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Water_Drops",
+  "title": "Drops of water",
+  "kind": "Nature",
+  "use": "Standing drops of every size on a smooth ground, the large ones a little out of round. For wet skin, leather, leaves and glass.",
+  "width_mm": 60.0,
+  "length_mm": 60.0,
+  "low_mm": 0.0,
+  "high_mm": 3.711,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

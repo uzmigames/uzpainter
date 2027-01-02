@@ -1,0 +1,14 @@
+{
+  "name": "Star_Eight",
+  "title": "Eight-point star",
+  "kind": "Ornament",
+  "use": "Two squares laid over each other about a small flower, put once or as a field: tiles, doors, chests, belts.",
+  "width_mm": 48.0,
+  "length_mm": 48.0,
+  "low_mm": 0.0,
+  "high_mm": 4.8425,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Star_Compass",
+  "title": "Compass star",
+  "kind": "Ornament",
+  "use": "A star of four long and four short points with a keel on each, in a ring of marks, put once: maps, floors, instruments, shields.",
+  "width_mm": 54.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 6.2721,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

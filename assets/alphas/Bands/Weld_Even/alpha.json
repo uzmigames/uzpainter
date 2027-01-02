@@ -1,0 +1,14 @@
+{
+  "name": "Weld_Even",
+  "title": "Weld bead, even",
+  "kind": "Bands",
+  "use": "A neat weld: close curved ripples of nearly equal step, with a few spatters beside it. Draw it where plates meet; it repeats along its length.",
+  "width_mm": 26.0,
+  "length_mm": 80.0,
+  "low_mm": 0.0,
+  "high_mm": 3.8406,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Puckered_Seam",
+  "title": "Puckered seam",
+  "kind": "Bands",
+  "use": "A seam that was drawn too tight: soft short folds run out from it on both sides, along a line: sleeves, gloves, shoulders of coats.",
+  "width_mm": 14.0,
+  "length_mm": 26.0,
+  "low_mm": -1.0074,
+  "high_mm": 1.3699,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Dent_Ball",
+  "title": "Dent of a ball",
+  "kind": "Damage",
+  "use": "A round bowl beaten into plate by a stone or a mace, deepest off its middle, with a low risen rim on one side.",
+  "width_mm": 40.0,
+  "length_mm": 40.0,
+  "low_mm": -3.8873,
+  "high_mm": 0.7642,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

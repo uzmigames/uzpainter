@@ -1,0 +1,14 @@
+{
+  "name": "Rope_Three_Strands",
+  "title": "Rope of three strands",
+  "kind": "Bands",
+  "use": "A thick rope of three strands in which every yarn is seen, along a line: ships, wells, bridges.",
+  "width_mm": 12.0,
+  "length_mm": 32.0,
+  "low_mm": 0.0,
+  "high_mm": 5.0496,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

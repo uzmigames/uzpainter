@@ -1,0 +1,14 @@
+{
+  "name": "Blade_Edge_Worn",
+  "title": "Worn blade edge",
+  "kind": "Damage",
+  "use": "The edge of a used blade: ground slope, nicks of every size and strokes of the whetstone. Draw it along swords, axes and knives; it repeats along its length.",
+  "width_mm": 40.0,
+  "length_mm": 90.0,
+  "low_mm": -0.1732,
+  "high_mm": 4.1279,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

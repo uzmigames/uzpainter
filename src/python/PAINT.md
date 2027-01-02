@@ -339,6 +339,20 @@ with few texels per millimetre softens a small alpha: the report gives `texel_mm
 - A stamp that cannot be laid is said with the others, and nothing is written. The report lists each in `stamps` with the SHA-256
   of its picture, its `texels` and the largest `texel_mm`.
 
+### The library of alphas
+
+The program brings 199 alphas in `assets/alphas`: cloth and leather (`Cloth`), seams, braids, chains, ropes, welds and borders
+(`Bands`), buckles, rivets and screws (`Metal`), cracks, cuts and dents (`Damage`), `Scales`, `Skin`, `Ornament`, `Nature`, `Wood` and the
+tips of brushes (`Brush_Tips`). Each has a name, its true size and what it is for; `docs/alphas/README.md` shows them all.
+
+```
+UzPainter.exe alphas                                   every alpha, as JSON
+UzPainter.exe alphas chain --sheet chains.png          those with "chain" in name, kind or use, and a picture of them
+UzPainter.exe alphas --library <dir>                   another library, as `alphas` of a plan names it
+```
+
+`tiles` says how it may be laid: `both` with `repeat`, `along` along a line, and any of them at a point or with `scatter`.
+
 ### All over a region
 
 ```json

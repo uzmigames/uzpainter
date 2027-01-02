@@ -1,0 +1,14 @@
+{
+  "name": "Greek_Key",
+  "title": "Greek key",
+  "kind": "Bands",
+  "use": "A border with a key, a leaf bud in each hook and beads on both sides, along a line as a band. 38 mm wide, and it repeats every 24 mm; it has not been tried on a bend yet.",
+  "width_mm": 38.0,
+  "length_mm": 24.0,
+  "low_mm": -0.9911,
+  "high_mm": 2.2341,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

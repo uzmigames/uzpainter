@@ -1,0 +1,14 @@
+{
+  "name": "Row_Keeled_Scales",
+  "title": "Row of keeled scales",
+  "kind": "Scales",
+  "use": "A single line of ridged scales, each over the next, along a spine or a brow. It repeats along its length.",
+  "width_mm": 28.0,
+  "length_mm": 60.0,
+  "low_mm": 0.0,
+  "high_mm": 2.957,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

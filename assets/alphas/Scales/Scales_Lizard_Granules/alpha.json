@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Lizard_Granules",
+  "title": "Group of lizard granules",
+  "kind": "Scales",
+  "use": "A patch of beads of many sizes, large in the middle and small at its rim. For cheeks, throats and joints, where scales turn into skin.",
+  "width_mm": 44.0,
+  "length_mm": 40.0,
+  "low_mm": 0.0,
+  "high_mm": 2.5083,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

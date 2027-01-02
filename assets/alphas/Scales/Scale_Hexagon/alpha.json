@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Hexagon",
+  "title": "Six-sided scale",
+  "kind": "Scales",
+  "use": "A plate with six sides and growth rings round an old middle, as on a tortoise or an armadillo. Its front edge lifts.",
+  "width_mm": 44.0,
+  "length_mm": 48.0,
+  "low_mm": -0.0383,
+  "high_mm": 3.4695,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

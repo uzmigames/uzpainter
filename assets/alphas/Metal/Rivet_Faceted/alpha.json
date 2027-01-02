@@ -1,0 +1,14 @@
+{
+  "name": "Rivet_Faceted",
+  "title": "Faceted rivet",
+  "kind": "Metal",
+  "use": "A rivet head filed to sixteen faces about a flat table, put once: jewels of metal on a hilt, a belt or a crown.",
+  "width_mm": 16.0,
+  "length_mm": 16.0,
+  "low_mm": 0.0,
+  "high_mm": 4.4967,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Teeth_Row",
+  "title": "Row of teeth",
+  "kind": "Bands",
+  "use": "Pointed teeth, no two alike, that stand in the swollen gum, along a line: jaws, maws, traps.",
+  "width_mm": 16.0,
+  "length_mm": 30.0,
+  "low_mm": 0.0,
+  "high_mm": 3.7207,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

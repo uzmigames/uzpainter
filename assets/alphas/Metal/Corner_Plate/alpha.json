@@ -1,0 +1,14 @@
+{
+  "name": "Corner_Plate",
+  "title": "Corner plate with rivets",
+  "kind": "Metal",
+  "use": "A plate for the lower left corner of a chest, a book or a shield, held by three rivets, put once; turn or mirror it for the other corners.",
+  "width_mm": 42.0,
+  "length_mm": 42.0,
+  "low_mm": 0.0,
+  "high_mm": 3.3048,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

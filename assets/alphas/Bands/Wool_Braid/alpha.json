@@ -1,0 +1,14 @@
+{
+  "name": "Wool_Braid",
+  "title": "Flat woollen braid",
+  "kind": "Bands",
+  "use": "A soft flat braid of many woollen threads, 13 mm wide, sewn on as a trim, along a line: coats, uniforms, curtains.",
+  "width_mm": 13.0,
+  "length_mm": 21.0,
+  "low_mm": 0.0,
+  "high_mm": 2.0179,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

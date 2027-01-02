@@ -1,0 +1,14 @@
+{
+  "name": "Knot_Square",
+  "title": "Square knot without an end",
+  "kind": "Ornament",
+  "use": "Two long loops and a square woven into each other, put once: corners of a border, chests, belts, tiles.",
+  "width_mm": 52.0,
+  "length_mm": 52.0,
+  "low_mm": 0.0,
+  "high_mm": 3.9813,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

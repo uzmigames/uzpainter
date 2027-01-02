@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Rake_Three",
+  "title": "Rake of three",
+  "kind": "Brush_Tips",
+  "use": "Three separate points in a line across the stroke. For strands, muscle fibres and coarse hair.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 0.9977,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

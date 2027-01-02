@@ -1,0 +1,14 @@
+{
+  "name": "Waves_Rolling",
+  "title": "Waves that roll",
+  "kind": "Bands",
+  "use": "A row of waves, each one rolls over into a curl, along a line: ships, vases, borders of the sea.",
+  "width_mm": 15.0,
+  "length_mm": 24.0,
+  "low_mm": 0.0,
+  "high_mm": 3.379,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

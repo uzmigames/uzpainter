@@ -1,0 +1,14 @@
+{
+  "name": "Leaf_Maple",
+  "title": "Maple leaf",
+  "kind": "Nature",
+  "use": "One maple leaf, five pointed lobes with teeth, its main veins from one point. For autumn ground, ornament and cloth.",
+  "width_mm": 84.0,
+  "length_mm": 92.0,
+  "low_mm": 0.0,
+  "high_mm": 3.223,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

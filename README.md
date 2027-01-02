@@ -143,7 +143,7 @@ Everything is in the [changelog](CHANGELOG.md).
   <img src="docs/media/cloths.jpg" alt="One pair of trousers in five cloths: herringbone, chain mail, quilted diamonds, knitted wool and dragon scales" width="100%">
 </p>
 
-One pair of trousers, five cloths, each from a few lines of a paint plan. Stamps fill a whole garment with cloth, chain mail, knitting or scales at their true size in millimetres, as material and as relief, in even lines also where a low mesh is crumpled. The same stamps lay emblems, rivets and buckles at a point, and seams, cords, chains and welds along a line. ([how](src/python/PAINT.md#10-stamps))
+One pair of trousers, five cloths, each from a few lines of a paint plan. Stamps fill a whole garment with cloth, chain mail, knitting or scales at their true size in millimetres, as material and as relief, in even lines also where a low mesh is crumpled. The same stamps lay emblems, rivets and buckles at a point, and seams, cords, chains and welds along a line. 199 alphas come with the program. ([how](src/python/PAINT.md#10-stamps), [all of them](docs/alphas/README.md))
 
 **Height from the bake to UzEngine:** the bake measures how far each scale, board or stone stands out, the paint plan adds the painted relief, and the material gets the depth in centimetres. ([how](src/bake/BAKE.md))
 
@@ -281,6 +281,7 @@ UzPainter is in production at UZMI GAMES and still young: 0.2.0 is its second ve
 | `merge <plan.json> --out <dir> [--variant <name>]` | Paint the maps of several materials into one sheet, by the plan of a merged mesh ([SURFACE.md](src/surface/SURFACE.md)) |
 | `eye <settings.json> --out <dir> [--size 1024]` | Paint the maps of an eye from a few settings ([EYES.md](src/eyes/EYES.md); examples in `assets/eyes`) |
 | `detail --plan <plan.json> --out <dir>` | Lay the shared tiles of fine grain in `assets/detail` on a finished set, with the UzEngine material that joins them ([DETAIL.md](src/detail/DETAIL.md)) |
+| `alphas [<word>] [--library <dir>] [--sheet <file.png>]` | List the library of alphas that `paint` lays as stamps, and draw them ([the library](docs/alphas/README.md)) |
 | `id-map <mesh> --id <id.png> --out <dir> ...` | List and show the small patches of an ID map, and write a repaired copy ([SURFACE.md](src/surface/SURFACE.md)) |
 | `bake <plan.json> --out <dir> [--size <texels>] [--gpu-backend dx12\|vulkan]` | Bake the mesh maps of a texture set from one plan: rays of several lengths, regions, a report ([BAKE.md](src/bake/BAKE.md)) |
 | `paint <plan.json> --out <file.uzp> [--only <name>,...] [--maps <dir>] [--size <texels>]` | Paint a texture set from one plan, or repaint some of its regions; `marks` lays scars, make-up or stubble of `assets/marks` at a point of the model ([PAINT.md](src/python/PAINT.md)) |

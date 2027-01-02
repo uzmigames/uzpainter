@@ -1,0 +1,14 @@
+{
+  "name": "Shell_Ammonite",
+  "title": "Ammonite",
+  "kind": "Nature",
+  "use": "A coiled fossil shell, its whorls crossed by bent ribs that get finer to the middle. For rock, floors, jewels and sea temples.",
+  "width_mm": 54.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 9.2114,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

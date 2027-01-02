@@ -1,0 +1,14 @@
+{
+  "name": "Bone_Cracks",
+  "title": "Bone Cracks",
+  "kind": "Damage",
+  "use": "Cracks in bone, horn or old ivory, filled over a region or put once on one place. They go about 1.3 mm into the surface, so keep them off thin walls.",
+  "width_mm": 60.0,
+  "length_mm": 60.0,
+  "low_mm": -1.2926,
+  "high_mm": 0.1172,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

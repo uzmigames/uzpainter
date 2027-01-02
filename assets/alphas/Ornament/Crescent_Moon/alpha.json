@@ -1,0 +1,14 @@
+{
+  "name": "Crescent_Moon",
+  "title": "Crescent moon with a face",
+  "kind": "Ornament",
+  "use": "A crescent moon with a sleeping face that looks to the right: a badge, a pendant, the middle of a shield.",
+  "width_mm": 50.0,
+  "length_mm": 50.0,
+  "low_mm": -0.7177,
+  "high_mm": 5.9096,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Crocodile_Back",
+  "title": "Crocodile back plate",
+  "kind": "Scales",
+  "use": "One bony plate from the back of a crocodile: pitted, with a keel that rises toward the tail. Set large ones along the spine and smaller ones beside them.",
+  "width_mm": 58.0,
+  "length_mm": 54.0,
+  "low_mm": -0.3728,
+  "high_mm": 16.9886,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

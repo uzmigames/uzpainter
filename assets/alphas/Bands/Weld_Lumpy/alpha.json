@@ -1,0 +1,14 @@
+{
+  "name": "Weld_Lumpy",
+  "title": "Weld bead, lumpy",
+  "kind": "Bands",
+  "use": "A bad weld: drops of unlike size that run over each other, with holes between. For wrecks, scrap armour and hasty repairs; it repeats along its length.",
+  "width_mm": 36.0,
+  "length_mm": 90.0,
+  "low_mm": -0.1599,
+  "high_mm": 5.6874,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

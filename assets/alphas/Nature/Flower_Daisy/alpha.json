@@ -1,0 +1,14 @@
+{
+  "name": "Flower_Daisy",
+  "title": "Daisy",
+  "kind": "Nature",
+  "use": "An open daisy from above: two rings of narrow petals about a raised, seeded eye. For meadows, embroidery and jewels.",
+  "width_mm": 52.0,
+  "length_mm": 52.0,
+  "low_mm": 0.0,
+  "high_mm": 4.8936,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Buckle_Two_Tongues",
+  "title": "Buckle with two tongues",
+  "kind": "Metal",
+  "use": "A heavy square buckle with a roller and two tongues, put once over a wide belt that goes across the picture.",
+  "width_mm": 60.0,
+  "length_mm": 46.0,
+  "low_mm": 0.0,
+  "high_mm": 7.4803,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

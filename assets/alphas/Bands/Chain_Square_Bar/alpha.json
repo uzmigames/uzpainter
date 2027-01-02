@@ -1,0 +1,14 @@
+{
+  "name": "Chain_Square_Bar",
+  "title": "Chain of square links with a bar",
+  "kind": "Bands",
+  "use": "Forged square links with a bar across, joined by small rings that stand on edge, along a line: gates, drawbridges, heavy belts.",
+  "width_mm": 17.0,
+  "length_mm": 19.0,
+  "low_mm": 0.0,
+  "high_mm": 4.3734,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

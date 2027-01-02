@@ -1,0 +1,14 @@
+{
+  "name": "Flint_Flaked",
+  "title": "Flaked flint",
+  "kind": "Damage",
+  "use": "A flint worked by blows: wide shallow scars in the middle, a row of small ones along the edge, sharp ridges where two meet. For blades, arrow heads and broken stone.",
+  "width_mm": 72.0,
+  "length_mm": 72.0,
+  "low_mm": 0.0,
+  "high_mm": 7.7003,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

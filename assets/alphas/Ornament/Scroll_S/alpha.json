@@ -1,0 +1,14 @@
+{
+  "name": "Scroll_S",
+  "title": "S-scroll",
+  "kind": "Ornament",
+  "use": "One S with a volute at each end and husks that leave its back: brackets, hilts, borders.",
+  "width_mm": 66.0,
+  "length_mm": 42.0,
+  "low_mm": 0.0,
+  "high_mm": 6.0674,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

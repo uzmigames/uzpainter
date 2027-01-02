@@ -1,0 +1,14 @@
+{
+  "name": "Braid_Of_Four",
+  "title": "Braid of four strands",
+  "kind": "Bands",
+  "use": "A flat braid of four leather strands, along a line as a band: belts, reins, edges of armour. 16 mm wide, and it repeats every 24 mm; its ends are cut straight, so hide them under a buckle or a rivet.",
+  "width_mm": 16.0,
+  "length_mm": 24.0,
+  "low_mm": 0.0,
+  "high_mm": 3.553,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

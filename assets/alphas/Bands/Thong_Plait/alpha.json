@@ -1,0 +1,14 @@
+{
+  "name": "Thong_Plait",
+  "title": "Plait of flat thongs",
+  "kind": "Bands",
+  "use": "Flat leather thongs plaited round a core, as on a whip, along a line: whips, hilts, bridles.",
+  "width_mm": 15.0,
+  "length_mm": 16.0,
+  "low_mm": 0.0,
+  "high_mm": 4.7313,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

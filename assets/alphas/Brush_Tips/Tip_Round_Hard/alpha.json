@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Round_Hard",
+  "title": "Hard round tip",
+  "kind": "Brush_Tips",
+  "use": "A flat round tip with a short edge. For strokes with a clear border.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 1.0,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

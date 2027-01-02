@@ -1,0 +1,14 @@
+{
+  "name": "Bolt",
+  "title": "Hexagon bolt",
+  "kind": "Metal",
+  "use": "A hexagon bolt with its washer: on plates, hinges, machines and armour. Turn each a little, or a row of them looks copied.",
+  "width_mm": 24.0,
+  "length_mm": 24.0,
+  "low_mm": 0.0,
+  "high_mm": 6.4889,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Knotwork_Three",
+  "title": "Knotwork of three strands",
+  "kind": "Bands",
+  "use": "Three flat bands plaited with open eyes between them, between two rims, along a line: doors, belts, covers of books.",
+  "width_mm": 20.0,
+  "length_mm": 33.0,
+  "low_mm": 0.0,
+  "high_mm": 2.984,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

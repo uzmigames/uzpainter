@@ -1,0 +1,14 @@
+{
+  "name": "Screw_Slotted",
+  "title": "Slotted screw",
+  "kind": "Metal",
+  "use": "An old screw with one slot that a driver has worn, put once. Turn each one a little, no two stand alike.",
+  "width_mm": 14.0,
+  "length_mm": 14.0,
+  "low_mm": -0.3,
+  "high_mm": 2.9156,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

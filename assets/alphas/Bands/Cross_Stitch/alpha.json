@@ -1,0 +1,14 @@
+{
+  "name": "Cross_Stitch",
+  "title": "Cross stitch",
+  "kind": "Bands",
+  "use": "A row of crosses in thick thread, the second leg over the first, along a line: coats, bags, a wound that was sewn by a tailor.",
+  "width_mm": 11.0,
+  "length_mm": 20.0,
+  "low_mm": -0.8695,
+  "high_mm": 1.7615,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

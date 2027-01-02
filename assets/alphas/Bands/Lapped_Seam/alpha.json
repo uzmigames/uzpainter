@@ -1,0 +1,14 @@
+{
+  "name": "Lapped_Seam",
+  "title": "Lapped seam with stitches",
+  "kind": "Bands",
+  "use": "The thick cut edge of one piece lies over the other and is held by a row of stitches, along a line: leather coats, boots, sacks.",
+  "width_mm": 14.0,
+  "length_mm": 24.0,
+  "low_mm": -0.7271,
+  "high_mm": 2.7651,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

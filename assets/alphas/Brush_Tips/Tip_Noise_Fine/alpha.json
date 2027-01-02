@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Noise_Fine",
+  "title": "Fine noise tip",
+  "kind": "Brush_Tips",
+  "use": "A soft round tip broken by fine grain. For the last layer of skin, stone and leather, at low strength.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": -0.3925,
+  "high_mm": 1.0596,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

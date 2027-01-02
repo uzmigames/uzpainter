@@ -1,0 +1,14 @@
+{
+  "name": "Log_End",
+  "title": "End of a log",
+  "kind": "Wood",
+  "use": "The sawn end of a log: uneven year rings about a core out of the middle, drying cracks, marks of the saw and a rim of bark. For woodpiles, stumps, stools and palisades.",
+  "width_mm": 64.0,
+  "length_mm": 64.0,
+  "low_mm": -1.0798,
+  "high_mm": 6.5,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

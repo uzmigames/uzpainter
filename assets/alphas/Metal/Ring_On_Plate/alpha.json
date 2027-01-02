@@ -1,0 +1,14 @@
+{
+  "name": "Ring_On_Plate",
+  "title": "Ring with its loop",
+  "kind": "Metal",
+  "use": "A ring that hangs in a loop on a small plate, put once: harness, chests, doors, a pull for a drawer. It hangs down in the picture.",
+  "width_mm": 32.0,
+  "length_mm": 40.0,
+  "low_mm": -0.1543,
+  "high_mm": 6.5714,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

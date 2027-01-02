@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Pangolin",
+  "title": "Field of pangolin scales",
+  "kind": "Scales",
+  "use": "Broad horny scales with long ribs and worn edges, each far over the next. For armoured beasts and coats of horn.",
+  "width_mm": 76.0,
+  "length_mm": 72.0,
+  "low_mm": 1.9767,
+  "high_mm": 5.3172,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

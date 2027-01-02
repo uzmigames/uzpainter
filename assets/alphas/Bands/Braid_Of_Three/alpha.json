@@ -1,0 +1,14 @@
+{
+  "name": "Braid_Of_Three",
+  "title": "Plait of hair, three strands",
+  "kind": "Bands",
+  "use": "A flat plait of three thick strands of hair, along a line: hair, manes, tails, beards.",
+  "width_mm": 16.0,
+  "length_mm": 27.0,
+  "low_mm": 0.0,
+  "high_mm": 4.0997,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

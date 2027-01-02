@@ -1,0 +1,14 @@
+{
+  "name": "Knot_Three_Loops",
+  "title": "Knot of three loops",
+  "kind": "Ornament",
+  "use": "One endless band that goes over and under itself in three loops, put once: brooches, stones, hilts, covers of books.",
+  "width_mm": 54.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 4.4733,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Pangolin",
+  "title": "Pangolin scale",
+  "kind": "Scales",
+  "use": "One broad horny scale with long ribs that run to a worn, thin edge. Also good for armour of horn and for old dragons.",
+  "width_mm": 48.0,
+  "length_mm": 51.0,
+  "low_mm": -0.1435,
+  "high_mm": 3.6975,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

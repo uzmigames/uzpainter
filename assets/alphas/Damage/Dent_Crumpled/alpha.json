@@ -1,0 +1,14 @@
+{
+  "name": "Dent_Crumpled",
+  "title": "Crumpled dent",
+  "kind": "Damage",
+  "use": "Sheet metal that folded under a blow: flat hollows that meet at keen ridges. Armour, cans, car bodies.",
+  "width_mm": 54.0,
+  "length_mm": 54.0,
+  "low_mm": -3.4871,
+  "high_mm": 0.9395,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

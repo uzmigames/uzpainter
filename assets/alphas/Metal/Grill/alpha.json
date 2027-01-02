@@ -1,0 +1,14 @@
+{
+  "name": "Grill",
+  "title": "Grill of slots",
+  "kind": "Metal",
+  "use": "A cast plate with seven slots and four screws, put once: lamps, machines, the visor of a helm. The slots go 2.5 mm below the surface.",
+  "width_mm": 46.0,
+  "length_mm": 34.0,
+  "low_mm": -2.5,
+  "high_mm": 2.7141,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

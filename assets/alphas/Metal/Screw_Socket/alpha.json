@@ -1,0 +1,14 @@
+{
+  "name": "Screw_Socket",
+  "title": "Hexagon socket screw",
+  "kind": "Metal",
+  "use": "A cylinder head with a hexagon socket and a knurled rim, put once: machines and weapons of our time.",
+  "width_mm": 14.0,
+  "length_mm": 14.0,
+  "low_mm": -0.3,
+  "high_mm": 3.5641,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

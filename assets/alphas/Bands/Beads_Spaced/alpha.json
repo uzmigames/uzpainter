@@ -1,0 +1,14 @@
+{
+  "name": "Beads_Spaced",
+  "title": "Round beads with spacers",
+  "kind": "Bands",
+  "use": "Round beads with two thin rings between them, along a line: necklaces, rosaries, borders of armour.",
+  "width_mm": 10.0,
+  "length_mm": 21.0,
+  "low_mm": 0.0,
+  "high_mm": 4.415,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

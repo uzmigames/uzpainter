@@ -1,0 +1,14 @@
+{
+  "name": "Knotwork_Rings",
+  "title": "Knotwork with rings",
+  "kind": "Bands",
+  "use": "Two strands that cross, and a ring woven through every crossing, along a line: shields, chests, crowns.",
+  "width_mm": 19.0,
+  "length_mm": 26.0,
+  "low_mm": 0.0,
+  "high_mm": 3.1797,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

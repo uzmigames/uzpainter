@@ -1,0 +1,14 @@
+{
+  "name": "Chain_Riveted",
+  "title": "Flat chain with rivets",
+  "kind": "Bands",
+  "use": "Flat plates with a waist, one over the next, held by rivets, along a line: machines, weapons, belts.",
+  "width_mm": 12.0,
+  "length_mm": 24.0,
+  "low_mm": 0.0,
+  "high_mm": 4.1128,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

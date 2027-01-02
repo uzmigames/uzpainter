@@ -1,0 +1,14 @@
+{
+  "name": "Feather",
+  "title": "Feather",
+  "kind": "Nature",
+  "use": "One flight feather with its shaft, the vane parted in a few places and down at the foot. For wings, quivers, hats and helmets.",
+  "width_mm": 34.0,
+  "length_mm": 124.0,
+  "low_mm": 0.0,
+  "high_mm": 2.7,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

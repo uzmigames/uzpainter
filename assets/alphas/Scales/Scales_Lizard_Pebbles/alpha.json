@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Lizard_Pebbles",
+  "title": "Lizard pebbles with larger ones",
+  "kind": "Scales",
+  "use": "Round beads of a Gila monster, packed close, with larger ones strewn in. It has no direction: turn it as you like.",
+  "width_mm": 50.0,
+  "length_mm": 50.0,
+  "low_mm": 0.0,
+  "high_mm": 2.0917,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

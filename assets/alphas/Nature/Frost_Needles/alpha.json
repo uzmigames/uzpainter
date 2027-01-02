@@ -1,0 +1,14 @@
+{
+  "name": "Frost_Needles",
+  "title": "Frost needles",
+  "kind": "Nature",
+  "use": "Six-sided rods of ice, cut off flat, that fan out from one edge. For frozen grass, hilts, windows and the breath of ice dragons.",
+  "width_mm": 88.0,
+  "length_mm": 76.0,
+  "low_mm": 0.0,
+  "high_mm": 9.2672,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Crystal_Cluster",
+  "title": "Crystal cluster",
+  "kind": "Nature",
+  "use": "Six-sided crystals with pointed ends that grow out of one root to all sides. For caves, staffs, geodes and growths on armour.",
+  "width_mm": 62.0,
+  "length_mm": 62.0,
+  "low_mm": 0.0,
+  "high_mm": 16.3686,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

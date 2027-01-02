@@ -1,0 +1,14 @@
+{
+  "name": "Crack_Net",
+  "title": "Net of cracks",
+  "kind": "Damage",
+  "use": "Cracks that close to cells and get thinner toward the border: dried mud, old glaze, plaster, hide of an old beast.",
+  "width_mm": 62.0,
+  "length_mm": 62.0,
+  "low_mm": -2.0003,
+  "high_mm": 0.4059,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

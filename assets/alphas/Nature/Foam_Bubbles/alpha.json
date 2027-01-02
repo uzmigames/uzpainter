@@ -1,0 +1,14 @@
+{
+  "name": "Foam_Bubbles",
+  "title": "Foam",
+  "kind": "Nature",
+  "use": "Bubbles of every size pressed together, small ones in the gaps of the large. It repeats on both sides; for surf, beer, slime and lava foam.",
+  "width_mm": 40.0,
+  "length_mm": 40.0,
+  "low_mm": 0.0,
+  "high_mm": 4.028,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

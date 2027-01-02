@@ -1,0 +1,14 @@
+{
+  "name": "Eyelet",
+  "title": "Eyelet in leather",
+  "kind": "Metal",
+  "use": "A metal eyelet that draws the leather together, put once or in a row: laces, belts, tents, boots.",
+  "width_mm": 20.0,
+  "length_mm": 20.0,
+  "low_mm": -2.1,
+  "high_mm": 2.4943,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

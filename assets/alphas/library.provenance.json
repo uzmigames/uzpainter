@@ -1,0 +1,33 @@
+{
+  "schema": "uzpainter/alpha-provenance/1",
+  "asset": "library",
+  "file": "library.json",
+  "version": 1,
+  "author": "UzmiGames",
+  "licence": "Apache-2.0",
+  "date": "2027-01-02",
+  "reviewer": null,
+  "sources": [
+    {
+      "kind": "own-design",
+      "page": "tools/images/cloth_alphas.py",
+      "section": "CLOTHS",
+      "facts": "The ten alphas of the folder Cloth are computed from the way the threads run or the grain lies, with fixed seeds. No picture of another is read."
+    },
+    {
+      "kind": "own-asset",
+      "page": "UzMesh alphas/, commit 2a6ba123, copied by tools/images/take_alphas.py",
+      "section": "every other folder",
+      "facts": "189 alphas of the studio's own modelling program, which its rules draw from a shape and a seed; each alpha.json says so in source. A band of leather and three feathers among them were taken from sculptures of our own. The pictures are copied byte by byte; the texts were made to fit a paint plan."
+    }
+  ],
+  "transitive": [],
+  "privateRecords": [],
+  "parity": {
+    "role": "not-applicable",
+    "notes": "An alpha has nothing to be compared with. The owner looked at a sheet of them on 2027-01-02 and let them in. Crossing_Wrinkles, which was on it, stayed out: its tiles do not join. The tests hold the bytes, the size and the joins, not the look.",
+    "tests": [
+      "tests/supervisor/test_alpha_library.py::test_the_list_names_every_picture_by_its_hash"
+    ]
+  }
+}

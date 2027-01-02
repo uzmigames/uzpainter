@@ -1,0 +1,14 @@
+{
+  "name": "Rune_Eye",
+  "title": "Rune Eye",
+  "kind": "Ornament",
+  "use": "A sign of our own, cut 2.6 mm deep into stone or wood by the same hand as Rune_Ember, put once. Keep it off thin walls.",
+  "width_mm": 42.0,
+  "length_mm": 52.0,
+  "low_mm": -2.5822,
+  "high_mm": 0.2304,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Scratches",
+  "title": "Scratches",
+  "kind": "Damage",
+  "use": "Scratches of use on metal, horn or leather, all over a region or once at a point. They lean one way: turn it, or the same way shows everywhere.",
+  "width_mm": 50.0,
+  "length_mm": 50.0,
+  "low_mm": -0.6457,
+  "high_mm": 0.2029,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

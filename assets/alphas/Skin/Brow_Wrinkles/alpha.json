@@ -1,0 +1,14 @@
+{
+  "name": "Brow_Wrinkles",
+  "title": "Wrinkles of the brow",
+  "kind": "Skin",
+  "use": "Five long furrows across a forehead with rolls of flesh between them, broken and unlike. Turn it with the brow line.",
+  "width_mm": 64.0,
+  "length_mm": 42.0,
+  "low_mm": -1.4399,
+  "high_mm": 1.0927,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

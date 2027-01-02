@@ -1,0 +1,14 @@
+{
+  "name": "Oak_Ridges",
+  "title": "Oak Ridges",
+  "kind": "Wood",
+  "use": "Rough oak bark with ridges along the picture, over a trunk or a limb. It repeats every 120 mm, so it is too coarse for small things.",
+  "width_mm": 120.0,
+  "length_mm": 120.0,
+  "low_mm": -2.9778,
+  "high_mm": 4.6194,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Rosette_Gothic",
+  "title": "Gothic rosette",
+  "kind": "Ornament",
+  "use": "Tracery of four foils in a ring, with a leaf in each, put once: windows, chests, doors, church-like armour. It is sunk 1 mm below its rim.",
+  "width_mm": 54.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 4.981,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

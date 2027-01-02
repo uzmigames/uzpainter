@@ -1,0 +1,14 @@
+{
+  "name": "Leaf_With_Holes",
+  "title": "Broad leaf with holes",
+  "kind": "Nature",
+  "use": "A great heart-shaped leaf of the jungle, slit from its border and holed beside the rib. For plants, temples and prints on cloth.",
+  "width_mm": 72.0,
+  "length_mm": 100.0,
+  "low_mm": 0.0,
+  "high_mm": 3.105,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

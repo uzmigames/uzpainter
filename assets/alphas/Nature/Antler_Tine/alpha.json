@@ -1,0 +1,14 @@
+{
+  "name": "Antler_Tine",
+  "title": "Antler tine",
+  "kind": "Nature",
+  "use": "One tine of an antler: pearled and grooved at its foot, smooth and polished at the point. For trophies, knife grips, crowns and old carvings.",
+  "width_mm": 52.0,
+  "length_mm": 116.0,
+  "low_mm": 0.0,
+  "high_mm": 8.5592,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

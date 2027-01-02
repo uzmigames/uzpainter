@@ -1,0 +1,14 @@
+{
+  "name": "Crack_Branching",
+  "title": "Branching crack",
+  "kind": "Damage",
+  "use": "A crack that forks again and again like a river: stone, plaster, dried earth, old paint.",
+  "width_mm": 66.0,
+  "length_mm": 66.0,
+  "low_mm": -2.7037,
+  "high_mm": 0.133,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

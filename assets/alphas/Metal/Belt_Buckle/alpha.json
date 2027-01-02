@@ -1,0 +1,14 @@
+{
+  "name": "Belt_Buckle",
+  "title": "Belt buckle",
+  "kind": "Metal",
+  "use": "A belt buckle with its tongue, put once over a strap, which goes across the picture. It is 46 x 36 mm; its opening lies at the level of the surface, so the strap has to be there already.",
+  "width_mm": 46.0,
+  "length_mm": 36.0,
+  "low_mm": -0.3103,
+  "high_mm": 6.4275,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

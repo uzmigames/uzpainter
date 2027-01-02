@@ -1,0 +1,14 @@
+{
+  "name": "Stud_Pyramid",
+  "title": "Pyramid stud",
+  "kind": "Metal",
+  "use": "A pointed square stud on its plate, at a point or in rows: gauntlets, belts, gates.",
+  "width_mm": 16.0,
+  "length_mm": 16.0,
+  "low_mm": 0.0,
+  "high_mm": 6.8822,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

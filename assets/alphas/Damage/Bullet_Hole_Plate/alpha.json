@@ -1,0 +1,14 @@
+{
+  "name": "Bullet_Hole_Plate",
+  "title": "Bullet hole in plate",
+  "kind": "Damage",
+  "use": "A round hole shot through metal: the plate dished in, the lip thrown up in torn petals, hair cracks.",
+  "width_mm": 30.0,
+  "length_mm": 30.0,
+  "low_mm": -6.0,
+  "high_mm": 1.8162,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

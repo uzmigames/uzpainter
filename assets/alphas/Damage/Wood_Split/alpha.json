@@ -1,0 +1,14 @@
+{
+  "name": "Wood_Split",
+  "title": "Split in wood",
+  "kind": "Damage",
+  "use": "A beam that opened along its grain: two cracks that pass each other, splinters across them, the grain bent aside. The grain goes up.",
+  "width_mm": 42.0,
+  "length_mm": 76.0,
+  "low_mm": -4.8999,
+  "high_mm": 0.6907,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

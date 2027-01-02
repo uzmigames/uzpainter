@@ -1,0 +1,14 @@
+{
+  "name": "Acanthus_Leaf",
+  "title": "Acanthus leaf",
+  "kind": "Ornament",
+  "use": "An acanthus leaf as carvers cut it, put once: capitals, corners, the ends of a scroll. It is 58 x 68 mm and stands 8.3 mm high, so keep room around it.",
+  "width_mm": 58.0,
+  "length_mm": 68.0,
+  "low_mm": 0.0,
+  "high_mm": 8.3008,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

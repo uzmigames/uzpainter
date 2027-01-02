@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Snake_Keeled",
+  "title": "Field of keeled snake scales",
+  "kind": "Scales",
+  "use": "Slender ridged scales of a viper in slanting rows. For snakes, necks and tails; the rows look toward the tail.",
+  "width_mm": 60.0,
+  "length_mm": 66.0,
+  "low_mm": 0.6868,
+  "high_mm": 3.2226,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

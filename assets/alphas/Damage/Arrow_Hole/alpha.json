@@ -1,0 +1,14 @@
+{
+  "name": "Arrow_Hole",
+  "title": "Arrow hole with a torn rim",
+  "kind": "Damage",
+  "use": "Where an arrow went through leather or sheet: a four-sided hole, five tears that run out, the flaps pressed in and up between them.",
+  "width_mm": 30.0,
+  "length_mm": 30.0,
+  "low_mm": -5.5,
+  "high_mm": 1.6385,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

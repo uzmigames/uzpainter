@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Bristle_Dry",
+  "title": "Dry bristle tip",
+  "kind": "Brush_Tips",
+  "use": "The ends of a dry brush: hairs stuck together in tufts, with gaps between. It leaves broken streaks along the stroke.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 0.8126,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

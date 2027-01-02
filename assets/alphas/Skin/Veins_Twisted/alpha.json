@@ -1,0 +1,14 @@
+{
+  "name": "Veins_Twisted",
+  "title": "Thick twisted veins",
+  "kind": "Skin",
+  "use": "Swollen veins that coil and knot and stand far out: trolls, strong arms, old legs, a heart.",
+  "width_mm": 52.0,
+  "length_mm": 76.0,
+  "low_mm": -0.3669,
+  "high_mm": 3.6268,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

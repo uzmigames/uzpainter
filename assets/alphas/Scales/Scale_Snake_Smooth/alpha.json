@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Snake_Smooth",
+  "title": "Smooth snake scale",
+  "kind": "Scales",
+  "use": "One polished scale of a python: no ridge, a soft back and hardly a line on it. For calm places and the head of a snake.",
+  "width_mm": 36.0,
+  "length_mm": 45.0,
+  "low_mm": -0.0396,
+  "high_mm": 6.6419,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

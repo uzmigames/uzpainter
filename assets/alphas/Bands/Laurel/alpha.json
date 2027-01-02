@@ -1,0 +1,14 @@
+{
+  "name": "Laurel",
+  "title": "Laurel",
+  "kind": "Bands",
+  "use": "Laurel leaves in threes with their berries, one bundle over the next, along a line: wreaths, frames, helms of victors.",
+  "width_mm": 15.0,
+  "length_mm": 24.0,
+  "low_mm": 0.0,
+  "high_mm": 3.5641,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

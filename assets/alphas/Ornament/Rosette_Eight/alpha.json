@@ -1,0 +1,14 @@
+{
+  "name": "Rosette_Eight",
+  "title": "Rosette of eight petals",
+  "kind": "Ornament",
+  "use": "A flower of eight petals over eight more, put once: the middle of a shield, a boss, a corner of a frame. It is 46 mm wide and stands 6.5 mm high.",
+  "width_mm": 46.0,
+  "length_mm": 46.0,
+  "low_mm": 0.0,
+  "high_mm": 6.4844,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Laid_Rope",
+  "title": "Laid Rope",
+  "kind": "Bands",
+  "use": "A cord of laid strands along a line. Do not take it round a bend tighter than the cord is wide.",
+  "width_mm": 14.0,
+  "length_mm": 38.5,
+  "low_mm": 0.0,
+  "high_mm": 6.6718,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

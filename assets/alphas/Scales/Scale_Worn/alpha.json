@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Worn",
+  "title": "Worn scale, chipped",
+  "kind": "Scales",
+  "use": "An old scale whose free edge is broken out in many places, with splits and shallow hollows. Strew a few among whole ones.",
+  "width_mm": 44.0,
+  "length_mm": 48.0,
+  "low_mm": -0.0489,
+  "high_mm": 3.3418,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

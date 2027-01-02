@@ -1,0 +1,14 @@
+{
+  "name": "Row_Belly_Plates",
+  "title": "Row of belly plates",
+  "kind": "Scales",
+  "use": "The ladder of wide plates under a snake or a dragon, each edge over the next. Draw it along the middle of the belly.",
+  "width_mm": 50.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 2.9442,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

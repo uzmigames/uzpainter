@@ -1,0 +1,14 @@
+{
+  "name": "Feather_Covert",
+  "title": "Covert Feather",
+  "kind": "Nature",
+  "use": "A broad feather from the cover of the griffin's wing: shaft, combed barbs, a few deep partings and a nick beside the tip. Lay it in rows over the roots of the long feathers.",
+  "width_mm": 140.0,
+  "length_mm": 460.0,
+  "low_mm": 0.0,
+  "high_mm": 6.2565,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, from a sculpture of our own"
+  }
+}

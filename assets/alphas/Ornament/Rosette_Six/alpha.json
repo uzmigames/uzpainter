@@ -1,0 +1,14 @@
+{
+  "name": "Rosette_Six",
+  "title": "Whirling rosette of six petals",
+  "kind": "Ornament",
+  "use": "Six curved petals that turn about a knob, each over the next: wheels, shields, the end of a hilt.",
+  "width_mm": 50.0,
+  "length_mm": 50.0,
+  "low_mm": 0.0,
+  "high_mm": 6.4656,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Bolt_Square",
+  "title": "Square bolt",
+  "kind": "Metal",
+  "use": "A forged bolt with a square head on a square plate, put once: wagons, gates, siege engines.",
+  "width_mm": 24.0,
+  "length_mm": 24.0,
+  "low_mm": -0.1222,
+  "high_mm": 6.9092,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

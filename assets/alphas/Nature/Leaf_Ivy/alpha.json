@@ -1,0 +1,14 @@
+{
+  "name": "Leaf_Ivy",
+  "title": "Ivy leaf",
+  "kind": "Nature",
+  "use": "One ivy leaf with five blunt points and pale raised veins. Strew it over walls, trunks, ruins and frames.",
+  "width_mm": 62.0,
+  "length_mm": 78.0,
+  "low_mm": 0.0,
+  "high_mm": 3.2037,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

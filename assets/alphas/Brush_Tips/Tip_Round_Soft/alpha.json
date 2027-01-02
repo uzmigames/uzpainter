@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Round_Soft",
+  "title": "Soft round tip",
+  "kind": "Brush_Tips",
+  "use": "The plain soft tip: full in the middle and gone at the edge. For building up form and for smooth strokes.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 0.9994,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

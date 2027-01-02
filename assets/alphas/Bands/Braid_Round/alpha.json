@@ -1,0 +1,14 @@
+{
+  "name": "Braid_Round",
+  "title": "Round braid of four cords",
+  "kind": "Bands",
+  "use": "A thick round braid of twisted cords that meet in the middle, along a line: bell pulls, lanyards, handles.",
+  "width_mm": 15.0,
+  "length_mm": 20.0,
+  "low_mm": 0.0,
+  "high_mm": 5.1415,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

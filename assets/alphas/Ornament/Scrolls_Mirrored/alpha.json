@@ -1,0 +1,14 @@
+{
+  "name": "Scrolls_Mirrored",
+  "title": "Pair of scrolls with a palm",
+  "kind": "Ornament",
+  "use": "Two scrolls that leave one stem, with a palm between them and a drop below, put once: the head of a frame, a lock plate, a crest.",
+  "width_mm": 64.0,
+  "length_mm": 52.0,
+  "low_mm": 0.0,
+  "high_mm": 6.1873,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

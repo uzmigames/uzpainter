@@ -1,0 +1,14 @@
+{
+  "name": "Rivet_On_Washer",
+  "title": "Domed rivet on a washer",
+  "kind": "Metal",
+  "use": "A hammered rivet with a round head on a loose washer, at a point or in a row. Scale it to the plate.",
+  "width_mm": 18.0,
+  "length_mm": 18.0,
+  "low_mm": -0.0995,
+  "high_mm": 4.6135,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

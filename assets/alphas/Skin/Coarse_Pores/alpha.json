@@ -1,0 +1,14 @@
+{
+  "name": "Coarse_Pores",
+  "title": "Coarse Pores",
+  "kind": "Skin",
+  "use": "Skin with large pores and creases, over a region of a body or a face.",
+  "width_mm": 24.0,
+  "length_mm": 24.0,
+  "low_mm": -0.4162,
+  "high_mm": 0.2183,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Double_Stitch",
+  "title": "Two rows of stitches",
+  "kind": "Bands",
+  "use": "Two rows of fine stitches, and the hide that swells between them, along a line: harness, boots, armour of leather.",
+  "width_mm": 11.0,
+  "length_mm": 20.0,
+  "low_mm": -0.8868,
+  "high_mm": 0.9209,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

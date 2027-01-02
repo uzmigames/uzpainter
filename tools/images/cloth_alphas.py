@@ -1,8 +1,8 @@
-"""Draws the cloths of the alpha library: woven, knitted, quilted and chain mail.
+"""Draws the cloths of the alpha library: woven, knitted, quilted, chain mail and leather.
 
 Each is a folder `Cloth/<Name>` with `height.png` (16-bit grey) and `alpha.json`, the format of
 section 10 of `src/python/PAINT.md`. They repeat on both sides. Everything is computed here from
-the way the threads run; no picture of another is read.
+the way the threads run or the grain lies; no picture of another is read.
 
     python -m tools.images.cloth_alphas <folder of the library> [name ...]
 """
@@ -144,6 +144,79 @@ def quilted() -> Floats:
     return out
 
 
+def cells(
+    count: int, seed: int, long: float = 1.0, bend: float = 0.0
+) -> tuple[Floats, Floats, Floats]:
+    """Cells round `count` by `count` strewn points: how far the edge is, in steps, and two chances.
+
+    A cell is `long` times as wide as high, and its edges waver by `bend` steps. The chances are one
+    number for the whole cell each.
+    """
+    rng = np.random.default_rng(seed)
+    down = round(count * long)
+    at = rng.uniform(0.12, 0.88, (down, count, 2))
+    chance = rng.uniform(0, 1, (down, count, 2))
+    y, x = (np.mgrid[0:SIDE, 0:SIDE] + 0.5) / SIDE
+    x = x * count + bend * (waves(seed + 50, count) + 2 * waves(seed + 51, count // 3))
+    y = y * down + bend * (waves(seed + 52, count) + 2 * waves(seed + 53, count // 3))
+    near = np.full((SIDE, SIDE), np.inf)
+    second = near.copy()
+    mine = np.zeros((SIDE, SIDE, 2))
+    for row in range(-2, 3):
+        for column in range(-2, 3):
+            r, c = np.floor(y).astype(int) + row, np.floor(x).astype(int) + column
+            point = at[r % down, c % count]
+            far = np.hypot(c + point[..., 0] - x, r + point[..., 1] - y)
+            first = far < near
+            second = np.where(first, near, np.minimum(second, far))
+            near = np.where(first, far, near)
+            mine = np.where(first[..., None], chance[r % down, c % count], mine)
+    edge: Floats = second - near
+    return edge, mine[..., 0], mine[..., 1]
+
+
+def waves(seed: int, turns: int) -> Floats:
+    """Soft unevenness from -1 to 1 that fits the tile, of at most `turns` waves across it."""
+    rng = np.random.default_rng(seed)
+    y, x = (np.mgrid[0:SIDE, 0:SIDE] + 0.5) / SIDE
+    out = np.zeros((SIDE, SIDE))
+    for _ in range(14):
+        across, along = rng.integers(-turns, turns + 1, 2)
+        out += np.cos(2 * np.pi * (across * x + along * y + rng.uniform()))
+    soft: Floats = out / np.abs(out).max()
+    return soft
+
+
+def soft(mm: Floats, sigma: float) -> Floats:
+    """Blurred by `sigma` texels, round the edges of the tile."""
+    rim = int(4 * sigma) + 1
+    out = cv2.GaussianBlur(np.pad(mm, rim, mode="wrap"), (0, 0), sigma)
+    return np.asarray(out[rim:-rim, rim:-rim], dtype=np.float64)
+
+
+def pebbled() -> Floats:
+    """Leather with a round grain: soft pads of unlike height, and a few deeper folds."""
+    edge, tall, _ = cells(26, 11, bend=0.3)
+    fold, _, open_ = cells(5, 14, bend=0.5)
+    pad = np.clip(edge / 0.8, 0, 1)
+    out: Floats = (0.34 + 0.2 * tall) * np.sqrt(1 - (1 - pad) ** 2)
+    out += 0.14 * open_ * np.clip(fold / 0.16, 0, 1) + 0.1 * waves(13, 4)
+    fine: Floats = 0.012 * waves(15, 160)
+    return soft(out, 3.2) + fine
+
+
+def creased() -> Floats:
+    """Smooth leather that was worn: a fine soft grain, pulled to one side, and creases along it."""
+    grain, tall, _ = cells(40, 21, long=1.5, bend=0.3)
+    large, _, open_ = cells(11, 22, long=1.8, bend=0.35)
+    pad = np.clip(grain / 0.8, 0, 1)
+    # A crease that stands out would show how the tile repeats.
+    bent = np.clip(large / 0.2, 0, 1)
+    out: Floats = (0.08 + 0.07 * tall) * np.sqrt(1 - (1 - pad) ** 2)
+    out += (0.05 + 0.06 * open_) * bent * (2 - bent) + 0.04 * waves(23, 5)
+    return soft(out, 2.2)
+
+
 def places(count: int) -> tuple[npt.NDArray[np.int_], npt.NDArray[np.int_]]:
     row, column = np.mgrid[0:count, 0:count]
     return row, column
@@ -220,6 +293,18 @@ CLOTHS: dict[str, Callable[[], Cloth]] = {
         80,
         80,
         quilted(),
+    ),
+    "Leather_Pebbled": lambda: Cloth(
+        "Boots, belts, saddles and bags of thick hide: round pads of 2 mm between furrows.",
+        52,
+        52,
+        pebbled(),
+    ),
+    "Leather_Creased": lambda: Cloth(
+        "Gloves, jackets and straps of thin worn leather: a fine grain, creases across the tile.",
+        48,
+        48,
+        creased(),
     ),
 }
 

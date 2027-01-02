@@ -1,0 +1,14 @@
+{
+  "name": "Fine_Pores",
+  "title": "Fine Pores",
+  "kind": "Skin",
+  "use": "Small pores for skin that is seen close, such as a face or a hand.",
+  "width_mm": 20.0,
+  "length_mm": 20.0,
+  "low_mm": -0.2499,
+  "high_mm": 0.1581,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

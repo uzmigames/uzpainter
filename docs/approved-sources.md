@@ -270,6 +270,7 @@ Not implementation inputs; they may be named only as `historical context`. Cited
 | QH-PROC-MATERIAL-SURVEY | `docs/analysis/proc-material-families/02-material-channel-survey-2026-11-11.md` | Not cited; not audited. Diagnostic counts of a private reference survey for `phase3.3_procedural-families` item 2.16 |
 | QH-PROC-MATERIAL-CHANNELS | `docs/analysis/proc-material-families/03-material-channels-2026-11-11.md` | Not cited; not audited. Working note of `phase3.3_procedural-families` item 2.16 on material channels |
 | QH-STAMPS | `docs/analysis/stamps/README.md` | Not cited; not audited. Our own proof of 2027-01-02 |
+| QH-ALPHAS | `docs/alphas/README.md` | Not cited; not audited. Our own guide to the library of alphas |
 | QH-UPSCALED | `docs/analysis/upscaled-textures/README.md` | Not cited; not audited. Our own measurement of 2027-01-02 |
 
 ### Q3. Uncleared historical revisions

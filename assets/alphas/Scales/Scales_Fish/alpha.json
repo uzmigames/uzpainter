@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Fish",
+  "title": "Field of fish scales",
+  "kind": "Scales",
+  "use": "Round overlapping scales of a carp with fine rings and grooves, no two alike. Fill a flank with it, the rows toward the tail.",
+  "width_mm": 64.0,
+  "length_mm": 60.0,
+  "low_mm": 0.9093,
+  "high_mm": 2.6638,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

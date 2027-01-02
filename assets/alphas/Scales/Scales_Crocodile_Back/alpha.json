@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Crocodile_Back",
+  "title": "Crocodile back",
+  "kind": "Scales",
+  "use": "Keeled bony plates in rings across the back, each lying over the front of the next. The keels make lines along the body and rise toward the tail; for crocodiles and heavy dragons.",
+  "width_mm": 92.0,
+  "length_mm": 96.0,
+  "low_mm": 0.0,
+  "high_mm": 9.3347,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

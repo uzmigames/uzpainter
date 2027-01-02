@@ -1,0 +1,14 @@
+{
+  "name": "Bead_And_Reel",
+  "title": "Bead and reel",
+  "kind": "Bands",
+  "use": "The old moulding of one long bead and two reels by turns, along a line: frames, columns, chests.",
+  "width_mm": 9.0,
+  "length_mm": 15.0,
+  "low_mm": 0.0,
+  "high_mm": 3.5925,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

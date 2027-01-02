@@ -1,0 +1,14 @@
+{
+  "name": "Scroll_With_Leaves",
+  "title": "Scroll with leaves",
+  "kind": "Ornament",
+  "use": "A carved scroll with leaves, on wood, stone or metal.",
+  "width_mm": 76.0,
+  "length_mm": 60.0,
+  "low_mm": 0.0,
+  "high_mm": 5.8468,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

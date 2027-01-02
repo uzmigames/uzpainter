@@ -1,0 +1,14 @@
+{
+  "name": "Rivet",
+  "title": "Rivet",
+  "kind": "Metal",
+  "use": "One rivet head, at a point or in a row along a line with 'step_mm'.",
+  "width_mm": 12.0,
+  "length_mm": 12.0,
+  "low_mm": -0.0833,
+  "high_mm": 2.396,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

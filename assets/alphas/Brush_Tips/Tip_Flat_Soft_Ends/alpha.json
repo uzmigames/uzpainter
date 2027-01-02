@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Flat_Soft_Ends",
+  "title": "Flat tip with soft ends",
+  "kind": "Brush_Tips",
+  "use": "A wide flat tip whose two ends run out to nothing, so that strokes side by side leave no line between them.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 1.0003,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

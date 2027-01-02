@@ -1,0 +1,14 @@
+{
+  "name": "Screw_Cross",
+  "title": "Cross-slot screw",
+  "kind": "Metal",
+  "use": "A screw with a cross recess, put once: machines, cases, instruments. Turn each one a little.",
+  "width_mm": 14.0,
+  "length_mm": 14.0,
+  "low_mm": -0.0044,
+  "high_mm": 2.6101,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

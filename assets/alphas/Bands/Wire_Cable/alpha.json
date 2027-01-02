@@ -1,0 +1,14 @@
+{
+  "name": "Wire_Cable",
+  "title": "Wire cable",
+  "kind": "Bands",
+  "use": "A steel cable of six strands of seven wires, hard and even, along a line: cranes, lifts, machines.",
+  "width_mm": 11.0,
+  "length_mm": 27.0,
+  "low_mm": 0.0,
+  "high_mm": 4.5957,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

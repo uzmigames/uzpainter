@@ -1,0 +1,14 @@
+{
+  "name": "Leather_Pebbled",
+  "title": "Leather Pebbled",
+  "kind": "Cloth",
+  "use": "Boots, belts, saddles and bags of thick hide: round pads of 2 mm between furrows.",
+  "width_mm": 52,
+  "length_mm": 52,
+  "low_mm": -0.333,
+  "high_mm": 0.333,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Flower_Rose",
+  "title": "Rose",
+  "kind": "Nature",
+  "use": "An open rose from above, its petals lying over each other round a closed heart. For carving, jewels, tiles and tooled leather.",
+  "width_mm": 52.0,
+  "length_mm": 52.0,
+  "low_mm": 0.0,
+  "high_mm": 10.4,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

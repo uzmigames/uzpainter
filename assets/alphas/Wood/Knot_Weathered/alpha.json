@@ -1,0 +1,14 @@
+{
+  "name": "Knot_Weathered",
+  "title": "Knot in weathered wood",
+  "kind": "Wood",
+  "use": "A grey old board: the grain flows round a cracked knot, soft wood washed out between the hard lines. For doors, beams, ships and fences.",
+  "width_mm": 72.0,
+  "length_mm": 56.0,
+  "low_mm": -0.7416,
+  "high_mm": 5.2,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

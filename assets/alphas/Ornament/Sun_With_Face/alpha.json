@@ -1,0 +1,14 @@
+{
+  "name": "Sun_With_Face",
+  "title": "Sun with a face",
+  "kind": "Ornament",
+  "use": "A sun with a calm face and sixteen flames; it goes with Crescent_Moon.",
+  "width_mm": 54.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 7.7209,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

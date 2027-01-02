@@ -1,0 +1,14 @@
+{
+  "name": "Claw_Marks",
+  "title": "Claw marks",
+  "kind": "Damage",
+  "use": "One blow of a paw with four claws, put once on skin, hide or wood: it begins above and runs out below. It is 50 x 64 mm and 2.9 mm deep, so keep it off thin walls.",
+  "width_mm": 50.0,
+  "length_mm": 64.0,
+  "low_mm": -2.9492,
+  "high_mm": 3.1049,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

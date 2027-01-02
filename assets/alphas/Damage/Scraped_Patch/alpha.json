@@ -1,0 +1,14 @@
+{
+  "name": "Scraped_Patch",
+  "title": "Scraped patch",
+  "kind": "Damage",
+  "use": "A broad graze where something was dragged from left to right: many furrows side by side, the crumbs pushed up at the end.",
+  "width_mm": 56.0,
+  "length_mm": 32.0,
+  "low_mm": -2.2148,
+  "high_mm": 0.2999,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

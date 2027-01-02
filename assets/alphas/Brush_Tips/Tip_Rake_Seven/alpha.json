@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Rake_Seven",
+  "title": "Uneven rake of seven",
+  "kind": "Brush_Tips",
+  "use": "Seven points of unlike width and height. One stroke lays down a lock of hair or a bundle of fibres that does not look combed.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 0.9984,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

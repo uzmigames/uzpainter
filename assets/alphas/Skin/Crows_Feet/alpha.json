@@ -1,0 +1,14 @@
+{
+  "name": "Crows_Feet",
+  "title": "Crow's feet",
+  "kind": "Skin",
+  "use": "Folds that fan out from the outer corner of an eye, which lies at the left. Mirror it for the other eye.",
+  "width_mm": 46.0,
+  "length_mm": 44.0,
+  "low_mm": -1.2479,
+  "high_mm": 1.2429,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

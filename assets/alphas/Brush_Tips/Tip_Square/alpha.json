@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Square",
+  "title": "Square tip",
+  "kind": "Brush_Tips",
+  "use": "A square tip with a short edge. It makes flat bands and planes when the stroke goes straight.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 1.0,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

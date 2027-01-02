@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Belly_Plate",
+  "title": "Broad belly plate",
+  "kind": "Scales",
+  "use": "One of the wide plates on which a snake or a dragon crawls: a thick rear edge and worn lines along it. Set one after the other under the belly.",
+  "width_mm": 64.0,
+  "length_mm": 29.0,
+  "low_mm": -0.0682,
+  "high_mm": 2.7272,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

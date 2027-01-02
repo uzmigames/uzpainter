@@ -1,0 +1,14 @@
+{
+  "name": "Chain_Anchor",
+  "title": "Heavy anchor chain",
+  "kind": "Bands",
+  "use": "Thick links with a stud in the middle, pitted by the sea, along a line: ships, harbours, a beast that is held.",
+  "width_mm": 24.0,
+  "length_mm": 35.0,
+  "low_mm": 0.0,
+  "high_mm": 7.7681,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

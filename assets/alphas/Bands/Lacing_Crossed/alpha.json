@@ -1,0 +1,14 @@
+{
+  "name": "Lacing_Crossed",
+  "title": "Crossed lacing",
+  "kind": "Bands",
+  "use": "A lace that crosses between two rows of eyelets over an open gap, along a line: boots, bodices, bracers.",
+  "width_mm": 18.0,
+  "length_mm": 20.0,
+  "low_mm": 0.0,
+  "high_mm": 3.2499,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

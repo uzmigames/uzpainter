@@ -73,3 +73,20 @@ What it taught:
 - A wide picture is still squeezed on the inner side of a sharp fold, as the third knot of the picture at the top right shows. A
   narrow cord is not.
 - An open band ends in a straight cut. `taper_mm`, `fade_mm` or a stamp on its end hide it.
+
+# The library on a garment
+
+Task `phase7d_alpha-library`. The mantle again, as leather, 4096 texels; a test paint, the finished model did not change.
+
+![The mantle in leather, with a thong, a seam, ornaments and runes](leather.jpg)
+
+`Leather_Pebbled` of our own at 1.6 times its size, `Braid_Of_Three`, `Double_Stitch`, `Laurel`, `Scrolls_Mirrored`, `Sun_With_Face`,
+`Rivet_Faceted` and three runes, which go into the leather. All 199 alphas are in `docs/alphas/README.md`.
+
+What it taught:
+
+- The test of the joins found a tile that did not join, `Crossing_Wrinkles`: a step of 0.02 mm, which shows as a line under low light.
+  It stayed out.
+- A grain with a few deep creases shows at once how its tile repeats. Creases of nearly the same depth do not.
+- The library takes 66 MB, and its pictures cannot be packed further. The installer of 0.2.0, without it, has 57 MB, so the next one
+  will have about 123 MB. That is a sum and not a measurement.

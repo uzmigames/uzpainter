@@ -1,0 +1,14 @@
+{
+  "name": "Neck_Rings",
+  "title": "Rings of a neck",
+  "kind": "Skin",
+  "use": "Long bowed folds that go round a neck with soft rolls between them; they die out at both sides.",
+  "width_mm": 72.0,
+  "length_mm": 48.0,
+  "low_mm": -2.4157,
+  "high_mm": 1.414,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

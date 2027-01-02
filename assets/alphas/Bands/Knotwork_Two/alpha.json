@@ -1,0 +1,14 @@
+{
+  "name": "Knotwork_Two",
+  "title": "Knotwork of two strands",
+  "kind": "Bands",
+  "use": "Two flat bands that wind round each other between narrow rims, along a line: hilts, collars, stones.",
+  "width_mm": 15.0,
+  "length_mm": 20.0,
+  "low_mm": 0.0,
+  "high_mm": 2.9672,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

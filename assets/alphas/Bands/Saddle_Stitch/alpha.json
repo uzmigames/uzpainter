@@ -1,0 +1,14 @@
+{
+  "name": "Saddle_Stitch",
+  "title": "Saddle stitch",
+  "kind": "Bands",
+  "use": "One row of heavy waxed thread that lies on the leather and goes down into pricked holes, along a line: belts, sheaths, saddles.",
+  "width_mm": 9.0,
+  "length_mm": 21.0,
+  "low_mm": -1.0141,
+  "high_mm": 1.0667,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Rosette_Five",
+  "title": "Rosette of five petals",
+  "kind": "Ornament",
+  "use": "A rose of five cupped petals with rolled rims over five sepals, put once: brooches, hilts, carved frames.",
+  "width_mm": 50.0,
+  "length_mm": 50.0,
+  "low_mm": 0.0,
+  "high_mm": 6.2789,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

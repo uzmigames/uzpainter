@@ -1,0 +1,14 @@
+{
+  "name": "Arrow_Heads",
+  "title": "Row of arrow heads",
+  "kind": "Bands",
+  "use": "Arrow heads that follow one another on a shaft, along a line: belts, warriors' shields, signs of a way.",
+  "width_mm": 13.0,
+  "length_mm": 22.0,
+  "low_mm": 0.0,
+  "high_mm": 2.9349,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

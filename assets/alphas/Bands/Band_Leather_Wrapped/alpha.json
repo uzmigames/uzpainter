@@ -1,0 +1,14 @@
+{
+  "name": "Band_Leather_Wrapped",
+  "title": "Leather Wrapping",
+  "kind": "Bands",
+  "use": "One turn of the leather strip round the staff of the Great Ram, with its edge, a crease and the grain. It repeats along; roll it up a grip, a shaft or a handle as wide as the side that is seen.",
+  "width_mm": 31.0,
+  "length_mm": 38.0,
+  "low_mm": -1.4112,
+  "high_mm": 1.7531,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, from a sculpture of our own"
+  }
+}

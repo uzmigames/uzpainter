@@ -1,0 +1,14 @@
+{
+  "name": "Rosette_Four",
+  "title": "Rosette of four petals",
+  "kind": "Ornament",
+  "use": "A flower of four broad petals with a notch in each, and a pointed leaf between them, put once: crossings of a frame, a boss, a ceiling.",
+  "width_mm": 50.0,
+  "length_mm": 50.0,
+  "low_mm": -0.195,
+  "high_mm": 6.2299,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

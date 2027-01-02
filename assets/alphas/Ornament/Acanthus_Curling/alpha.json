@@ -1,0 +1,14 @@
+{
+  "name": "Acanthus_Curling",
+  "title": "Curling acanthus leaf",
+  "kind": "Ornament",
+  "use": "An acanthus leaf whose tip rolls in, put once: brackets, crests of helms, the start of a scroll.",
+  "width_mm": 72.0,
+  "length_mm": 70.0,
+  "low_mm": 0.0,
+  "high_mm": 7.4002,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Fern_Frond",
+  "title": "Fern frond",
+  "kind": "Nature",
+  "use": "One frond of a fern, its side leaves set with small rounded ones to the tip. For undergrowth, fossils and ornament.",
+  "width_mm": 70.0,
+  "length_mm": 120.0,
+  "low_mm": 0.0,
+  "high_mm": 2.0998,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

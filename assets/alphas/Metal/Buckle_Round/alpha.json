@@ -1,0 +1,14 @@
+{
+  "name": "Buckle_Round",
+  "title": "Round buckle",
+  "kind": "Metal",
+  "use": "A round buckle with a twisted ring and one tongue, put once over a strap that goes across the picture. The ground inside the ring stays at the level of the surface.",
+  "width_mm": 42.0,
+  "length_mm": 42.0,
+  "low_mm": 0.0,
+  "high_mm": 5.9844,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

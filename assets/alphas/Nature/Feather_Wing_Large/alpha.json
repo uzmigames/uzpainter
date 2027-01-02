@@ -1,0 +1,14 @@
+{
+  "name": "Feather_Wing_Large",
+  "title": "Large Wing Feather",
+  "kind": "Nature",
+  "use": "A long flight feather, bent to one side, with a strong shaft and two splits in its narrow vane. For the outer rows of a wing; mirrored for the other wing.",
+  "width_mm": 240.0,
+  "length_mm": 1100.0,
+  "low_mm": -11.9436,
+  "high_mm": 20.0215,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, from a sculpture of our own"
+  }
+}

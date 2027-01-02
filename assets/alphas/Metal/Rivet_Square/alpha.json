@@ -1,0 +1,14 @@
+{
+  "name": "Rivet_Square",
+  "title": "Square rivet, hammered",
+  "kind": "Metal",
+  "use": "A square rivet head as a smith leaves it, with four faces and the marks of the hammer, put once or in a row: doors, chests, heavy armour.",
+  "width_mm": 16.0,
+  "length_mm": 16.0,
+  "low_mm": -0.0043,
+  "high_mm": 4.1059,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

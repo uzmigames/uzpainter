@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Snake_Keeled",
+  "title": "Keeled snake scale",
+  "kind": "Scales",
+  "use": "One slender scale of a viper with a straight ridge and two small pits near the tip. For single scales that stand out of a field, and for brows.",
+  "width_mm": 34.0,
+  "length_mm": 48.0,
+  "low_mm": -0.0285,
+  "high_mm": 9.2878,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

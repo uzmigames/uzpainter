@@ -1,0 +1,14 @@
+{
+  "name": "Link_Chain",
+  "title": "Link Chain",
+  "kind": "Bands",
+  "use": "A chain that lies flat on the surface, along a line as a band. It is a height only, so nothing passes under a link; its ends are cut straight, and whole pictures are fitted to the length of the way.",
+  "width_mm": 14.0,
+  "length_mm": 28.0,
+  "low_mm": 0.0,
+  "high_mm": 3.1776,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

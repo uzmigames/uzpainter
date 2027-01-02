@@ -1,0 +1,14 @@
+{
+  "name": "Ivy_Winding",
+  "title": "Ivy on a winding stem",
+  "kind": "Bands",
+  "use": "A stem that winds from side to side with a leaf of ivy in every bend, along a line: ruins, arbours, borders.",
+  "width_mm": 26.0,
+  "length_mm": 32.0,
+  "low_mm": 0.0,
+  "high_mm": 3.1918,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

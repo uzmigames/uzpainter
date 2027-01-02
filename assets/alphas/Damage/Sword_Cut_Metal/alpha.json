@@ -1,0 +1,14 @@
+{
+  "name": "Sword_Cut_Metal",
+  "title": "Sword cut in metal",
+  "kind": "Damage",
+  "use": "One clean keen cut in plate, the metal thrown up as a burr along one side, and a fine slip of the edge beside it.",
+  "width_mm": 62.0,
+  "length_mm": 30.0,
+  "low_mm": -2.646,
+  "high_mm": 2.491,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

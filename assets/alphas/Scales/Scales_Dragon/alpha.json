@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Dragon",
+  "title": "Field of dragon scales",
+  "kind": "Scales",
+  "use": "Heavy pointed shields of unlike size with ridges, old lines and broken tips. For the back and the flanks of a dragon.",
+  "width_mm": 84.0,
+  "length_mm": 80.0,
+  "low_mm": 0.57,
+  "high_mm": 9.2442,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

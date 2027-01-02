@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Chisel",
+  "title": "Chisel tip",
+  "kind": "Brush_Tips",
+  "use": "Wide and short, steep at the front and sloping behind. It cuts a step across the stroke and a flat facet along it.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 0.8777,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

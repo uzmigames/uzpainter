@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Leaf",
+  "title": "Leaf-shaped scale",
+  "kind": "Scales",
+  "use": "A long scale that ends in a fine point, with a ridge and side veins like a leaf. For elves' armour, wood spirits and slender dragons.",
+  "width_mm": 37.0,
+  "length_mm": 56.0,
+  "low_mm": -0.0312,
+  "high_mm": 7.2491,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

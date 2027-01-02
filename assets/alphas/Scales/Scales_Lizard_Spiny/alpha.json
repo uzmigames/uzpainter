@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Lizard_Spiny",
+  "title": "Field of spiny lizard scales",
+  "kind": "Scales",
+  "use": "Ridged scales whose tips end in small spines, as on a fence lizard. Rough to the eye; for necks, tails and demons.",
+  "width_mm": 60.0,
+  "length_mm": 60.0,
+  "low_mm": 0.4369,
+  "high_mm": 3.6732,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

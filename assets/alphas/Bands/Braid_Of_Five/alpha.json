@@ -1,0 +1,14 @@
+{
+  "name": "Braid_Of_Five",
+  "title": "Flat braid of five cords",
+  "kind": "Bands",
+  "use": "A flat braid of five twisted cords, along a line: belts, straps, the edge of a saddle cloth.",
+  "width_mm": 18.0,
+  "length_mm": 30.0,
+  "low_mm": 0.0,
+  "high_mm": 3.0985,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

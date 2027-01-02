@@ -1,0 +1,14 @@
+{
+  "name": "Shell_Snail",
+  "title": "Snail shell",
+  "kind": "Nature",
+  "use": "A snail shell from the side, five whorls and its open mouth with a turned lip. For gardens, rocks and trinkets.",
+  "width_mm": 46.0,
+  "length_mm": 62.0,
+  "low_mm": 0.0,
+  "high_mm": 9.4436,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Crystal_Cut",
+  "title": "Cut stone",
+  "kind": "Nature",
+  "use": "One round cut stone from above: a flat table with rings of facets about it. For rings, hilts, crowns and buckles.",
+  "width_mm": 24.0,
+  "length_mm": 24.0,
+  "low_mm": 0.0,
+  "high_mm": 6.4,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Spatter",
+  "title": "Spatter tip",
+  "kind": "Brush_Tips",
+  "use": "Drops of unlike size flung about a few large ones. Space the marks widely and turn them; for mud, blood, slag and paint.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 0.9891,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

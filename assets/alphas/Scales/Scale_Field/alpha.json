@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Field",
+  "title": "Scale Field",
+  "kind": "Scales",
+  "use": "Rows of even overlapping scales, all over a region or once as a patch.",
+  "width_mm": 60.0,
+  "length_mm": 46.8,
+  "low_mm": 0.0,
+  "high_mm": 2.6436,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

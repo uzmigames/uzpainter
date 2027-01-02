@@ -1,0 +1,14 @@
+{
+  "name": "Skin_Crocodile_Jaw",
+  "title": "Crocodile jaw skin",
+  "kind": "Skin",
+  "use": "Flat many-sided plates parted by thin grooves, with pin-hole pits and short cracks. It has no direction; for jaws, snouts and the heads of dragons.",
+  "width_mm": 70.0,
+  "length_mm": 70.0,
+  "low_mm": 0.0,
+  "high_mm": 1.8979,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

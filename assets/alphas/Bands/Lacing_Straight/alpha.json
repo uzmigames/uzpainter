@@ -1,0 +1,14 @@
+{
+  "name": "Lacing_Straight",
+  "title": "Straight lacing",
+  "kind": "Bands",
+  "use": "Bars of lace from eyelet to eyelet across a gap, and the slanted runs under them, along a line: corsets, tunics, tents.",
+  "width_mm": 18.0,
+  "length_mm": 18.0,
+  "low_mm": 0.0,
+  "high_mm": 2.5,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

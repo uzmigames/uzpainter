@@ -1,0 +1,14 @@
+{
+  "name": "Glass_Broken",
+  "title": "Broken glass",
+  "kind": "Damage",
+  "use": "A pane that was struck: straight cracks outward, short ones across them, shards at different heights around a hole.",
+  "width_mm": 88.0,
+  "length_mm": 88.0,
+  "low_mm": -2.6,
+  "high_mm": 0.8768,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

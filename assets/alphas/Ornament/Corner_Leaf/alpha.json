@@ -1,0 +1,14 @@
+{
+  "name": "Corner_Leaf",
+  "title": "Corner piece with a leaf",
+  "kind": "Ornament",
+  "use": "The corner of a moulded frame with an acanthus leaf laid over it, put once at the lower left corner; its bars end straight enough to go on with a band 6 mm wide.",
+  "width_mm": 64.0,
+  "length_mm": 64.0,
+  "low_mm": 0.0,
+  "high_mm": 7.8979,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

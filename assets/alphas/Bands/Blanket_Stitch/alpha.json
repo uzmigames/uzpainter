@@ -1,0 +1,14 @@
+{
+  "name": "Blanket_Stitch",
+  "title": "Blanket stitch",
+  "kind": "Bands",
+  "use": "Arms of thread that reach in from an edge, and a thread that runs along it from arm to arm, along a line: blankets, felt, coarse hems.",
+  "width_mm": 11.0,
+  "length_mm": 21.0,
+  "low_mm": -0.5722,
+  "high_mm": 1.7048,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

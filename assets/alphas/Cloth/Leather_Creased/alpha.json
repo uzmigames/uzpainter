@@ -1,0 +1,14 @@
+{
+  "name": "Leather_Creased",
+  "title": "Leather Creased",
+  "kind": "Cloth",
+  "use": "Gloves, jackets and straps of thin worn leather: a fine grain, creases across the tile.",
+  "width_mm": 48,
+  "length_mm": 48,
+  "low_mm": -0.1198,
+  "high_mm": 0.1198,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzPainter, tools/images/cloth_alphas.py"
+  }
+}

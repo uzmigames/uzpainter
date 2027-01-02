@@ -1,0 +1,14 @@
+{
+  "name": "Tip_Grain_Coarse",
+  "title": "Coarse grain tip",
+  "kind": "Brush_Tips",
+  "use": "Broken grains that lie close in the middle and scatter toward the edge. For rough stone, earth and cast iron.",
+  "width_mm": 10.0,
+  "length_mm": 10.0,
+  "low_mm": 0.0,
+  "high_mm": 0.6251,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

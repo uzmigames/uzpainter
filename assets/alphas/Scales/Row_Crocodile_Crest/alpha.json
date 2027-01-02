@@ -1,0 +1,14 @@
+{
+  "name": "Row_Crocodile_Crest",
+  "title": "Crocodile tail crest",
+  "kind": "Scales",
+  "use": "The side of a tail: upright blades that lean to the rear, each over the foot of the next, above the tall plates of the flank. It repeats along its length.",
+  "width_mm": 44.0,
+  "length_mm": 84.0,
+  "low_mm": 0.0,
+  "high_mm": 5.4926,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

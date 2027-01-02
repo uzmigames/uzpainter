@@ -1,0 +1,14 @@
+{
+  "name": "Pottery_Edge",
+  "title": "Broken pottery edge",
+  "kind": "Damage",
+  "use": "The edge of a broken pot: the glazed face with its lines stops at a chipped rim, and the rough grainy clay stands below it. For shards, tiles, plaster and old walls.",
+  "width_mm": 66.0,
+  "length_mm": 46.0,
+  "low_mm": 0.0,
+  "high_mm": 7.974,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

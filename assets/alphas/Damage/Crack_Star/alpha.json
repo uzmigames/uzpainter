@@ -1,0 +1,14 @@
+{
+  "name": "Crack_Star",
+  "title": "Star of a blow",
+  "kind": "Damage",
+  "use": "Cracks that run out from one crushed point: a hammer on stone, a shot on a wall, a fist on plaster.",
+  "width_mm": 60.0,
+  "length_mm": 60.0,
+  "low_mm": -2.6748,
+  "high_mm": 0.069,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

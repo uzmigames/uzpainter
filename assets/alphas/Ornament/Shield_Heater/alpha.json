@@ -1,0 +1,14 @@
+{
+  "name": "Shield_Heater",
+  "title": "Heater shield",
+  "kind": "Ornament",
+  "use": "A small shield with a raised rim, a ridge down its middle and a chevron, put once: a badge, a belt plate, a sign over a door.",
+  "width_mm": 42.0,
+  "length_mm": 52.0,
+  "low_mm": -0.0015,
+  "high_mm": 5.8753,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

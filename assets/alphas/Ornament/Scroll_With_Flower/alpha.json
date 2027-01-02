@@ -1,0 +1,14 @@
+{
+  "name": "Scroll_With_Flower",
+  "title": "Scroll that ends in a flower",
+  "kind": "Ornament",
+  "use": "A shoot that rolls up around an open flower, on wood, stone or metal.",
+  "width_mm": 72.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 5.5513,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

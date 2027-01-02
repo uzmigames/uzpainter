@@ -1,0 +1,14 @@
+{
+  "name": "Water_Splash",
+  "title": "Splash",
+  "kind": "Nature",
+  "use": "The crown of a splash from above: a torn rim with arms that end in drops. For water, blood, slime and molten metal.",
+  "width_mm": 74.0,
+  "length_mm": 74.0,
+  "low_mm": 0.0,
+  "high_mm": 5.6951,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

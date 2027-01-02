@@ -1,0 +1,14 @@
+{
+  "name": "Piped_Seam",
+  "title": "Piped seam",
+  "kind": "Bands",
+  "use": "A cord under thin leather between two pieces that are drawn to it in small folds, along a line: cushions, coats, saddles, boots.",
+  "width_mm": 13.0,
+  "length_mm": 24.0,
+  "low_mm": -0.5248,
+  "high_mm": 2.5004,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

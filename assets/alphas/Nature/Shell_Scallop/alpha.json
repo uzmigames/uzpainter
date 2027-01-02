@@ -1,0 +1,14 @@
+{
+  "name": "Shell_Scallop",
+  "title": "Scallop shell",
+  "kind": "Nature",
+  "use": "A scallop from outside: ribs that open from the hinge, crossed by lines of growth. For beaches, fountains, niches and badges.",
+  "width_mm": 78.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 7.3295,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

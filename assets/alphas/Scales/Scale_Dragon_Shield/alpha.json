@@ -1,0 +1,14 @@
+{
+  "name": "Scale_Dragon_Shield",
+  "title": "Dragon shield",
+  "kind": "Scales",
+  "use": "One heavy shield of a dragon: a blunt ridge, old growth lines, splits and small breaks at its tip. For shoulders, brows and the line of the back.",
+  "width_mm": 47.0,
+  "length_mm": 55.0,
+  "low_mm": -0.0563,
+  "high_mm": 13.8106,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

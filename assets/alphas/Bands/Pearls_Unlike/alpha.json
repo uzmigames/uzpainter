@@ -1,0 +1,14 @@
+{
+  "name": "Pearls_Unlike",
+  "title": "Pearls unlike in size",
+  "kind": "Bands",
+  "use": "Natural pearls, no two alike, with small ones between them, along a line: dresses, crowns, sea creatures.",
+  "width_mm": 11.0,
+  "length_mm": 29.353,
+  "low_mm": 0.0,
+  "high_mm": 4.0973,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

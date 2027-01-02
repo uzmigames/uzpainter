@@ -1,0 +1,14 @@
+{
+  "name": "Row_Fin_Scales",
+  "title": "Fish scales along a fin",
+  "kind": "Scales",
+  "use": "Scales that grow smaller and turn outward toward the root of a fin. Lay the small side on the fin.",
+  "width_mm": 38.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 2.0208,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

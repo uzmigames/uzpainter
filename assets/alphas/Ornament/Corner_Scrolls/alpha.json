@@ -1,0 +1,14 @@
+{
+  "name": "Corner_Scrolls",
+  "title": "Corner piece of two scrolls",
+  "kind": "Ornament",
+  "use": "Two scrolls that part from a corner leaf, put once at the lower left corner of a frame; turn or mirror it for the others.",
+  "width_mm": 54.0,
+  "length_mm": 54.0,
+  "low_mm": 0.0,
+  "high_mm": 5.3043,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

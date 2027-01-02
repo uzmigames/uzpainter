@@ -343,6 +343,7 @@ const uv_sources = [_][]const u8{
 };
 /// The numbers and the contact sheet of a paint review (`src/review/REVIEW.md`), relative to `src/`.
 const review_sources = [_][]const u8{
+    "review/alphas.cpp",
     "review/accepted.cpp",
     "review/detail.cpp",
     "review/regions.cpp",

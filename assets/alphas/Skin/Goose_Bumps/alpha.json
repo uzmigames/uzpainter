@@ -1,0 +1,14 @@
+{
+  "name": "Goose_Bumps",
+  "title": "Goose bumps",
+  "kind": "Skin",
+  "use": "Skin that rose at every hair, each small peak with its pore; lower toward the border. Fill a region with it.",
+  "width_mm": 42.0,
+  "length_mm": 42.0,
+  "low_mm": -0.2083,
+  "high_mm": 1.3646,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

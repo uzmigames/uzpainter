@@ -1,0 +1,14 @@
+{
+  "name": "Leaf_Oak",
+  "title": "Oak leaf",
+  "kind": "Nature",
+  "use": "One oak leaf with its round lobes, the veins sunk between soft swellings. For forest floors, wreaths, buckles and carved wood.",
+  "width_mm": 62.0,
+  "length_mm": 100.0,
+  "low_mm": 0.0,
+  "high_mm": 2.6635,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

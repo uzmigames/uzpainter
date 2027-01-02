@@ -1,0 +1,14 @@
+{
+  "name": "Blossom_Twig",
+  "title": "Blossom on a twig",
+  "kind": "Nature",
+  "use": "A five-petalled blossom with its stamens, a bud and two young leaves on a twig. For trees in spring, lacquer, silk and sword guards.",
+  "width_mm": 60.0,
+  "length_mm": 50.0,
+  "low_mm": -0.3,
+  "high_mm": 4.1999,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Badge_Winged",
+  "title": "Badge with wings",
+  "kind": "Ornament",
+  "use": "An oval badge between two wings of three rows of feathers, put once: helms, belts, the front of a machine.",
+  "width_mm": 84.0,
+  "length_mm": 54.0,
+  "low_mm": -0.0228,
+  "high_mm": 8.8333,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

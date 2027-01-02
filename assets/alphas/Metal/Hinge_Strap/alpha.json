@@ -1,0 +1,14 @@
+{
+  "name": "Hinge_Strap",
+  "title": "Strap hinge",
+  "kind": "Metal",
+  "use": "A forged strap hinge with a leaf point, put once on a door or a chest; the edge of the door lies under its barrel. 88 mm long.",
+  "width_mm": 88.0,
+  "length_mm": 26.0,
+  "low_mm": 0.0,
+  "high_mm": 5.9523,
+  "tiles": "no",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

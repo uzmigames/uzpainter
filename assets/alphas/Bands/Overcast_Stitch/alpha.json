@@ -1,0 +1,14 @@
+{
+  "name": "Overcast_Stitch",
+  "title": "Slanted overcast stitch",
+  "kind": "Bands",
+  "use": "Slanted threads that hold the edge of one piece down on another, along a line: patches, hems, mended clothes.",
+  "width_mm": 11.0,
+  "length_mm": 21.0,
+  "low_mm": -0.7964,
+  "high_mm": 1.9743,
+  "tiles": "along",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}

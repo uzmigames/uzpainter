@@ -1,0 +1,14 @@
+{
+  "name": "Scales_Snake_Smooth",
+  "title": "Field of smooth snake scales",
+  "kind": "Scales",
+  "use": "Polished scales of a python without a ridge. A calm field for large snakes and for the softer parts of a dragon.",
+  "width_mm": 60.0,
+  "length_mm": 60.0,
+  "low_mm": 0.696,
+  "high_mm": 2.5122,
+  "tiles": "both",
+  "source": {
+    "made_by": "UzMesh, by its own rules"
+  }
+}
