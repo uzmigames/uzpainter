@@ -50,7 +50,7 @@ Triangles in the prototype: 4,680 for a ball, 2,880 for a wet edge, 8,192 for a 
 - Very close, the edge of the orange ring round the Glutton's pupil is a little hard on one side.
 - The white right beside the iris stays almost clean, with a few very fine vessels. The white of the Llama is plain, except at the corner.
 - The knob is a simple lump. It has no fold of skin beside it that reads as one.
-- The bright wet line on the lower lid of the Glutton has a hard, stepped edge.
+- The bright wet line on the lower lid of the Glutton has a hard, stepped edge in these pictures. In UzEngine it is soft ([glutton-engine.jpg](glutton-engine.jpg)).
 - The orange ring round the Goatfiend's eye is painted on its body sheet. It is soft and flat beside the new eye, and this work does not change it.
 - At 2 m the irises of the Glutton and the Llama are brighter than today's and read well; the Goatfiend's is about the same. This is judged by eye, not measured.
 - Llama: its model is still being made. The mesh is the kept UV file and the maps are the last paint, so this row must be redone when it is ready.

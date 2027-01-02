@@ -10,18 +10,16 @@ eye_fitted.py, and this repository.
 """
 
 import json
-import math
 import struct
 import subprocess
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import cv2
 import numpy as np
 from eye_fitted import FITTED, FLESH, IRIS, KNOB, SHARE, SOURCE, balls, fitted, today
 from eye_show import HEADS
-from scipy.interpolate import CubicHermiteSpline, griddata
+from scipy.interpolate import griddata
 
 from tools.consumers.uzengine_show import Light, Piece, look_camera, show
 
@@ -29,11 +27,6 @@ MAPS = Path(FITTED).parent
 SIDE = 512
 PAINTER = Path("zig-out/release/bin/UzPainter.exe").resolve()
 COLOUR, ROUGH, NORMAL, OPACITY, AO = 0, 2, 3, 5, 6  # Inputs of PBROutput.
-# Everything stands turned by this: the engine unpacks the normal of the iris wrongly where it lies
-# in the plane of the world's X and Z, a line of black dots in an eye that looks at +X.
-TURN = math.radians(50)
-# The engine draws the wet edge without shadows; this stands in for the shadow of the lids.
-UNDER_LID = 0.55
 OPTIONS = ("--cvar", "r.AutoExposure.Bias=-0.2")
 
 
@@ -91,9 +84,7 @@ def shade_map(path, uv, shade):
 
 
 def glb(path, p, n, uv, t):
-    """One mesh of one slot, in the axes the points already have, turned by TURN."""
-    c, s = math.cos(TURN), math.sin(TURN)
-    p, n = (a @ np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]) for a in (p, n))
+    """One mesh of one slot, in the axes the points already have."""
     who, t = np.unique(t, return_inverse=True)
     parts = [a[who].astype("<f4") for a in (p, n, uv)] + [t.reshape(-1).astype("<u4")]
     accessors, views, blob = [], [], b""
@@ -125,35 +116,6 @@ def glb(path, p, n, uv, t):
     return path
 
 
-def finer(p, n, uv, t, eye, cuts=8):
-    """The iris side of a ball with every triangle cut in `cuts` squared, on the same round profile.
-
-    The engine finds the axis of the eye from the flat triangles but shades with the smooth normal:
-    where the cornea has few rings, the depth of the iris jumps at each of them."""
-    middle, look, _, _ = eye
-    r = np.linalg.norm(uv - 0.5, axis=1) * 2 / SHARE
-    rings, at = np.unique(r[t].round(2), return_index=True)
-    at = t.reshape(-1)[at][rings < 1.2]
-    lean, high = n[at] @ look, (p[at] - middle) @ look
-    wide = np.linalg.norm(p[at] - middle - high[:, None] * look, axis=1)
-    tall = CubicHermiteSpline(wide, high, -np.sqrt(1 - np.minimum(lean, 1) ** 2) / lean)
-    mine = (r[t] < 1.17).all(1)
-    k = [(a, b) for a in range(cuts + 1) for b in range(cuts + 1 - a)]
-    of = {who: i for i, who in enumerate(k)}
-    small = [(of[a, b], of[a + 1, b], of[a, b + 1]) for a, b in k if a + b < cuts]
-    small += [(of[a + 1, b], of[a + 1, b + 1], of[a, b + 1]) for a, b in k if a + b < cuts - 1]
-    share = np.array([(cuts - a - b, a, b) for a, b in k]) / cuts
-    q, w = (np.einsum("ij,tjk->tik", share, a[t[mine]]).reshape(-1, a.shape[1]) for a in (p, uv))
-    out = q - middle - ((q - middle) @ look)[:, None] * look
-    far = np.linalg.norm(out, axis=1)
-    m = look - tall(far, 1)[:, None] * out / np.maximum(far, 1e-9)[:, None]
-    q = middle + out + tall(far)[:, None] * look
-    c = np.array(small)[None] + len(k) * np.arange(mine.sum())[:, None, None] + len(p)
-    m /= np.linalg.norm(m, axis=1)[:, None]
-    joined = [np.concatenate(a) for a in ((p, q), (n, m), (uv, w), (t[~mine], c.reshape(-1, 3)))]
-    return tuple(joined)
-
-
 def linear(colour):
     c = np.array(colour) / 255
     return np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92).tolist()
@@ -163,38 +125,28 @@ def encoded(c):
     return np.where(c > 0.0031308, 1.055 * c ** (1 / 2.4) - 0.055, 12.92 * c)
 
 
-def film(path, shade, clear):
-    """The wet edge: the engine draws a translucent slot without the graph, from the texture at the
-    base colour alone, whose alpha is the cover. So the shade is in that texture already."""
+def wet(path, shade, flesh, cover):
+    """The knob or the wet edge: one picture, the flesh under the shade (multiplied in linear light)
+    with the cover in its alpha, the only things that the engine reads for a slot it blends."""
     im = cv2.imread(str(path.parent / shade)).astype(float) / 255
-    colour = encoded(im * UNDER_LID * np.array(linear(FLESH))[::-1])
+    colour = encoded(im * np.array(linear(flesh))[::-1])
     name = f"{path.stem}_BaseColor.png"
-    cv2.imwrite(str(path.parent / name), np.rint(255 * np.dstack([colour, clear])).astype(np.uint8))
-    nodes = [texture(2, "Albedo", name)]
-    return write(path, nodes, {COLOUR: (2, 0), OPACITY: (2, 4)}, blendMode="Translucent")
-
-
-def knob(path, shade, cut):
-    """The knob: one wet colour under the shade, cut where its patch goes clear."""
-    red, green, blue = linear(KNOB)
+    cv2.imwrite(str(path.parent / name), np.rint(255 * np.dstack([colour, cover])).astype(np.uint8))
     nodes = [
-        {
-            "id": 2,
-            "type": "ColorConstant",
-            "name": "Flesh",
-            "scalarParams": {"r": red, "g": green, "b": blue},
-        },
-        texture(3, "Shade", shade),
-        texture(4, "Cut", cut),
-        {"id": 5, "type": "ScalarConstant", "name": "Wet", "scalarParams": {"value": 0.15}},
-        times(6, (2, 0), (3, 0), "float3"),
+        texture(2, "Albedo", name),
+        {"id": 3, "type": "ScalarConstant", "name": "Wet", "scalarParams": {"value": 0.15}},
     ]
-    inputs = {COLOUR: (6, 0), ROUGH: (5, 0), OPACITY: (4, 1), AO: (3, 1)}
-    return write(path, nodes, inputs, blendMode="Masked")
+    inputs = {COLOUR: (2, 0), ROUGH: (3, 0), OPACITY: (2, 4)}
+    return write(path, nodes, inputs, blendMode="Translucent")
 
 
-def new(out, fine=True):
-    """The pieces of the test Glutton with the new eyes; not `fine`: the balls as they are."""
+def soft(t):
+    t = np.clip(t, 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def new(out):
+    """The pieces of the test Glutton with the new eyes."""
     out.mkdir(parents=True)
     maps = {
         k: f"{MAPS}/Eye_Glutton_{r}.png"
@@ -202,9 +154,9 @@ def new(out, fine=True):
     }
     cook("Eye", out, *(word for k, path in maps.items() for word in (f"--{k}", path)))
     a = (np.arange(SIDE) + 0.5) / SIDE
-    clear = np.tile(1 - a, (SIDE, 1))
-    cut = np.clip((0.24 - np.hypot(a - 0.5, a[:, None] - 0.5)) / 0.08, 0, 1)
-    cv2.imwrite(f"{out}/Cut.png", np.rint(255 * np.dstack([cut] * 4)).astype(np.uint8))
+    # The edge is clear at the ball and at the lid, whose cut would show its steps.
+    edge = np.tile((1 - a) * soft(a / 0.35), (SIDE, 1))
+    lump = soft((0.24 - np.hypot(a - 0.5, a[:, None] - 0.5)) / 0.12)
     eyes, found = balls(), []
     for name, p, n, uv, t, shade in fitted(0):
         if name == "Body":
@@ -217,12 +169,11 @@ def new(out, fine=True):
             c = t[near == i]
             k = np.unique(c)
             shade_map(out / f"Shade_{who}.png", uv[k], shade[k])
-            shape = finer(p, n, uv, c, eyes[i]) if part == "Ball" and fine else (p, n, uv, c)
-            mesh = glb(out / f"{who}.glb", *shape)
+            mesh = glb(out / f"{who}.glb", p, n, uv, c)
             if part == "Edge":
-                mat = film(out / f"{who}.uzmat", f"Shade_{who}.png", clear)
+                mat = wet(out / f"{who}.uzmat", f"Shade_{who}.png", FLESH, edge)
             elif part == "Knob":
-                mat = knob(out / f"{who}.uzmat", f"Shade_{who}.png", "Cut.png")
+                mat = wet(out / f"{who}.uzmat", f"Shade_{who}.png", KNOB, lump)
             else:
                 nodes = [
                     texture(2, "Albedo", "Eye_albedo.uztexture"),
@@ -270,14 +221,9 @@ def views(names=("near", "side", "face")):
         "side": (middle, *head["side"], head["near"]),
         "face": head["face"],
     }
-    c, s = math.cos(-TURN), math.sin(-TURN)
     for name in names:
         (x, y, z), azimuth, elevation, tall = at[name]
-        camera = look_camera(azimuth, elevation, (x, -z, y), tall * 4 / 3, 0.75)
-        position, look = (
-            (a * c - b * s, a * s + b * c, up) for a, b, up in (camera.position, camera.look)
-        )
-        yield name, replace(camera, position=position, look=look)
+        yield name, look_camera(azimuth, elevation, (x, -z, y), tall * 4 / 3, 0.75)
 
 
 def main(out, height="600"):
@@ -286,7 +232,7 @@ def main(out, height="600"):
     (out / "today").mkdir(parents=True)
     old = Piece(glb(out / "today" / "Body.glb", p, n, uv, t), (today_maps(out / "today"),))
     both = {"today": [old], "new": new(out / "new")}
-    light = Light((-22.0, 0.0, 200.0 - math.degrees(TURN)), sun=7.0, sky=1.4)
+    light = Light((-22.0, 0.0, 200.0), sun=7.0, sky=1.4)
     columns = []
     for (name, camera), words in zip(views(), ("close", "three-quarter", "at 2 m"), strict=True):
         cells = []
