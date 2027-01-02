@@ -5,6 +5,6 @@
 - [x] 1.4 Test on the card against the processor for this case — in `height-normal-gpu-vs-cpu`; it failed before the fix (NaN) and passes with it
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
-- [x] 2.1 CHANGELOG, `src/evaluator/EVALUATOR.md`, `docs/analysis/upscaled-textures`
-- [x] 2.2 In `height-normal-gpu-vs-cpu`
-- [x] 2.3 Twelve card tests passed, DX12 and Vulkan; the two long kernel sweeps of Vulkan were not run, because this change does not touch the kernels
+- [x] 2.1 Update or create documentation covering the implementation — CHANGELOG, `src/evaluator/EVALUATOR.md`, `docs/analysis/upscaled-textures`
+- [x] 2.2 Write tests covering the new behavior — In `height-normal-gpu-vs-cpu`
+- [x] 2.3 Run tests and confirm they pass — Twelve card tests passed, DX12 and Vulkan; the two long kernel sweeps of Vulkan were not run, because this change does not touch the kernels
