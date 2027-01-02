@@ -6,7 +6,7 @@
 - [x] 1.5 UzEngine: the .uzmat gets relief.height and relief.depth
 - [x] 1.6 Tried on the Voragem body (read only) and compared with the height that Assets3D made by hand
 - [x] 1.7 Docs (BAKE.md, EXPORT.md), CHANGELOG and README
-- [ ] 1.8 Assets3D answered with the plan field and the commit
+- [x] 1.8 Assets3D answered with the plan field and the commit
 
 ## 2. Tail (docs + tests — check or waive with tailWaiver)
 - [x] 2.1 Update or create documentation covering the implementation (user-visible change: a `rulebook changelog add` fragment, never CHANGELOG.md edits)
