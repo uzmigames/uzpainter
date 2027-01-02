@@ -115,8 +115,8 @@ void Accumulate(EvaluationStats& total, const EvaluationStats& part) {
 }
 
 /// Reads a 32-bit float tile of three channels into `out` at its place in the set.
-render::Result<void> ReadInto(ITileStore& store, TileHandle tile, uint32_t x0, uint32_t y0,
-                              VirtualNormalResult& out) {
+render::Result<void> ReadInto(ITileStore& store, TileHandle tile, uint32_t x0, uint32_t y0, uint32_t width,
+                              std::vector<float>& out) {
     render::Result<TileImage> image = store.Read(tile);
     if (!image) return render::Unexpected(image.error());
     for (uint32_t y = 0; y < image->height; ++y) {
@@ -125,7 +125,7 @@ render::Result<void> ReadInto(ITileStore& store, TileHandle tile, uint32_t x0, u
                 float value = 0.0f;
                 std::memcpy(&value, image->texels.data() + ((size_t{y} * image->width + x) * 3 + c) * sizeof(float),
                             sizeof(float));
-                out.texels[((size_t{y0 + y} * out.width) + x0 + x) * 3 + c] = value;
+                out[((size_t{y0 + y} * width) + x0 + x) * 3 + c] = value;
             }
         }
     }
@@ -457,25 +457,46 @@ render::Result<VirtualNormalResult> EvaluateVirtualNormalOn(const core::Project&
         }
     }
     const bool heightTiles = !heights.empty() && heights[0].kind == Operand::Kind::Tile;
+    // What is read off each tile: the map asked for, and its operands from the same inputs.
+    struct Wanted {
+        VirtualNormalComponent component;
+        Digest key;
+        std::vector<float>* texels;
+    };
+    std::vector<Wanted> wanted{{request.component, key, &result.texels}};
+    if (request.parts != nullptr) {
+        for (const auto& [component, texels] : {std::pair{VirtualNormalComponent::Height, &request.parts->height},
+                                                std::pair{VirtualNormalComponent::Channel, &request.parts->channel}}) {
+            HashWriter part;
+            part.Str("raw-normal-component").U32(static_cast<uint32_t>(component)).Sub(key);
+            texels->resize(result.texels.size());
+            wanted.push_back({component, part.Finish(), texels});
+        }
+    }
     for (uint32_t ty = 0; ty < grid.TilesY(); ++ty) {
         for (uint32_t tx = 0; tx < grid.TilesX(); ++tx) {
             ++result.stats.tiles;
-            const CacheKey tileKey{stack->id, CacheKind::Readout, key, tx, ty};
-            if (const std::optional<TileHandle> cached = cache.Lookup(tileKey)) {
-                pins.Hold(Operand::Of(*cached));
-                ++result.stats.cacheHits;
-                render::Result<void> read = ReadInto(store, *cached, tx * kTileSize, ty * kTileSize, result);
-                if (!read) return render::Unexpected(read.error());
-                continue;
+            std::vector<std::pair<const Wanted*, TileHandle>> missing;
+            for (const Wanted& want : wanted) {
+                const CacheKey tileKey{stack->id, CacheKind::Readout, want.key, tx, ty};
+                if (const std::optional<TileHandle> cached = cache.Lookup(tileKey)) {
+                    pins.Hold(Operand::Of(*cached));
+                    ++result.stats.cacheHits;
+                    render::Result<void> read = ReadInto(store, *cached, tx * kTileSize, ty * kTileSize, width, *want.texels);
+                    if (!read) return render::Unexpected(read.error());
+                    continue;
+                }
+                ++result.stats.cacheMisses;
+                TileFormat format;
+                format.encoding = render::TexelEncoding::Float32;
+                format.channels = 3;
+                render::Result<TileHandle> dst =
+                    cache.Allocate(tileKey, format, grid.TileWidth(tx), grid.TileHeight(ty), store);
+                if (!dst) return render::Unexpected(dst.error());
+                pins.Hold(Operand::Of(*dst));
+                missing.emplace_back(&want, *dst);
             }
-            ++result.stats.cacheMisses;
-            TileFormat format;
-            format.encoding = render::TexelEncoding::Float32;
-            format.channels = 3;
-            render::Result<TileHandle> dst =
-                cache.Allocate(tileKey, format, grid.TileWidth(tx), grid.TileHeight(ty), store);
-            if (!dst) return render::Unexpected(dst.error());
-            pins.Hold(Operand::Of(*dst));
+            if (missing.empty()) continue;
             Operand normal = Operand::Constant(kFlatNormalColour, 1.0f);
             if (normalDag && !normalDag->root.layers.empty()) {
                 EvaluationStats stats;
@@ -508,7 +529,6 @@ render::Result<VirtualNormalResult> EvaluateVirtualNormalOn(const core::Project&
                 mesh = Operand::Of(*tile);
             }
             VirtualNormalOp op;
-            op.dst = *dst;
             op.heightConstant = heights[size_t{ty} * grid.TilesX() + tx].value[0];
             if (heightTiles) {
                 for (int dy = -1; dy <= 1; ++dy) {
@@ -525,11 +545,14 @@ render::Result<VirtualNormalResult> EvaluateVirtualNormalOn(const core::Project&
             op.meshDirectX = meshDirectX;
             op.method = set->height_to_normal_method;
             op.convention = request.convention;
-            op.component = request.component;
-            render::Result<void> queued = store.VirtualNormal(op);
-            if (!queued) return render::Unexpected(queued.error());
-            render::Result<void> read = ReadInto(store, *dst, tx * kTileSize, ty * kTileSize, result);
-            if (!read) return render::Unexpected(read.error());
+            for (const auto& [want, dst] : missing) {
+                op.component = want->component;
+                op.dst = dst;
+                render::Result<void> queued = store.VirtualNormal(op);
+                if (!queued) return render::Unexpected(queued.error());
+                render::Result<void> read = ReadInto(store, dst, tx * kTileSize, ty * kTileSize, width, *want->texels);
+                if (!read) return render::Unexpected(read.error());
+            }
         }
     }
     if (persistent != nullptr) StoreVirtualNormal(*persistent, key, result);

@@ -132,6 +132,12 @@ struct NormalTag {
     friend bool operator==(const NormalTag&, const NormalTag&) = default;
 };
 
+/// The raw unit operands of a combined normal: rows top first, three float32 per texel.
+struct VirtualNormalParts {
+    std::vector<float> height;
+    std::vector<float> channel;
+};
+
 struct VirtualNormalRequest {
     core::Id textureSet = core::kNoId;
     core::Id stack = core::kNoId;
@@ -154,6 +160,8 @@ struct VirtualNormalRequest {
     bool withoutMesh = false;
     /// Internal diagnostic operand pass; raw Hn or C, independent of output convention.
     VirtualNormalComponent component = VirtualNormalComponent::Combined;
+    /// Takes the raw Hn and C of the same pass, as `component` would give them, when set.
+    VirtualNormalParts* parts = nullptr;
     std::shared_ptr<const IProceduralSourceProvider> procedurals{};
 };
 

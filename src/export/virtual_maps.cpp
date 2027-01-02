@@ -79,29 +79,16 @@ render::Result<VirtualMapResult> IslandNormalOn(const core::Project& project, st
     };
     const bool mesh = set->mesh_maps.contains(core::MeshMapUsage::Normal);
     try {
-        // 2. The covered texels.
+        // 2. The covered texels, and with a mesh map the two operands that are padded apart.
+        evaluator::VirtualNormalParts parts;
+        if (mesh) padded.parts = &parts;
         render::Result<evaluator::VirtualNormalResult> combined =
             evaluator::EvaluateVirtualNormalOn(project, revision, padded, templates, store, cache);
         if (!combined) return render::Unexpected(combined.error());
         // 3. Pad unit Hn/C separately with a mesh map; otherwise copy the encoded normal.
         std::vector<float> free;
-        std::vector<float> heightNormals, channelNormals;
-        if (mesh) {
-            evaluator::VirtualNormalRequest request = padded;
-            request.withoutMesh = true;
-            request.component = evaluator::VirtualNormalComponent::Height;
-            render::Result<evaluator::VirtualNormalResult> heightPart =
-                evaluator::EvaluateVirtualNormalOn(project, revision, request, templates, store, cache);
-            if (!heightPart) return render::Unexpected(heightPart.error());
-            heightNormals = std::move(heightPart->texels);
-            request.component = evaluator::VirtualNormalComponent::Channel;
-            render::Result<evaluator::VirtualNormalResult> channelPart =
-                evaluator::EvaluateVirtualNormalOn(project, revision, request, templates, store, cache);
-            if (!channelPart) return render::Unexpected(channelPart.error());
-            channelNormals = std::move(channelPart->texels);
-        } else {
-            free = combined->texels;
-        }
+        std::vector<float> &heightNormals = parts.height, &channelNormals = parts.channel;
+        if (!mesh) free = combined->texels;
         if (mesh) {
             // Across-border-only ring texels retain flat Hn and their own C (decision 287).
             // Other ring texels copy a covered pair before the common clamped flood.
