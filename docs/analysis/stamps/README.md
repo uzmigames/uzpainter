@@ -90,3 +90,24 @@ What it taught:
 - A grain with a few deep creases shows at once how its tile repeats. Creases of nearly the same depth do not.
 - The library takes 66 MB, and its pictures cannot be packed further. The installer of 0.2.0, without it, has 57 MB, so the next one
   will have about 123 MB. That is a sum and not a measurement.
+
+# With a brush
+
+Task `phase7e_brush-strokes`. The white Destrier, 4096 texels of 0.9 mm; a test paint, the finished model did not change.
+
+![War paint on the white horse, and the horse brushed all over](strokes.jpg)
+
+Above: 43 strokes by points. The red and the blue ones are laid twice, with `Tip_Noise_Fine` for the ground and with `Tip_Bristle_Dry`
+for the hairs of the brush; the hand with `Tip_Sponge`, the drips with `Tip_Round_Hard`. Below: 9441 strokes that `fill` the whole body along the back,
+in two colours by `chance`.
+
+What it taught:
+
+- Few prints with much paint look like stamps, many with little look like a brush: `every` 0.04 to 0.06 and `flow` about 0.5 for the
+  dry tip. With a `flow` of 0.16 the paint was hardly to be seen.
+- `vary` of `flow` makes the paint run dry and come back along a stroke; `place_mm` breaks the lines of the hairs.
+- The same strokes with two tips, and a second colour by `chance`, look painted. One tip in one colour looks printed.
+- A hard edge grows with every print when the tip is softened to the size of a texel first: a stroke of 10 mm was half a texel too wide.
+  Four looks a texel with a sharper tip keep it within 2 % of its area.
+- Time, one run each on a busy computer: 30.3 s without strokes and 69.3 s with the 9441, 883 m long; so about 4 s for a thousand of
+  this size. It was 111.9 s before the smoothing of each way stopped starting threads of its own and prints out of reach were skipped.

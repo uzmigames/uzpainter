@@ -297,7 +297,7 @@ On a real body none of them has been judged yet.
 
 An alpha is a grey picture of heights with a true size: a rivet, a buckle, an emblem, a cut, a stretch of seam. `stamps` lays one at a
 point of the model, many times over a region (a cloth, a field of scales, a row of studs, dents here and there), or along a line: a
-seam, a cord, a chain, a weld. The layers of a region use it, as often as they want, as a mask for the material and as relief.
+seam, a cord, a chain, a weld, or as the tip of a brush. The layers of a region use it, as often as they want, as a mask for the material and as relief.
 
 ```json
 "stamps": {
@@ -314,7 +314,7 @@ seam, a cord, a chain, a weld. The layers of a region use it, as often as they w
 | Key | Meaning | Default |
 |---|---|---|
 | `alpha` | a name of the library (`Rivet`, or `Metal/Rivet` with its kind), or with `./` a picture in `masks` | needed |
-| `at` | the point in metres, in the axes of the mesh file (after `extent_cm`), 10 mm from the mesh at most | this, `repeat`, `scatter` or `along` |
+| `at` | the point in metres, in the axes of the mesh file (after `extent_cm`), 10 mm from the mesh at most | this, `repeat`, `scatter`, `along` or `strokes` |
 | `up` | where the top of the picture points; not along the normal of the surface | `[0, 1, 0]` |
 | `turn` | degrees, counter-clockwise seen from outside | 0 |
 | `size` | times the true size, the height too | 1 |
@@ -430,3 +430,47 @@ same all the way.
 - Between two points the line takes the nearest surface. Where that leaps, as over a gap, the plan is refused: put points on the way.
 - Without `mm` the mask of a profile is all of it but its very edge.
 - The report gives `lines`, `length_cm` and, for an `alpha`, how many pictures were `placed`.
+
+### With a brush
+
+```json
+"stamps": {
+  "Glaze": {"alpha": "Tip_Bristle_Dry", "size": 0.8, "strokes": {"points": [[[0.1, 1, 0.1, 0.4], [0.12, 0.9, 0.1, 1], [0.1, 0.8, 0.12, 0.2]]], "flow": 0.3}},
+  "Hatch": {"alpha": "Tip_Round_Soft", "size": 0.1, "strokes": {"fill": {"apart_mm": 2, "length_mm": 18, "way": [0, -1, 0], "wander": 12}, "most": 0.6}}
+},
+"layers": [
+  {"type": "fill", "label": "Cool", "color": "#4B6A78", "mask": {"type": "stamp", "name": "Hatch", "chance": [0, 1]}},
+  {"type": "fill", "label": "Warm", "color": "#9A5A3C", "mask": {"type": "stamp", "name": "Hatch", "chance": [1, 0]}}
+]
+```
+
+The `alpha` is the tip: its white gives all its paint, and black, or what is not above the surface, gives none. It is printed again and again along the stroke, its top ahead,
+and the paint of a place builds up, from print to print and from stroke to stroke. The tips of the library begin with `Tip_`, and every
+other alpha is one too. Strokes are laid on the surface and not on the sheet, in the order of the list.
+
+| Key of `strokes` | Meaning | Default |
+|---|---|---|
+| `points`, `file` | as of `along`; the fourth number is the pressure, 1 without it | one of these or `fill` |
+| `erase` | strokes like `points` that take paint away, after all others | none |
+| `every` | from one print to the next, in lengths of the tip | 0.15 |
+| `flow` | the paint of one print, 0 to 1 | 0.5 |
+| `most` | the paint of a whole stroke, 0 to 1 | 1 |
+| `pressure` | how much it changes the `size` and the `flow`, 0 to 1 each | `{"size": 1, "flow": 0}` |
+| `vary` | by chance from print to print: `size` and `flow` (0.2: 0.8 to 1.2 times), `turn` in degrees, `place_mm` to the sides; and `length`, of the strokes of `fill` | none |
+| `taper_mm`, `fade_mm` | over this length the ends grow from nothing, or come out of the surface | 0 |
+| `height_mm` | how thick the whole paint is, for a layer `relief`; below 0 it is scratched in | 0.2 |
+| `reach_mm`, `seed` | from a point to the mesh at most; other numbers by chance | 10, 1 |
+
+| Key of `fill` | Meaning | Default |
+|---|---|---|
+| `apart_mm`, `length_mm` | from the middle of one stroke to the next, and how long each is | needed |
+| `way` | where the strokes go, as it lies on the surface | `[0, -1, 0]` |
+| `turn`, `wander` | degrees from `way`, and by chance to each side | 0 |
+| `amount` | the share of the places that have a stroke | 1 |
+
+- `turn` beside `alpha` turns the tip, and `size` is that of the tip. `up` and `depth` are not for strokes.
+- `chance` of a mask tells strokes apart: each has a number of its own from 0 to 1, and the mask is 0 at the first of the two and
+  1 at the second. Two fills with `[0, 1]` and `[1, 0]` give every stroke its own mixture of two colours.
+- `fill` begins in the region of its layer, as `scatter`, and the region cuts what goes beyond it. Where the surface has no room for a
+  stroke there is none.
+- The report gives `strokes`, `length_cm` and the prints that were `placed`. The same seed gives the same strokes.

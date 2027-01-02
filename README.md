@@ -145,9 +145,15 @@ Everything is in the [changelog](CHANGELOG.md).
 
 One pair of trousers, five cloths, each from a few lines of a paint plan. Stamps fill a whole garment with cloth, chain mail, knitting or scales at their true size in millimetres, as material and as relief, in even lines also where a low mesh is crumpled. The same stamps lay emblems, rivets and buckles at a point, and seams, cords, chains and welds along a line. 199 alphas come with the program. ([how](src/python/PAINT.md#10-stamps), [all of them](docs/alphas/README.md))
 
+<p align="center">
+  <img src="docs/media/war-paint.jpg" alt="War paint laid with a brush on the white Destrier: a ring round the eye, bars, a hand, a blue bolt and a spiral" width="100%">
+</p>
+
+**A brush for agents:** an agent writes the strokes as points on the model with a pressure, and the paint builds up, runs dry and can be taken away again, over the surface and across the cuts of the UV. Strokes can also fill a whole body by themselves. ([how](src/python/PAINT.md#with-a-brush))
+
 **Height from the bake to UzEngine:** the bake measures how far each scale, board or stone stands out, the paint plan adds the painted relief, and the material gets the depth in centimetres. ([how](src/bake/BAKE.md))
 
-<sub>The trousers are a trial paint; the finished garment looks different.</sub>
+<sub>The trousers and the war paint are trial paints; the finished models look different.</sub>
 
 ## From mesh to painted
 
@@ -253,7 +259,6 @@ UzPainter is in production at UZMI GAMES and still young: 0.2.0 is its second ve
 | **Platform** | Windows 10/11 x64 with DirectX 12, where Vulkan is not ready for GPU work. Linux x64 with Vulkan builds from source and was tested on an AMD card only. No macOS build |
 | **Quality bar** | The studio's asset review. Equality with the reference program was the first goal and stopped being required in December 2026 ([decision 439](.rulebook/decisions/439-the-goal-is-to-produce-assets-without-reference-at-the-same-quality-and-equality-with-reference-is-no-longer-required.md)) |
 | **Same recipe, other tool** | Where a grunge or a smart mask is involved, the result is UzPainter's own pattern, not the reference program's. The export receipt names each such use |
-| **Decided, not built yet** | Brush strokes that a paint plan describes |
 | **Out of scope** | Painting by hand, an editing interface for people, `.spp` and `.sbsar` files |
 
 ## Reference

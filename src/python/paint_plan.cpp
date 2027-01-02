@@ -121,6 +121,7 @@ struct StampUse {
     std::string stamp;
     std::optional<std::pair<double, double>> mask;
     std::optional<Rgb> id;  ///< the region of the layer, for a stamp laid many times
+    std::optional<std::pair<double, double>> chance;  ///< of strokes: which of them, by the number each has
 };
 
 /// What the plan says of a stamp.
@@ -128,7 +129,8 @@ struct StampEntry {
     std::vector<surface::Stamp> single;           ///< at a point, and the one on the other side
     std::optional<surface::Pattern> pattern;      ///< else many times over the region of its layer
     std::optional<double> apart_mm;               ///< scattered, this far from each other; none: in a grid
-    std::optional<surface::Line> line;            ///< else along lines
+    std::optional<surface::Line> line;            ///< else along lines, or strokes
+    std::optional<surface::StrokeFill> fill;            ///< strokes all over the region, `apart_mm` from each other; `pattern` says where
     bool goes_on = true;                          ///< each of its pictures, from its top to its bottom
     std::pair<double, double> heights{0.0, 1.0};  ///< of black and white as laid, in millimetres
     json::Value sha256;                           ///< of its picture, or of each by its name; null for a profile
@@ -243,12 +245,13 @@ struct Reader : PlanReader {
     }
 
     /// The image that the stamp `name` gives, made once the mesh is read; returns the key it is kept by.
-    std::string Stamped(const std::string& name, std::optional<std::pair<double, double>> mask, const std::string& where) {
+    std::string Stamped(const std::string& name, std::optional<std::pair<double, double>> mask, const std::string& where, std::optional<std::pair<double, double>> chance = std::nullopt) {
         const auto stamp = stamps.find(name);
         if (stamp == stamps.end()) Problem(where, "the plan has no stamp '" + name + "'");
         const std::optional<Rgb> id = stamp != stamps.end() && stamp->second.pattern ? region_id : std::nullopt;
-        const std::string key = "|stamp " + name + (id ? std::format(" in {} {} {}", (*id)[0], (*id)[1], (*id)[2]) : std::string()) + (mask ? std::format(" mask {} {}", mask->first, mask->second) : std::string(" relief"));  // no file has this name
-        stamp_uses[key] = {name, mask, id};
+        std::string key = "|stamp " + name + (id ? std::format(" in {} {} {}", (*id)[0], (*id)[1], (*id)[2]) : std::string()) + (mask ? std::format(" mask {} {}", mask->first, mask->second) : std::string(" relief"));  // no file has this name
+        if (chance) key += std::format(" chance {} {}", chance->first, chance->second);
+        stamp_uses[key] = {name, mask, id, chance};
         return key;
     }
 
@@ -256,7 +259,7 @@ struct Reader : PlanReader {
         const json::Value* mask = Member(given, "mask");
         if (mask == nullptr) return;
         const std::string at = where + ".mask";
-        const json::Object* object = ObjectAt(*mask, at, {"type", "name", "tiling", "params", "levels", "mm"});
+        const json::Object* object = ObjectAt(*mask, at, {"type", "name", "tiling", "params", "levels", "mm", "chance"});
         if (object == nullptr) return;
         if (const json::Value* type = Member(*object, "type"); type != nullptr && type->IsString() && std::get<std::string>(type->data) == "map") {
             const std::string name = TextAt(*object, "name", at);
@@ -264,12 +267,17 @@ struct Reader : PlanReader {
             return;
         }
         if (const json::Value* type = Member(*object, "type"); type != nullptr && type->IsString() && std::get<std::string>(type->data) == "stamp") {
-            ObjectAt(*mask, at, {"type", "name", "mm"});
+            ObjectAt(*mask, at, {"type", "name", "mm", "chance"});
             const std::string name = TextAt(*object, "name", at);
             const auto known = stamps.find(name);
             std::pair<double, double> between = known == stamps.end() ? std::pair{0.0, 1.0} : known->second.heights;
             if (Member(*object, "mm") != nullptr) between = HeightsAt(*object, "mm", at).value_or(between);
-            if (!name.empty()) layer.mask_image = Stamped(name, between, at);
+            std::optional<std::pair<double, double>> chance;
+            if (Member(*object, "chance") != nullptr) {
+                chance = HeightsAt(*object, "chance", at);
+                if (known != stamps.end() && !(known->second.line && known->second.line->brush)) Problem(at, "'chance' is for 'strokes'");
+            }
+            if (!name.empty()) layer.mask_image = Stamped(name, between, at, chance);
             return;
         }
         try {
@@ -637,12 +645,12 @@ struct Reader : PlanReader {
         for (const auto& [name, value] : *named) {
             const std::string where = "stamps \"" + name + "\"";
             StampEntry& entry = stamps[name];
-            const json::Object* object = ObjectAt(value, where, {"alpha", "comment", "at", "repeat", "scatter", "up", "turn", "size", "depth", "bend", "flip", "both", "width_mm", "length_mm", "heights_mm", "along", "profile"});
+            const json::Object* object = ObjectAt(value, where, {"alpha", "comment", "at", "repeat", "scatter", "up", "turn", "size", "depth", "bend", "flip", "both", "width_mm", "length_mm", "heights_mm", "along", "profile", "strokes"});
             if (object == nullptr) continue;
-            const json::Value *const repeat = Member(*object, "repeat"), *const scatter = Member(*object, "scatter"), *const along = Member(*object, "along");
+            const json::Value *const repeat = Member(*object, "repeat"), *const scatter = Member(*object, "scatter"), *const along = Member(*object, "along"), *const strokes = Member(*object, "strokes");
             const bool at_point = Member(*object, "at") != nullptr;
-            if (at_point + (repeat != nullptr) + (scatter != nullptr) + (along != nullptr) != 1) {
-                Problem(where, "it needs one of 'at', a point, 'repeat', all over the region of its layer, 'scatter', single ones over it, and 'along', lines");
+            if (at_point + (repeat != nullptr) + (scatter != nullptr) + (along != nullptr) + (strokes != nullptr) != 1) {
+                Problem(where, "it needs one of 'at', a point, 'repeat', all over the region of its layer, 'scatter', single ones over it, 'along', lines, and 'strokes', of a brush");
                 continue;
             }
             surface::Stamp stamp;
@@ -661,6 +669,10 @@ struct Reader : PlanReader {
                 continue;
             }
             if (Member(*object, "profile") != nullptr) Problem(where, "'profile' is for 'along', a line");
+            if (strokes != nullptr) {
+                Strokes(*object, *strokes, library, where, stamp, entry);
+                continue;
+            }
             std::vector<std::pair<std::shared_ptr<const surface::Alpha>, double>> alphas;
             const bool repeats = Alphas(*object, library, where, alphas, entry);
             if (alphas.empty()) continue;
@@ -763,6 +775,94 @@ struct Reader : PlanReader {
         for (surface::Line::Way& way : line.ways) way.flip = common.flip, way.closed = FlagAt(*given, "closed", at);
         if (!FlagAt(object, "both", where)) return;
         for (std::size_t i = 0, count = line.ways.size(); i < count; ++i) line.ways.push_back(surface::Mirrored(line.ways[i]));
+    }
+
+    /// The strokes of a brush whose tip is the `alpha`; `common` has what it shares with a stamp at a point.
+    void Strokes(const json::Object& object, const json::Value& value, const fs::path& library, const std::string& where, const surface::Stamp& common, StampEntry& entry) {
+        for (const char* key : {"up", "depth"}) {
+            if (Member(object, key) != nullptr) Problem(where, std::string("'") + key + "' is not for strokes: the top of the tip points along them, and 'height_mm' says how thick the paint is");
+        }
+        const std::string at = where + ": 'strokes'";
+        const json::Object* const given = ObjectAt(value, at, {"points", "file", "fill", "erase", "every", "flow", "most", "height_mm", "pressure", "vary", "seed", "taper_mm", "fade_mm", "reach_mm"});
+        if (given == nullptr) return;
+        surface::Line& line = entry.line.emplace();
+        surface::Brush& brush = line.brush.emplace();
+        line.name = where, line.size = common.size, line.bend = common.bend, line.corner = 180.0;
+        line.reach_mm = Or(*given, "reach_mm", at, line.reach_mm, 0, 1000);
+        line.taper_mm = Or(*given, "taper_mm", at, 0.0, 0, 100000), line.fade_mm = Or(*given, "fade_mm", at, 0.0, 0, 100000);
+        brush.turn = common.turn;
+        brush.every = Or(*given, "every", at, brush.every, 0, 100);
+        if (brush.every < 0.01) Problem(at, "'every', from print to print in lengths of the tip, is at least 0.01");
+        brush.flow = Or(*given, "flow", at, brush.flow, 0, 1), brush.most = Or(*given, "most", at, brush.most, 0, 1);
+        brush.height_mm = Or(*given, "height_mm", at, brush.height_mm, -100, 100);
+        if (brush.height_mm == 0.0) Problem(at, "'height_mm' is not 0; without a layer 'relief' the paint is flat");
+        brush.seed = static_cast<std::int64_t>(Or(*given, "seed", at, 1.0, 0, 1000000000));
+        if (const json::Value* const pressure = Member(*given, "pressure"); pressure != nullptr) {
+            if (const json::Object* const by = ObjectAt(*pressure, at + ", 'pressure'", {"size", "flow"}); by != nullptr) {
+                brush.press_size = Or(*by, "size", at, brush.press_size, 0, 1), brush.press_flow = Or(*by, "flow", at, brush.press_flow, 0, 1);
+            }
+        }
+        double vary_length = 0.0;
+        if (const json::Value* const vary = Member(*given, "vary"); vary != nullptr) {
+            if (const json::Object* const by = ObjectAt(*vary, at + ", 'vary'", {"size", "turn", "place_mm", "flow", "length"}); by != nullptr) {
+                brush.vary_size = Or(*by, "size", at, 0.0, 0, 1), brush.vary_turn = Or(*by, "turn", at, 0.0, 0, 180);
+                brush.vary_place_mm = Or(*by, "place_mm", at, 0.0, 0, 1000), brush.vary_flow = Or(*by, "flow", at, 0.0, 0, 1);
+                vary_length = Or(*by, "length", at, 0.0, 0, 1);
+                if (brush.vary_size > 0.9 || vary_length > 0.9) Problem(at, "'size' and 'length' of 'vary' are at most 0.9, or some would have none");
+            }
+        }
+        std::vector<std::pair<std::shared_ptr<const surface::Alpha>, double>> alphas;
+        Alphas(object, library, where, alphas, entry);
+        if (alphas.size() > 1) Problem(where, "a brush has one 'alpha', its tip");
+        if (alphas.empty()) return;
+        line.alpha = alphas.front().first;
+        // What lies at the surface gives no paint, or the corners of a tip that also goes in would show.
+        brush.low_mm = entry.heights.second > 0.0 ? std::max(0.0, entry.heights.first) : entry.heights.first, brush.high_mm = entry.heights.second;
+        entry.heights = {0.0, brush.height_mm};
+        const bool both = FlagAt(object, "both", where);
+        if (const json::Value* const fill = Member(*given, "fill"); fill != nullptr) {
+            for (const char* key : {"points", "file", "erase"}) {
+                if (Member(*given, key) != nullptr) Problem(at, std::string("'fill' finds its own ways and takes no '") + key + "'");
+            }
+            if (both) Problem(where, "'both' is for strokes with points");
+            FillAt(*fill, at + ", 'fill'", vary_length, line, entry);
+            return;
+        }
+        if (vary_length > 0.0) Problem(at, "'length' of 'vary' is for 'fill'");
+        LinesAt(*given, at, line);
+        if (const json::Value* const erase = Member(*given, "erase"); erase != nullptr) {
+            surface::Line off;
+            LinesAt(json::Object{{"points", *erase}}, at + ", 'erase'", off);
+            for (surface::Line::Way& way : off.ways) way.erase = true, line.ways.push_back(std::move(way));
+        }
+        for (surface::Line::Way& way : line.ways) way.flip = common.flip;
+        if (!both) return;
+        // Before what takes paint away, on both sides.
+        std::vector<surface::Line::Way> ways;
+        for (const bool erase : {false, true}) {
+            for (const bool other : {false, true}) {
+                for (const surface::Line::Way& way : line.ways) {
+                    if (way.erase == erase) ways.push_back(other ? surface::Mirrored(way) : way);
+                }
+            }
+        }
+        line.ways = std::move(ways);
+    }
+
+    void FillAt(const json::Value& value, const std::string& where, double vary_length, surface::Line& line, StampEntry& entry) {
+        const json::Object* const given = ObjectAt(value, where, {"apart_mm", "length_mm", "way", "turn", "wander", "amount"});
+        if (given == nullptr) return;
+        surface::StrokeFill& fill = entry.fill.emplace();
+        line.may_miss = true;
+        fill.way = PointAt(*given, "way", where).value_or(fill.way);
+        if (!(Length(fill.way) > 0.0)) Problem(where, "'way' has no length");
+        fill.turn = Or(*given, "turn", where, 0.0, -360, 360), fill.wander = Or(*given, "wander", where, 0.0, 0, 180);
+        fill.length_mm = Or(*given, "length_mm", where, 0.0, 0, 100000), fill.vary_length = vary_length, fill.seed = line.brush->seed;
+        entry.apart_mm = Or(*given, "apart_mm", where, 0.0, 0, 100000);
+        if (!(fill.length_mm > 0.0) || !(*entry.apart_mm > 0.0)) Problem(where, "it needs 'apart_mm', from one stroke to the next, and 'length_mm', above 0");
+        surface::Pattern& places = entry.pattern.emplace();
+        places.name = line.name, places.alphas = {{line.alpha, 1.0}}, places.seed = fill.seed;
+        places.amount = Or(*given, "amount", where, 1.0, 0, 1);
     }
 
     std::shared_ptr<const surface::Alpha> ProfileAt(const json::Value& value, const std::string& where, StampEntry& entry) {
@@ -1454,7 +1554,18 @@ void StampImages(const PaintPlan& plan, const std::string& set, Reader& reader, 
                 more["texels"] = static_cast<std::int64_t>(texels), more["texel_mm"] = rounded(sheet.texel_mm, 1e3);
                 told.push_back(std::move(more));
             };
-            if (entry.line) {
+            if (id && !ids) ids = mesh::DecodePng(reader.images.at(plan.mesh_maps.at(core::MeshMapUsage::ID)).bytes);
+            const surface::Ground ground = id ? GroundOf(*ids, *id, plan.tolerance, size) : surface::Ground{};
+            if (entry.line && entry.line->brush) {
+                surface::Line line = *entry.line;
+                if (entry.fill) line.ways = surface::WaysFrom(mesh, material, surface::Scatter(mesh, material, ground, *entry.pattern, *entry.apart_mm, size), *entry.fill);
+                surface::LineSheet laid = surface::LayLine(mesh, material, line, size);
+                sheet = std::move(laid.sheet);
+                const auto strokes = std::ranges::count_if(sheet.texels, [](std::size_t texels) { return texels > 0; });
+                if (strokes == 0) throw surface::SurfaceError(line.name + ": no stroke fits there");
+                tell(std::accumulate(sheet.texels.begin(), sheet.texels.end(), std::size_t{0}),
+                     {{"strokes", static_cast<std::int64_t>(strokes)}, {"length_cm", rounded(laid.length_cm, 10.0)}, {"placed", static_cast<std::int64_t>(laid.placed)}});
+            } else if (entry.line) {
                 surface::LineSheet laid = surface::LayLine(mesh, material, *entry.line, size);
                 sheet = std::move(laid.sheet);
                 json::Object more{{"lines", static_cast<std::int64_t>(entry.line->ways.size())}, {"length_cm", rounded(laid.length_cm, 10.0)}};
@@ -1464,8 +1575,6 @@ void StampImages(const PaintPlan& plan, const std::string& set, Reader& reader, 
                 sheet = surface::LayStamps(mesh, material, entry.single, size);
                 for (const std::size_t texels : sheet.texels) tell(texels, {});
             } else {
-                if (id && !ids) ids = mesh::DecodePng(reader.images.at(plan.mesh_maps.at(core::MeshMapUsage::ID)).bytes);
-                const surface::Ground ground = id ? GroundOf(*ids, *id, plan.tolerance, size) : surface::Ground{};
                 if (entry.apart_mm) {
                     const std::vector<surface::Stamp> places = surface::Scatter(mesh, material, ground, *entry.pattern, *entry.apart_mm, size);
                     sheet = surface::LayStamps(mesh, material, places, size, entry.pattern->overlap);
@@ -1480,7 +1589,7 @@ void StampImages(const PaintPlan& plan, const std::string& set, Reader& reader, 
             }
             for (const auto& [key, use] : wanted) {
                 const std::string file = "stamp_" + name + (use.mask ? "_mask" : "_relief");
-                reader.images[key] = ResourceFile{use.mask ? sheet.MaskPng(use.mask->first, use.mask->second) : sheet.ReliefPng(), "TEXTURE", "image/png",
+                reader.images[key] = ResourceFile{use.mask ? sheet.MaskPng(use.mask->first, use.mask->second, use.chance ? &*use.chance : nullptr) : sheet.ReliefPng(), "TEXTURE", "image/png",
                                                   plan.name + " " + key.substr(1), "generated", file + ".png"};
             }
         } catch (const surface::SurfaceError& error) {

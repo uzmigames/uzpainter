@@ -66,12 +66,14 @@ struct StampSheet {
     std::vector<float> mm;      ///< the height over the surface, times the cover
     std::vector<float> cover;
     std::vector<float> relief;  ///< `mm` as the Height channel holds it: 100 is one side of the sheet
+    std::vector<float> chance;  ///< of strokes alone: a number from 0 to 1 that each has for itself
     std::vector<std::size_t> texels;  ///< of the islands, per stamp
     double texel_mm = 0.0;            ///< the largest texel printed on
     std::string too_deep;             ///< the stamps whose relief a height map cannot hold, one a line
 
-    /// A mask, 16 bits: 0 where the height is `from` and 1 where it is `to`, times the cover.
-    [[nodiscard]] std::string MaskPng(double from, double to) const;
+    /// A mask, 16 bits: 0 where the height is `from` and 1 where it is `to`, times the cover; with `chances` also times
+    /// 0 where `chance` is the first and 1 where it is the second.
+    [[nodiscard]] std::string MaskPng(double from, double to, const std::pair<double, double>* chances = nullptr) const;
     /// The relief, 16 bits: 0.5 is none, 0 is -1 and 1 is +1. Throws `SurfaceError` when it is `too_deep`.
     [[nodiscard]] std::string ReliefPng() const;
 

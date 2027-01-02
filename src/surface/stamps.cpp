@@ -300,13 +300,15 @@ void StampSheet::Pad(const Texels& covered) {
     for (std::size_t t = 0; t < edge.size(); ++t) {
         if (edge[t] == kNoTexel || edge[t] == t) continue;
         mm[t] = mm[edge[t]], cover[t] = cover[edge[t]], relief[t] = relief[edge[t]];
+        if (!chance.empty()) chance[t] = chance[edge[t]];
     }
 }
 
-std::string StampSheet::MaskPng(double from, double to) const {
+std::string StampSheet::MaskPng(double from, double to, const std::pair<double, double>* chances) const {
     return Grey16(size, [&](std::size_t t) {
         if (!(cover[t] > 0.0f)) return 0.0;
-        return 65535.0 * cover[t] * std::clamp((mm[t] / cover[t] - from) / (to - from), 0.0, 1.0);
+        const double own = chances == nullptr || chance.empty() ? 1.0 : std::clamp((chance[t] - chances->first) / (chances->second - chances->first), 0.0, 1.0);
+        return 65535.0 * cover[t] * own * std::clamp((mm[t] / cover[t] - from) / (to - from), 0.0, 1.0);
     });
 }
 

@@ -9,6 +9,8 @@
 #include <utility>
 
 #include "surface/placing.h"
+#include "surface/scatter.h"
+#include "uv/piece.h"
 
 namespace uzp::surface {
 
@@ -92,15 +94,13 @@ void Smooth(const Ground& ground, std::vector<OnSurface>& places, bool closed, d
     const std::size_t count = closed ? places.size() - 1 : places.size();  // the last of a closed one is the first again
     for (int round = 0; round < rounds; ++round) {
         std::vector<OnSurface> next = places;
-        ForRanges(count, [&](std::size_t first, std::size_t last) {
-            for (std::size_t i = first; i < last; ++i) {
-                if (!closed && (i == 0 || i + 1 == count)) continue;
-                const OnSurface &a = places[(i + count - 1) % count], &b = places[i], &c = places[(i + 1) % count];
-                const Vec3 normal = Unit(b.normal * 2.0 + a.normal + c.normal);
-                const std::optional<OnSurface> found = ground.Find(b.at * 0.5 + (a.at + c.at) * 0.25, 1e9, &normal);
-                if (found) next[i] = {found->at, normal, found->triangle};
-            }
-        });
+        for (std::size_t i = 0; i < count; ++i) {
+            if (!closed && (i == 0 || i + 1 == count)) continue;
+            const OnSurface &a = places[(i + count - 1) % count], &b = places[i], &c = places[(i + 1) % count];
+            const Vec3 normal = Unit(b.normal * 2.0 + a.normal + c.normal);
+            const std::optional<OnSurface> found = ground.Find(b.at * 0.5 + (a.at + c.at) * 0.25, 1e9, &normal);
+            if (found) next[i] = {found->at, normal, found->triangle};
+        }
         if (closed) next.back() = next.front();
         places = std::move(next);
     }
@@ -269,6 +269,210 @@ double WidthAt(const Run& run, double along) {
     return run.width[i - 1] + part * (run.width[i] - run.width[i - 1]);
 }
 
+/// What a way gives one texel.
+struct Spot {
+    std::uint32_t at = 0, triangle = 0;
+    float mm = 0.0f, cover = 0.0f, side = 0.0f;  ///< as `StampSheet`, and the side of the sheet in centimetres
+};
+
+struct WaySpots {
+    std::vector<Spot> spots;  ///< of a texel in the order in which they are laid
+    std::size_t texels = 0, placed = 0;
+    double length_cm = 0.0, texel_mm = 0.0;
+    std::string problem;
+};
+
+/// One print of a tip.
+struct Dab {
+    double along = 0.0, aside = 0.0;  ///< centimetres
+    double cos = 1.0, sin = 0.0, scale = 1.0, flow = 0.0;
+};
+
+/// Lays single ways, each for itself.
+struct Layer {
+    const Surface& surface;
+    const Skin& skin;
+    const Ground& ground;
+    const Line& line;
+    std::uint32_t size = 0;
+    std::vector<double> sides;  ///< of a stroke: by triangle of the surface
+
+    /// How wide the line is and how much of it shows `along` from the start, with its ends.
+    [[nodiscard]] std::pair<double, double> Ends(const Run& run, double along) const {
+        const double length_mm = run.Length() * 10.0;
+        double grown = WidthAt(run, along), shown = 1.0;
+        for (const auto& [open, left] : {std::pair{!run.closed && !run.first, along * 10.0}, std::pair{!run.closed && !run.last, length_mm - along * 10.0}}) {
+            if (!open) continue;
+            if (line.taper_mm > 0.0) grown *= std::clamp(left / line.taper_mm, 0.0, 1.0);
+            if (line.fade_mm > 0.0) {
+                const double part = std::clamp(left / line.fade_mm, 0.0, 1.0);
+                shown *= part * part * (3.0 - 2.0 * part);
+            }
+        }
+        return {grown, shown};
+    }
+
+    /// The prints of the stroke `run`, the number `way` of all.
+    [[nodiscard]] std::vector<Dab> DabsOf(const Run& run, std::size_t way, double step) const {
+        const Brush& brush = *line.brush;
+        const auto count = static_cast<std::size_t>(std::max(1.0, std::round(run.Length() / step)));
+        std::vector<Dab> out;
+        for (std::size_t i = 0; i <= count; ++i) {
+            const auto vary = [&](std::uint64_t what, double most) { return most * (2.0 * Random(brush.seed, (static_cast<std::uint64_t>(way) << 24) + i, 16 + what) - 1.0); };
+            Dab dab;
+            dab.along = run.Length() * static_cast<double>(i) / static_cast<double>(count);
+            const auto [pressure, shown] = Ends(run, dab.along);
+            dab.scale = line.size * (1.0 - brush.press_size + brush.press_size * pressure) * (1.0 + vary(1, brush.vary_size));
+            dab.flow = brush.flow * shown * (1.0 - brush.press_flow + brush.press_flow * std::min(1.0, pressure)) * (1.0 + vary(2, brush.vary_flow));
+            dab.flow = std::clamp(dab.flow, 0.0, 1.0);
+            dab.aside = vary(3, brush.vary_place_mm) / 10.0;
+            const double turn = (brush.turn + vary(4, brush.vary_turn)) * std::numbers::pi / 180.0;
+            dab.cos = std::cos(turn), dab.sin = std::sin(turn);
+            out.push_back(dab);
+        }
+        return out;
+    }
+
+    [[nodiscard]] WaySpots Lay(std::size_t w) const;
+};
+
+WaySpots Layer::Lay(std::size_t w) const {
+    const Line::Way& way = line.ways[w];
+    const Alpha& alpha = *line.alpha;
+    WaySpots out;
+    const double widest = way.widths.empty() ? 1.0 : *std::max_element(way.widths.begin(), way.widths.end());
+    double half = alpha.width_mm * line.size * widest / 20.0, tip = 0.0;
+    if (line.brush) {
+        // A tip may be turned, so it reaches as far as its corner.
+        const Brush& brush = *line.brush;
+        const double most = line.size * (1.0 - brush.press_size + brush.press_size * std::max(1.0, widest)) * (1.0 + brush.vary_size);
+        tip = std::hypot(alpha.width_mm, alpha.length_mm) * most / 20.0;
+        half = alpha.width_mm * line.size / 20.0;
+    }
+    std::unordered_set<std::int32_t> own;  // the triangles under the line
+    std::vector<Run> runs;
+    try {
+        runs = RunsOf(ground, line, way, half, own);
+    } catch (const SurfaceError& error) {
+        out.problem = error.what();
+        return out;
+    }
+    if (line.brush) half = tip + line.brush->vary_place_mm / 10.0;
+    // What lies near it and hangs together with it: not the next sheet of cloth, a finger's width above.
+    std::unordered_set<std::int32_t> near;
+    for (const Run& run : runs) {
+        for (const Vec3& at : run.at) {
+            ground.nearest.Near(at, (1.0 + run.tip) * half, [&](std::int32_t i) { near.insert(skin.triangles[U(i)]); });
+        }
+    }
+    std::vector<std::int32_t> triangles(own.begin(), own.end());
+    for (std::size_t i = 0; i < triangles.size(); ++i) {
+        for (const std::int32_t point : surface.triangles[U(triangles[i])]) {
+            for (const std::int32_t other : skin.around[U(point)]) {
+                if (near.contains(other) && own.insert(other).second) triangles.push_back(other);
+            }
+        }
+    }
+    std::sort(triangles.begin(), triangles.end());
+    const std::vector<double> near_sides = line.brush ? std::vector<double>{} : SheetSides(surface, triangles);
+
+    std::vector<std::int32_t> found;
+    std::vector<Beside> passes;
+    for (const Run& run : runs) {
+        out.length_cm += run.Length();
+        const double length_mm = run.Length() * 10.0, wanted = line.step_mm.value_or(alpha.length_mm * line.size);
+        const double count = std::max(1.0, std::round(length_mm / wanted)), period = length_mm / count;
+        std::vector<Dab> dabs;
+        if (line.brush) dabs = DabsOf(run, w, line.brush->every * alpha.length_mm * line.size / 10.0);
+        out.placed += line.brush ? dabs.size() : static_cast<std::size_t>(count);
+        std::vector<std::array<Vec3, 3>> pieces;
+        for (std::size_t i = 0; i + 1 < run.at.size(); ++i) pieces.push_back({run.at[i], run.at[i + 1], run.at[i + 1]});
+        const NearestPoint segments(std::move(pieces));
+        const bool open_start = !run.closed && !run.first, open_end = !run.closed && !run.last;
+
+        // The picture at `x` beside the line and `along` it, in centimetres, for dots `texel` apart.
+        const auto look = [&](double x, double along, double texel) -> Print {
+            if ((open_start && along < 0.0) || (open_end && along > run.Length())) return {};
+            const auto [grown, shown] = Ends(run, along);
+            const double scale = line.size * grown;
+            if (!(scale > 0.0)) return {};
+            const double across = (way.flip ? -x : x) * 10.0 / scale;
+            if (std::abs(across) > alpha.width_mm / 2.0) return {};
+            const double in = along * 10.0 - period * std::floor(along * 10.0 / period) - period / 2.0;
+            const double up = line.step_mm ? in / line.size : in * alpha.length_mm / period;
+            Print print = alpha.At(across, up, texel * 2.5 / scale, false, !line.step_mm);
+            print.mm *= shown * scale * line.depth, print.cover *= shown;
+            return print;
+        };
+        // The paint that the prints of a stroke leave there, 0 to 1.
+        const double apart = dabs.size() > 1 ? dabs[1].along - dabs[0].along : 1.0;
+        const auto paint = [&](double x, double along, double texel) {
+            const auto last = static_cast<double>(dabs.size()) - 1.0;
+            const auto from = static_cast<std::size_t>(std::clamp(std::ceil((along - tip) / apart), 0.0, last + 1.0));
+            double left = 1.0;
+            for (std::size_t i = from; i < dabs.size() && dabs[i].along <= along + tip; ++i) {
+                const Dab& dab = dabs[i];
+                if (!(dab.scale > 0.0) || !(dab.flow > 0.0)) continue;
+                const double dx = ((way.flip ? -x : x) - dab.aside) * 10.0 / dab.scale, dy = (along - dab.along) * 10.0 / dab.scale;
+                const double right = dx * dab.cos + dy * dab.sin, up = dy * dab.cos - dx * dab.sin, dot = texel * 5.0 / dab.scale;
+                if (std::abs(right) > alpha.width_mm / 2.0 + dot || std::abs(up) > alpha.length_mm / 2.0 + dot) continue;
+                const Print print = alpha.At(right, up, dot, false, false);
+                left *= 1.0 - dab.flow * std::clamp((print.mm - line.brush->low_mm * print.cover) / (line.brush->high_mm - line.brush->low_mm), 0.0, 1.0);
+            }
+            return line.brush->most * (1.0 - left);
+        };
+
+        std::vector<Spot> spots;
+        for (std::size_t i = 0; i < triangles.size(); ++i) {
+            const std::size_t t = U(triangles[i]);
+            const double side = line.brush ? sides[t] : near_sides[i];
+            if (!(side > 0.0)) continue;
+            const auto& uv = surface.uv[t];
+            const double texel = side / size, within = half * run.tip + texel;
+            const std::array<Vec3, 3> corners = surface.Corners(t);
+            const auto range = [&](double a, double b, double c) {
+                return std::pair{static_cast<std::int64_t>(std::clamp(std::ceil(std::min({a, b, c}) * size - 0.5), 0.0, static_cast<double>(size))),
+                                 static_cast<std::int64_t>(std::clamp(std::floor(std::max({a, b, c}) * size - 0.5), -1.0, size - 1.0))};
+            };
+            const auto [left, right] = range(uv[0].u, uv[1].u, uv[2].u);
+            const auto [top, bottom] = range(1.0 - uv[0].v, 1.0 - uv[1].v, 1.0 - uv[2].v);
+            for (std::int64_t row = top; row <= bottom; ++row) {
+                for (std::int64_t column = left; column <= right; ++column) {
+                    const std::array<double, 3> weights = WeightsAt(uv, (static_cast<double>(column) + 0.5) / size, (static_cast<double>(row) + 0.5) / size);
+                    if (!(std::min({weights[0], weights[1], weights[2]}) >= -1e-9)) continue;
+                    Vec3 normal = Unit(Blend(surface.normals[t], weights));
+                    if (!(uv::Length(normal) > 0.0)) normal = skin.facing[t];
+                    Passes(run, segments, Blend(corners, weights), normal, within, found, passes);
+                    for (const Beside& beside : passes) {
+                        const double faces = Dot(normal, beside.normal), ends = Cos(line.bend), begins = Cos(std::max(0.0, line.bend - kFade));
+                        const double fade = line.bend < 180.0 ? std::clamp((faces - ends) / (begins - ends), 0.0, 1.0) : 1.0;
+                        if (!(fade > 0.0)) continue;
+                        Print print;
+                        const int looks = line.brush ? 2 : 4;  // each way; with one the edge of a hard tip would grow with every print
+                        for (int a = 0; a < looks * looks; ++a) {
+                            const double x = beside.x + ((a % looks + 0.5) / looks - 0.5) * texel, along = beside.along + ((a / looks + 0.5) / looks - 0.5) * texel;
+                            const Print one = line.brush ? Print{0.0, paint(x, along, texel)} : look(x, along, texel);
+                            print.mm += one.mm, print.cover += one.cover;
+                        }
+                        print.mm *= fade / (looks * looks), print.cover *= fade / (looks * looks);
+                        if (!(print.cover > 0.0)) continue;
+                        spots.push_back({static_cast<std::uint32_t>(static_cast<std::size_t>(row) * size + static_cast<std::size_t>(column)), static_cast<std::uint32_t>(t),
+                                         static_cast<float>(print.mm), static_cast<float>(print.cover), static_cast<float>(side)});
+                        out.texel_mm = std::max(out.texel_mm, texel * 10.0);
+                    }
+                }
+            }
+        }
+        // A texel on the edge of two triangles belongs to the first.
+        std::ranges::stable_sort(spots, {}, &Spot::at);
+        for (std::size_t i = 0, first = 0; i < spots.size(); ++i) {
+            if (i == 0 || spots[i].at != spots[first].at) first = i, ++out.texels;
+            if (spots[i].triangle == spots[first].triangle) out.spots.push_back(spots[i]);
+        }
+    }
+    return out;
+}
+
 }  // namespace
 
 Line::Way Mirrored(Line::Way way) {
@@ -301,132 +505,95 @@ Alpha ProfileOf(ProfileShape shape, double width_mm, double height_mm, double ed
     return out;
 }
 
+std::vector<Line::Way> WaysFrom(const Surface& surface, std::int32_t material, const std::vector<Stamp>& starts, const StrokeFill& fill) {
+    const Skin skin(surface, material);
+    const NearestPoint nearest = skin.Nearest(surface);
+    const Ground ground{surface, skin, nearest};
+    std::vector<Line::Way> out;
+    for (std::size_t i = 0; i < starts.size(); ++i) {
+        const std::optional<OnSurface> start = ground.Find(starts[i].at, 0.1, nullptr);
+        if (!start) continue;
+        const auto chance = [&](std::uint64_t what) { return 2.0 * Random(fill.seed, i, 32 + what) - 1.0; };
+        const double angle = (fill.turn + fill.wander * chance(0)) * std::numbers::pi / 180.0;
+        const double half = fill.length_mm * (1.0 + fill.vary_length * chance(1)) / 20.0;
+        constexpr int kSteps = 6;  // from the middle to an end
+        const auto walk = [&](double sign) {
+            std::vector<Vec3> points;
+            OnSurface at = *start;
+            for (int s = 0; s < kSteps; ++s) {
+                const Vec3 flat = fill.way - at.normal * Dot(fill.way, at.normal);
+                if (!(uv::Length(flat) > 1e-3 * uv::Length(fill.way))) break;
+                const Vec3 ahead = Unit(flat), way = ahead * std::cos(angle) + Cross(at.normal, ahead) * std::sin(angle);
+                const double step = half / kSteps;
+                const std::optional<OnSurface> next = ground.Find(at.at + way * (sign * step), step, &at.normal);
+                // At the edge of the surface it does not get on.
+                if (!next || uv::Length(next->at - at.at) < 0.5 * step || !(Dot(next->normal, at.normal) > 0.5)) break;
+                at = *next;
+                points.push_back(at.at);
+            }
+            return points;
+        };
+        Line::Way way;
+        way.points = walk(-1.0);
+        std::ranges::reverse(way.points);
+        way.points.push_back(start->at);
+        for (const Vec3& point : walk(1.0)) way.points.push_back(point);
+        if (way.points.size() > 2) out.push_back(std::move(way));
+    }
+    return out;
+}
+
 LineSheet LayLine(const Surface& surface, std::int32_t material, const Line& line, std::uint32_t size) {
     const Skin skin(surface, material);
     const NearestPoint nearest = skin.Nearest(surface);
     const Ground ground{surface, skin, nearest};
-    const Alpha& alpha = *line.alpha;
+    Layer layer{surface, skin, ground, line, size, {}};
     LineSheet out;
     StampSheet& sheet = out.sheet;
     sheet.size = size;
     sheet.mm.resize(std::size_t{size} * size), sheet.cover.resize(sheet.mm.size()), sheet.relief.resize(sheet.mm.size());
+    if (line.brush) {
+        sheet.chance.resize(sheet.mm.size()), layer.sides.resize(surface.triangles.size());
+        const std::vector<double> sides = SheetSides(surface, skin.triangles);
+        for (std::size_t i = 0; i < sides.size(); ++i) layer.sides[U(skin.triangles[i])] = sides[i];
+    }
     std::string problems;
-    std::vector<std::uint32_t> printed(sheet.mm.size());  // by which run last, from 1
-    std::uint32_t run_number = 0;
-    for (std::size_t w = 0; w < line.ways.size(); ++w) {
-        const Line::Way& way = line.ways[w];
-        const std::string name = line.ways.size() > 1 ? std::format("{}, line {}", line.name, w) : line.name;
-        sheet.texels.push_back(0);
-        const double widest = way.widths.empty() ? 1.0 : *std::max_element(way.widths.begin(), way.widths.end());
-        const double half = alpha.width_mm * line.size * widest / 20.0;
-        std::unordered_set<std::int32_t> own;  // the triangles under the line
-        std::vector<Run> runs;
-        try {
-            runs = RunsOf(ground, line, way, half, own);
-        } catch (const SurfaceError& error) {
-            problems += (problems.empty() ? "" : "\n") + name + ": " + error.what();
-            continue;
-        }
-        // What lies near it and hangs together with it: not the next sheet of cloth, a finger's width above.
-        std::unordered_set<std::int32_t> near;
-        for (const Run& run : runs) {
-            for (const Vec3& at : run.at) {
-                nearest.Near(at, (1.0 + run.tip) * half, [&](std::int32_t i) { near.insert(skin.triangles[U(i)]); });
+    // Each way for itself, then one over the other: many strokes at a time, and not all of them in memory.
+    constexpr std::size_t kAtOnce = 128;
+    for (std::size_t from = 0; from < line.ways.size(); from += kAtOnce) {
+        std::vector<WaySpots> laid(std::min(kAtOnce, line.ways.size() - from));
+        uv::ParallelFor(laid.size(), uv::Workers(), [&](std::size_t i) { laid[i] = layer.Lay(from + i); });
+        for (std::size_t i = 0; i < laid.size(); ++i) {
+            const std::size_t w = from + i;
+            const WaySpots& way = laid[i];
+            const std::string name = line.ways.size() > 1 ? std::format("{}, {} {}", line.name, line.brush ? "stroke" : "line", w) : line.name;
+            const auto say = [&](const std::string& what) { problems += (problems.empty() ? "" : "\n") + name + ": " + what; };
+            sheet.texels.push_back(way.texels), sheet.texel_mm = std::max(sheet.texel_mm, way.texel_mm);
+            out.length_cm += way.length_cm, out.placed += way.placed;
+            if (!way.problem.empty()) {
+                if (!line.may_miss) say(way.problem);
+                continue;
             }
-        }
-        std::vector<std::int32_t> triangles(own.begin(), own.end());
-        for (std::size_t i = 0; i < triangles.size(); ++i) {
-            for (const std::int32_t point : surface.triangles[U(triangles[i])]) {
-                for (const std::int32_t other : skin.around[U(point)]) {
-                    if (near.contains(other) && own.insert(other).second) triangles.push_back(other);
+            const double own = line.brush ? Random(line.brush->seed, w, 7) : 0.0;
+            float deep = 0.0f;
+            for (const Spot& spot : way.spots) {
+                float &mm = sheet.mm[spot.at], &cover = sheet.cover[spot.at];
+                if (line.brush) {
+                    // `chance` is the mean over the paint that lies there.
+                    float& chance = sheet.chance[spot.at];
+                    const double paint = spot.cover, before = cover * (1.0 - paint), after = line.ways[w].erase ? before : before + paint;
+                    if (!line.ways[w].erase && after > 0.0) chance = static_cast<float>((chance * before + own * paint) / after);
+                    cover = static_cast<float>(after), mm = static_cast<float>(after * line.brush->height_mm);
+                } else {
+                    const Print print = Over({mm, cover}, {spot.mm, spot.cover}, line.overlap);
+                    mm = static_cast<float>(print.mm), cover = static_cast<float>(print.cover);
                 }
+                sheet.relief[spot.at] = static_cast<float>(mm * 10.0 / spot.side);
+                deep = std::max(deep, std::abs(sheet.relief[spot.at]));
             }
+            if (way.texels == 0 && !line.may_miss) say("it prints on no texel: its picture is empty, or the UV there has no room on the sheet");
+            sheet.Deep(name, deep);
         }
-        std::sort(triangles.begin(), triangles.end());
-        const std::vector<double> sides = SheetSides(surface, triangles);
-
-        float deep = 0.0f;
-        std::vector<std::int32_t> found;
-        std::vector<Beside> passes;
-        for (const Run& run : runs) {
-            ++run_number;
-            out.length_cm += run.Length();
-            const double length_mm = run.Length() * 10.0, wanted = line.step_mm.value_or(alpha.length_mm * line.size);
-            const double count = std::max(1.0, std::round(length_mm / wanted)), period = length_mm / count;
-            out.placed += static_cast<std::size_t>(count);
-            std::vector<std::array<Vec3, 3>> pieces;
-            for (std::size_t i = 0; i + 1 < run.at.size(); ++i) pieces.push_back({run.at[i], run.at[i + 1], run.at[i + 1]});
-            const NearestPoint segments(std::move(pieces));
-            const bool open_start = !run.closed && !run.first, open_end = !run.closed && !run.last;
-
-            // The picture at `x` beside the line and `along` it, in centimetres, for dots `texel` apart.
-            const auto look = [&](double x, double along, double texel) -> Print {
-                if ((open_start && along < 0.0) || (open_end && along > run.Length())) return {};
-                double grown = WidthAt(run, along), shown = 1.0;
-                for (const auto& [open, left] : {std::pair{open_start, along * 10.0}, std::pair{open_end, length_mm - along * 10.0}}) {
-                    if (!open) continue;
-                    if (line.taper_mm > 0.0) grown *= std::clamp(left / line.taper_mm, 0.0, 1.0);
-                    if (line.fade_mm > 0.0) {
-                        const double part = std::clamp(left / line.fade_mm, 0.0, 1.0);
-                        shown *= part * part * (3.0 - 2.0 * part);
-                    }
-                }
-                const double scale = line.size * grown;
-                if (!(scale > 0.0)) return {};
-                const double across = (way.flip ? -x : x) * 10.0 / scale;
-                if (std::abs(across) > alpha.width_mm / 2.0) return {};
-                const double in = along * 10.0 - period * std::floor(along * 10.0 / period) - period / 2.0;
-                const double up = line.step_mm ? in / line.size : in * alpha.length_mm / period;
-                Print print = alpha.At(across, up, texel * 2.5 / scale, false, !line.step_mm);
-                print.mm *= shown * scale * line.depth, print.cover *= shown;
-                return print;
-            };
-
-            for (std::size_t i = 0; i < triangles.size(); ++i) {
-                if (!(sides[i] > 0.0)) continue;
-                const std::size_t t = U(triangles[i]);
-                const auto& uv = surface.uv[t];
-                const double texel = sides[i] / size, within = half * run.tip + texel;
-                const std::array<Vec3, 3> corners = surface.Corners(t);
-                const auto range = [&](double a, double b, double c) {
-                    return std::pair{static_cast<std::int64_t>(std::clamp(std::ceil(std::min({a, b, c}) * size - 0.5), 0.0, static_cast<double>(size))),
-                                     static_cast<std::int64_t>(std::clamp(std::floor(std::max({a, b, c}) * size - 0.5), -1.0, size - 1.0))};
-                };
-                const auto [left, right] = range(uv[0].u, uv[1].u, uv[2].u);
-                const auto [top, bottom] = range(1.0 - uv[0].v, 1.0 - uv[1].v, 1.0 - uv[2].v);
-                for (std::int64_t row = top; row <= bottom; ++row) {
-                    for (std::int64_t column = left; column <= right; ++column) {
-                        const std::array<double, 3> weights = WeightsAt(uv, (static_cast<double>(column) + 0.5) / size, (static_cast<double>(row) + 0.5) / size);
-                        const std::size_t at = static_cast<std::size_t>(row) * size + static_cast<std::size_t>(column);
-                        if (!(std::min({weights[0], weights[1], weights[2]}) >= -1e-9) || printed[at] == run_number) continue;
-                        Vec3 normal = Unit(Blend(surface.normals[t], weights));
-                        if (!(uv::Length(normal) > 0.0)) normal = skin.facing[t];
-                        Passes(run, segments, Blend(corners, weights), normal, within, found, passes);
-                        for (const Beside& beside : passes) {
-                            const double faces = Dot(normal, beside.normal), ends = Cos(line.bend), begins = Cos(std::max(0.0, line.bend - kFade));
-                            const double fade = (line.bend < 180.0 ? std::clamp((faces - ends) / (begins - ends), 0.0, 1.0) : 1.0) / 16.0;
-                            if (!(fade > 0.0)) continue;
-                            Print print;
-                            for (int a = 0; a < 16; ++a) {
-                                const Print one = look(beside.x + ((a % 4 + 0.5) / 4.0 - 0.5) * texel, beside.along + ((a / 4 + 0.5) / 4.0 - 0.5) * texel, texel);
-                                print.mm += one.mm, print.cover += one.cover;
-                            }
-                            print.mm *= fade, print.cover *= fade;
-                            if (!(print.cover > 0.0)) continue;
-                            if (printed[at] != run_number) ++sheet.texels.back();
-                            printed[at] = run_number;
-                            sheet.texel_mm = std::max(sheet.texel_mm, texel * 10.0);
-                            print = Over({sheet.mm[at], sheet.cover[at]}, print, line.overlap);
-                            sheet.mm[at] = static_cast<float>(print.mm), sheet.cover[at] = static_cast<float>(print.cover);
-                            sheet.relief[at] = static_cast<float>(print.mm * 10.0 / sides[i]);
-                            deep = std::max(deep, std::abs(sheet.relief[at]));
-                        }
-                    }
-                }
-            }
-        }
-        if (sheet.texels.back() == 0) problems += (problems.empty() ? "" : "\n") + name + ": it prints on no texel: its picture is empty, or the UV there has no room on the sheet";
-        sheet.Deep(name, deep);
     }
     if (!problems.empty()) throw SurfaceError(problems);
     sheet.Pad(Rasterize(surface, material, size));
