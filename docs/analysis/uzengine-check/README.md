@@ -53,4 +53,6 @@ axis 0.52, 0.10 with green down); the `.uzmesh` of the Toolbox agrees with green
   `uzmesh.exe` does. The finished meshes have to be cooked again; the textures stay. The owner said yes for the 18 creatures.
 - Plants: [relief-tree.jpg](relief-tree.jpg), the apple tree with the sign corrected in a copy. The bark has the same fault. Of the leaves, two-sided
   cards, half the corners were right already, and the crown looks almost the same.
+- **Closed on 2027-01-01.** Assets3D cooked the finished meshes again, the plants too. All 216 `.uzmesh` in its `Final` folders read `down`, and
+  [relief-delivered.jpg](relief-delivered.jpg) shows the belly of the delivered Glutton in the engine with the former mesh and with the one of now.
 - Seen through the plain `mesh` component. The skinning shader (`gpu_skinning_cs.hlsl`) hands the sign on as it is, so animated creatures have it too [read].
